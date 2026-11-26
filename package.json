@@ -23,7 +23,9 @@
   "activationEvents": [
     "*"
   ],
-  "overrides": {},
+  "overrides": {
+    "tar": "^7.5.23"
+  },
   "main": "./out/extension",
   "contributes": {
     "languages": [
@@ -1192,6 +1194,7 @@
     "oxlint": "^1.95.0",
     "postcss": "^8.2.1",
     "postcss-loader": "^8.2.1",
+    "process": "^0.11.10",
     "rimraf": "^6.0.1",
     "style-loader": "^4.0.0",
     "tailwindcss": "^2.0.2",
@@ -1238,7 +1241,7 @@
     "progress-stream": "^2.0.0",
     "readable-stream": "1.1.x",
     "routington": "^1.0.3",
-    "snowflake-sdk": "^1.15.0",
+    "snowflake-sdk": "^3.4.1",
     "sqlstring": "^2.3.2",
     "ssh2": "^1.17.0",
     "ssh2-streams": "^0.4.10",
