@@ -11,7 +11,8 @@ import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { ConnectService } from "./connect/connectService";
 import { SecretStore } from "./secretStore";
 import { GlobalState, WorkState } from "@/common/state";
-import { Console } from "@/common/Console";
+import { Console } from "@/common/Console"
+import { TagDecorationProvider } from "@/provider/tagDecorationProvider";
 import { MysqlStatusService } from "./status/mysqlStatusService";
 import { StatusService } from "./status/statusService";
 import { ViewManager } from "../common/viewManager";
@@ -166,6 +167,7 @@ export class ServiceManager {
         treeview.onDidExpandElement((event) => {
             DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Expanded);
         });
+        TagDecorationProvider.register();
         return treeview;
     }
 

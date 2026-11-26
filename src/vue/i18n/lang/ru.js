@@ -1,4 +1,8 @@
-export default {  
+export default {
+    'Tags': 'Теги',
+    'No tags yet': 'Тегов пока нет',
+    'New tag name': 'Название тега',
+    'Create': 'Создать',  
     'Update Failed': 'Не удалось обновить',
     'Connect to Database Server': 'Подключение к серверу базы данных',  
     'Connection error!': 'Внимание, произошла ошибка при подключении!',  

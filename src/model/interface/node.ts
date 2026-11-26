@@ -138,6 +138,11 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public encoding: string;
     public showHidden: boolean;
 
+    /**
+     * Ids of the tags this connection is marked with, see TagStore.
+     */
+    public tags?: string[];
+
     constructor(public label: string) {
         super(label)
     }
@@ -182,6 +187,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.authenticator = source.authenticator
         this.encoding = source.encoding
         this.showHidden = source.showHidden
+        this.tags = source.tags ? [...source.tags] : undefined
         this.connectionKey = source.connectionKey
         this.dbType = source.dbType
         this.connectionUrl = source.connectionUrl

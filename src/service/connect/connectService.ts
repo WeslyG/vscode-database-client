@@ -16,6 +16,8 @@ import { ClientManager } from "../ssh/clientManager"
 import { readFileSync, writeFileSync } from "fs"
 import { GlobalState } from "@/common/state"
 import { SecretStore } from "@/service/secretStore"
+import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
+import { TagDecorationProvider } from "@/provider/tagDecorationProvider"
 
 var commandExistsSync = require('command-exists').sync;
 
@@ -49,6 +51,15 @@ export class ConnectService {
                     }
                     const exists = plat == 'win32' ? true : (commandExistsSync("sqlite3") || commandExistsSync("sqlite"));
                     handler.emit("sqliteState", exists)
+                    handler.emit("tags", { tags: TagStore.all(), colors: TAG_COLORS })
+                }).on("tagCreate", async (payload: { name: string; color?: string }) => {
+                    try {
+                        const tag = await TagStore.create(payload?.name, payload?.color);
+                        handler.emit("tags", { tags: TagStore.all(), colors: TAG_COLORS, created: tag.id })
+                        TagDecorationProvider.refresh()
+                    } catch (error) {
+                        window.showErrorMessage(error?.message || `${error}`)
+                    }
                 }).on("installSqlite", () => {
                     let command: string;
                     switch (plat) {
@@ -155,6 +166,7 @@ export class ConnectService {
                         }
 
                         await provider.addConnection(node)
+                        TagDecorationProvider.refresh()
 
                         const { key, connectionKey } = node
                         respond("success", { message: 'connect success!', key, connectionKey })

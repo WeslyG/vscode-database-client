@@ -23,6 +23,8 @@ import * as vscode from "vscode";
 
 import { ClientManager } from "@/service/ssh/clientManager"
 import { SecretStore } from "@/service/secretStore"
+import { TagStore } from "@/service/tag/tagStore"
+import { TagDecorationProvider } from "./tagDecorationProvider"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public _onDidChangeTreeData: vscode.EventEmitter<Node> = new vscode.EventEmitter<Node>();
@@ -221,6 +223,13 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         node.connectionKey = connectionKey;
         node.provider = this
         node.context = this.context.globalState
+        // the tag color is painted through the file decoration provider
+        node.resourceUri = TagDecorationProvider.uriFor(key)
+        const tags = TagStore.resolve(node.tags)
+        if (tags.length) {
+            const names = tags.map((tag) => tag.name).join(", ")
+            node.description = node.description ? `${node.description} · ${names}` : names
+        }
         // Console.log(node.name + '&&&&&&'+ node.context)
         return node;
     }

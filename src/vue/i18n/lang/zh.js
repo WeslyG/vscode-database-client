@@ -1,4 +1,8 @@
 export default {
+    'Tags': '标签',
+    'No tags yet': '暂无标签',
+    'New tag name': '新标签名称',
+    'Create': '创建',
     'Update Failed': '更新失败',
     'delete': '删除',
     'Save': '保存',

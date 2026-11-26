@@ -1,4 +1,8 @@
-export default {  
+export default {
+    'Tags': 'الوسوم',
+    'No tags yet': 'لا توجد وسوم',
+    'New tag name': 'اسم وسم جديد',
+    'Create': 'إنشاء',  
     'Update Failed': 'فشل التحديث',
     'Connect to Database Server': 'اتصال بخادم قاعدة البيانات',  
     'Connection error!': 'ملاحظة: خطأ في الاتصال!',  

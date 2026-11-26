@@ -1,4 +1,8 @@
-export default {  
+export default {
+    'Tags': 'タグ',
+    'No tags yet': 'タグはありません',
+    'New tag name': '新しいタグ名',
+    'Create': '作成',  
     'Update Failed': '更新に失敗しました',
     'Connect to Database Server': 'データベースサーバーに接続',  
     'Connection error!': '接続エラーです！',  

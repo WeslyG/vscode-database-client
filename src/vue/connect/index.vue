@@ -17,6 +17,45 @@
     </section>
 
     <section class="mt-4">
+      <label class="block font-bold mb-1">{{$t('Tags')}}</label>
+      <div class="tag-row">
+        <button
+          v-for="tag in tags"
+          :key="tag.id"
+          type="button"
+          class="tag-chip"
+          :class="{ 'tag-chip--on': isTagSelected(tag.id) }"
+          :style="{ '--tag-color': 'var(--vscode-' + tag.color.replace('.', '-') + ')' }"
+          @click="toggleTag(tag.id)"
+        >
+          <span class="tag-dot"></span>{{ tag.name }}
+        </button>
+        <span v-if="!tags.length" class="tag-empty">{{ $t('No tags yet') }}</span>
+      </div>
+      <div class="tag-create">
+        <input
+          class="field__input tag-create__name"
+          :placeholder="$t('New tag name')"
+          v-model="newTag.name"
+          @keydown.enter.prevent="createTag"
+        />
+        <button
+          v-for="color in tagColors"
+          :key="color"
+          type="button"
+          class="tag-swatch"
+          :class="{ 'tag-swatch--on': newTag.color === color }"
+          :style="{ background: 'var(--vscode-' + color.replace('.', '-') + ')' }"
+          :title="color"
+          @click="newTag.color = color"
+        ></button>
+        <button type="button" class="tag-add" :disabled="!newTag.name.trim()" @click="createTag">
+          {{ $t('Create') }}
+        </button>
+      </div>
+    </section>
+
+    <section class="mt-4">
       <label class="block font-bold mb-1">{{$t('Database Type')}}</label>
       <div class="db-picker">
         <span
@@ -499,7 +538,7 @@ export default {
         vhost: "/",
         managementPort: 15672,
         zookeeperAuthScheme: "digest",
-        global: true,
+        tags: [],
         key: null,
         // scheme: "http",
         timezone: "+00:00",
@@ -516,6 +555,9 @@ export default {
         },
       },
       sqliteState: false,
+      tags: [],
+      tagColors: [],
+      newTag: { name: "", color: "" },
       type: "password",
       dbMenuOpen: false,
       confirmClose: false,
@@ -586,6 +628,19 @@ export default {
       .on("connect", (node) => {
         this.editModel = false;
       })
+      .on("tags", ({ tags, colors, created }) => {
+        this.tags = tags || [];
+        this.tagColors = colors || [];
+        if (!this.newTag.color && this.tagColors.length) {
+          this.newTag.color = this.tagColors[0];
+        }
+        if (created) {
+          this.newTag = { name: "", color: this.newTag.color || this.tagColors[0] };
+          if (!this.isTagSelected(created)) {
+            this.connectionOption.tags = [...(this.connectionOption.tags || []), created];
+          }
+        }
+      })
       .on("choose", ({ event, path }) => {
         switch (event) {
           case "sqlite":
@@ -648,6 +703,20 @@ export default {
     },
   },
   methods: {
+    isTagSelected(id) {
+      return (this.connectionOption.tags || []).includes(id);
+    },
+    toggleTag(id) {
+      const selected = this.connectionOption.tags || [];
+      this.connectionOption.tags = selected.includes(id)
+        ? selected.filter((candidate) => candidate !== id)
+        : [...selected, id];
+    },
+    createTag() {
+      const name = (this.newTag.name || "").trim();
+      if (!name) return;
+      vscodeEvent.emit("tagCreate", { name, color: this.newTag.color });
+    },
     getDbLogo(type) {
       return dbLogoMap[type] || fallbackDbLogo;
     },
@@ -1427,5 +1496,90 @@ input::-webkit-inner-spin-button {
 
 .panel__text {
   line-height: 2;
+}
+/* tags: one row of chips, one row to create a new tag */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+}
+
+.tag-empty {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-panel-border, #555);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.tag-chip:hover {
+  opacity: 1;
+}
+
+.tag-chip--on {
+  opacity: 1;
+  border-color: var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
+}
+
+.tag-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tag-color);
+}
+
+.tag-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag-create__name {
+  min-width: 200px;
+  height: 26px;
+}
+
+.tag-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tag-swatch--on {
+  border-color: var(--vscode-foreground);
+}
+
+.tag-add {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground, #3a3d41);
+  color: var(--vscode-button-secondaryForeground, #fff);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tag-add:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 </style>

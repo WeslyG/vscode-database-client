@@ -1,4 +1,8 @@
 export default {
+    'Tags': 'Tags',
+    'No tags yet': 'No tags yet',
+    'New tag name': 'New tag name',
+    'Create': 'Create',
     'Update Failed': 'Update Failed',
     'Design.Column': 'Column',
     'Design.Index': 'Index',

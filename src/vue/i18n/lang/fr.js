@@ -1,4 +1,8 @@
-export default {  
+export default {
+    'Tags': 'Étiquettes',
+    'No tags yet': 'Aucune étiquette',
+    'New tag name': 'Nom de l’étiquette',
+    'Create': 'Créer',  
     'Update Failed': 'Échec de la mise à jour',
     'Connect to Database Server': 'Se connecter au serveur de base de données',  
     'Connection error!': "Attention, une erreur de connexion s'est produite!",  
