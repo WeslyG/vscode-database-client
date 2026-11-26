@@ -17,7 +17,7 @@ export default {
       } else {
         locale = state.lang
       }
-      this.$i18n.locale = locale
+      this.$i18n.locale.value = locale
     }).on("route", (path) => {
       // console.log('onRoute', path)
       if (this.$route.name == path) {

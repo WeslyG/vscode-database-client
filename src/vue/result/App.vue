@@ -284,8 +284,7 @@ export default {
       } else {
         locale = state.lang
       }
-      this.$i18n.locale = locale
-      console.log(this.$i18n)
+      this.$i18n.locale.value = locale
     }).on("updateSuccess", () => {
       for (const index in this.update.editList) {
         const element = this.update.editList[index];

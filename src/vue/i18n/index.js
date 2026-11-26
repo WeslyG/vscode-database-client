@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 const locale = 'en';
 
 export const i18n = createI18n({
-  legacy: true,
+  legacy: false,
   globalInjection: true,
   locale,
   messages: {
