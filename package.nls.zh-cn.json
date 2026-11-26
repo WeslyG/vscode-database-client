@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "零云®DB Client数据库管理客户端",
-	"command.connection.hideName": "名称防窥",
 	"command.ssh.path.copy": "拷贝路径",
 	"command.ssh.file.new": "新建文件",
 	"command.ssh.folder.new": "新建文件夹",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "删除",
 	"command.ssh.file.download": "下载文件",
 	"command.ssh.file.upload": "上传文件",
-	"command.ssh.terminal.hear": "在 hear 中打开终端",
 	"command.view.database": "数据库",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "打开查询历史",
@@ -48,7 +46,6 @@
 	"command.table.drop": "删除表",
 	"command.mock.run": "开始生成",
 	"command.mock.table": "生成随机数据",
-	"command.changeTableName": "修改表名称",
 	"comman.table.design": "设计表",
 	"command.column.add": "新建列",
 	"command.column.up": "上移列",
@@ -104,7 +101,6 @@
 	"config.showLeftTables": "显示数据库筛选条件外的其它表",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "显示日志",
-	"command.connection.showName": "显示名称",
 	"command.tree.search": "搜索",
 	"command.tree.clearSearch": "清除筛选"
 }

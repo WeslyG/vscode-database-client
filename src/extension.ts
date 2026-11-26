@@ -58,8 +58,6 @@ export function activate(context: vscode.ExtensionContext) {
     activeEs(context)
 
     ConnectionNode.init()
-    // seed the toggle so the toolbar shows the action that applies right now
-    void vscode.commands.executeCommand('setContext', 'dbclient.namesHidden', DbTreeDataProvider.namesHidden())
     context.subscriptions.push(
         ...serviceManager.init(),
         vscode.window.onDidChangeActiveTextEditor(detectActive),
@@ -99,8 +97,6 @@ export function activate(context: vscode.ExtensionContext) {
 			await provider.applyFilter(text);
 		},
 		'dbclient.tree.clearSearch': () => serviceManager.provider.applyFilter(""),
-		'dbclient.connection.hideName': () => DbTreeDataProvider.toggleNames(),
-		'dbclient.connection.showName': () => DbTreeDataProvider.toggleNames(),
 		'dbclient.connection.add': () => {
 			serviceManager.connectService.openConnect(serviceManager.provider);
 		},
@@ -275,11 +271,6 @@ export function activate(context: vscode.ExtensionContext) {
 		'dbclient.view.source': (tableNode: TableNode) => {
 			if (tableNode) {
 				tableNode.showSource();
-			}
-		},
-		'dbclient.table.show': (tableNode: TableNode) => {
-			if (tableNode) {
-				tableNode.openInNew();
 			}
 		},
 		'dbclient.table.pin': (tableNode: TableNode) => {

@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "영윤® DB Client 데이터베이스 관리 클라이언트",
-	"command.connection.hideName": "이름 숨기기",
 	"command.ssh.path.copy": "경로 복사",
 	"command.ssh.file.new": "새로운 파일 생성",
 	"command.ssh.folder.new": "새로운 폴더 생성",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "삭제",
 	"command.ssh.file.download": "파일 다운로드",
 	"command.ssh.file.upload": "파일 업로드",
-	"command.ssh.terminal.hear": "터미널을 hear에서 열기",
 	"command.view.database": "데이터베이스",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "쿼리 히스토리 열기",
@@ -48,7 +46,6 @@
 	"command.table.drop": "표 삭제",
 	"command.mock.run": "절충 데이터 생성 시작",
 	"command.mock.table": "랜덤 데이터 생성",
-	"command.changeTableName": "표 이름 수정",
 	"comman.table.design": "표 설계",
 	"command.column.add": "새로운 열 생성",
 	"command.column.up": "열 위로 이동",
@@ -83,7 +80,6 @@
 	"config.defaultSelectLimit": "기본 페이징 크기.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "로그 표시",
-	"command.connection.showName": "이름 표시",
 	"command.tree.search": "검색",
 	"command.tree.clearSearch": "필터 지우기"
 }

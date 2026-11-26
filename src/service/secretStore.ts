@@ -47,16 +47,6 @@ export class SecretStore {
         };
     }
 
-    /** True when the object carries credential fields at all, empty or not. */
-    public static hasSecretFields(node: any): boolean {
-        if (!node) return false;
-        if (node.password !== undefined || node.secretAccessKey !== undefined
-            || node.sessionToken !== undefined || node.connectionUrl !== undefined) {
-            return true;
-        }
-        return !!node.ssh && (node.ssh.password !== undefined || node.ssh.passphrase !== undefined);
-    }
-
     public static isEmpty(secret: ConnectionSecret): boolean {
         return !secret || !Object.keys(secret).some((key) => secret[key] !== undefined);
     }
@@ -125,81 +115,6 @@ export class SecretStore {
             await this.secrets.delete(this.id(key));
         } catch (error) {
             Console.log(`secret storage delete failed: ${error?.message || error}`);
-        }
-    }
-
-    /**
-     * Moves credentials that are still sitting in plain text in the given connection
-     * map into the keychain. Returns true when the map had to be rewritten, so the
-     * caller can persist it.
-     */
-    public static async migrate(connections: { [key: string]: any }): Promise<boolean> {
-        if (!this.secrets || !connections) return false;
-        let changed = false;
-        for (const key of Object.keys(connections)) {
-            const stored = connections[key];
-            if (!stored) continue;
-            const secret = this.extract(stored as Node);
-            if (this.isEmpty(secret)) {
-                // an empty password still leaves "password": "" behind; drop it so
-                // the state file does not look like it holds a credential
-                if (this.hasSecretFields(stored)) {
-                    this.strip(stored);
-                    changed = true;
-                }
-                continue;
-            }
-            try {
-                await this.secrets.store(this.id(key), JSON.stringify(secret));
-            } catch (error) {
-                // keep the plaintext: losing a password is worse than leaving it be
-                Console.log(`secret storage rejected the migration of ${key}: ${error?.message || error}`);
-                continue;
-            }
-            this.strip(stored);
-            changed = true;
-        }
-        return changed;
-    }
-
-    /**
-     * Secrets used to be scoped per connection target (dbclient.secret.g.<key> /
-     * .w.<key>). There is one local store now, so fold those into the flat id.
-     */
-    public static async migrateLegacyScope(): Promise<void> {
-        if (!this.secrets) return;
-        try {
-            for (const id of await this.secrets.keys()) {
-                const legacy = /^dbclient\.secret\.[gw]\.(.+)$/.exec(id);
-                if (!legacy) continue;
-                const flat = this.id(legacy[1]);
-                const value = await this.secrets.get(id);
-                if (value && !(await this.secrets.get(flat))) {
-                    await this.secrets.store(flat, value);
-                }
-                await this.secrets.delete(id);
-            }
-        } catch (error) {
-            Console.log(`secret scope migration failed: ${error?.message || error}`);
-        }
-    }
-
-    /**
-     * Drops keychain entries for connections that no longer exist. Takes full ids
-     * (see id()).
-     */
-    public static async prune(liveIds: string[]): Promise<void> {
-        if (!this.secrets) return;
-        const live = new Set(liveIds);
-        try {
-            for (const id of await this.secrets.keys()) {
-                if (!id.startsWith(SECRET_PREFIX + ".")) continue;
-                if (!live.has(id)) {
-                    await this.secrets.delete(id);
-                }
-            }
-        } catch (error) {
-            Console.log(`secret storage prune failed: ${error?.message || error}`);
         }
     }
 }

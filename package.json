@@ -90,12 +90,6 @@
     },
     "commands": [
       {
-        "command": "dbclient.connection.hideName",
-        "title": "%command.connection.hideName%",
-        "category": "DB Client",
-        "icon": "$(eye-closed)"
-      },
-      {
         "command": "dbclient.tree.search",
         "title": "%command.tree.search%",
         "category": "DB Client",
@@ -106,12 +100,6 @@
         "title": "%command.tree.clearSearch%",
         "category": "DB Client",
         "icon": "$(clear-all)"
-      },
-      {
-        "command": "dbclient.connection.showName",
-        "title": "%command.connection.showName%",
-        "category": "DB Client",
-        "icon": "$(eye)"
       },
       {
         "command": "dbclient.struct.diff",
@@ -280,11 +268,6 @@
       {
         "command": "dbclient.mock.table",
         "title": "%command.mock.table%",
-        "category": "MySQL"
-      },
-      {
-        "command": "dbclient.changeTableName",
-        "title": "%command.changeTableName%",
         "category": "MySQL"
       },
       {
@@ -509,10 +492,6 @@
         "icon": "$(go-to-file)"
       },
       {
-        "command": "dbclient.ssh.terminal.hear",
-        "title": "%command.ssh.terminal.hear%"
-      },
-      {
         "command": "dbclient.ssh.path.copy",
         "title": "%command.ssh.path.copy%"
       },
@@ -648,16 +627,6 @@
           "command": "dbclient.connection.config",
           "when": "view =~ /activitybar.dbclient.+?ql/",
           "group": "navigation@-3"
-        },
-        {
-          "command": "dbclient.connection.hideName",
-          "when": "view =~ /activitybar.dbclient.+?ql/ && !dbclient.namesHidden",
-          "group": "navigation@-5"
-        },
-        {
-          "command": "dbclient.connection.showName",
-          "when": "view =~ /activitybar.dbclient.+?ql/ && dbclient.namesHidden",
-          "group": "navigation@-5"
         }
       ],
       "view/item/context": [

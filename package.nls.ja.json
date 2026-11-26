@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "零雲データベース管理クライアント",
-	"command.connection.hideName": "名称隠蔽",
 	"command.ssh.path.copy": "パスコピー",
 	"command.ssh.file.new": "ファイル新規作成",
 	"command.ssh.folder.new": "フォルダー新規作成",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "削除",
 	"command.ssh.file.download": "ファイルダウンロード",
 	"command.ssh.file.upload": "ファイルアップロード",
-	"command.ssh.terminal.hear": "hearでターミナルを開く",
 	"command.view.database": "データベース",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "クエリ履歴を開く",
@@ -48,7 +46,6 @@
 	"command.table.drop": "表を削除",
 	"command.mock.run": "生成を開始",
 	"command.mock.table": "ランダムデータを生成",
-	"command.changeTableName": "表名を変更",
 	"comman.table.design": "表をデザイン",
 	"command.column.add": "列を新規作成",
 	"command.column.up": "列を上に移動",
@@ -83,7 +80,6 @@
 	"config.defaultSelectLimit": "デフォルトのページングサイズ。",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "ログを表示",
-	"command.connection.showName": "名前を表示",
 	"command.tree.search": "検索",
 	"command.tree.clearSearch": "フィルターを解除"
 }

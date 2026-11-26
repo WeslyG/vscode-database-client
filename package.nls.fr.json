@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "Client de gestion de base de données",
-	"command.connection.hideName": "Masquer le nom",
 	"command.ssh.path.copy": "Copier le chemin",
 	"command.ssh.file.new": "Nouveau fichier",
 	"command.ssh.folder.new": "Nouveau dossier",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "Supprimer",
 	"command.ssh.file.download": "Télécharger le fichier",
 	"command.ssh.file.upload": "Uploader le fichier",
-	"command.ssh.terminal.hear": "Ouvrir le terminal dans hear",
 	"command.view.database": "Base de données",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "Ouvrir l'historique des requêtes",
@@ -48,7 +46,6 @@
 	"command.table.drop": "Supprimer la table",
 	"command.mock.run": "Commencer à générer",
 	"command.mock.table": "Générer des données aléatoires",
-	"command.changeTableName": "Modifier le nom de la table",
 	"comman.table.design": "Concevoir la table",
 	"command.column.add": "Ajouter une colonne",
 	"command.column.up": "Déplacer la colonne vers le haut",
@@ -83,7 +80,6 @@
 	"config.defaultSelectLimit": "Taille de pagination par défaut.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Afficher le journal",
-	"command.connection.showName": "Afficher le nom",
 	"command.tree.search": "Rechercher",
 	"command.tree.clearSearch": "Effacer le filtre"
 }

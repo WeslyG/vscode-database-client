@@ -15,7 +15,6 @@ import { DbTreeDataProvider } from "../../provider/treeDataProvider"
 import { ClientManager } from "../ssh/clientManager"
 import { readFileSync, writeFileSync } from "fs"
 import { GlobalState } from "@/common/state"
-import { SecretStore } from "@/service/secretStore"
 import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
 import { TagDecorationProvider } from "@/provider/tagDecorationProvider"
 
@@ -224,12 +223,14 @@ export class ConnectService {
         const configContent = readFileSync(path, { encoding: 'utf8' })
         try {
             const raw = JSON.parse(configContent)
-            // older exports split connections into global and workspace blocks; there
-            // is one local store now, so both blocks are merged into it
-            const connections = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
-            // config.json carries passwords in the clear: move them into the keychain
-            // before the state is written back
-            await SecretStore.migrate(connections);
+            const imported = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
+            // imported connections go through the same write path as the form, so
+            // credentials land in the keychain instead of the state file
+            const connections = {}
+            for (const key of Object.keys(imported)) {
+                const node = Util.trim(NodeUtil.of({ ...imported[key], key }))
+                connections[key] = await Node.serializeConnection(node)
+            }
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
             DbTreeDataProvider.refresh();
         } catch (error) {

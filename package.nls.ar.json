@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "زيروون® DB Client إدارة قاعدة البيانات العميل",
-	"command.connection.hideName": "إخفاء الاسم",
 	"command.ssh.path.copy": "نسخ المسار",
 	"command.ssh.file.new": "إنشاء ملف جديد",
 	"command.ssh.folder.new": "إنشاء مجلد جديد",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "حذف",
 	"command.ssh.file.download": "تنزيل الملف",
 	"command.ssh.file.upload": "تحميل الملف",
-	"command.ssh.terminal.hear": "فتح محطة في هنا",
 	"command.view.database": "قاعدة البيانات",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "فتح تاريخ الاستعلام",
@@ -48,7 +46,6 @@
 	"command.table.drop": "حذف الجدول",
 	"command.mock.run": "بدء إنتاج",
 	"command.mock.table": "إنتاج بيانات عشوائية",
-	"command.changeTableName": "تغيير اسم الجدول",
 	"comman.table.design": "تصميم الجدول",
 	"command.column.add": "إضافة عمود جديد",
 	"command.column.up": "رفع عمود",
@@ -83,7 +80,6 @@
 	"config.defaultSelectLimit": "حجم صفحة افتراضي.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "إظهار السجل",
-	"command.connection.showName": "إظهار الاسم",
 	"command.tree.search": "بحث",
 	"command.tree.clearSearch": "مسح الفلتر"
 }

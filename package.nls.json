@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "DB Client DBMS",
-	"command.connection.hideName": "Hide Name",
 	"command.ssh.path.copy": "Copy Path",
 	"command.ssh.file.new": "New File",
 	"command.ssh.folder.new": "New Folder",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "Delete",
 	"command.ssh.file.download": "Download File",
 	"command.ssh.file.upload": "Upload File",
-	"command.ssh.terminal.hear": "Open Terminal in hear",
 	"command.view.database": "DATABASE",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "Open History",
@@ -48,7 +46,6 @@
 	"command.table.drop": "Drop table",
 	"command.mock.run": "Start Generate",
 	"command.mock.table": "Generate Mock Data",
-	"command.changeTableName": "Change Name",
 	"comman.table.design": "Design Table",
 	"command.column.add": "Add Column",
 	"command.column.up": "Move Column Up",
@@ -104,7 +101,6 @@
 	"config.showLeftTables": "Show left tables when filter.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Show Log",
-	"command.connection.showName": "Show Name",
 	"command.tree.search": "Search",
 	"command.tree.clearSearch": "Clear filter"
 }

@@ -1,6 +1,5 @@
 {
 	"command.dbclient.app.name": "Клиент для управления базами данных",
-	"command.connection.hideName": "Скрыть название",
 	"command.ssh.path.copy": "Копировать путь",
 	"command.ssh.file.new": "Создать новый файл",
 	"command.ssh.folder.new": "Создать новую папку",
@@ -11,7 +10,6 @@
 	"command.ssh.file.delete": "Удалить",
 	"command.ssh.file.download": "Скачать файл",
 	"command.ssh.file.upload": "Загрузить файл",
-	"command.ssh.terminal.hear": "Открыть терминал в hear",
 	"command.view.database": "База данных",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "Открыть историю запросов",
@@ -48,7 +46,6 @@
 	"command.table.drop": "Удалить таблицу",
 	"command.mock.run": "Начать генерацию",
 	"command.mock.table": "Генерировать случайные данные",
-	"command.changeTableName": "Изменить название таблицы",
 	"comman.table.design": "Проектировать таблицу",
 	"command.column.add": "Добавить колонку",
 	"command.column.up": "Переместить колонку вверх",
@@ -83,7 +80,6 @@
 	"config.defaultSelectLimit": "По умолчанию размер страницы при разбиении на страницы.",
 	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:dbclient.connection.add)",
 	"command.log.show": "Показать лог",
-	"command.connection.showName": "Показать название",
 	"command.tree.search": "Поиск",
 	"command.tree.clearSearch": "Сбросить фильтр"
 }

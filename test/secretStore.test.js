@@ -86,62 +86,21 @@ async function run() {
   await SecretStore.forget("1700000000000");
   assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
 
-  // --- migration: plaintext map is rewritten and the values move to the keychain
-  const plain = {
-    a: node({ key: "a", password: "p-a" }),
-    b: node({ key: "b", password: undefined, ssh: undefined, secretAccessKey: undefined, sessionToken: undefined, connectionUrl: undefined }),
-  };
-  assert.strictEqual(await SecretStore.migrate(plain), true);
-  assert.strictEqual(plain.a.password, undefined, "the map must not keep the password");
-  assert.strictEqual(plain.a.host, "localhost");
-  assert.strictEqual(JSON.parse(secrets.map.get("dbclient.secret.a")).password, "p-a");
-  assert.ok(!secrets.map.has("dbclient.secret.b"), "a connection without secrets gets no entry");
-
-  // --- an empty password is not a secret, but the field still gets cleaned up
-  const empties = { d: { key: "d", password: "", ssh: { password: "" } } };
-  assert.strictEqual(await SecretStore.migrate(empties), true);
-  assert.strictEqual(empties.d.password, undefined);
-  assert.strictEqual(empties.d.ssh.password, undefined);
-  assert.ok(!secrets.map.has("dbclient.secret.d"));
-
   // --- a locked keychain must not destroy the only copy of a password
   const locked = new FakeSecrets();
   locked.failOnStore = true;
   SecretStore.init(locked);
-  const keep = { c: node({ key: "c", password: "must-survive" }) };
-  assert.strictEqual(await SecretStore.migrate(keep), false);
-  assert.strictEqual(keep.c.password, "must-survive");
-
-  // --- prune removes entries whose connection is gone, keeps the live one
-  const pruning = new FakeSecrets();
-  SecretStore.init(pruning);
-  await pruning.store("dbclient.secret.live", "{}");
-  await pruning.store("dbclient.secret.gone", "{}");
-  await pruning.store("unrelated.key", "{}");
-  await SecretStore.prune(["dbclient.secret.live"]);
-  assert.ok(pruning.map.has("dbclient.secret.live"));
-  assert.ok(!pruning.map.has("dbclient.secret.gone"));
-  assert.ok(pruning.map.has("unrelated.key"), "other extensions' secrets must not be touched");
-
-  // legacy per-target ids are folded into the flat one
-  const legacy = new FakeSecrets();
-  SecretStore.init(legacy);
-  await legacy.store("dbclient.secret.g.old", JSON.stringify({ password: "p" }));
-  await legacy.store("dbclient.secret.w.other", JSON.stringify({ password: "q" }));
-  await SecretStore.migrateLegacyScope();
-  assert.strictEqual(JSON.parse(legacy.map.get("dbclient.secret.old")).password, "p");
-  assert.strictEqual(JSON.parse(legacy.map.get("dbclient.secret.other")).password, "q");
-  assert.ok(!legacy.map.has("dbclient.secret.g.old"));
-  assert.ok(!legacy.map.has("dbclient.secret.w.other"));
+  const keep = node({ key: "c", password: "must-survive" });
+  assert.strictEqual(await SecretStore.save(keep), false, "save must report the rejection");
+  assert.strictEqual(keep.password, "must-survive", "the caller keeps the plaintext");
   SecretStore.init(secrets);
 
   // --- without a keychain the store is inert instead of throwing
   SecretStore.init(undefined);
   assert.strictEqual(SecretStore.isEnabled(), false);
   assert.strictEqual(await SecretStore.save(node()), false);
-  assert.strictEqual(await SecretStore.load("x", true), undefined);
-  await SecretStore.forget("x", true);
-  await SecretStore.prune([]);
+  assert.strictEqual(await SecretStore.load("x"), undefined);
+  await SecretStore.forget("x");
 
   console.log("secretStore: all assertions passed");
 }
