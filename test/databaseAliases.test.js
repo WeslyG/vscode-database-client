@@ -27,7 +27,16 @@ assert.ok(typeMatches("MySQL", "   "));
 assert.ok(!typeMatches(undefined, "redis"), "a node without a type never matches");
 
 // the aliases live on the Redis entry only
-assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES), ["Redis"]);
+assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES).sort(), ["ElasticSearch", "Redis"]);
+
+// ElasticSearch answers to OpenSearch with the same connector
+assert.deepStrictEqual(aliasesOf("ElasticSearch"), ["OpenSearch"]);
+for (const needle of ["opensearch", "OpenSearch", "open"]) {
+  assert.ok(typeMatches("ElasticSearch", needle), `"${needle}" should find ElasticSearch`);
+}
+assert.ok(!typeMatches("ElasticSearch", "redis"), "OpenSearch must not drag Redis in");
+assert.ok(!typeMatches("Redis", "opensearch"), "Redis must not answer to OpenSearch");
+assert.strictEqual(displayTypeName("ElasticSearch"), "ElasticSearch / OpenSearch");
 
 // the tree filter and the picker both go through the shared helpers
 const fs = require("fs");
@@ -42,4 +51,4 @@ assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the ali
 assert.ok(form.includes("db-trigger__aliases"), "the selected type must keep its aliases in view");
 assert.ok(/db-trigger__aliases[\s\S]{0,200}aliasesOf\(connectionOption\.dbType\)/.test(form), "the trigger reads the aliases of the selected type");
 
-console.log("databaseAliases: Redis answers to KeyDB, Dragonfly and Valkey");
+console.log("databaseAliases: Redis answers to KeyDB/Dragonfly/Valkey, ElasticSearch to OpenSearch");

@@ -2,11 +2,13 @@
  * Extra names a connector answers to.
  *
  * Redis speaks to KeyDB, Dragonfly and Valkey over the same protocol and through the same
- * connector, so they are aliases of one database type rather than types of their own: the
- * picker shows them together and search finds a Redis connection by any of the four names.
+ * connector, and OpenSearch answers the ElasticSearch API with the same connector, so each
+ * pair is one database type with extra names: the picker shows them together and search
+ * finds a connection by any of them.
  */
 export const DB_TYPE_ALIASES = {
     Redis: ["KeyDB", "Dragonfly", "Valkey"],
+    ElasticSearch: ["OpenSearch"],
 };
 
 /** The other names this type is known by, empty for most of them. */

@@ -1154,7 +1154,8 @@ export default {
    same connector, and hiding that once the list is closed makes the choice look narrower
    than it is */
 .db-trigger__aliases {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   line-height: 1;
   font-size: 11px;
   opacity: 0.7;
@@ -1164,6 +1165,8 @@ export default {
 }
 
 .db-trigger__caret {
+  /* the caret belongs to the right edge of the control, not to the end of the label */
+  margin-left: auto;
   flex: 0 0 auto;
   width: 0;
   height: 0;
