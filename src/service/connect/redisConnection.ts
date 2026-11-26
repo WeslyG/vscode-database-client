@@ -26,7 +26,6 @@ export class RedisConnection extends IConnection {
                 minVersion: 'TLSv1'
             }
         }
-        // Console.log(config)
         this.client = new IoRedis(config);
     }
     query(sql: string, callback?: queryCallback): void;

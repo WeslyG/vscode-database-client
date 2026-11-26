@@ -40,7 +40,6 @@ export class TableGroup extends Node {
             }
         }
 
-        // Console.log(this.pinedTables)
         
         if(Util.supportColorIcon){
             this.iconPath = new ThemeIcon("list-flat", new ThemeColor("terminal.ansiBlue"));
@@ -97,7 +96,6 @@ export class TableGroup extends Node {
     }
 
     public async reload() {
-        // Console.log(this.pinedTables);
         await this.getChildren(false);
         this.provider.reload(this);
     }
@@ -145,7 +143,6 @@ export class TableGroup extends Node {
                 if (!this.pinedTables.includes(table.table)) {
                     table.pined = false;
                     let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);
-                    // Console.log(tableFilterKeywordList);
                     if (tableFilterKeywordList.length > 0) {
                         let hit = false;
                         tableFilterKeywordList.forEach((eleKeyword) => {
@@ -169,9 +166,6 @@ export class TableGroup extends Node {
                     tableNodesPined.push(table);
                 }
             });
-            if (tableNodesPined.length > 0 || tableNodesFilter.length > 0) {
-                // tableNodesNew = tableNodesPined.concat(tableNodesFilter, tableNodesNew);
-            }
             return [new FilterNode(tableFilterLabel, this), ...tableNodesPined, ...tableNodesFilter, ...tableNodesNew];
         }
         tableNodes = [];
@@ -180,7 +174,6 @@ export class TableGroup extends Node {
                 let tableNodesPined = [];
                 let tableNodesFilter = [];
                 let tableNodesNew = [];
-                // Console.log(this.pinedTables)
                 tables.forEach(table => {
                     if (!this.pinedTables.includes(table.name)) {
                         let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);

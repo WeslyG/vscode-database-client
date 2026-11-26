@@ -1,7 +1,6 @@
 import { Client } from "ssh2";
 import * as vscode from 'vscode';
 import { TerminalService } from "./terminalService";
-import { TerminalTitle } from "./constant";
 import { FileManager, FileModel } from "@/common/filesManager";
 import { Util } from "@/common/util";
 import { Hanlder, ViewManager } from "@/common/viewManager";
@@ -166,7 +165,6 @@ export class XtermTerminal implements TerminalService {
                     done(handler)
                 })
             })
-            // client.on('banner', (data: string) => handler.emit('data', data.replace(/\r?\n/g, '\r\n')))
             client.on('end', () => { SSHerror('CONN END BY HOST', null) })
             client.on('close', () => { SSHerror('CONN CLOSE', null) })
             client.on('error', (err) => { SSHerror('CONN ERROR', err) })
@@ -232,12 +230,6 @@ export class XtermTerminal implements TerminalService {
     }
 
     private getTitle(sshConfig: SSHConfig): string {
-        // the title preference is not implemented yet; keep the read so the
-        // setting stays documented in the code path that will use it
-        const _type = vscode.workspace.getConfiguration("vscode-ssh").get<TerminalTitle>("terimanlTitle");
-        // if (type == TerminalTitle.connectionName && sshConfig.name) {
-        // return sshConfig.name;
-        // }
         return `${sshConfig.username}@${sshConfig.host}`
     }
 

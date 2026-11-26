@@ -52,7 +52,6 @@ export class QueryPage {
         }
         await QueryPage.adaptData(queryParam);
         const type = this.keepSingle(queryParam);
-        // Console.log('&&&&'+ type)
 
         ViewManager.createWebviewPanel({
             singlePage: true,

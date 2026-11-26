@@ -152,8 +152,6 @@ export class FTPConnectionNode extends FtpBaseNode {
         for (const item of list) {
             if (item.type == "d") {
                 folderList.push(new FTPConnectionNode(item.name, this, item))
-            } else if (false) {
-                // fileList.push(new LinkNode(entry.filename))
             } else {
                 fileList.push(new FTPFileNode(item.name, this, item))
             }

@@ -42,8 +42,6 @@
             stripe
             border
             style="width: 100%"
-            @checkbox-change="selectionChange"
-            @checkbox-all="selectionChange"
           >
             <vxe-column type="checkbox" width="48" fixed="left"></vxe-column>
             <vxe-column align="center" width="60" field="type" title="type" show-overflow></vxe-column>
@@ -127,13 +125,6 @@ export default {
         sqlList: sqlList,
         option: this.option,
       });
-    },
-    selectionChange(selection) {
-      // this.toolbar.show = selection.length > 0
-    },
-    execute(sql) {
-      if (!sql) return;
-      this.emit("execute", sql);
     },
     refresh() {
       this.emit("route-" + this.$route.name);

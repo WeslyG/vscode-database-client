@@ -82,7 +82,6 @@ async function getDataDump(node: Node, sessionId: string, options: Required<Data
         while (tables.length > 0) {
             const table = tables.shift()!;
 
-            // currentTableLines = options.returnFromFunction ? [] : null;
             currentTableLines = null;
 
             if (tables.length > 0) {

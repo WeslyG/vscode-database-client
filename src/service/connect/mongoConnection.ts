@@ -112,11 +112,6 @@ export class MongoConnection extends IConnection {
             }
             return row;
         });
-        // if (!fields) {
-        //     const indexName = path.split('/')[1];
-        //     const indexNode = Node.nodeCache[`${this.opt.getConnectId()}_${indexName}`] as Node;
-        //     fields = (await indexNode?.getChildren())?.map((node: any) => { return { name: node.label, type: node.type, nullable: 'YES' }; }) as any;
-        // }
         callback(null, rows, fields || []);
     }
 

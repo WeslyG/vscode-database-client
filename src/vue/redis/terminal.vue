@@ -101,8 +101,6 @@ export default {
     },
     consoleExec() {
       const params = this.params.replace(/^\s+|\s+$/g, "");
-      // const paramsArr = splitargs(params);
-      const paramsArr = null;
 
       this.params = "";
       this.content += `> ${params}\n`;

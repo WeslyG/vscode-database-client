@@ -7,8 +7,6 @@ import * as vscode from "vscode";
 import RedisBaseNode from "./redisBaseNode"
 import { RedisFolderNode } from "./folderNode"
 
-// import { Console } from "console";
-
 export class DbNode extends RedisBaseNode {
 
     contextValue = ModelType.REDIS_FOLDER;
@@ -17,7 +15,6 @@ export class DbNode extends RedisBaseNode {
 
     constructor(readonly info: any, readonly parent: RedisBaseNode) {
         super('db' + info.name)
-        // this.info = info;
         this.parent = parent;
         this.contextValue = ModelType.REDIS_DB;
         this.iconPath = new vscode.ThemeIcon("database", new vscode.ThemeColor("dropdown.foreground"));
@@ -27,20 +24,8 @@ export class DbNode extends RedisBaseNode {
         this.level = parent.hasOwnProperty('level') ? parent.level + 1 : 0
     }
 
-    // async getChildren(): Promise<Node[]> {
-    //     const client = await this.getClient()
-    //     Console.log(this.database)
-        
-    //     // debugger
-    //     let keys: string[] = await client.keys("*")
-    //     Console.log("dbNodeGetChildren" + JSON.stringify(keys))
-    //     let list = RedisFolderNode.buildChilds(this, keys);
-    //     Console.log(JSON.stringify(list))
-    //     return list;
-    // }
 
     async getChildren(initialCall: boolean = true): Promise<Node[]> {  
-      // Console.log("$$$$$$$$$" + initialCall)
       if (initialCall || !this.keyList || this.keyList.length === 0) {  
           this.currentCursor = 0;  
           this.currentTemp = {};  
@@ -48,11 +33,6 @@ export class DbNode extends RedisBaseNode {
       }  
 
       let children = await RedisFolderNode.buildChilds(this, this.keyList);  
-    
-      if (this.hasLeftData() && children.length === 0) {  
-          const _message = this.contextValue === "redisFolder" ? vscode.l10n.t("Folder empty") : vscode.l10n.t("Db empty");
-          // children.unshift(new InfoNode(message));  
-      }
     
       return children;  
     }

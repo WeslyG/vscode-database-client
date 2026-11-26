@@ -20,10 +20,7 @@ import { Search } from '@element-plus/icons-vue';
 
 export default {
     components: { Search },
-    props:['result','toolbar'],
-    mounted(){
-        console.log(this.result)
-    }
+    props:['result','toolbar']
 };
 </script>
 

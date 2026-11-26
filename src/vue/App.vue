@@ -19,7 +19,6 @@ export default {
       }
       this.$i18n.locale.value = locale
     }).on("route", (path) => {
-      // console.log('onRoute', path)
       if (this.$route.name == path) {
         vscodeEvent.emit("route-" + this.$route.name)
       } else {

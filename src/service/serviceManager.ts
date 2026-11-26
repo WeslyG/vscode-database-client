@@ -101,7 +101,6 @@ export class ServiceManager {
         res.push(vscode.window.registerWebviewViewProvider(FilterViewProvider.viewType, new FilterViewProvider(), {
             webviewOptions: { retainContextWhenHidden: true },
         }))
-        // res.push(vscode.window.createTreeView("github.cweijan.history",{treeDataProvider:new HistoryProvider(this.context)}))
         ServiceManager.instance = this;
         this.isInit = true
         return res

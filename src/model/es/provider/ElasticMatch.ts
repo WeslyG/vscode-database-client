@@ -62,7 +62,6 @@ export class ElasticMatch {
             this.HasBody = true
             this.Range = new vscode.Range(this.Method.Range.start, this.Body.Range.end)
         } catch (error) {
-            // console.error(error.message)
             this.HasBody = false
             this.Range = new vscode.Range(this.Method.Range.start, this.Path.Range.end)
             this.Error = this.GetErrorFromMessage(txt, error.message)

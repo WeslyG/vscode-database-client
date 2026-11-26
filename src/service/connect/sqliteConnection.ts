@@ -57,7 +57,7 @@ export class SqliteConnection extends IConnection {
     commit(): void {
     }
     end(): void {
-        // this.sqlite.close()
+        // the process is short lived: closing the handle here would race the next command
     }
     isAlive(): boolean {
         return this.conneted;

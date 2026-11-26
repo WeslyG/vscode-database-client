@@ -150,7 +150,6 @@ export class MockRunner {
                 return "@sentence()"
             case "varchar":
                 return "@string('lower',5)"
-            // return "@cword(5)"
             case "tinyint":
                 return "@integer(0," + length + ")";
             case "smallint":

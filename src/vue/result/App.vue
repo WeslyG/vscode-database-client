@@ -223,7 +223,6 @@ export default {
         editList: [],
         lock: false,
       },
-      // hasChanged: false,
       waitCommitChange: [
       ]
     };
@@ -309,20 +308,9 @@ export default {
         type: "error",
       });
     });
-    // window.onkeypress = (e) => {
-    //   if (
-    //     (e.code == "Enter" && e.target.classList.contains("edit-column")) ||
-    //     (e.ctrlKey && e.code == "KeyS")
-    //   ) {
-    //     this.save();
-    //     e.stopPropagation();
-    //     e.preventDefault();
-    //   }
-    // };
     window.addEventListener("message", ({ data }) => {
       if (!data) return;
       const response = data.content;
-      console.log(data);
       this.result.transId=response.transId;
       this.table.loading = false;
       switch (data.type) {
@@ -405,7 +393,6 @@ export default {
         editList: [],
         lock: false,
       }
-      // this.hasChanged = false;
     },
     changePageSize(size) {
       if (Object.keys(this.update.editList).length > 0) {
@@ -432,7 +419,6 @@ export default {
       const element = this.$refs.hint;
       const observer = new ResizeObserver(entries => {
         entries.forEach(entry => {
-          console.log('Height changed:', entry.contentRect.height);
           this.hinHeight = entry.contentRect.height + 43;
           this.remainHeight = window.innerHeight - this.hinHeight;
           this.showFullBtn = window.outerWidth / window.innerWidth >= 2;
@@ -535,11 +521,6 @@ export default {
       vscodeEvent.emit("saveModify", { statements });
     },
     sendToVscode(event, param) {
-      if (event == 'dataModify') {
-        if (Object.keys(this.update.editList).length > 0) {
-          // this.hasChanged = true;
-        }
-      }
       vscodeEvent.emit(event, param);
     },
     openEditor(row, isCopy) {

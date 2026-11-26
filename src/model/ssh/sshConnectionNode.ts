@@ -31,7 +31,6 @@ export class SSHConnectionNode extends Node {
         this.fullPath = this.parentName + this.name;
         if (!file) {
             this.iconPath = new vscode.ThemeIcon("terminal");
-            // this.iconPath = path.join(Constants.RES_PATH, "icon/ssh.svg");
             this.label = `${sshConfig.username}@${sshConfig.host}`
         } else {
             this.iconPath = new vscode.ThemeIcon("folder")
@@ -159,17 +158,6 @@ export class SSHConnectionNode extends Node {
                             });
                         })
                     })
-
-                    // const start = new Date()
-                    // vscode.window.showInformationMessage(`Start uploading ${targetPath}.`)
-                    // sftp.fastPut(targetPath, this.fullPath + "/" + path.basename(targetPath), err => {
-                    //     if (err) {
-                    //         vscode.window.showErrorMessage(err.message)
-                    //     } else {
-                    //         vscode.window.showInformationMessage(`Upload ${this.fullPath} success, cost time: ${new Date().getTime() - start.getTime()}`)
-                    //         vscode.commands.executeCommand(Command.REFRESH)
-                    //     }
-                    // })
                 }
             })
     }

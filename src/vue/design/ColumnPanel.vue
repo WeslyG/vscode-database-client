@@ -296,7 +296,6 @@ export default {
       loadingInstance.close();
     },
     changeColumn(scope, field = '', newValue = '') {
-      console.log(scope)
       const rowIndex = scope.rowIndex != null ? scope.rowIndex : scope.$rowIndex;
       if (field) {
         scope.row[field] = newValue;
@@ -343,7 +342,6 @@ export default {
           "editState": 1
       }];
       this.$forceUpdate();
-      console.log(this.designData.editColumnList)
     },
     updateColumn() {
       if (this.batchMode) {
@@ -379,14 +377,6 @@ export default {
         table: this.designData.table,
         columnName: this.column.name,
       });
-      // this.execute(
-      //   `ALTER TABLE ${wrapByDb(
-      //     this.designData.table,
-      //     this.designData.dbType
-      //   )} ADD ${wrapByDb(this.column.name, this.designData.dbType)} ${
-      //     this.column.type
-      //   }`
-      // );
     },
     openEdit(scope) {
       const rowIndex = scope.rowIndex != null ? scope.rowIndex : scope.$rowIndex;

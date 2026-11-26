@@ -36,7 +36,6 @@ export class RedisFolderNode extends RedisBaseNode {
                 prefixMap[prefix].push(key)
             }   
         }
-        // Console.log(JSON.stringify(prefixMap))
 
         return Object.keys(prefixMap).map((prefix: string) => {
             if (prefixMap[prefix].length > 1) {

@@ -327,7 +327,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             const names = tags.map((tag) => tag.name).join(", ")
             node.description = node.description ? `${node.description} · ${names}` : names
         }
-        // Console.log(node.name + '&&&&&&'+ node.context)
         return node;
     }
 

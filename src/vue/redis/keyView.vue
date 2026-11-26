@@ -219,7 +219,7 @@ export default {
           nullColor: "#569cD6",
         });
       } catch (error) {
-        console.log(error);
+        // not JSON: show it as the raw text the user typed
         return this.edit.content;
       }
     },
@@ -254,7 +254,6 @@ export default {
       });
     },
     rename() {
-      console.log(this.key.name);
       vscodeEvent.emit("rename", {
         key: { name: this.key.name, newName: this.edit.name },
       });

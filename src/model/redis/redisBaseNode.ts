@@ -36,7 +36,6 @@ export default abstract class RedisBaseNode extends Node {
           Console.log(error)
         }
   
-        // Console.log("getKeyList" + JSON.stringify(ret))
         this.currentCursor = ret[0]
         return ret[1];
       }

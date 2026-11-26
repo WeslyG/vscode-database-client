@@ -185,8 +185,8 @@ ALTER TABLE ${table} ALTER COLUMN ${columnName} ${defaultDefinition};`;
         return `create database "${database}"`;
     }
     showTableSource(database: string, table: string): string {
+        // PostgreSQL has no SHOW CREATE TABLE; the source is assembled from the catalog
         return '';
-        // return `SHOW CREATE TABLE "${database}"."${table}";`
     }
     showViewSource(database: string, table: string): string {
         return `SELECT CONCAT('CREATE VIEW ',table_name,'\nAS\n(',regexp_replace(view_definition,';$',''),')') "Create View",table_name,view_definition from information_schema.views where table_schema='${database}' and table_name='${table}';`

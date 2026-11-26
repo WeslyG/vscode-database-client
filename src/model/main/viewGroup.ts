@@ -34,7 +34,6 @@ export class ViewGroup extends Node {
     }
 
     public async reload() {
-        // Console.log(this.pinedTables);
         await this.getChildren(false);
         this.provider.reload(this);
     }

@@ -95,7 +95,6 @@ export class ConnectionManager {
             Console.info(`connect ${connectionNode.dbType} ${connectionNode.host || connectionNode.dbPath || ""}${connectionNode.port ? ":" + connectionNode.port : ""}${connectionNode.usingSSH ? " over ssh" : ""}`);
             if (connection) {
                 if (connection.connection.isAlive()) {
-                    // Console.log("&&&&&&&&&&&&&"+connection.schema + connectionNode.schema)
                     if (connection.schema != connectionNode.schema) {
                         const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
                         try {
@@ -133,11 +132,9 @@ export class ConnectionManager {
             this.alivedConnection[key] = { connection: newConnection, ssh };
             newConnection.connect(async (err: Error) => {
                 if (err) {
-                    // Console.log('s111')
                     this.end(key, this.alivedConnection[key])
                     reject(err)
                 } else {
-                    // Console.log('s222')
                     try {
                         if (connectionNode?.dialect) {
                             const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
@@ -157,7 +154,6 @@ export class ConnectionManager {
     }
 
     private static async create(opt: Node): Promise<IConnection> {
-        // if (!opt.dbType) opt.dbType = DatabaseType.MYSQL
         switch (opt.dbType) {
             case DatabaseType.MYSQL:
                 return new MysqlConnection(opt)
@@ -196,7 +192,6 @@ export class ConnectionManager {
                 return new MongoConnection(opt);
             }
             case DatabaseType.REDIS:
-                // Console.log('redisredis')
                 return new RedisConnection(opt);
             case DatabaseType.KAFKA: {
                 const { KafkaConnection } = await import("./connect/kafkaConnection");

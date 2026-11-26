@@ -31,11 +31,6 @@ export class TableNode extends Node implements CopyAble {
             this.iconPath=new vscode.ThemeIcon("pinned");
         }
         this.description = `${meta.comment || ''} ${(meta.rows != null) ? `Rows ${meta.rows}` : ''}`
-        if (Util.supportColorIcon) {
-            // this.iconPath=new vscode.ThemeIcon("split-horizontal",new vscode.ThemeColor("problemsWarningIcon.foreground"))
-        }
-        if (parent != null) {
-        }
         this.init(parent)
         this.tooltip = this.getToolTipe(meta)
         this.cacheSelf()
@@ -147,7 +142,6 @@ export class TableNode extends Node implements CopyAble {
             }
         }
         let type = this.key + this.schema + '-design-' + this.table;
-        // Console.log(type)
         ViewManager.createWebviewPanel({
             path: "app", title: vscode.l10n.t("Design Table") + this.table, type,
             splitView: false, iconPath: Global.getExtPath("resources", "icon", "dropper.svg"),

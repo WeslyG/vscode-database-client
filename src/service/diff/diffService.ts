@@ -36,13 +36,6 @@ export class DiffService {
                     }
                     const data = { nodes: NodeUtil.removeParent(nodes), databaseList: NodeUtil.removeParent(databaseList) };
                     handler.emit('structDiffData', data)
-                }).on("execute", async sql => {
-                    try {
-                        // await this.execute(sql)
-                        handler.emit("success")
-                    } catch (error) {
-                        handler.emit("error", error.message)
-                    }
                 }).on("start", async (opt) => {
                     const fromTables = await new TableGroup(Node.nodeCache[opt.from.db.uid]).getChildren()
                     const toTables = await new TableGroup(Node.nodeCache[opt.to.db.uid]).getChildren()
