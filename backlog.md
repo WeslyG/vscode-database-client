@@ -1,13 +1,24 @@
 # Backlog
 
-## Feature work (2026-11-26)
+## Done (2026-11-26)
 
-- ~~Connection target (global/workspace)~~ — removed: everything is local, one store,
-  workspace entries merged once on activation.
-- ~~Colored tags per connection~~ — done: `TagStore`, tag row in the connect form,
-  color + badge in the tree.
+- ~~Connection target (global/workspace)~~ — removed: everything is local, one store.
+- ~~Colored tags per connection~~ — done: `TagStore`, tags next to the connection name in
+  the form, colour + badge in the tree.
 - ~~Filter the connection list~~ — done: search button in the view title, matches name,
   host, port, type and tag names.
+- ~~Sort the connection list~~ — done: by name, by type, by last use; remembered.
+- ~~Hide names~~ — removed: the feature was not needed.
+- ~~Migrations~~ — removed: the 3.x line starts clean, nothing to carry.
+- ~~Opt-in logging~~ — done: `dbclient-config.logLevel`, off by default.
+- ~~Docker round over the connectors~~ — done, see `tested.md`. Six bugs fixed.
+
+## Open
+
+- Microsoft SQL Server, Oracle, Snowflake, Redshift, KingbaseES, Dameng and Doris are
+  untested: no reachable image or no account. Run `scripts/smoke.sh` for each on a machine
+  that can (see `tested.md`).
+- S3 upload and download through the tree are untested (only listing was checked).
 
 Left over from that work, needs a decision (each is a deletion, so it waits for two
 confirmations):
