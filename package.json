@@ -1171,6 +1171,23 @@
           "type": "boolean",
           "default": false,
           "description": "%config.showLeftTables%"
+        },
+        "dbclient-config.logLevel": {
+          "type": "string",
+          "enum": [
+            "off",
+            "error",
+            "info",
+            "debug"
+          ],
+          "default": "off",
+          "enumDescriptions": [
+            "Nothing is written to the output channel",
+            "Connection and query errors",
+            "Errors plus what AirDB is doing",
+            "Everything, including per-call details"
+          ],
+          "description": "%config.logLevel%"
         }
       }
     },

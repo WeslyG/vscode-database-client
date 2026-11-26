@@ -103,5 +103,6 @@
 	"command.log.show": "显示日志",
 	"command.tree.search": "搜索",
 	"command.tree.clearSearch": "清除筛选",
-	"command.tree.sort": "排序连接"
+	"command.tree.sort": "排序连接",
+	"config.logLevel": "AirDB 写入 “Database Client” 输出通道的详细程度，默认关闭。"
 }

@@ -103,5 +103,6 @@
 	"command.log.show": "Show Log",
 	"command.tree.search": "Search",
 	"command.tree.clearSearch": "Clear filter",
-	"command.tree.sort": "Sort connections"
+	"command.tree.sort": "Sort connections",
+	"config.logLevel": "How much AirDB writes to the "Database Client" output channel. Off by default; set debug when something is not working."
 }

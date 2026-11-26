@@ -29,6 +29,7 @@ export enum ConfigKey {
     DEFAULT_LIMIT = "defaultSelectLimit",
     PREFER_CONNECTION_NAME = "preferConnectionName",
     DISABLE_SQL_CODELEN = "disableSqlCodeLen",
+    LOG_LEVEL = "logLevel",
 }
 
 export enum CodeCommand {

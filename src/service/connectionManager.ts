@@ -84,7 +84,7 @@ export class ConnectionManager {
         if (!connectionNode) {
             throw new Error(vscode.l10n.t("Connection is dead!"))
         }
-        Console.log(`get connection ${connectionNode.getConnectId()}`)
+        Console.debug(`get connection ${connectionNode.getConnectId()}`)
         return new Promise(async (resolve, reject) => {
 
             NodeUtil.of(connectionNode)
@@ -92,6 +92,7 @@ export class ConnectionManager {
             const key = getRequest.sessionId || connectionNode.getConnectId();
             const connection = this.alivedConnection[key];
             void DbTreeDataProvider.markUsed(connectionNode);
+            Console.info(`connect ${connectionNode.dbType} ${connectionNode.host || connectionNode.dbPath || ""}${connectionNode.port ? ":" + connectionNode.port : ""}${connectionNode.usingSSH ? " over ssh" : ""}`);
             if (connection) {
                 if (connection.connection.isAlive()) {
                     // Console.log("&&&&&&&&&&&&&"+connection.schema + connectionNode.schema)

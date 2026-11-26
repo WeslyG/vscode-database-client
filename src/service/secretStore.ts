@@ -90,6 +90,7 @@ export class SecretStore {
         }
         try {
             await this.secrets.store(this.id(node.key), JSON.stringify(secret));
+            Console.debug(`secret stored for ${node.key}: ${Object.keys(secret).filter((k) => secret[k] !== undefined).join(", ")}`);
             return true;
         } catch (error) {
             Console.log(`secret storage rejected the write: ${error?.message || error}`);
@@ -101,7 +102,10 @@ export class SecretStore {
         if (!this.secrets || !key) return undefined;
         try {
             const raw = await this.secrets.get(this.id(key));
-            if (!raw) return undefined;
+            if (!raw) {
+                Console.debug(`no secret for ${key}`);
+                return undefined;
+            }
             return JSON.parse(raw) as ConnectionSecret;
         } catch (error) {
             Console.log(`secret storage read failed: ${error?.message || error}`);

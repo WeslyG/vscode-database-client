@@ -82,5 +82,6 @@
 	"command.log.show": "Показать лог",
 	"command.tree.search": "Поиск",
 	"command.tree.clearSearch": "Сбросить фильтр",
-	"command.tree.sort": "Сортировка подключений"
+	"command.tree.sort": "Сортировка подключений",
+	"config.logLevel": "Сколько AirDB пишет в канал вывода «Database Client». По умолчанию выключено; включай debug, когда что-то не работает."
 }

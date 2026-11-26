@@ -18,6 +18,12 @@ vscode.window.createOutputChannel = () => ({
   show() {}, appendLine: (l) => logged.push(l), dispose() {},
 });
 vscode.ProgressLocation = { Notification: 15 };
+// the output channel is silent at the default logLevel "off"; this test is about
+// what reaches it, so turn error logging on
+vscode.workspace.getConfiguration = () => ({
+  get: (key, fallback) => (key === "logLevel" ? "error" : fallback),
+  update: () => Promise.resolve(),
+});
 
 let progressSettled;
 vscode.window.withProgress = (options, task) => {

@@ -82,5 +82,6 @@
 	"command.log.show": "إظهار السجل",
 	"command.tree.search": "بحث",
 	"command.tree.clearSearch": "مسح الفلتر",
-	"command.tree.sort": "ترتيب الاتصالات"
+	"command.tree.sort": "ترتيب الاتصالات",
+	"config.logLevel": "مقدار ما يكتبه AirDB في قناة الإخراج. معطّل افتراضيًا."
 }

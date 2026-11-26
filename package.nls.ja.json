@@ -82,5 +82,6 @@
 	"command.log.show": "ログを表示",
 	"command.tree.search": "検索",
 	"command.tree.clearSearch": "フィルターを解除",
-	"command.tree.sort": "接続の並び替え"
+	"command.tree.sort": "接続の並び替え",
+	"config.logLevel": "AirDB が “Database Client” 出力チャネルに書き込む量。既定では無効。"
 }

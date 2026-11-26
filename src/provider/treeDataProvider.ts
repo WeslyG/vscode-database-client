@@ -51,6 +51,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 // connection list itself - no intermediate "Local" group
                 const nodes = await this.getConnectionNodes();
                 const visible = this.filter ? nodes.filter((node) => this.matches(node)) : nodes;
+                Console.debug(`connections: ${visible.length}/${nodes.length} shown, sort=${DbTreeDataProvider.sortMode()}`);
                 res(this.sortNodes(visible));
                 return;
             }

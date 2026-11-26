@@ -1,6 +1,13 @@
 "use strict";
 import * as vscode from "vscode";
 import format = require('date-format');
+import { Global } from "./global";
+import { ConfigKey } from "./constants";
+
+/** How much of its own work AirDB writes to the output channel. */
+export type LogLevel = "off" | "error" | "info" | "debug";
+
+const LEVEL_ORDER: Record<LogLevel, number> = { off: 0, error: 1, info: 2, debug: 3 };
 
 export class Console {
     /**
@@ -10,6 +17,38 @@ export class Console {
      * explicitly asks to see the log.
      */
     public static log(value: any) {
+        Console.write("error", value);
+    }
+
+    /** What AirDB is doing: connect, query, expand. Visible at info and above. */
+    public static info(value: any) {
+        Console.write("info", value);
+    }
+
+    /** Per-call detail for when something does not work. Visible only at debug. */
+    public static debug(value: any) {
+        Console.write("debug", value);
+    }
+
+    /**
+     * The log level comes from the dbclient-config.logLevel setting and is off by
+     * default, so a normal session writes nothing. Reading it on every line keeps
+     * the change effective without a restart.
+     */
+    public static level(): LogLevel {
+        try {
+            const configured = Global.getConfig<string>(ConfigKey.LOG_LEVEL, "off") as LogLevel;
+            return configured in LEVEL_ORDER ? configured : "off";
+        } catch (error) {
+            // before the extension context exists there is nothing to read
+            return "off";
+        }
+    }
+
+    private static write(level: Exclude<LogLevel, "off">, value: any) {
+        if (LEVEL_ORDER[Console.level()] < LEVEL_ORDER[level]) {
+            return;
+        }
         if (this.outputChannel == null) {
             this.outputChannel = vscode.window.createOutputChannel("Database Client");
         }
@@ -17,7 +56,8 @@ export class Console {
             console.trace(value);
         }
         const begin = format('yyyy-MM-dd hh:mm:ss', new Date());
-        this.outputChannel.appendLine(`${begin} ${value}`);
+        const tag = level == "debug" ? "DEBUG" : level == "info" ? "INFO" : "ERROR";
+        this.outputChannel.appendLine(`${begin} ${tag} ${value}`);
     }
 
     /** Reveals the output channel. Only for an explicit "show log" request. */

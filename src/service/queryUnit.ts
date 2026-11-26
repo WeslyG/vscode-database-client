@@ -17,7 +17,15 @@ import { Util } from "@/common/util"
 import { SQLParser } from "@/provider/parser/sqlParser"
 export class QueryUnit {
 
+    /** One-line form of a statement for the log, without dumping a whole script. */
+    private static preview(sql: string, limit = 300): string {
+        const oneLine = String(sql || "").replace(/\s+/g, " ").trim();
+        return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
+    }
+
     public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: any[]): Promise<QueryResult<T>> {
+        const startedAt = Date.now();
+        Console.debug(`sql: ${QueryUnit.preview(sql)}${values && values.length ? ` [${values.length} binds]` : ""}`);
         return new Promise((resolve, reject) => {
             const handler = (err: Error, rows, fields, total) => {
                 if (err) {
@@ -25,8 +33,10 @@ export class QueryUnit {
                         Console.log(`Execute sql fail : ${sql}`);
                         Console.log(err);
                     }
+                    Console.debug(`sql failed after ${Date.now() - startedAt}ms`);
                     reject(err);
                 } else {
+                    Console.debug(`sql ok in ${Date.now() - startedAt}ms, ${Array.isArray(rows) ? rows.length : 0} row(s)`);
                     resolve(({ rows, fields, total }));
                 }
             };

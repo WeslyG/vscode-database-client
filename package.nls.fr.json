@@ -82,5 +82,6 @@
 	"command.log.show": "Afficher le journal",
 	"command.tree.search": "Rechercher",
 	"command.tree.clearSearch": "Effacer le filtre",
-	"command.tree.sort": "Trier les connexions"
+	"command.tree.sort": "Trier les connexions",
+	"config.logLevel": "Quantité de messages écrits par AirDB dans le canal « Database Client ». Désactivé par défaut."
 }
