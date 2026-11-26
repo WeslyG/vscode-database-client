@@ -1,0 +1,358 @@
+<template>
+  <div class="list">
+    <div class="search">
+      <div class="search__box">
+        <i class="codicon codicon-search search__icon"></i>
+        <input
+          ref="input"
+          class="search__input"
+          type="search"
+          :placeholder="labels.filter"
+          :value="filter"
+          spellcheck="false"
+          autocomplete="off"
+          @input="onFilterInput"
+          @keydown.esc.stop="clearFilter"
+        />
+        <button
+          class="search__clear"
+          :class="{ 'search__clear--shown': filter.length > 0 }"
+          type="button"
+          :title="'Clear'"
+          @click="clearFilter"
+        >
+          <i class="codicon codicon-close"></i>
+        </button>
+      </div>
+      <div class="sort">
+        <button
+          v-for="mode in sortModes"
+          :key="mode.id"
+          class="sort__button"
+          :class="{ 'sort__button--active': sort === mode.id }"
+          type="button"
+          :title="mode.title"
+          @click="setSort(mode.id)"
+        >{{ mode.label }}</button>
+      </div>
+    </div>
+
+    <div
+      ref="rows"
+      class="rows"
+      tabindex="0"
+      @keydown="onKeydown"
+      @click="closeMenu"
+    >
+      <template v-for="row in visible" :key="row.uid">
+        <div
+          class="row"
+          :class="{
+            'row--active': row.uid === activeUid,
+            'row--inactive': row.disabled,
+          }"
+          :style="{ paddingLeft: 4 + row.depth * 12 + 'px' }"
+          @click="onRowClick(row, $event)"
+          @dblclick="onRowDoubleClick(row)"
+          @contextmenu.prevent.stop="openMenu(row, $event)"
+        >
+          <span class="row__twisty" :class="{ 'row__twisty--hidden': !row.collapsible }">
+            <i
+              class="codicon"
+              :class="row.expanded ? 'codicon-chevron-down' : 'codicon-chevron-right'"
+            ></i>
+          </span>
+          <span class="row__icon">
+            <img v-if="row.iconSrc" class="row__img" :src="row.iconSrc" alt="" />
+            <i v-else class="codicon" :class="'codicon-' + (row.icon || 'circle-outline')"></i>
+          </span>
+          <span class="row__label" :class="{ 'row__label--group': row.collapsible }">{{ row.label }}</span>
+          <span v-if="row.tags && row.tags.length" class="row__tags">
+            <span
+              v-for="tag in row.tags"
+              :key="tag.name"
+              class="tag"
+              :style="{ background: tagColor(tag.color) }"
+              :title="tag.name"
+            >{{ tag.name }}</span>
+          </span>
+          <span v-if="row.busy" class="row__busy"><i class="codicon codicon-loading codicon-modifier-spin"></i></span>
+          <span class="row__description">{{ row.description }}</span>
+        </div>
+      </template>
+      <div v-if="!visible.length" class="empty">{{ emptyText }}</div>
+    </div>
+
+    <div
+      v-if="menu.visible"
+      class="menu"
+      :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
+      @click.stop
+    >
+      <template v-for="(item, index) in menu.items" :key="item.command + index">
+        <div v-if="item.separator" class="menu__separator"></div>
+        <div v-else class="menu__item" @click="runMenu(item)">
+          <span class="menu__icon">
+            <i v-if="item.icon" class="codicon" :class="'codicon-' + iconName(item.icon)"></i>
+          </span>
+          <span>{{ item.title }}</span>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+
+<script>
+const vscode = acquireVsCodeApi();
+
+export default {
+  data() {
+    return {
+      filter: "",
+      sort: "name",
+      labels: { filter: "Filter connections", empty: "No connections yet", noMatch: "Nothing matches" },
+      sortModes: [
+        { id: "name", label: "A-Z", title: "Sort by name" },
+        { id: "type", label: "Type", title: "Sort by type" },
+        { id: "recent", label: "Recent", title: "Sort by last use" },
+      ],
+      /** root rows, each with a children array filled on expand */
+      rows: [],
+      expanded: {},
+      loading: {},
+      activeUid: null,
+      menu: { visible: false, x: 0, y: 0, uid: null, items: [] },
+      pendingMenu: null,
+    };
+  },
+  computed: {
+    visible() {
+      const flat = [];
+      const walk = (nodes, depth) => {
+        for (const node of nodes) {
+          flat.push({ ...node, depth });
+          if (node.collapsible && this.expanded[node.uid] && node.children) {
+            walk(node.children, depth + 1);
+          }
+        }
+      };
+      walk(this.rows, 0);
+      return flat;
+    },
+    emptyText() {
+      if (this.filter) {
+        return `${this.labels.noMatch} "${this.filter}"`;
+      }
+      return this.labels.empty;
+    },
+  },
+  mounted() {
+    window.addEventListener("message", this.onMessage);
+    document.addEventListener("click", this.closeMenu);
+    document.addEventListener("keydown", this.onGlobalKey);
+    vscode.postMessage({ type: "ready" });
+  },
+  beforeUnmount() {
+    window.removeEventListener("message", this.onMessage);
+    document.removeEventListener("click", this.closeMenu);
+    document.removeEventListener("keydown", this.onGlobalKey);
+  },
+  methods: {
+    post(message) {
+      vscode.postMessage(message);
+    },
+    onMessage(event) {
+      const message = event.data;
+      if (!message) {
+        return;
+      }
+      switch (message.type) {
+        case "state":
+          this.filter = message.filter || "";
+          this.sort = message.sort || "name";
+          if (message.labels) {
+            this.labels = message.labels;
+          }
+          return;
+        case "rows":
+          this.rows = message.rows || [];
+          return;
+        case "children": {
+          const node = this.findNode(message.uid);
+          if (node) {
+            node.children = message.rows || [];
+            this.expanded[message.uid] = true;
+          }
+          delete this.loading[message.uid];
+          return;
+        }
+        case "menu":
+          this.showMenu(message);
+          return;
+        case "error":
+          this.loading = {};
+          return;
+        default:
+          return;
+      }
+    },
+    findNode(uid) {
+      const walk = (nodes) => {
+        for (const node of nodes) {
+          if (node.uid === uid) {
+            return node;
+          }
+          if (node.children) {
+            const hit = walk(node.children);
+            if (hit) {
+              return hit;
+            }
+          }
+        }
+        return null;
+      };
+      return walk(this.rows);
+    },
+    onFilterInput(event) {
+      this.filter = event.target.value;
+      clearTimeout(this.filterTimer);
+      this.filterTimer = setTimeout(() => this.post({ type: "filter", text: this.filter }), 120);
+    },
+    clearFilter() {
+      if (!this.filter) {
+        return;
+      }
+      this.filter = "";
+      clearTimeout(this.filterTimer);
+      this.post({ type: "filter", text: "" });
+    },
+    setSort(mode) {
+      if (this.sort === mode) {
+        return;
+      }
+      this.sort = mode;
+      this.post({ type: "sort", mode });
+    },
+    tagColor(color) {
+      // theme colours reach webviews as CSS variables: charts.red -> --vscode-charts-red
+      if (!color) {
+        return "var(--vscode-badge-background)";
+      }
+      return `var(--vscode-${String(color).replace(/\./g, "-")})`;
+    },
+    iconName(icon) {
+      return String(icon).replace(/^\$\(|\)$/g, "");
+    },
+    onRowClick(row) {
+      this.activeUid = row.uid;
+      if (row.collapsible) {
+        this.toggle(row);
+        return;
+      }
+      this.post({ type: "open", uid: row.uid });
+    },
+    onRowDoubleClick(row) {
+      if (row.collapsible) {
+        this.post({ type: "open", uid: row.uid });
+      }
+    },
+    toggle(row) {
+      if (this.expanded[row.uid]) {
+        this.expanded[row.uid] = false;
+        this.post({ type: "collapse", uid: row.uid });
+        return;
+      }
+      if (row.children) {
+        this.expanded[row.uid] = true;
+        return;
+      }
+      this.loading[row.uid] = true;
+      this.post({ type: "expand", uid: row.uid });
+    },
+    openMenu(row, event) {
+      this.activeUid = row.uid;
+      this.pendingMenu = { uid: row.uid, x: event.clientX, y: event.clientY };
+      this.post({ type: "menu", uid: row.uid, x: event.clientX, y: event.clientY });
+    },
+    showMenu(message) {
+      const pending = this.pendingMenu;
+      if (!pending || pending.uid !== message.uid) {
+        return;
+      }
+      const items = [];
+      let lastGroup = null;
+      for (const item of message.items || []) {
+        const group = String(item.group || "").replace(/@.*$/, "");
+        if (lastGroup !== null && group !== lastGroup) {
+          items.push({ separator: true });
+        }
+        lastGroup = group;
+        items.push(item);
+      }
+      // keep the menu inside the panel
+      const width = 220;
+      const x = Math.min(pending.x, Math.max(0, window.innerWidth - width));
+      const y = Math.min(pending.y, Math.max(0, window.innerHeight - Math.min(items.length * 24 + 8, 320)));
+      this.menu = { visible: true, x, y, uid: pending.uid, items };
+      this.pendingMenu = null;
+    },
+    closeMenu() {
+      if (this.menu.visible) {
+        this.menu = { visible: false, x: 0, y: 0, uid: null, items: [] };
+      }
+    },
+    runMenu(item) {
+      this.post({ type: "run", command: item.command, uid: this.menu.uid });
+      this.closeMenu();
+    },
+    onKeydown(event) {
+      const rows = this.visible;
+      const index = rows.findIndex((row) => row.uid === this.activeUid);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? Math.min(index + 1, rows.length - 1) : Math.max(index - 1, 0);
+        if (rows[next]) {
+          this.activeUid = rows[next].uid;
+        }
+        return;
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const row = rows[index];
+        if (!row || !row.collapsible) {
+          return;
+        }
+        const isExpanded = !!this.expanded[row.uid];
+        if (event.key === "ArrowRight" && !isExpanded) {
+          this.toggle(row);
+        } else if (event.key === "ArrowLeft" && isExpanded) {
+          this.toggle(row);
+        }
+        return;
+      }
+      if (event.key === "Enter" && rows[index]) {
+        event.preventDefault();
+        this.onRowClick(rows[index]);
+        return;
+      }
+      if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+        event.preventDefault();
+        const row = rows[index];
+        if (row) {
+          this.post({ type: "menu", uid: row.uid, x: 40, y: 40 });
+          this.pendingMenu = { uid: row.uid, x: 40, y: 40 };
+        }
+        return;
+      }
+      if (event.key === "Escape") {
+        this.clearFilter();
+      }
+    },
+    onGlobalKey(event) {
+      if (event.key === "Escape") {
+        this.closeMenu();
+      }
+    },
+  },
+};
+</script>

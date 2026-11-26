@@ -7,9 +7,11 @@ function read(relativePath) {
 }
 
 const pkg = read("package.json");
+// the tree item menu moved out of the manifest into its own file
+const menuText = read("src/common/connectionMenu.json");
 assert.match(pkg, /dbclient\.rabbitmq\.queue\.view/);
 assert.match(pkg, /dbclient\.rabbitmq\.queue\.send/);
-assert.match(pkg, /viewItem == rabbitmqQueue/);
+assert.match(pkg + menuText, /viewItem == rabbitmqQueue/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /RabbitMQQueueNode/);

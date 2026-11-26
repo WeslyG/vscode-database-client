@@ -1,0 +1,422 @@
+[
+  {
+    "command": "dbclient.refresh",
+    "when": "(viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/) || (viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/) || (viewItem == userGroup) || (viewItem == database) || (viewItem == tableGroup) || (viewItem == viewGroup) || (viewItem == procedureGroup) || (viewItem == functionGroup) || (viewItem == triggerGroup) || (view == activitybar.dbclient.sql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/)",
+    "group": "inline@-2",
+    "icon": "refresh"
+  },
+  {
+    "command": "dbclient.connection.edit",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "group": "1_mysql@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.connection.open",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "group": "1_mysql@3",
+    "icon": null
+  },
+  {
+    "command": "dbclient.connection.disable",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "group": "1_mysql@4",
+    "icon": null
+  },
+  {
+    "command": "dbclient.host.copy",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection)$/",
+    "group": "1_mysql@6",
+    "icon": null
+  },
+  {
+    "command": "dbclient.database.add",
+    "when": "viewItem == connection",
+    "group": "2_mysql@0",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.query.add",
+    "when": "viewItem == queryGroup",
+    "group": "2_mysql@0",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.query.rename",
+    "when": "viewItem == query",
+    "group": "2_mysql@0",
+    "icon": null
+  },
+  {
+    "command": "dbclient.query.run",
+    "when": "viewItem == query",
+    "group": "2_mysql@0",
+    "icon": "run"
+  },
+  {
+    "command": "dbclient.server.info",
+    "when": "viewItem == connection",
+    "group": "4_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.data.import",
+    "when": "(viewItem == connection) || (viewItem == database)",
+    "group": "8_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.connection.delete",
+    "when": "(viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/) || (viewItem =~ /(sshConnection|ftpConnection)/)",
+    "group": "10mysql@2",
+    "icon": "trash"
+  },
+  {
+    "command": "dbclient.connection.terminal",
+    "when": "(viewItem =~ /^(connection|catalog)$/) || (viewItem == redisConnection) || (viewItem == sshConnection)",
+    "group": "inline@2",
+    "icon": "terminal"
+  },
+  {
+    "command": "dbclient.query.switch",
+    "when": "viewItem =~ /^(connection|catalog|database|esConnection|esIndex)$/",
+    "group": "inline@5",
+    "icon": "symbol-file"
+  },
+  {
+    "command": "dbclient.template.user",
+    "when": "viewItem == userGroup",
+    "group": "1_mysql@1",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.change.user",
+    "when": "viewItem == user",
+    "group": "1_mysql@-1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.user.grant",
+    "when": "viewItem == user",
+    "group": "1_mysql@0",
+    "icon": null
+  },
+  {
+    "command": "dbclient.delete.user",
+    "when": "viewItem == user",
+    "group": "1_mysql@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.name.copy",
+    "when": "viewItem =~ /^(catalog|user|database|esColumn|column|table|view|esIndex|procedure|function|trigger|mongoTable|redisKey)$/",
+    "group": "-1_mysql@-5",
+    "icon": null
+  },
+  {
+    "command": "dbclient.db.truncate",
+    "when": "viewItem == database",
+    "group": "4_mysql@4",
+    "icon": null
+  },
+  {
+    "command": "dbclient.db.drop",
+    "when": "viewItem =~ /(database|catalog)/",
+    "group": "4_mysql@5",
+    "icon": null
+  },
+  {
+    "command": "dbclient.data.export",
+    "when": "(viewItem == database) || (viewItem =~ /^(table|view)$/)",
+    "group": "mysql@5",
+    "icon": null
+  },
+  {
+    "command": "dbclient.struct.export",
+    "when": "(viewItem == database) || (viewItem =~ /^(table|view)$/)",
+    "group": "mysql@6",
+    "icon": null
+  },
+  {
+    "command": "dbclient.document.generate",
+    "when": "viewItem == database",
+    "group": "mysql@7",
+    "icon": null
+  },
+  {
+    "command": "dbclient.table.pin",
+    "when": "viewItem =~ /^(table|view)$/ && table.pined == false",
+    "group": "inline@3",
+    "icon": "pinned"
+  },
+  {
+    "command": "dbclient.table.unpin",
+    "when": "viewItem =~ /^(table|view)$/ && table.pined == true",
+    "group": "inline@3",
+    "icon": "pin"
+  },
+  {
+    "command": "dbclient.table.drop",
+    "when": "(viewItem == table && false) || (viewItem == table)",
+    "group": "inline@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.table.design",
+    "when": "viewItem == table",
+    "group": "1_inline@0",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.sql",
+    "when": "viewItem == table",
+    "group": "inline@5",
+    "icon": "symbol-file"
+  },
+  {
+    "command": "dbclient.table.source",
+    "when": "viewItem =~ /^(table)$/",
+    "group": "1_inline@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.view.source",
+    "when": "viewItem =~ /^(view)$/",
+    "group": "1_inline@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.column.add",
+    "when": "viewItem == table",
+    "group": "1_inline@6",
+    "icon": null
+  },
+  {
+    "command": "dbclient.mock.table",
+    "when": "viewItem == table",
+    "group": "1_inline1@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.table.truncate",
+    "when": "viewItem == table",
+    "group": "2_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.table",
+    "when": "viewItem == tableGroup",
+    "group": "inline",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.column.up",
+    "when": "viewItem == column",
+    "group": "inline@0",
+    "icon": "arrow-up"
+  },
+  {
+    "command": "dbclient.column.down",
+    "when": "viewItem == column",
+    "group": "inline@2",
+    "icon": "arrow-down"
+  },
+  {
+    "command": "dbclient.column.drop",
+    "when": "viewItem == column",
+    "group": "3_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.view",
+    "when": "viewItem == viewGroup",
+    "group": "inline",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.delete.view",
+    "when": "viewItem == view",
+    "group": "1_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.procedure",
+    "when": "viewItem == procedureGroup",
+    "group": "inline",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.delete.procedure",
+    "when": "viewItem == procedure",
+    "group": "2_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.function",
+    "when": "viewItem == functionGroup",
+    "group": "inline",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.delete.function",
+    "when": "viewItem == function",
+    "group": "1_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.template.trigger",
+    "when": "viewItem == triggerGroup",
+    "group": "inline",
+    "icon": "add"
+  },
+  {
+    "command": "dbclient.delete.trigger",
+    "when": "viewItem == trigger",
+    "group": "1_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.redis.connection.status",
+    "when": "viewItem == redisConnection",
+    "group": "connection",
+    "icon": null
+  },
+  {
+    "command": "dbclient.redis.key.del",
+    "when": "viewItem =~ /^(redisKey|redisFolder)$/",
+    "group": "inline",
+    "icon": "trash"
+  },
+  {
+    "command": "dbclient.kafka.topic.view",
+    "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+    "group": "inline@0",
+    "icon": "eye"
+  },
+  {
+    "command": "dbclient.kafka.topic.send",
+    "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+    "group": "inline@1",
+    "icon": "send"
+  },
+  {
+    "command": "dbclient.rabbitmq.queue.view",
+    "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+    "group": "inline@0",
+    "icon": "eye"
+  },
+  {
+    "command": "dbclient.rabbitmq.queue.send",
+    "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+    "group": "inline@1",
+    "icon": "send"
+  },
+  {
+    "command": "dbclient.s3.object.upload",
+    "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+    "group": "inline@0",
+    "icon": "cloud-upload"
+  },
+  {
+    "command": "dbclient.s3.folder.new",
+    "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+    "group": "s3@1",
+    "icon": "new-folder"
+  },
+  {
+    "command": "dbclient.s3.object.open",
+    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "group": "inline@0",
+    "icon": "go-to-file"
+  },
+  {
+    "command": "dbclient.s3.object.download",
+    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "group": "inline@1",
+    "icon": "cloud-download"
+  },
+  {
+    "command": "dbclient.s3.object.copy",
+    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "group": "s3@2",
+    "icon": "copy"
+  },
+  {
+    "command": "dbclient.s3.object.presign",
+    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "group": "s3@3",
+    "icon": "link"
+  },
+  {
+    "command": "dbclient.s3.object.delete",
+    "when": "(view == activitybar.dbclient.sql && viewItem == s3Object) || (view == activitybar.dbclient.sql && viewItem == s3Folder)",
+    "group": "s3@4",
+    "icon": "trash"
+  },
+  {
+    "command": "dbclient.zookeeper.znode.open",
+    "when": "view == activitybar.dbclient.sql && viewItem == zookeeperZnode",
+    "group": "inline@0",
+    "icon": "go-to-file"
+  },
+  {
+    "command": "dbclient.ssh.host.copy",
+    "when": "viewItem =~ /(sshConnection|ftpConnection)/",
+    "group": "0_connection@-2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.forward.port",
+    "when": "viewItem == sshConnection",
+    "group": "1_nosql@0",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.socks.port",
+    "when": "viewItem == sshConnection",
+    "group": "1_nosql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.file.new",
+    "when": "(viewItem =~ /(sshConnection|ftpConnection)/) || (viewItem =~ /(folder|ftpFolder)/)",
+    "group": "2_connection@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.folder.new",
+    "when": "(viewItem =~ /(sshConnection|ftpConnection)/) || (viewItem =~ /(folder|ftpFolder)/)",
+    "group": "2_connection@4",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.path.copy",
+    "when": "viewItem =~ /(folder|file|link)/",
+    "group": "ssh@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.folder.open",
+    "when": "viewItem == folder",
+    "group": "ssh@2",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.file.upload",
+    "when": "viewItem =~ /(folder|ftpFolder)/",
+    "group": "inline@-2",
+    "icon": "cloud-upload"
+  },
+  {
+    "command": "dbclient.ssh.file.delete",
+    "when": "viewItem =~ /^(folder|ftpFolder|file|ftpFile|redisFolder)$/",
+    "group": "folder@4",
+    "icon": null
+  },
+  {
+    "command": "dbclient.ssh.file.download",
+    "when": "(viewItem =~ /(folder|file|ftpFile)/) || (viewItem =~ /(file|ftpFile)/)",
+    "group": "file@1",
+    "icon": "cloud-download"
+  }
+]

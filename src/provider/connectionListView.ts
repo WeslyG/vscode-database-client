@@ -1,0 +1,346 @@
+import * as vscode from "vscode";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { DbTreeDataProvider } from "./treeDataProvider";
+import { Node } from "@/model/interface/node";
+import { TagStore } from "@/service/tag/tagStore";
+import { evaluateWhen } from "@/common/whenClause";
+import MENU from "@/common/connectionMenu.json";
+import { Console } from "@/common/Console";
+
+/** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
+export interface ListRow {
+    uid: string;
+    label: string;
+    description?: string;
+    tooltip?: string;
+    contextValue?: string;
+    icon?: string;
+    /** a per-database svg from resources/icon, served through the webview */
+    iconSrc?: string;
+    tags?: { name: string; color?: string }[];
+    collapsible: boolean;
+    expanded: boolean;
+    disabled?: boolean;
+    dbType?: string;
+}
+
+interface MenuEntry {
+    command: string;
+    when?: string;
+    group: string;
+    icon?: string | null;
+}
+
+const EXPANDED_KEY = "dbclient.list.expanded";
+
+/**
+ * The connection list, drawn by a webview instead of a TreeView.
+ *
+ * A TreeView cannot be styled, cannot hold a search box and cannot show tags the way we
+ * want, so the panel is a webview view. The node tree from DbTreeDataProvider stays the
+ * source of data: rows are sent lazily, children only when a node is expanded.
+ */
+export class ConnectionListView implements vscode.WebviewViewProvider {
+
+    public static readonly viewType = "dbclient.connections";
+
+    private view?: vscode.WebviewView;
+    private readonly nodes = new Map<string, Node>();
+    private readonly expanded = new Set<string>();
+    private readonly menu: MenuEntry[] = MENU;
+    private readonly titles: Record<string, string>;
+
+    constructor(private readonly extensionUri: vscode.Uri, private readonly context: vscode.ExtensionContext) {
+        this.titles = ConnectionListView.readTitles(extensionUri.fsPath);
+        for (const uid of context.globalState.get<string[]>(EXPANDED_KEY, [])) {
+            this.expanded.add(uid);
+        }
+    }
+
+    public resolveWebviewView(view: vscode.WebviewView): void {
+        this.view = view;
+        view.webview.options = {
+            enableScripts: true,
+            localResourceRoots: [
+                vscode.Uri.joinPath(this.extensionUri, "out", "webview"),
+                vscode.Uri.joinPath(this.extensionUri, "resources", "icon"),
+            ],
+        };
+        view.webview.html = this.html(view.webview);
+
+        view.webview.onDidReceiveMessage(async (message: { type: string; [key: string]: unknown }) => {
+            try {
+                await this.handle(message);
+            } catch (error) {
+                Console.log(`connection list: ${message?.type} failed: ${error?.message || error}`);
+                this.post({ type: "error", message: `${error?.message || error}` });
+            }
+        });
+
+        DbTreeDataProvider.onFilterChanged(() => this.pushState());
+
+        // the node tree is the data source: when it changes, the visible rows follow
+        const provider = DbTreeDataProvider.instances[0];
+        provider?.onDidChangeTreeData(() => {
+            void this.pushRoot();
+            for (const uid of this.expanded) {
+                void this.pushChildren(uid);
+            }
+        });
+    }
+
+    private async handle(message: { type: string; [key: string]: unknown }): Promise<void> {
+        switch (message.type) {
+            case "ready":
+                await this.pushState();
+                await this.pushRoot();
+                return;
+            case "refresh":
+                await this.pushRoot();
+                return;
+            case "expand":
+                await this.pushChildren(String(message.uid));
+                return;
+            case "collapse": {
+                const uid = String(message.uid);
+                this.expanded.delete(uid);
+                await this.saveExpanded();
+                return;
+            }
+            case "filter": {
+                const provider = DbTreeDataProvider.instances[0];
+                await provider?.applyFilter(String(message.text || ""));
+                await this.pushRoot();
+                return;
+            }
+            case "sort": {
+                await DbTreeDataProvider.setSortMode(String(message.mode || "name") as never);
+                await this.pushRoot();
+                return;
+            }
+            case "menu": {
+                const node = this.nodes.get(String(message.uid));
+                this.post({ type: "menu", uid: message.uid, x: message.x, y: message.y, items: node ? this.menuFor(node) : [] });
+                return;
+            }
+            case "run": {
+                const node = this.nodes.get(String(message.uid));
+                if (!node) {
+                    throw new Error(`unknown node ${message.uid}`);
+                }
+                await vscode.commands.executeCommand(String(message.command), node);
+                return;
+            }
+            case "open": {
+                const node = this.nodes.get(String(message.uid));
+                if (!node) {
+                    throw new Error(`unknown node ${message.uid}`);
+                }
+                const command = node.command;
+                if (!command) {
+                    // a group node has no action of its own: expanding is the action
+                    return;
+                }
+                await vscode.commands.executeCommand(command.command, ...(command.arguments || []));
+                return;
+            }
+            default:
+                return;
+        }
+    }
+
+    // --- data -----------------------------------------------------------------
+
+    private provider(): DbTreeDataProvider {
+        const provider = DbTreeDataProvider.instances[0];
+        if (!provider) {
+            throw new Error("the connection tree is not ready yet");
+        }
+        return provider;
+    }
+
+    public async pushRoot(): Promise<void> {
+        if (!this.view) {
+            return;
+        }
+        const rows = (await this.provider().getChildren()).map((node) => this.toRow(node));
+        this.post({ type: "rows", rows });
+    }
+
+    private async pushChildren(uid: string): Promise<void> {
+        const node = this.nodes.get(uid);
+        if (!node) {
+            return;
+        }
+        this.expanded.add(uid);
+        await this.saveExpanded();
+        const children = await node.getChildren();
+        for (const child of children) {
+            child.parent = node;
+        }
+        this.post({ type: "children", uid, rows: children.map((child) => this.toRow(child)) });
+    }
+
+    private toRow(node: Node): ListRow {
+        this.nodes.set(node.uid, node);
+        const collapsible = node.collapsibleState !== vscode.TreeItemCollapsibleState.None;
+        const { icon, iconSrc } = this.iconOf(node);
+        return {
+            uid: node.uid,
+            label: ConnectionListView.labelOf(node),
+            description: this.describe(node),
+            tooltip: typeof node.tooltip === "string" ? node.tooltip : undefined,
+            contextValue: node.contextValue,
+            icon,
+            iconSrc,
+            tags: node.tags?.length
+                ? TagStore.resolve(node.tags).map((tag) => ({ name: tag.name, color: tag.color }))
+                : undefined,
+            collapsible,
+            expanded: this.expanded.has(node.uid),
+            disabled: node.disable === true,
+            dbType: node.dbType,
+        };
+    }
+
+    /**
+     * Most database types ship their own svg; everything else uses a codicon, which is
+     * what ThemeIcon already carries.
+     */
+    private iconOf(node: Node): { icon?: string; iconSrc?: string } {
+        const iconPath = node.iconPath as unknown;
+        if (iconPath instanceof vscode.ThemeIcon) {
+            return { icon: iconPath.id };
+        }
+        let file: string | undefined;
+        if (typeof iconPath === "string") {
+            file = iconPath;
+        } else if (iconPath && typeof iconPath === "object") {
+            const pair = iconPath as { light?: string; dark?: string };
+            file = pair.dark || pair.light;
+        }
+        if (file && this.view) {
+            return { iconSrc: this.view.webview.asWebviewUri(vscode.Uri.file(file)).toString() };
+        }
+        return {};
+    }
+
+    /**
+     * A tree item had one line and the label usually took it, so the endpoint was only
+     * visible after opening the connection. A row can afford a second column.
+     */
+    private describe(node: Node): string | undefined {
+        const label = ConnectionListView.labelOf(node);
+        const dbPath = (node as unknown as { dbPath?: string }).dbPath;
+        const endpoint = dbPath || (node.host ? `${node.host}:${node.port}` : "");
+        const extra = (node.description || "").trim();
+        const parts = [endpoint && endpoint !== label ? endpoint : "", extra].filter(Boolean);
+        return parts.length ? parts.join(" · ") : undefined;
+    }
+
+    private static labelOf(node: Node): string {
+        const label = node.label as unknown;
+        if (typeof label === "string") {
+            return label;
+        }
+        if (label && typeof label === "object" && "label" in label) {
+            return `${(label as { label: string }).label}`;
+        }
+        return node.name || "";
+    }
+
+    private async saveExpanded(): Promise<void> {
+        await this.context.globalState.update(EXPANDED_KEY, [...this.expanded]);
+    }
+
+    private async pushState(): Promise<void> {
+        const provider = DbTreeDataProvider.instances[0];
+        this.post({
+            type: "state",
+            sort: DbTreeDataProvider.sortMode(),
+            filter: provider?.currentFilter || "",
+            tags: TagStore.all(),
+            labels: {
+                filter: vscode.l10n.t("Filter connections"),
+                empty: vscode.l10n.t("No connections yet"),
+                noMatch: vscode.l10n.t("Nothing matches"),
+                sortName: vscode.l10n.t("Name"),
+                sortType: vscode.l10n.t("Type"),
+                sortRecent: vscode.l10n.t("Recent"),
+            },
+        });
+    }
+
+    // --- menu -----------------------------------------------------------------
+
+    private menuFor(node: Node): { command: string; title: string; group: string; icon?: string }[] {
+        const context = { viewItem: node.contextValue, view: ConnectionListView.viewType };
+        const seen = new Set<string>();
+        return this.menu
+            .filter((entry) => !entry.when || evaluateWhen(entry.when, context))
+            .filter((entry) => {
+                if (seen.has(entry.command)) {
+                    return false;
+                }
+                seen.add(entry.command);
+                return true;
+            })
+            .map((entry) => ({
+                command: entry.command,
+                title: ConnectionListView.resolveTitle(this.titles, entry.command),
+                group: entry.group,
+                icon: entry.icon || undefined,
+            }));
+    }
+
+    /** Titles live in the nls bundles as `%command.foo%`. */
+    private static readTitles(root: string): Record<string, string> {
+        const language = (process.env.VSCODE_NLS_CONFIG && JSON.parse(process.env.VSCODE_NLS_CONFIG).locale) || "en";
+        const candidates = [`package.nls.${language}.json`, "package.nls.json"];
+        for (const candidate of candidates) {
+            try {
+                return JSON.parse(readFileSync(join(root, candidate), "utf-8"));
+            } catch (error) {
+                // try the next bundle
+            }
+        }
+        return {};
+    }
+
+    private static resolveTitle(titles: Record<string, string>, command: string): string {
+        const key = `command.${command.replace(/^dbclient\./, "")}`;
+        if (titles[key]) {
+            return titles[key];
+        }
+        // fall back to the command id, which is still readable in a menu
+        return command.replace(/^dbclient\./, "").replace(/\./g, " ");
+    }
+
+    // --- plumbing -------------------------------------------------------------
+
+    private post(message: unknown): void {
+        this.view?.webview.postMessage(message);
+    }
+
+    private html(webview: vscode.Webview): string {
+        const script = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "out", "webview", "js", "list.js"));
+        const nonce = Math.random().toString(36).slice(2);
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data:; style-src 'unsafe-inline' ${webview.cspSource}; font-src ${webview.cspSource} data:; script-src 'nonce-${nonce}';">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); color: var(--vscode-foreground); }
+  #app { height: 100%; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script nonce="${nonce}" src="${script}"></script>
+</body>
+</html>`;
+    }
+}

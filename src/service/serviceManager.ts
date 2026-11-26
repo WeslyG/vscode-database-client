@@ -10,7 +10,6 @@ import { TableInfoHoverProvider } from "../provider/tableInfoHoverProvider";
 import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { ConnectService } from "./connect/connectService";
 import { SecretStore } from "./secretStore";
-import { TagDecorationProvider } from "@/provider/tagDecorationProvider";
 import { MysqlStatusService } from "./status/mysqlStatusService";
 import { StatusService } from "./status/statusService";
 import { ViewManager } from "../common/viewManager";
@@ -56,7 +55,7 @@ import { MongoPageService } from "./page/mongoPageService";
 import { HighlightCreator } from "@/provider/codelen/highlightCreator";
 import { SQLSymbolProvide } from "@/provider/sqlSymbolProvide";
 import { MysqlDumpService } from "./dump/mysqlDumpService";
-import { FilterViewProvider } from "@/provider/filterView";
+import { ConnectionListView } from "@/provider/connectionListView";
 
 class GenericImportService extends ImportService { }
 
@@ -97,10 +96,6 @@ export class ServiceManager {
 
         this.initMysqlService();
         res.push(this.initTreeView())
-        // the filter box lives in the same container, right above the tree
-        res.push(vscode.window.registerWebviewViewProvider(FilterViewProvider.viewType, new FilterViewProvider(), {
-            webviewOptions: { retainContextWhenHidden: true },
-        }))
         ServiceManager.instance = this;
         this.isInit = true
         return res
@@ -109,18 +104,14 @@ export class ServiceManager {
 
     private initTreeView() {
         this.provider = new DbTreeDataProvider(this.context, CacheKey.DATBASE_CONECTIONS);
-        const treeview = vscode.window.createTreeView("activitybar.dbclient.sql", {
-            treeDataProvider: this.provider,
-        });
-        treeview.onDidCollapseElement((event) => {
-            DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Collapsed);
-        });
-        treeview.onDidExpandElement((event) => {
-            DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Expanded);
-        });
-        TagDecorationProvider.register();
-        this.provider.attachTreeView(treeview);
-        return treeview;
+        // the list is drawn by a webview: a TreeView cannot hold a search box, style tags
+        // or be laid out the way we want
+        const registration = vscode.window.registerWebviewViewProvider(
+            ConnectionListView.viewType,
+            new ConnectionListView(this.context.extensionUri, this.context),
+            { webviewOptions: { retainContextWhenHidden: true } },
+        );
+        return registration;
     }
 
     private initMysqlService() {

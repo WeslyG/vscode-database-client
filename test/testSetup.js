@@ -36,6 +36,12 @@ const vscodeStub = {
     },
     showErrorMessage() {},
     showInformationMessage() {},
+    registerWebviewViewProvider() {
+      return { dispose() {} };
+    },
+    registerTreeDataProvider() {
+      return { dispose() {} };
+    },
   },
   env: { remoteName: undefined },
   EventEmitter: class EventEmitter {
@@ -67,6 +73,18 @@ const vscodeStub = {
       const rest = String(value).slice(scheme.length + 1);
       return { scheme, path: rest, toString: () => value };
     },
+    file(value) {
+      return { scheme: "file", path: value, fsPath: value, toString: () => `file://${value}` };
+    },
+    joinPath(base, ...parts) {
+      const path = require("path");
+      const joined = path.join(base.fsPath || base.path, ...parts);
+      return { scheme: base.scheme || "file", path: joined, fsPath: joined, toString: () => `file://${joined}` };
+    },
+  },
+  l10n: {
+    t: (message) => message,
+    bundle: undefined,
   },
   StatusBarAlignment: { Left: 1 },
   TreeItem: class TreeItem {

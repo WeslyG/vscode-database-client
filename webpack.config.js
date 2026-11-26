@@ -80,11 +80,15 @@ module.exports = [
     entry: {
       app: './src/vue/main.js',
       query: './src/vue/result/main.js',
-      queryWorkspace: './src/vue/queryWorkspace/main.js'
+      queryWorkspace: './src/vue/queryWorkspace/main.js',
+      list: './src/vue/list/main.js'
     },
     output: {
       path: path.resolve(__dirname, 'out'),
       filename: 'webview/js/[name].js',
+      // fonts and images have to live under out/webview: the sidebar view only allows
+      // that folder as a local resource root
+      assetModuleFilename: 'webview/[name][ext]',
       clean: false
     },
     resolve: {
@@ -133,8 +137,10 @@ module.exports = [
       minimize: isProd,
       splitChunks: {
         cacheGroups: {
-          antv: { name: 'antv', test: /[\\/]@antv[\\/]/, chunks: 'all', priority: 10 },
-          vendor: { name: 'vendor', test: /[\\/]node_modules[\\/]/, chunks: 'all', priority: -1 }
+          // the sidebar list is loaded by a hand written html with a single script tag,
+          // so it must not depend on a shared vendor chunk
+          antv: { name: 'antv', test: /[\\/]@antv[\\/]/, chunks: (chunk) => chunk.name !== 'list', priority: 10 },
+          vendor: { name: 'vendor', test: /[\\/]node_modules[\\/]/, chunks: (chunk) => chunk.name !== 'list', priority: -1 }
         }
       }
     },

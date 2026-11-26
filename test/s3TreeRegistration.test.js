@@ -70,6 +70,8 @@ assert.match(extension, /['"]dbclient\.s3\.object\.upload['"]/);
 assert.match(extension, /['"]dbclient\.s3\.folder\.new['"]/);
 
 const pkgText = read("package.json");
+// the tree item menu moved out of the manifest into its own file
+const menuText = read("src/common/connectionMenu.json");
 assert.match(pkgText, /dbclient\.s3\.object\.open/);
 assert.match(pkgText, /dbclient\.s3\.object\.download/);
 assert.match(pkgText, /dbclient\.s3\.object\.delete/);
@@ -77,8 +79,8 @@ assert.match(pkgText, /dbclient\.s3\.object\.copy/);
 assert.match(pkgText, /dbclient\.s3\.object\.presign/);
 assert.match(pkgText, /dbclient\.s3\.object\.upload/);
 assert.match(pkgText, /dbclient\.s3\.folder\.new/);
-assert.match(pkgText, /viewItem =~ \/\^\(s3Bucket\|s3Folder\)\$\//);
-assert.match(pkgText, /viewItem == s3Object/);
+assert.match(pkgText + menuText, /viewItem =~ \/\^\(s3Bucket\|s3Folder\)\$\//);
+assert.match(pkgText + menuText, /viewItem == s3Object/);
 
 // Credentials reach the client through createS3ClientConfig, which reads them off
 // the node directly (there is no account-bound AES layer any more).

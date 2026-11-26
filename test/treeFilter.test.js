@@ -36,7 +36,6 @@ async function run() {
     });
 
     const provider = new DbTreeDataProvider(context, "dbclient.connections");
-    provider.attachTreeView({ description: undefined });
 
     // --- no filter shows everything
     assert.strictEqual((await provider.getChildren()).length, 3);

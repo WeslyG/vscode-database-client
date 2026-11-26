@@ -33,8 +33,9 @@ assert.match(extension, /ZooKeeperZnodeNode/);
 assert.match(extension, /['"]dbclient\.zookeeper\.znode\.open['"]: \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
 
 assert.ok(pkg.contributes.commands.some((command) => command.command === "dbclient.zookeeper.znode.open"));
+const itemMenu = JSON.parse(read("src/common/connectionMenu.json"));
 assert.ok(
-  pkg.contributes.menus["view/item/context"].some((menu) =>
+  itemMenu.some((menu) =>
     menu.command === "dbclient.zookeeper.znode.open" && /zookeeperZnode/.test(menu.when)
   )
 );

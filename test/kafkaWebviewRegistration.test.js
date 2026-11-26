@@ -7,9 +7,11 @@ function read(relativePath) {
 }
 
 const pkg = read("package.json");
+// the tree item menu moved out of the manifest into its own file
+const menuText = read("src/common/connectionMenu.json");
 assert.match(pkg, /dbclient\.kafka\.topic\.view/);
 assert.match(pkg, /dbclient\.kafka\.topic\.send/);
-assert.match(pkg, /viewItem == kafkaTopic/);
+assert.match(pkg + menuText, /viewItem == kafkaTopic/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /KafkaTopicNode/);
