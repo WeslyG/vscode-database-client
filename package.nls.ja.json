@@ -80,9 +80,8 @@
 	"config.defaultSelectLimit": "デフォルトのページングサイズ。",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "ログを表示",
-	"command.tree.search": "検索",
-	"command.tree.clearSearch": "フィルターを解除",
 	"command.tree.sort": "接続の並び替え",
 	"config.logLevel": "AirDB が “Database Client” 出力チャネルに書き込む量。既定では無効。",
-	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH."
+	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH.",
+	"view.filter.name": "Filter"
 }

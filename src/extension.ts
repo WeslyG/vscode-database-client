@@ -85,18 +85,6 @@ export function activate(context: vscode.ExtensionContext) {
 		copyAble.copyName();
 	},
 	...{
-		'dbclient.tree.search': async () => {
-			const provider = serviceManager.provider;
-			const text = await vscode.window.showInputBox({
-				prompt: vscode.l10n.t("Filter connections by name, host or tag"),
-				value: provider.currentFilter,
-				placeHolder: vscode.l10n.t("e.g. prod, mongo, 127.0.0.1"),
-			});
-			// undefined means the box was dismissed: keep the filter that is active
-			if (text === undefined) return;
-			await provider.applyFilter(text);
-		},
-		'dbclient.tree.clearSearch': () => serviceManager.provider.applyFilter(""),
 		'dbclient.tree.sort': async () => {
 			const current = DbTreeDataProvider.sortMode();
 			const items = [

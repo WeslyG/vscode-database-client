@@ -56,6 +56,7 @@ import { MongoPageService } from "./page/mongoPageService";
 import { HighlightCreator } from "@/provider/codelen/highlightCreator";
 import { SQLSymbolProvide } from "@/provider/sqlSymbolProvide";
 import { MysqlDumpService } from "./dump/mysqlDumpService";
+import { FilterViewProvider } from "@/provider/filterView";
 
 class GenericImportService extends ImportService { }
 
@@ -96,6 +97,10 @@ export class ServiceManager {
 
         this.initMysqlService();
         res.push(this.initTreeView())
+        // the filter box lives in the same container, right above the tree
+        res.push(vscode.window.registerWebviewViewProvider(FilterViewProvider.viewType, new FilterViewProvider(), {
+            webviewOptions: { retainContextWhenHidden: true },
+        }))
         // res.push(vscode.window.createTreeView("github.cweijan.history",{treeDataProvider:new HistoryProvider(this.context)}))
         ServiceManager.instance = this;
         this.isInit = true

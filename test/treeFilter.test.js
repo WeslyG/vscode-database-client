@@ -60,7 +60,10 @@ async function run() {
     await provider.applyFilter("SHOP-MONGO");
     assert.deepStrictEqual((await provider.getChildren()).map((n) => n.name), ["shop-mongo"]);
     await provider.applyFilter("nothing-matches-this");
-    assert.deepStrictEqual(await provider.getChildren(), []);
+    // an empty result explains itself instead of leaving a blank panel
+    const empty = await provider.getChildren();
+    assert.strictEqual(empty.length, 1);
+    assert.ok(String(empty[0].label).includes("nothing-matches-this"), `unexpected label: ${empty[0].label}`);
 
     // --- clearing brings the full list back
     await provider.applyFilter("");

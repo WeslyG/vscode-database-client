@@ -53,6 +53,10 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 // connection list itself - no intermediate "Local" group
                 const nodes = await this.getConnectionNodes();
                 const visible = this.filter ? nodes.filter((node) => this.matches(node)) : nodes;
+                if (this.filter && !visible.length) {
+                    res([new InfoNode(`Nothing matches "${this.filter}".`)]);
+                    return;
+                }
                 Console.debug(`connections: ${visible.length}/${nodes.length} shown, sort=${DbTreeDataProvider.sortMode()}`);
                 res(this.sortNodes(visible));
                 return;
@@ -214,9 +218,26 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
      */
     public async applyFilter(text: string): Promise<void> {
         this.filter = (text || "").trim();
-        await vscode.commands.executeCommand("setContext", "dbclient.filterActive", !!this.filter);
         this.updateDescription();
         this.reload();
+    }
+
+    private static filterListeners: Array<(text: string) => void> = [];
+
+    /** Notified whenever the filter text changes, so the filter box can stay in sync. */
+    public static onFilterChanged(listener: (text: string) => void): void {
+        DbTreeDataProvider.filterListeners.push(listener);
+    }
+
+    /** Applies a filter to every live connection tree. */
+    public static async setFilter(text: string): Promise<void> {
+        const value = (text || "").trim();
+        for (const instance of DbTreeDataProvider.instances) {
+            await instance.applyFilter(value);
+        }
+        for (const listener of DbTreeDataProvider.filterListeners) {
+            listener(value);
+        }
     }
 
     private matches(node: Node): boolean {

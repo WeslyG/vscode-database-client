@@ -80,9 +80,8 @@
 	"config.defaultSelectLimit": "Taille de pagination par défaut.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Afficher le journal",
-	"command.tree.search": "Rechercher",
-	"command.tree.clearSearch": "Effacer le filtre",
 	"command.tree.sort": "Trier les connexions",
 	"config.logLevel": "Quantité de messages écrits par AirDB dans le canal « Database Client ». Désactivé par défaut.",
-	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH."
+	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH.",
+	"view.filter.name": "Filter"
 }
