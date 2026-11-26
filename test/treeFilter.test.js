@@ -66,6 +66,30 @@ async function run() {
     await provider.applyFilter("");
     assert.strictEqual((await provider.getChildren()).length, 3);
 
+    // --- sorting: name is the default and is alphabetical
+    let names = (await provider.getChildren()).map((n) => n.name);
+    assert.deepStrictEqual(names, ["analytics", "shop-mongo", "shop-mysql"]);
+
+    // --- by database type, then by name inside a type
+    await DbTreeDataProvider.setSortMode("type");
+    names = (await provider.getChildren()).map((n) => `${n.dbType}:${n.name}`);
+    assert.deepStrictEqual(names, ["MongoDB:shop-mongo", "MySQL:shop-mysql", "PostgreSQL:analytics"]);
+
+    // --- by last use, newest first, unused connections last
+    await context.globalState.update("dbclient.connections", {
+        a: { name: "shop-mongo", host: "10.0.0.5", dbType: "MongoDB", tags: [prod.id], lastUsedAt: 1000 },
+        b: { name: "shop-mysql", host: "127.0.0.1", dbType: "MySQL", tags: [staging.id], lastUsedAt: 3000 },
+        c: { name: "analytics", host: "db.internal", dbType: "PostgreSQL" },
+    });
+    await DbTreeDataProvider.setSortMode("recent");
+    names = (await provider.getChildren()).map((n) => n.name);
+    assert.deepStrictEqual(names, ["shop-mysql", "shop-mongo", "analytics"]);
+
+    // --- an unknown stored value falls back to the name sort
+    await context.globalState.update("dbclient.sort", "bogus");
+    assert.strictEqual(DbTreeDataProvider.sortMode(), "name");
+    await DbTreeDataProvider.setSortMode("name");
+
     console.log("treeFilter: all assertions passed");
 }
 

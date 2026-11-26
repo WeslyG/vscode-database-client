@@ -81,5 +81,6 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Afficher le journal",
 	"command.tree.search": "Rechercher",
-	"command.tree.clearSearch": "Effacer le filtre"
+	"command.tree.clearSearch": "Effacer le filtre",
+	"command.tree.sort": "Trier les connexions"
 }

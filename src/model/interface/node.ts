@@ -143,6 +143,11 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      */
     public tags?: string[];
 
+    /**
+     * Timestamp of the last successful connect, used by the "recent" sort.
+     */
+    public lastUsedAt?: number;
+
     constructor(public label: string) {
         super(label)
     }
@@ -188,6 +193,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.encoding = source.encoding
         this.showHidden = source.showHidden
         this.tags = source.tags ? [...source.tags] : undefined
+        this.lastUsedAt = source.lastUsedAt
         this.connectionKey = source.connectionKey
         this.dbType = source.dbType
         this.connectionUrl = source.connectionUrl

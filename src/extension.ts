@@ -97,6 +97,20 @@ export function activate(context: vscode.ExtensionContext) {
 			await provider.applyFilter(text);
 		},
 		'dbclient.tree.clearSearch': () => serviceManager.provider.applyFilter(""),
+		'dbclient.tree.sort': async () => {
+			const current = DbTreeDataProvider.sortMode();
+			const items = [
+				{ label: vscode.l10n.t("Connection name"), description: "A → Z", mode: "name" as const },
+				{ label: vscode.l10n.t("Database type"), description: "MySQL, PostgreSQL, …", mode: "type" as const },
+				{ label: vscode.l10n.t("Recently connected"), description: vscode.l10n.t("newest first"), mode: "recent" as const },
+			].map((item) => ({ ...item, picked: item.mode == current }));
+			const picked = await vscode.window.showQuickPick(items, {
+				title: vscode.l10n.t("Sort connections"),
+				placeHolder: vscode.l10n.t("How should the connection list be ordered?"),
+			});
+			if (!picked) return;
+			await DbTreeDataProvider.setSortMode(picked.mode);
+		},
 		'dbclient.connection.add': () => {
 			serviceManager.connectService.openConnect(serviceManager.provider);
 		},

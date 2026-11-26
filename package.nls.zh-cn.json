@@ -102,5 +102,6 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "显示日志",
 	"command.tree.search": "搜索",
-	"command.tree.clearSearch": "清除筛选"
+	"command.tree.clearSearch": "清除筛选",
+	"command.tree.sort": "排序连接"
 }

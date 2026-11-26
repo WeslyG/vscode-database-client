@@ -16,6 +16,7 @@ import { ConnectionNode } from "../model/database/connectionNode"
 
 import { UserGroup } from "../model/database/userGroup"
 import { CommandKey, Node } from "../model/interface/node"
+import type { SortMode } from "./sortMode"
 import { DatabaseCache } from "../service/common/databaseCache"
 import { ConnectionManager } from "../service/connectionManager"
 
@@ -49,7 +50,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 // every connection is stored locally, so the tree starts with the
                 // connection list itself - no intermediate "Local" group
                 const nodes = await this.getConnectionNodes();
-                res(this.filter ? nodes.filter((node) => this.matches(node)) : nodes);
+                const visible = this.filter ? nodes.filter((node) => this.matches(node)) : nodes;
+                res(this.sortNodes(visible));
                 return;
             }
             try {
@@ -123,6 +125,73 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return CacheKey.DATBASE_CONECTIONS;
     }
 
+    /** Order of the connection list: by name, by database type or by last use. */
+    public static readonly SORT_MODES = ["name", "type", "recent"] as const;
+
+    public static sortMode(): SortMode {
+        const stored = GlobalState.get<string>("dbclient.sort", "name");
+        return (DbTreeDataProvider.SORT_MODES as readonly string[]).includes(stored) ? stored as SortMode : "name";
+    }
+
+    public static async setSortMode(mode: SortMode): Promise<void> {
+        await GlobalState.update("dbclient.sort", mode);
+        for (const provider of DbTreeDataProvider.instances) {
+            provider.updateDescription();
+            provider.reload();
+        }
+    }
+
+    private sortNodes(nodes: Node[]): Node[] {
+        const byName = (a: Node, b: Node) => String(a.label || "").localeCompare(String(b.label || ""), undefined, { numeric: true, sensitivity: "base" });
+        const mode = DbTreeDataProvider.sortMode();
+        if (mode == "type") {
+            return [...nodes].sort((a, b) => {
+                const byType = String(a.dbType || "").localeCompare(String(b.dbType || ""), undefined, { sensitivity: "base" });
+                return byType != 0 ? byType : byName(a, b);
+            });
+        }
+        if (mode == "recent") {
+            return [...nodes].sort((a, b) => {
+                const left = a.lastUsedAt || 0;
+                const right = b.lastUsedAt || 0;
+                return right != left ? right - left : byName(a, b);
+            });
+        }
+        return [...nodes].sort(byName);
+    }
+
+    private updateDescription(): void {
+        if (!this.treeView) return;
+        const parts: string[] = [];
+        if (this.filter) parts.push(`filter: ${this.filter}`);
+        const mode = DbTreeDataProvider.sortMode();
+        if (mode != "name") {
+            parts.push(`sort: ${mode == "type" ? "type" : "recent"}`);
+        }
+        this.treeView.description = parts.length ? parts.join(" · ") : undefined;
+    }
+
+    /**
+     * Records that a connection was just used, which the "recent" sort orders by.
+     * Written at most once a minute per connection so a query loop cannot turn into
+     * a stream of state writes.
+     */
+    public static async markUsed(node?: Node): Promise<void> {
+        if (!node || !node.key || !node.connectionKey) return;
+        const now = Date.now();
+        if (node.lastUsedAt && now - node.lastUsedAt < 60000) return;
+        node.lastUsedAt = now;
+        try {
+            const connections = GlobalState.get<{ [key: string]: any }>(node.connectionKey, {});
+            const stored = connections[node.key];
+            if (!stored) return;
+            stored.lastUsedAt = now;
+            await GlobalState.update(node.connectionKey, connections);
+        } catch (error) {
+            Console.log(`failed to record connection use: ${error?.message || error}`);
+        }
+    }
+
     /** Text the connection list is filtered by; empty means everything shows. */
     private filter = "";
 
@@ -143,9 +212,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     public async applyFilter(text: string): Promise<void> {
         this.filter = (text || "").trim();
         await vscode.commands.executeCommand("setContext", "dbclient.filterActive", !!this.filter);
-        if (this.treeView) {
-            this.treeView.description = this.filter ? `filter: ${this.filter}` : undefined;
-        }
+        this.updateDescription();
         this.reload();
     }
 

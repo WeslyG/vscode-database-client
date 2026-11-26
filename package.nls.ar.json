@@ -81,5 +81,6 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "إظهار السجل",
 	"command.tree.search": "بحث",
-	"command.tree.clearSearch": "مسح الفلتر"
+	"command.tree.clearSearch": "مسح الفلتر",
+	"command.tree.sort": "ترتيب الاتصالات"
 }

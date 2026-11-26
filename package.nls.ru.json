@@ -81,5 +81,6 @@
 	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:dbclient.connection.add)",
 	"command.log.show": "Показать лог",
 	"command.tree.search": "Поиск",
-	"command.tree.clearSearch": "Сбросить фильтр"
+	"command.tree.clearSearch": "Сбросить фильтр",
+	"command.tree.sort": "Сортировка подключений"
 }

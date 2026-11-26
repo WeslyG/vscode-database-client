@@ -81,5 +81,6 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "ログを表示",
 	"command.tree.search": "検索",
-	"command.tree.clearSearch": "フィルターを解除"
+	"command.tree.clearSearch": "フィルターを解除",
+	"command.tree.sort": "接続の並び替え"
 }

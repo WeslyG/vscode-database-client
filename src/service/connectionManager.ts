@@ -91,6 +91,7 @@ export class ConnectionManager {
             if (!getRequest.retryCount) getRequest.retryCount = 1;
             const key = getRequest.sessionId || connectionNode.getConnectId();
             const connection = this.alivedConnection[key];
+            void DbTreeDataProvider.markUsed(connectionNode);
             if (connection) {
                 if (connection.connection.isAlive()) {
                     // Console.log("&&&&&&&&&&&&&"+connection.schema + connectionNode.schema)

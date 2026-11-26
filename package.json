@@ -96,6 +96,12 @@
         "icon": "$(search)"
       },
       {
+        "command": "dbclient.tree.sort",
+        "title": "%command.tree.sort%",
+        "category": "DB Client",
+        "icon": "$(sort-precedence)"
+      },
+      {
         "command": "dbclient.tree.clearSearch",
         "title": "%command.tree.clearSearch%",
         "category": "DB Client",
@@ -607,6 +613,11 @@
           "command": "dbclient.tree.clearSearch",
           "when": "view =~ /activitybar.dbclient.+?ql/ && dbclient.filterActive",
           "group": "navigation@-9"
+        },
+        {
+          "command": "dbclient.tree.sort",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@-8"
         },
         {
           "command": "dbclient.connection.add",

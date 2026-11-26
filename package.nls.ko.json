@@ -81,5 +81,6 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "로그 표시",
 	"command.tree.search": "검색",
-	"command.tree.clearSearch": "필터 지우기"
+	"command.tree.clearSearch": "필터 지우기",
+	"command.tree.sort": "연결 정렬"
 }
