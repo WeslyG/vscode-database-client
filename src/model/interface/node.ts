@@ -220,7 +220,10 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         if (!this.dialect && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER) {
             this.dialect = ServiceManager.getDialect(this.dbType)
         }
-        if (this.disable) {
+        // A connection that was never opened is not "disable = false" but undefined, and
+        // it still renders as closed: without this it could only be opened from the
+        // context menu, since clicking an unexpandable item does nothing.
+        if (this.disable || (this.disable == undefined && Node.isConnectionContext(this.contextValue))) {
             this.command = { command: "dbclient.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] }
         }
         this.key = source.key || this.key;
@@ -228,6 +231,18 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         // init tree state
         this.collapsibleState = DatabaseCache.getElementState(this)
     }
+
+    /** Tree items that stand for a connection, as opposed to its children. */
+    public static isConnectionContext(contextValue?: string): boolean {
+        return (Node.CONNECTION_CONTEXTS as string[]).indexOf(contextValue) != -1
+    }
+
+    private static readonly CONNECTION_CONTEXTS = [
+        ModelType.CONNECTION, ModelType.ES_CONNECTION, ModelType.REDIS_CONNECTION,
+        ModelType.KAFKA_CONNECTION, ModelType.RABBITMQ_CONNECTION, ModelType.S3_CONNECTION,
+        ModelType.NEO4J_CONNECTION, ModelType.ZOOKEEPER_CONNECTION, ModelType.FTP_CONNECTION,
+        ModelType.SSH_CONNECTION,
+    ]
 
     public initKey() {
         if (this.key) return this.key;
