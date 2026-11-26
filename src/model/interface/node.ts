@@ -124,6 +124,11 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public zookeeperAuthScheme?: string;
 
     /**
+     * cassandra only
+     */
+    public localDataCenter?: string;
+
+    /**
      * snowflake only
      */
     public account?: string;
@@ -185,6 +190,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.bucket = source.bucket
         this.forcePathStyle = source.forcePathStyle
         this.zookeeperAuthScheme = source.zookeeperAuthScheme
+        this.localDataCenter = source.localDataCenter
         this.account = source.account
         this.warehouse = source.warehouse
         this.role = source.role

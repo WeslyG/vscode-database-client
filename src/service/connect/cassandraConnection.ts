@@ -102,8 +102,8 @@ export class CassandraConnection extends IConnection {
     query(sql: string, callback?: queryCallback): void | EventEmitter;
     query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
     query(sql: string, values?: unknown, callback?: queryCallback): void | EventEmitter {
-        if (!callback && values instanceof Function) {
-            callback = values;
+        if (!callback && typeof values === "function") {
+            callback = values as queryCallback;
             values = undefined;
         }
 
@@ -119,7 +119,7 @@ export class CassandraConnection extends IConnection {
                 return;
             }
             const rows = (result?.rows || []).map((row) => normalizeRow(row as unknown as Record<string, unknown>));
-            const fields = (result?.columns || []).map((column) => ({ name: column.name })) as unknown as FieldInfo[];
+            const fields = (result?.columns || []).map((column) => ({ name: column.name, type: column.type?.code })) as unknown as FieldInfo[];
             if (!callback) {
                 if (rows.length === 0) {
                     event.emit("end");

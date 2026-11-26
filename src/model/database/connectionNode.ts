@@ -65,6 +65,8 @@ export class ConnectionNode extends Node implements CopyAble {
             this.iconPath = new vscode.ThemeIcon("database");
         } else if (this.dbType == DatabaseType.MONGO_DB) {
             this.iconPath = path.join(Constants.RES_PATH, "icon/mongodb-icon.svg");
+        } else if (this.dbType == DatabaseType.CASSANDRA) {
+            this.iconPath = path.join(Constants.RES_PATH, "icon/cassandra.svg");
         }
         if (this.disable || this.disable == undefined) {
             this.collapsibleState = vscode.TreeItemCollapsibleState.None;
@@ -107,6 +109,7 @@ export class ConnectionNode extends Node implements CopyAble {
             && this.dbType != DatabaseType.CLICKHOUSE
             && this.dbType != DatabaseType.DORIS
             && this.dbType != DatabaseType.TDENGINE
+            && this.dbType != DatabaseType.CASSANDRA
             && this.contextValue == ModelType.CONNECTION;
         const sql = hasCatalog ? this.dialect.showDatabases() : this.dialect.showSchemas();
         return this.execute<any[]>(sql)
@@ -124,7 +127,7 @@ export class ConnectionNode extends Node implements CopyAble {
                         : new SchemaNode(database.schema || database.Database, this);
                 });
 
-                if (Global.getConfig("showUser") && !hasCatalog) {
+                if (Global.getConfig("showUser") && !hasCatalog && this.dbType != DatabaseType.CASSANDRA) {
                     databaseNodes.unshift(new UserGroup(vscode.l10n.t("USER"), this));
                 }
                 DatabaseCache.setSchemaListOfConnection(this.uid, databaseNodes);
@@ -144,7 +147,7 @@ export class ConnectionNode extends Node implements CopyAble {
         let childMap = {};
         const dbNameList = (await this.getChildren()).filter((databaseNode) => (databaseNode instanceof SchemaNode || databaseNode instanceof CatalogNode)).map((databaseNode) => {
             childMap[databaseNode.uid] = databaseNode
-            return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE)
+            return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA)
                 ? databaseNode.schema
                 : databaseNode.database;
         });

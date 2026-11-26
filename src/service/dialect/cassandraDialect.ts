@@ -1,0 +1,187 @@
+import { CreateIndexParam } from "./param/createIndexParam";
+import { AddColumnParam } from "./param/addColumnParam";
+import { UpdateColumnParam } from "./param/updateColumnParam";
+import { UpdateTableParam } from "./param/updateTableParam";
+import { SqlDialect } from "./sqlDialect";
+
+/**
+ * CQL dialect. Cassandra is not SQL: statements that have no CQL equivalent
+ * throw instead of emitting something that would only fail on the server.
+ */
+export class CassandraDialect extends SqlDialect {
+    showDatabases(): string {
+        // Cassandra has keyspaces, not databases; ConnectionNode asks for
+        // schemas for this type.
+        return null;
+    }
+
+    showSchemas(): string {
+        return 'SELECT keyspace_name AS "schema" FROM system_schema.keyspaces;';
+    }
+
+    showTables(database: string): string {
+        return `SELECT table_name AS name, comment AS "comment" FROM system_schema.tables WHERE keyspace_name = ${this.literal(database)} ORDER BY table_name;`;
+    }
+
+    showViews(database: string): string {
+        return `SELECT view_name AS name FROM system_schema.views WHERE keyspace_name = ${this.literal(database)} ORDER BY view_name;`;
+    }
+
+    showColumns(database: string, table: string): string {
+        // kind is partition_key/clustering/regular/static. ColumnNode treats the
+        // first two as the primary key, which is how CQL spells it.
+        return `SELECT column_name AS name, type AS "simpleType", type AS "type", '' AS "comment", kind AS "key", 'YES' AS nullable, position AS "maxLength", '' AS "defaultValue", kind AS extra FROM system_schema.columns WHERE keyspace_name = ${this.literal(database)} AND table_name = ${this.literal(table)};`;
+    }
+
+    showUsers(): string {
+        return 'SELECT role AS "user" FROM system_auth.roles;';
+    }
+
+    createUser(): string {
+        return "CREATE ROLE username WITH PASSWORD = 'password' AND LOGIN = true;";
+    }
+
+    showTriggers(database: string): string {
+        return `SELECT trigger_name AS "TRIGGER_NAME" FROM system_schema.triggers WHERE keyspace_name = ${this.literal(database)};`;
+    }
+
+    showProcedures(_database: string): string {
+        // CQL has no stored procedures.
+        throw new Error("Method not implemented.");
+    }
+
+    showFunctions(database: string): string {
+        return `SELECT function_name AS "ROUTINE_NAME" FROM system_schema.functions WHERE keyspace_name = ${this.literal(database)};`;
+    }
+
+    pingDataBase(database: string): string {
+        if (!database) return null;
+        return `USE ${this.identifier(database)}`;
+    }
+
+    buildPageSql(database: string, table: string, pageSize: number): string {
+        // CQL has LIMIT but no OFFSET; callers that ask for a later page still
+        // get the first page (CassandraPageService warns about it).
+        return `SELECT * FROM ${this.qualifiedName(database, table)} LIMIT ${pageSize};`;
+    }
+
+    countSql(database: string, table: string): string {
+        return `SELECT count(*) FROM ${this.qualifiedName(database, table)};`;
+    }
+
+    createDatabase(database: string): string {
+        return `CREATE KEYSPACE ${this.identifier(database)} WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};`;
+    }
+
+    truncateDatabase(_database: string): string {
+        // There is no statement that truncates every table of a keyspace.
+        throw new Error("Method not implemented.");
+    }
+
+    updateTable(update: UpdateTableParam): string {
+        // CQL can rename columns, not tables.
+        throw new Error("Method not implemented.");
+    }
+
+    showTableSource(database: string, table: string): string {
+        return `SELECT * FROM system_schema.tables WHERE keyspace_name = ${this.literal(database)} AND table_name = ${this.literal(table)};`;
+    }
+
+    showViewSource(database: string, table: string): string {
+        return `SELECT * FROM system_schema.views WHERE keyspace_name = ${this.literal(database)} AND view_name = ${this.literal(table)};`;
+    }
+
+    showProcedureSource(_database: string, _name: string): string {
+        throw new Error("Method not implemented.");
+    }
+
+    showFunctionSource(database: string, name: string): string {
+        return `SELECT * FROM system_schema.functions WHERE keyspace_name = ${this.literal(database)} AND function_name = ${this.literal(name)};`;
+    }
+
+    showTriggerSource(database: string, name: string): string {
+        return `SELECT * FROM system_schema.triggers WHERE keyspace_name = ${this.literal(database)} AND trigger_name = ${this.literal(name)};`;
+    }
+
+    addColumn(table: string): string {
+        return `ALTER TABLE ${table} ADD [column] [type];`;
+    }
+
+    addColumnSql(addColumnParam: AddColumnParam): string {
+        return `ALTER TABLE ${addColumnParam.table} ADD ${addColumnParam.columnName} ${addColumnParam.columnType};`;
+    }
+
+    updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
+        // Changing a column type or name in place is not supported by CQL.
+        throw new Error("Method not implemented.");
+    }
+
+    updateColumnSql(updateColumnParam: UpdateColumnParam): string {
+        throw new Error("Method not implemented.");
+    }
+
+    createIndex(createIndexParam: CreateIndexParam): string {
+        // The table designer builds ALTER TABLE ... ADD INDEX, which is not CQL.
+        throw new Error("Method not implemented.");
+    }
+
+    dropIndex(table: string, indexName: string): string {
+        throw new Error("Method not implemented.");
+    }
+
+    showIndex(database: string, table: string): string {
+        return `SELECT index_name, kind, options FROM system_schema.indexes WHERE keyspace_name = ${this.literal(database)} AND table_name = ${this.literal(table)};`;
+    }
+
+    tableTemplate(): string {
+        return `CREATE TABLE [name] (
+    id uuid,
+    [column] text,
+    PRIMARY KEY (id)
+);`;
+    }
+
+    viewTemplate(): string {
+        return `CREATE MATERIALIZED VIEW [name] AS
+    SELECT [column] FROM [table]
+    WHERE [column] IS NOT NULL
+    PRIMARY KEY ([column]);`;
+    }
+
+    procedureTemplate(): string {
+        throw new Error("Method not implemented.");
+    }
+
+    triggerTemplate(): string {
+        throw new Error("Method not implemented.");
+    }
+
+    functionTemplate(): string {
+        throw new Error("Method not implemented.");
+    }
+
+    processList(): string {
+        return "SELECT address, port, username, driver_name, driver_version FROM system_views.clients;";
+    }
+
+    variableList(): string {
+        throw new Error("Method not implemented.");
+    }
+
+    statusList(): string {
+        throw new Error("Method not implemented.");
+    }
+
+    private qualifiedName(database: string, table: string): string {
+        if (!database) return this.identifier(table);
+        return `${this.identifier(database)}.${this.identifier(table)}`;
+    }
+
+    private identifier(name: string): string {
+        return `"${String(name || "").replace(/"/g, '""')}"`;
+    }
+
+    private literal(value: string): string {
+        return `'${String(value || "").replace(/'/g, "''")}'`;
+    }
+}

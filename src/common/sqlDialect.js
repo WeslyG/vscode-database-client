@@ -28,6 +28,7 @@ const DIALECTS = {
     Oracle: COLON,
 
     SQLite: QUESTION,
+    Cassandra: QUESTION,
 
     // Deliberately unbindable:
     //  - TDengine's query API takes (sql, reqId) only.

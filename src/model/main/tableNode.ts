@@ -89,6 +89,20 @@ export class TableNode extends Node implements CopyAble {
             if (this.dbType == DatabaseType.SQLITE) {
                 sql = sql.replace(/\\n/g, '\n');
             }
+        } else if (this.dbType == DatabaseType.CASSANDRA) {
+            const childs = (await this.getChildren()) as ColumnNode[];
+            const keyNames = (kind: string) => childs
+                .filter((child) => String(child.column.key || "") == kind)
+                .sort((left, right) => Number(left.column.maxLength || 0) - Number(right.column.maxLength || 0))
+                .map((child) => child.column.name);
+            const partitionKeys = keyNames("partition_key");
+            const clusteringKeys = keyNames("clustering");
+            const columnLines = childs.map((child) => `    ${child.column.name} ${child.type}`);
+            const primaryKey = partitionKeys.length
+                ? `\n    PRIMARY KEY ((${partitionKeys.join(", ")})${clusteringKeys.length ? `, ${clusteringKeys.join(", ")}` : ""})`
+                : "";
+            const tableName = this.schema ? `${this.schema}.${this.table}` : this.table;
+            sql = `CREATE TABLE ${tableName} (\n${columnLines.join(",\n")}${primaryKey}\n);`;
         } else {
             const childs = await this.getChildren();
             sql = `CREATE TABLE ${this.table}(\n`

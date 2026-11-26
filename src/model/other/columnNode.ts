@@ -63,6 +63,9 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
             case 'MUL': return "IndexKey";
             case 'PRI':
             case 'PRIMARY KEY':
+            // Cassandra reports the key role instead of a generic "PRI".
+            case 'partition_key':
+            case 'clustering':
                 this.isPrimaryKey = true
                 MockRunner.primaryKeyMap[this.parent.uid] = this.column.name
                 this.column.isPrimary = true

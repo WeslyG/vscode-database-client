@@ -16,4 +16,6 @@ export default {
     'Design.Column.Length': 'Length',
     'Design.Column.Default': 'Default',
     'Design.Create': 'Create',
+    'Keyspace': 'Keyspace',
+    'Local Data Center': 'Local Data Center',
 }

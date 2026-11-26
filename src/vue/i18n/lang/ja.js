@@ -69,4 +69,6 @@ export default {
     'mobile': '携帯番号',  
     'left': '残り',  
     'Set': '設定',  
+    'Keyspace': 'キースペース',
+    'Local Data Center': 'ローカルデータセンター',
 }

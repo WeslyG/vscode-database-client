@@ -82,4 +82,6 @@ export default {
     'mobile': '手机号',
     'left': '剩余',
     'Set': '设置',
+    'Keyspace': '键空间',
+    'Local Data Center': '本地数据中心',
 }

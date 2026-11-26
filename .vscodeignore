@@ -45,6 +45,7 @@ node_modules/*
 !node_modules/@tootallnate/
 !node_modules/@tootallnate/**
 !node_modules/abort-controller/**
+!node_modules/adm-zip/**
 !node_modules/agent-base/**
 !node_modules/ansi-regex/**
 !node_modules/ansi-styles/**
@@ -72,6 +73,7 @@ node_modules/*
 !node_modules/buffer-equal-constant-time/**
 !node_modules/bufferutil/**
 !node_modules/call-bind-apply-helpers/**
+!node_modules/cassandra-driver/**
 !node_modules/color/**
 !node_modules/color-convert/**
 !node_modules/color-name/**

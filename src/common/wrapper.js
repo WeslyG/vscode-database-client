@@ -18,6 +18,9 @@ export function wrapByDb(origin, databaseType) {
     if (databaseType == 'MongoDB') {
         return origin;
     }
+    if (databaseType == 'Cassandra') {
+        return origin.split(".").map(text => `"${text.replace(/"/g, '""')}"`).join(".")
+    }
 
     if (origin.match(/\b[-\s]+\b/ig) || origin.match(/^( |if|key|desc|length|group|order)$/i)) {
         if (databaseType == 'SqlServer') {

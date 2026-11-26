@@ -25,6 +25,7 @@ import { DamengDialect } from "./dialect/damengDialect";
 import { ClickHouseDialect } from "./dialect/clickHouseDialect";
 import { DorisDialect } from "./dialect/dorisDialect";
 import { TDengineDialect } from "./dialect/tdengineDialect";
+import { CassandraDialect } from "./dialect/cassandraDialect";
 import { DuckDBDialect } from "./dialect/duckdbDialect";
 import { PostgreSqlDialect } from "./dialect/postgreSqlDialect";
 import { RedshiftDialect } from "./dialect/redshiftDialect";
@@ -47,6 +48,7 @@ import { OraclePageService } from "./page/oraclePageService";
 import { DamengPageService } from "./page/damengPageService";
 import { PageService } from "./page/pageService";
 import { PostgreSqlPageService } from "./page/postgreSqlPageService";
+import { CassandraPageService } from "./page/cassandraPageService";
 import { MysqlSettingService } from "./setting/MysqlSettingService";
 import { SettingService } from "./setting/settingService";
 import ConnectionProvider from "@/model/ssh/connectionProvider";
@@ -172,6 +174,8 @@ export class ServiceManager {
                 return new DorisDialect();
             case DatabaseType.TDENGINE:
                 return new TDengineDialect();
+            case DatabaseType.CASSANDRA:
+                return new CassandraDialect();
             case DatabaseType.DUCKDB:
                 return new DuckDBDialect();
             case DatabaseType.PG:
@@ -211,6 +215,8 @@ export class ServiceManager {
                 return new MysqlPageSerivce();
             case DatabaseType.TDENGINE:
                 return new PostgreSqlPageService();
+            case DatabaseType.CASSANDRA:
+                return new CassandraPageService();
             case DatabaseType.DUCKDB:
                 return new PostgreSqlPageService();
             case DatabaseType.KINGBASE:

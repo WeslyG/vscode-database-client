@@ -70,4 +70,6 @@ export default {
     'mobile': 'Numéro de téléphone',  
     'left': 'Restant',  
     'Set': 'Configurer',  
+    'Keyspace': 'Espace de clés',
+    'Local Data Center': 'Centre de données local',
 }

@@ -34,7 +34,7 @@ export class SchemaNode extends Node implements CopyAble {
 
     private getIcon(active?: boolean): vscode.ThemeIcon {
 
-        const iconId = this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE ? "database" : "symbol-struct"
+        const iconId = this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA ? "database" : "symbol-struct"
         if(Util.supportColorIcon()){
             return new vscode.ThemeIcon(iconId, new vscode.ThemeColor(active?'charts.blue':'dropdown.foreground'));
         }
@@ -45,6 +45,16 @@ export class SchemaNode extends Node implements CopyAble {
 
         if(this.dbType==DatabaseType.MONGO_DB){
             return [ new MongoTableGroup(this) ]
+        }
+
+        if (this.dbType == DatabaseType.CASSANDRA) {
+            // A keyspace holds tables and materialized views only: there are no
+            // procedures, triggers, functions or SQL queries to list.
+            const cassandraChilds: Node[] = [new TableGroup(this)];
+            if (Global.getConfig('showView')) {
+                cassandraChilds.push(new ViewGroup(this))
+            }
+            return cassandraChilds;
         }
 
         let childs: Node[] = [new TableGroup(this)];
@@ -73,7 +83,9 @@ export class SchemaNode extends Node implements CopyAble {
 
         const target = this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG
             ? 'user'
-            : (this.dbType == DatabaseType.MSSQL || this.dbType == DatabaseType.PG || this.dbType == DatabaseType.REDSHIFT || this.dbType == DatabaseType.SNOWFLAKE || this.dbType == DatabaseType.KINGBASE ? 'schema' : 'database');
+            : (this.dbType == DatabaseType.CASSANDRA
+                ? 'keyspace'
+                : (this.dbType == DatabaseType.MSSQL || this.dbType == DatabaseType.PG || this.dbType == DatabaseType.REDSHIFT || this.dbType == DatabaseType.SNOWFLAKE || this.dbType == DatabaseType.KINGBASE ? 'schema' : 'database'));
         vscode.window.showInputBox({
             prompt: vscode.l10n.t(`Are you sure you want to drop {0} {1} ?`, target, this.schema),
             placeHolder: vscode.l10n.t(`Input {0} name to confirm.`, target)

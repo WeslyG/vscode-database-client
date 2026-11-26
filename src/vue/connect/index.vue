@@ -177,7 +177,7 @@
           </label>
           <input
             class="w-64 field__input"
-            :placeholder="$t('The host of connection')"
+            :placeholder="connectionOption.dbType == 'Cassandra' ? '127.0.0.1,127.0.0.2' : $t('The host of connection')"
             required
             v-model="connectionOption.host"
           />
@@ -194,6 +194,13 @@
             type="number"
             v-model="connectionOption.port"
           />
+        </div>
+      </section>
+
+      <section v-if="connectionOption.dbType == 'Cassandra'">
+        <div class="inline-block mb-2 mr-10">
+          <label class="inline-block w-32 mr-5 font-bold">{{$t('Local Data Center')}}</label>
+          <input class="w-64 field__input" placeholder="datacenter1" v-model="connectionOption.localDataCenter" />
         </div>
       </section>
 
@@ -218,7 +225,7 @@
       <section v-if="connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
         <div class="inline-block mb-2 mr-10">
           <label class="inline-block w-32 mr-5 font-bold">
-            {{ connectionOption.dbType == 'Oracle' ? 'Service Name' : $t('Databases') }}
+            {{ connectionOption.dbType == 'Cassandra' ? $t('Keyspace') : (connectionOption.dbType == 'Oracle' ? 'Service Name' : $t('Databases')) }}
           </label>
           <input
             class="w-64 field__input"
@@ -226,7 +233,7 @@
             v-model="connectionOption.database"
           />
         </div>
-        <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType != 'Redis'">
+        <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType != 'Redis' && connectionOption.dbType != 'Cassandra'">
           <label class="inline-block w-32 mr-5 font-bold">{{$t('Include Databases')}}</label>
           <input
             class="w-64 field__input"
@@ -277,6 +284,7 @@
             'MySQL',
             'Doris',
             'TDengine',
+            'Cassandra',
             'PostgreSQL',
             'Redshift',
             'Snowflake',
@@ -318,7 +326,7 @@
       :connectionOption="connectionOption"
       v-if="
         connectionOption.useSSL &&
-        ['MySQL', 'Doris', 'TDengine', 'PostgreSQL', 'Redshift', 'ClickHouse', 'KingbaseES', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka', 'RabbitMQ', 'Neo4j'].includes(connectionOption.dbType)
+        ['MySQL', 'Doris', 'TDengine', 'Cassandra', 'PostgreSQL', 'Redshift', 'ClickHouse', 'KingbaseES', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka', 'RabbitMQ', 'Neo4j'].includes(connectionOption.dbType)
       "
     />
     <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && connectionOption.dbType != 'SSH'" />
@@ -419,6 +427,12 @@ const dbLogoMap = {
     text: "TD",
     bg: "#eef2ff",
     color: "#0041CE",
+  },
+  Cassandra: {
+    icon: require("@/../resources/icon/cassandra.svg"),
+    text: "CA",
+    bg: "#eef2ff",
+    color: "#3b4a8c",
   },
   DuckDB: {
     icon: require("@/../resources/icon/duckdb.svg"),
@@ -551,6 +565,7 @@ export default {
         vhost: "/",
         managementPort: 15672,
         zookeeperAuthScheme: "digest",
+        localDataCenter: "datacenter1",
         tags: [],
         key: null,
         // scheme: "http",
@@ -588,7 +603,7 @@ export default {
         },
         {
           title: 'NoSQL',
-          items: ['MongoDB', 'Redis', 'ElasticSearch', 'Neo4j', 'ZooKeeper'],
+          items: ['MongoDB', 'Cassandra', 'Redis', 'ElasticSearch', 'Neo4j', 'ZooKeeper'],
         },
         {
           title: 'Message brokers',
@@ -902,6 +917,16 @@ export default {
           this.connectionOption.password = "taosdata";
           this.connectionOption.port = 6041;
           this.connectionOption.database = "";
+          this.connectionOption.useSSL = false;
+          this.connectionOption.connectTimeout = 5000;
+          this.connectionOption.requestTimeout = 10000;
+          break;
+        case "Cassandra":
+          this.connectionOption.user = "cassandra";
+          this.connectionOption.password = "cassandra";
+          this.connectionOption.port = 9042;
+          this.connectionOption.database = "";
+          this.connectionOption.localDataCenter = "datacenter1";
           this.connectionOption.useSSL = false;
           this.connectionOption.connectTimeout = 5000;
           this.connectionOption.requestTimeout = 10000;

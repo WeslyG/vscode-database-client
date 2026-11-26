@@ -86,4 +86,6 @@ export default {
     'SQLite is not installed': 'SQLite не установлен',
     'Create Database File': 'Создать файл базы',
     'Choose or create a database file first': 'Сначала выберите или создайте файл базы',
+    'Keyspace': 'Ключевое пространство',
+    'Local Data Center': 'Локальный дата-центр',
 }

@@ -29,6 +29,7 @@ import { RabbitMQConnection } from "./connect/rabbitmqConnection";
 import { S3Connection } from "./connect/s3Connection";
 import { Neo4jConnection } from "./connect/neo4jConnection";
 import { ZooKeeperConnection } from "./connect/zookeeperConnection";
+import { CassandraConnection } from "./connect/cassandraConnection";
 
 interface ConnectionWrapper {
     connection: IConnection;
@@ -191,6 +192,8 @@ export class ConnectionManager {
                 const { MongoConnection } = await import("./connect/mongoConnection");
                 return new MongoConnection(opt);
             }
+            case DatabaseType.CASSANDRA:
+                return new CassandraConnection(opt);
             case DatabaseType.REDIS:
                 return new RedisConnection(opt);
             case DatabaseType.KAFKA: {

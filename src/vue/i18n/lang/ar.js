@@ -69,4 +69,6 @@ export default {
     'mobile': 'الجوال',  
     'left': 'الباقي',  
     'Set': 'تعيين',  
+    'Keyspace': 'مفتاح المساحة',
+    'Local Data Center': 'مركز البيانات المحلي',
 }

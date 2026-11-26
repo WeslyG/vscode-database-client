@@ -70,4 +70,6 @@ export default {
     'mobile': '휴대폰',  
     'left': '잔여',  
     'Set': '설정',  
+    'Keyspace': '키스페이스',
+    'Local Data Center': '로컬 데이터 센터',
 }

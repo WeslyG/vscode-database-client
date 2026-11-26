@@ -1,6 +1,6 @@
 import sqlFormatter from "@/service/format/sqlFormatter";
 import * as vscode from "vscode";
-import { ModelType } from "../../common/constants";
+import { DatabaseType, ModelType } from "../../common/constants";
 import { Util } from "../../common/util";
 import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
@@ -11,6 +11,16 @@ export class ViewNode extends TableNode {
     public contextValue: string = ModelType.VIEW;
 
     public async showSource(open = true) {
+        if (this.dbType == DatabaseType.CASSANDRA) {
+            // CQL does not keep the view definition as a statement; the metadata
+            // from system_schema is the closest thing to a source.
+            const details = await this.execute<Record<string, unknown>[]>(this.dialect.showViewSource(this.schema, this.table));
+            const metadata = JSON.stringify(details[0] || {}, null, 2);
+            if (open) {
+                QueryUnit.showSQLTextDocument(this, metadata);
+            }
+            return metadata;
+        }
         const sourceResule = await this.execute<any[]>(this.dialect.showViewSource(this.schema, this.table))
         const sql = `DROP VIEW ${this.table};${sourceResule[0]['Create View']}`
         if(open){
