@@ -283,16 +283,16 @@
     />
     <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && connectionOption.dbType != 'SSH'" />
 
-    <div class="mt-2">
+    <div class="form-actions">
       <button
-        class="inline mr-4 button button--primary button--with-spinner"
+        class="button button--primary action-btn"
         type="submit"
         :disabled="connect.loading"
       >
         <span class="spinner" :class="{ 'spinner--idle': !connect.loading }" aria-hidden="true"></span>
         <span>{{ connect.loading ? $t('Connecting') : $t('Connect') }}</span>
       </button>
-      <button class="inline button button--secondary w-28" type="button" @click="tryClose">{{$t('Close')}}</button>
+      <button class="button button--secondary action-btn" type="button" @click="tryClose">{{$t('Close')}}</button>
 
       <div class="status-line" v-if="connect.error">
         <span class="status-line__title">{{$t('Connection error!')}}</span>
@@ -998,6 +998,28 @@ export default {
 </script>
 
 <style scoped>
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.connect-container .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 160px;
+  height: 32px;
+  padding: 0 12px;
+  margin: 0;
+  box-sizing: border-box;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .connect-container {
   width: 100%;
   max-width: 1300px;
@@ -1266,13 +1288,6 @@ input::-webkit-inner-spin-button {
 .button:disabled {
   cursor: default;
   opacity: 0.75;
-}
-
-.button--with-spinner {
-  gap: 7px;
-  /* fixed box: the label changes length while connecting, the button must not */
-  width: 160px;
-  padding: 0;
 }
 
 .spinner {

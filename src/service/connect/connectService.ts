@@ -96,28 +96,28 @@ export class ConnectService {
                     }
                 }).on("connecting", async (data) => {
                     const connectionOption = data.connectionOption
-                    const node:Node = Util.trim(NodeUtil.of(connectionOption))
-                    const connectId = node.getConnectId()
 
                     let disposed = false
+                    let responded = false
                     let timedOut = false
                     let timer: NodeJS.Timeout
+                    let disposeListener: any
+                    let connectId: string
+
+                    const respond = (kind: "success" | "error", payload: any) => {
+                        if (responded || disposed) return
+                        responded = true
+                        handler.emit(kind, payload)
+                    }
 
                     const dropConnection = () => {
+                        if (!connectId) return
                         try {
                             ConnectionManager.removeConnection(connectId)
                         } catch (e) {
                             // nothing to clean up
                         }
                     }
-
-                    // The panel can be closed while we are still dialling: abort the
-                    // attempt instead of leaving a half-open connection behind.
-                    const disposeListener = handler.panel.onDidDispose(() => {
-                        disposed = true
-                        clearTimeout(timer)
-                        dropConnection()
-                    })
 
                     // An unreachable host otherwise keeps the spinner for a minute or
                     // more (TCP retries), so give every attempt a hard deadline.
@@ -133,6 +133,19 @@ export class ConnectService {
                     })
 
                     try {
+                        const node: Node = Util.trim(NodeUtil.of(connectionOption))
+                        connectId = node.getConnectId()
+
+                        // The panel can be closed while we are still dialling: abort the
+                        // attempt instead of leaving a half-open connection behind.
+                        disposeListener = handler.panel && handler.panel.onDidDispose
+                            ? handler.panel.onDidDispose(() => {
+                                disposed = true
+                                clearTimeout(timer)
+                                dropConnection()
+                            })
+                            : null
+
                         node.initKey();
 
                         // 连接数据库
@@ -146,24 +159,20 @@ export class ConnectService {
                         // 连接成功自动保存
                         await provider.addConnection(node)
 
-                        if (disposed) return
-
                         const { key, connectionKey } = node
-                        handler.emit("success", { message: 'connect success!', key, connectionKey })
+                        respond("success", { message: 'connect success!', key, connectionKey })
                     } catch (err) {
                         if (disposed) return
                         if (timedOut) {
-                            handler.emit("error", `Connection timed out after ${Math.round(timeoutMs / 1000)}s, host is not responding`)
+                            respond("error", `Connection timed out after ${Math.round(timeoutMs / 1000)}s, host is not responding`)
                             return
                         }
-                        if (err?.message) {
-                            handler.emit("error", err.message)
-                        } else {
-                            handler.emit("error", err)
-                        }
+                        respond("error", err?.message || `${err}`)
                     } finally {
                         clearTimeout(timer)
-                        disposeListener.dispose()
+                        if (disposeListener && disposeListener.dispose) {
+                            disposeListener.dispose()
+                        }
                     }
                 }).on("close", () => {
                     handler.panel.dispose()
