@@ -30,7 +30,8 @@ All database types live in a single tree — there is no separate SQL and NoSQL 
 
 ### The connection list
 
-- **Search** (`$(search)` in the view title) filters by name, host, port, type or tag.
+- **Filter** — the box above the list filters as you type, by name, host, port, type (including
+  KeyDB/Dragonfly/Valkey and OpenSearch) or tag.
 - **Sort** (`$(sort-precedence)`) orders the list by name, by database type or by the
   last time a connection was used. The order is remembered.
 - **Tags** colour a connection and put a two-letter badge on it. They are created in the
