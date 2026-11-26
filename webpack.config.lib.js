@@ -26,7 +26,7 @@ module.exports = [
     },
     plugins: [
       new webpack.IgnorePlugin({
-        resourceRegExp: /^(pg-native|supports-color|mongodb-client-encryption)$/
+        resourceRegExp: /^(pg-native|mongodb-client-encryption)$/
       })
     ],
     module: {

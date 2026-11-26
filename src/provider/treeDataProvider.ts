@@ -141,20 +141,12 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async getConnectionNodes(): Promise<Node[]> {
-        // one tree for every database: read the current key plus the legacy
-        // "nosql" key so connections saved by older versions are not lost
-        const keys = [this.connectionKey];
-        if (!keys.includes(CacheKey.NOSQL_CONNECTION)) {
-            keys.push(CacheKey.NOSQL_CONNECTION);
-        }
-
+        const connetKey = this.connectionKey;
+        const globalConnections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
+        const workspaceConnections = WorkState.get<{ [key: string]: Node }>(connetKey, {});
         const nodes: Node[] = [];
-        for (const connetKey of keys) {
-            const globalConnections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
-            const workspaceConnections = WorkState.get<{ [key: string]: Node }>(connetKey, {});
-            nodes.push(...Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)));
-            nodes.push(...Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey)));
-        }
+        nodes.push(...Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)));
+        nodes.push(...Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey)));
         return nodes;
     }
 

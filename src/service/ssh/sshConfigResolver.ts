@@ -20,8 +20,7 @@ import { SSHConfig } from "@/model/interface/sshConfig";
  */
 export function resolvePrivateKey(sshConfig: SSHConfig): Buffer | undefined {
     const keyPath = sshConfig.privateKeyPath;
-    // Legacy configs predate `type`, where a set path was itself the signal.
-    const usesKeyAuth = sshConfig.type ? sshConfig.type === 'privateKey' : true;
+    const usesKeyAuth = sshConfig.type === 'privateKey';
     if (!keyPath || !usesKeyAuth) {
         return undefined;
     }

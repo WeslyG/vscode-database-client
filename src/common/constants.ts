@@ -19,7 +19,6 @@ export enum CacheKey {
     DATBASE_CONECTIONS = "dbclient.connections",
     DATABASE_SATE = "dbclient.database.cache.collapseState",
     // nosql
-    NOSQL_CONNECTION = "dbclient.redis.connections",
     COLLAPSE_SATE = "dbclient.redis.cache.collapseState",
     // history
     GLOBAL_HISTORY="dbclient.sql.history"

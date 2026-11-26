@@ -20,7 +20,6 @@ import { ColumnNode } from "./model/other/columnNode"
 import { Console } from "./common/Console"
 import { GlobalState } from "./common/state"
 import { installLocalOnlyGuard } from "./common/localOnly"
-import { migrateLegacyState } from "./common/legacyState"
 // Don't change last order, it will occur circular reference
 import { ServiceManager } from "./service/serviceManager"
 import { QueryUnit } from "./service/queryUnit"
@@ -54,8 +53,6 @@ export function activate(context: vscode.ExtensionContext) {
     // Local-only build: no connection data ever leaves this machine.
     installLocalOnlyGuard()
 
-    // the "airdb" -> "dbclient" rename must not hide already saved connections
-    migrateLegacyState(context)
 
     const serviceManager = new ServiceManager(context)
 

@@ -212,29 +212,13 @@ export class ConnectService {
         const configContent = readFileSync(path, { encoding: 'utf8' })
         try {
             const raw = JSON.parse(configContent)
-            const { global, workspace } = ConnectService.normalizeConfig(raw)
+            const global = raw?.global || {}
+            const workspace = raw?.workspace || {}
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, global);
             await WorkState.update(CacheKey.DATBASE_CONECTIONS, workspace);
             DbTreeDataProvider.refresh();
         } catch (error) {
             window.showErrorMessage(vscode.l10n.t("Parse connect config fail!"))
-        }
-    }
-
-    /**
-     * Accepts the current flat layout and the old "database"/"nosql" split, so a
-     * config exported before the merge still imports instead of wiping connections.
-     */
-    private static normalizeConfig(raw: any): { global: any, workspace: any } {
-        if (raw && (raw.database || raw.nosql)) {
-            return {
-                global: { ...raw.nosql?.global, ...raw.database?.global },
-                workspace: { ...raw.nosql?.workspace, ...raw.database?.workspace },
-            }
-        }
-        return {
-            global: raw?.global || {},
-            workspace: raw?.workspace || {},
         }
     }
 

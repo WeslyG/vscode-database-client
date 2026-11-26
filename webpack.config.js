@@ -21,7 +21,9 @@ const extensionExternals = {
   'neo4j-driver': 'commonjs neo4j-driver',
   'snowflake-sdk': 'commonjs snowflake-sdk',
   // optional native accelerators of ssh2; both loads are wrapped in try/catch
-  'cpu-features': 'commonjs cpu-features'
+  'cpu-features': 'commonjs cpu-features',
+  // optional dependency of debug (via portfinder); its require is wrapped in try/catch
+  'supports-color': 'commonjs supports-color'
 };
 
 module.exports = [
