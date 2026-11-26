@@ -82,5 +82,6 @@
 	"config.preferConnectionName": "Использовать название соединения как отображаемое имя",
 	"config.defaultSelectLimit": "По умолчанию размер страницы при разбиении на страницы.",
 	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:dbclient.connection.add)",
-	"command.log.show": "Показать лог"
+	"command.log.show": "Показать лог",
+	"command.connection.showName": "Показать название"
 }

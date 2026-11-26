@@ -18,7 +18,6 @@ import { ViewGroup } from "./model/main/viewGroup"
 import { ViewNode } from "./model/main/viewNode"
 import { ColumnNode } from "./model/other/columnNode"
 import { Console } from "./common/Console"
-import { GlobalState } from "./common/state"
 import { installLocalOnlyGuard } from "./common/localOnly"
 // Don't change last order, it will occur circular reference
 import { ServiceManager } from "./service/serviceManager"
@@ -59,6 +58,8 @@ export function activate(context: vscode.ExtensionContext) {
     activeEs(context)
 
     ConnectionNode.init()
+    // seed the toggle so the toolbar shows the action that applies right now
+    void vscode.commands.executeCommand('setContext', 'dbclient.namesHidden', DbTreeDataProvider.namesHidden())
     context.subscriptions.push(
         ...serviceManager.init(),
         vscode.window.onDidChangeActiveTextEditor(detectActive),
@@ -86,11 +87,8 @@ export function activate(context: vscode.ExtensionContext) {
 		copyAble.copyName();
 	},
 	...{
-		'dbclient.connection.hideName': () => {
-			const hideName = GlobalState.get<number>('hideName', 0);
-			GlobalState.update('hideName', hideName == 1 ? 0 : 1);
-			serviceManager.provider.reload();
-		},
+		'dbclient.connection.hideName': () => DbTreeDataProvider.toggleNames(),
+		'dbclient.connection.showName': () => DbTreeDataProvider.toggleNames(),
 		'dbclient.connection.add': () => {
 			serviceManager.connectService.openConnect(serviceManager.provider);
 		},

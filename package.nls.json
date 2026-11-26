@@ -103,5 +103,6 @@
 	"config.showTrigger": "Show trigger on tree view.",
 	"config.showLeftTables": "Show left tables when filter.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
-	"command.log.show": "Show Log"
+	"command.log.show": "Show Log",
+	"command.connection.showName": "Show Name"
 }

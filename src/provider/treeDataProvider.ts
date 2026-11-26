@@ -158,18 +158,34 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return nodes;
     }
 
-    private  replaceFromFourthChar(str, len = 5) {
+    /**
+     * Keeps the first four characters and stars the rest, so a connection name is
+     * still recognisable in a screenshot without spelling out the host or the
+     * customer it belongs to.
+     */
+    private maskName(str: string, keep = 4): string {
         if (!str) {
             return str;
         }
-        if (str.length < len) {
-          return str;
+        if (str.length <= keep) {
+            return str;
         }
-          
-        let firstThreeChars = str.slice(0, len - 1);
-        let remainingChars = str.length - (len - 1) ;
-        let stars = '*'.repeat(remainingChars);
-        return firstThreeChars + stars;
+        return str.slice(0, keep) + '*'.repeat(str.length - keep);
+    }
+
+    public static namesHidden(): boolean {
+        return GlobalState.get<number>("hideName", 0) == 1;
+    }
+
+    /** Flips the masking flag, publishes it for the toolbar and reloads the tree. */
+    public static async toggleNames(): Promise<void> {
+        const next = DbTreeDataProvider.namesHidden() ? 0 : 1;
+        // the reload reads the flag synchronously, so it has to land first
+        await GlobalState.update("hideName", next);
+        await vscode.commands.executeCommand("setContext", "dbclient.namesHidden", next == 1);
+        for (const provider of DbTreeDataProvider.instances) {
+            provider.reload();
+        }
     }
 
     private getNode(connectInfo: Node, key: string, global: boolean, connectionKey: string) {
@@ -197,9 +213,16 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         } else {
             node = new ConnectionNode(key, connectInfo)
         }
-        let hideName = GlobalState.get('hideName', 0);
-        if (hideName == 1) {
-            node.name = this.replaceFromFourthChar(node.name);
+        // the tree renders label/description, not name: masking name alone left the
+        // real host on screen
+        if (DbTreeDataProvider.namesHidden()) {
+            if (typeof node.label === "string") {
+                node.label = this.maskName(node.label);
+            }
+            if (typeof node.description === "string") {
+                node.description = this.maskName(node.description);
+            }
+            node.name = this.maskName(node.name);
         }
         node.connectionKey = connectionKey;
         node.provider = this

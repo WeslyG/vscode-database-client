@@ -93,6 +93,12 @@
         "command": "dbclient.connection.hideName",
         "title": "%command.connection.hideName%",
         "category": "DB Client",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "dbclient.connection.showName",
+        "title": "%command.connection.showName%",
+        "category": "DB Client",
         "icon": "$(eye)"
       },
       {
@@ -623,7 +629,12 @@
         },
         {
           "command": "dbclient.connection.hideName",
-          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && !dbclient.namesHidden",
+          "group": "navigation@-5"
+        },
+        {
+          "command": "dbclient.connection.showName",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && dbclient.namesHidden",
           "group": "navigation@-5"
         }
       ],
