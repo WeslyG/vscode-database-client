@@ -169,7 +169,8 @@ export class ConnectService {
                     handler.panel.dispose()
                 }).on("choose", ({ event, filters }) => {
                     window.showOpenDialog({ filters }).then((uris) => {
-                        const uri = uris[0]
+                        // showOpenDialog resolves to undefined when the dialog is dismissed
+                        const uri = uris ? uris[0] : undefined
                         if (uri) {
                             handler.emit("choose", { event, path: uri.fsPath })
                         }
