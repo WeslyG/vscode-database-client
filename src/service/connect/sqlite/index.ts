@@ -42,6 +42,9 @@ class SQLite {
             let proc = child_process.spawn(this.sqliteCommand, args, { stdio: ['pipe', "pipe", "pipe"] });
             // these next lines are written in the stdin to avoid errors when using unicode characters (see issues #32, #37)
             proc.stdin.write(`.open '${this.dbPath}'${EOL}`);
+            // recent sqlite3 versions reset the header flag when the output mode is
+            // switched, so "-header" alone no longer prints the header line
+            proc.stdin.write(`.headers on${EOL}`);
             proc.stdin.write(`.echo on${EOL}`);
             proc.stdin.end(query);
 

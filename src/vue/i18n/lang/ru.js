@@ -86,4 +86,5 @@ export default {
     'Connection name is required': 'Укажите имя подключения',
     'SQLite is not installed': 'SQLite не установлен',
     'Create Database File': 'Создать файл базы',
+    'Choose or create a database file first': 'Сначала выберите или создайте файл базы',
 }

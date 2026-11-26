@@ -638,6 +638,9 @@ export default {
     vscodeEvent.destroy();
   },
   computed: {
+    isFileDatabase() {
+      return this.connectionOption.dbType === 'SQLite' || this.connectionOption.dbType === 'DuckDB';
+    },
     filteredDatabaseGroups() {
       const needle = (this.dbFilter || '').trim().toLowerCase();
       if (!needle) return this.databaseGroups;
@@ -703,6 +706,13 @@ export default {
       vscodeEvent.emit("createSqlite");
     },
     tryConnect() {
+      if (this.isFileDatabase && !(this.connectionOption.dbPath || '').trim()) {
+        this.connect.loading = false;
+        this.connect.success = false;
+        this.connect.error = true;
+        this.connect.errorMessage = this.$t('Choose or create a database file first');
+        return;
+      }
       if (!(this.connectionOption.name || '').trim()) {
         this.connect.loading = false;
         this.connect.success = false;
@@ -759,6 +769,13 @@ export default {
     },
   },
   watch: {
+    "connectionOption.dbPath"(value) {
+      if (!value) return;
+      if ((this.connectionOption.name || '').trim()) return;
+      const file = String(value).split(/[\\/]/).pop() || '';
+      const base = file.replace(/\.(db|sqlite|sqlite3|duckdb)$/i, '');
+      if (base) this.connectionOption.name = base;
+    },
     "connectionOption.dbType"(value) {
       if (this.editModel) {
         return;
