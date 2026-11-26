@@ -1,16 +1,15 @@
-import { CodeCommand, ConfigKey, Constants, ModelType } from "@/common/constants";
-import { FileManager, FileModel } from "@/common/filesManager";
-import { Global } from "@/common/global";
-import { Util } from "@/common/util";
+import { CodeCommand, ConfigKey, ModelType } from "@/common/constants"
+import { FileManager, FileModel } from "@/common/filesManager"
+import { Global } from "@/common/global"
+import { Util } from "@/common/util"
 import * as Client from '@/model/ftp/lib/connection';
 import * as path from "path";
 import * as vscode from "vscode";
-import { TreeItemCollapsibleState } from "vscode";
-import { CommandKey, Node } from "../interface/node";
-import { InfoNode } from "../other/infoNode";
-import { FtpBaseNode } from "./ftpBaseNode";
-import { FTPFileNode } from "./ftpFileNode";
-
+import { TreeItemCollapsibleState } from "vscode"
+import { CommandKey, Node } from "../interface/node"
+import { InfoNode } from "../other/infoNode"
+import { FtpBaseNode } from "./ftpBaseNode"
+import { FTPFileNode } from "./ftpFileNode"
 export class FTPConnectionNode extends FtpBaseNode {
 
     fullPath: string = "/";
@@ -70,9 +69,6 @@ export class FTPConnectionNode extends FtpBaseNode {
         })
 
     }
-
-
-
 
     public copyIP() {
         Util.copyToBoard(this.host)
@@ -144,8 +140,6 @@ export class FTPConnectionNode extends FtpBaseNode {
             }
         })
     }
-
-
 
     private build(list: Client.ListingElement[]): Node[] {
 

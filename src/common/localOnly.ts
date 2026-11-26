@@ -19,7 +19,7 @@ export function installLocalOnlyGuard(): void {
     axios.interceptors.request.use((config) => {
         const url = `${config.baseURL ?? ""}${config.url ?? ""}`;
         if (BLOCKED_CLOUD_HOSTS.some((host) => url.includes(host))) {
-            console.warn(`[airdb] blocked outbound cloud request: ${url}`);
+            console.warn(`[dbclient] blocked outbound cloud request: ${url}`);
             return Promise.reject(
                 new Error("Cloud sync is disabled in this build: outbound vendor requests are blocked")
             );

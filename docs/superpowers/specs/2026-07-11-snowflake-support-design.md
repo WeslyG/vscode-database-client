@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Snowflake as a first-class SQL connection type in AirDB so users can create a Snowflake connection, browse databases/schemas/tables/views, open query pages, and run paginated SQL queries through the existing SQL workflow.
+Add Snowflake as a first-class SQL connection type in DB Client so users can create a Snowflake connection, browse databases/schemas/tables/views, open query pages, and run paginated SQL queries through the existing SQL workflow.
 
 ## Scope
 
@@ -22,7 +22,7 @@ Add Snowflake as a first-class SQL connection type in AirDB so users can create 
 
 ## Architecture
 
-Snowflake gets its own connection adapter at `src/service/connect/snowflakeConnection.ts`. The adapter wraps `snowflake-sdk.createConnection`, maps AirDB `Node` fields into Snowflake driver options, implements `connect`, `query`, `isAlive`, transaction methods, and `end`, then adapts query results to the same callback shape used by current SQL backends.
+Snowflake gets its own connection adapter at `src/service/connect/snowflakeConnection.ts`. The adapter wraps `snowflake-sdk.createConnection`, maps DB Client `Node` fields into Snowflake driver options, implements `connect`, `query`, `isAlive`, transaction methods, and `end`, then adapts query results to the same callback shape used by current SQL backends.
 
 Snowflake gets a dedicated dialect at `src/service/dialect/snowflakeDialect.ts`. The dialect should not extend PostgreSQL because Snowflake DDL/templates and metadata SQL are different, but it can follow PostgreSQL/Redshift column aliases so existing tree/table UI keeps working.
 
@@ -58,7 +58,7 @@ Transactions use `BEGIN`, `ROLLBACK`, and `COMMIT`.
 - Schemas: `INFORMATION_SCHEMA.SCHEMATA`, returning `"Database"` and `"schema"`.
 - Tables: `INFORMATION_SCHEMA.TABLES`, returning `"name"` and `"comment"`.
 - Views: `INFORMATION_SCHEMA.VIEWS`, returning `"name"`.
-- Columns: `INFORMATION_SCHEMA.COLUMNS`, returning aliases already consumed by AirDB table detail UI.
+- Columns: `INFORMATION_SCHEMA.COLUMNS`, returning aliases already consumed by DB Client table detail UI.
 - Source: use `GET_DDL('TABLE', ...)` and `GET_DDL('VIEW', ...)` where practical.
 
 ## Error Handling

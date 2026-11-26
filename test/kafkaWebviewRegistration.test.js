@@ -7,14 +7,14 @@ function read(relativePath) {
 }
 
 const pkg = read("package.json");
-assert.match(pkg, /airdb\.kafka\.topic\.view/);
-assert.match(pkg, /airdb\.kafka\.topic\.send/);
+assert.match(pkg, /dbclient\.kafka\.topic\.view/);
+assert.match(pkg, /dbclient\.kafka\.topic\.send/);
 assert.match(pkg, /viewItem == kafkaTopic/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /KafkaTopicNode/);
-assert.match(extension, /"airdb\.kafka\.topic\.view"/);
-assert.match(extension, /"airdb\.kafka\.topic\.send"/);
+assert.match(extension, /"dbclient\.kafka\.topic\.view"/);
+assert.match(extension, /"dbclient\.kafka\.topic\.send"/);
 assert.match(extension, /topicNode\.viewMessages\(\)/);
 assert.match(extension, /topicNode\.sendMessage\(\)/);
 

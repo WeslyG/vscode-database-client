@@ -10,7 +10,7 @@ import {
   Range,
   SymbolKind,
   TextEdit
-} from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/vscode-shim";
 import {
   normalizeCompletionResults,
   normalizeDocumentRangeFormattingResults,

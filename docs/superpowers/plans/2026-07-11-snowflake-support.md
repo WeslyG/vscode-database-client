@@ -4,7 +4,7 @@
 
 **Goal:** Add Snowflake as a SQL backend with connection UI, metadata browsing, query execution, pagination, tests, and build verification.
 
-**Architecture:** Snowflake uses a dedicated `SnowflakeConnection` over the official `snowflake-sdk` and a dedicated `SnowflakeDialect` for Snowflake metadata and DDL templates. Existing AirDB SQL routing, tree nodes, query workspace, import fallback, dump fallback, and PostgreSQL-style pagination are reused where compatible.
+**Architecture:** Snowflake uses a dedicated `SnowflakeConnection` over the official `snowflake-sdk` and a dedicated `SnowflakeDialect` for Snowflake metadata and DDL templates. Existing DB Client SQL routing, tree nodes, query workspace, import fallback, dump fallback, and PostgreSQL-style pagination are reused where compatible.
 
 **Tech Stack:** TypeScript, Vue 2, `snowflake-sdk@^1.15.0`, existing Node test harness, existing webpack build.
 
@@ -116,7 +116,7 @@ Create `test/snowflakeConnection.test.js` that injects a fake `snowflake-sdk` mo
 
 ```js
 assert.strictEqual(createdConfigs[0].account, "xy12345.ap-southeast-1.aws");
-assert.strictEqual(createdConfigs[0].username, "AIRDB_USER");
+assert.strictEqual(createdConfigs[0].username, "DBCLIENT_USER");
 assert.strictEqual(createdConfigs[0].warehouse, "COMPUTE_WH");
 assert.strictEqual(createdConfigs[0].schema, "PUBLIC");
 assert.strictEqual(createdConfigs[0].authenticator, "SNOWFLAKE");
@@ -214,7 +214,7 @@ Expected before implementation: FAIL.
 
 - [ ] **Step 2: Implement dialect**
 
-Implement metadata methods with aliases consumed by AirDB:
+Implement metadata methods with aliases consumed by DB Client:
 
 ```sql
 SELECT DATABASE_NAME "Database" FROM INFORMATION_SCHEMA.DATABASES ORDER BY DATABASE_NAME

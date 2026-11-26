@@ -22,7 +22,7 @@ describe("EditorTabs", () => {
       onContentChange: (editorId, content) => contents.push({ editorId, content }),
       codeLenses: [{
         range: { start: { line: 0, character: 0 }, end: { line: 0, character: 8 } },
-        command: { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] }
+        command: { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] }
       }],
       onCodeLensCommand: (command) => commands.push(command)
     });
@@ -48,7 +48,7 @@ describe("EditorTabs", () => {
       editorId: "editor:query-1",
       content: "select 42"
     }]);
-    expect(commands).toEqual([{ command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] }]);
+    expect(commands).toEqual([{ command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] }]);
     expect(findTextarea(element).props.readOnly).toBeUndefined();
   });
 });

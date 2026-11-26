@@ -5,7 +5,7 @@ import {
   type HostFileUriDto,
   type HostRequest,
   type HostResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export interface TauriDialogFilter {
   name: string;

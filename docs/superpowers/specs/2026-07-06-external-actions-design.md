@@ -2,14 +2,14 @@
 
 ## Goal
 
-Add reusable VS Code API compatibility for external actions used by AirDB and similar built-in extensions:
+Add reusable VS Code API compatibility for external actions used by DB Client and similar built-in extensions:
 
 - `vscode.commands.executeCommand("vscode.open", uri)`
 - `vscode.env.openExternal(uri)`
 - `vscode.env.clipboard.writeText(text)`
 - `vscode.env.clipboard.readText()`
 
-The goal is to make file/URL opening and clipboard flows work through the Tauri frontend without adding AirDB-specific host APIs.
+The goal is to make file/URL opening and clipboard flows work through the Tauri frontend without adding DB Client-specific host APIs.
 
 ## Scope
 
@@ -28,7 +28,7 @@ Excluded:
 - Browser-like URL routing inside the workbench.
 - Editing or saving opened local files.
 - Clipboard image, HTML, or rich text support.
-- AirDB-specific command aliases or special cases.
+- DB Client-specific command aliases or special cases.
 
 ## Architecture
 
@@ -120,7 +120,7 @@ Smoke test:
 
 ## Success Criteria
 
-- AirDB export/download/generated-file flows can request `vscode.open` without `Command not found`.
-- AirDB copy-to-clipboard flows can call `env.clipboard.writeText`.
+- DB Client export/download/generated-file flows can request `vscode.open` without `Command not found`.
+- DB Client copy-to-clipboard flows can call `env.clipboard.writeText`.
 - The implementation remains generic for other built-in VS Code extensions.
 - Existing notification, dialog, file dialog, text document, tree, and webview smoke tests continue to pass.

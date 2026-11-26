@@ -7,7 +7,7 @@ import {
   type HostResponse,
   type OpenExternalUriPayload,
   type WriteClipboardPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   isHostExternalUriDto,
   respondToExternalActionRequest,

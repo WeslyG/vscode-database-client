@@ -1,10 +1,8 @@
-import { CodeCommand } from '@/common/constants';
-import { ClientManager } from '@/service/ssh/clientManager';
+import { CodeCommand } from '@/common/constants'
+import { ClientManager } from '@/service/ssh/clientManager'
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { SSHConfig } from '../interface/sshConfig';
-import { readFileSync, renameSync, writeFileSync } from "fs";
-import { GlobalState } from '@/common/state';
+import { SSHConfig } from '../interface/sshConfig'
 
 export default class ConnectionProvider  {
     public static tempRemoteMap = new Map<string, { cate:string, remote: string, sshConfig: SSHConfig }>()

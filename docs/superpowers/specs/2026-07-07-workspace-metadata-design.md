@@ -13,7 +13,7 @@ Add a small, reusable VS Code API compatibility slice for workspace metadata and
 - `ExtensionContext.globalStoragePath`
 - `ExtensionContext.logUri`
 
-The goal is to let generic VS Code extensions initialize against a predictable standalone workspace without adding AirDB-specific host APIs.
+The goal is to let generic VS Code extensions initialize against a predictable standalone workspace without adding DB Client-specific host APIs.
 
 ## Scope
 
@@ -76,19 +76,19 @@ Data flow:
 4. Extensions read `vscode.workspace.workspaceFolders`, `workspace.name`, and `workspace.rootPath`.
 5. Extensions call `context.asAbsolutePath(relativePath)` to resolve files inside their own extension directory.
 
-No frontend IPC is needed. No Tauri permissions are added. This keeps the API generic for AirDB and other VS Code-like plugins.
+No frontend IPC is needed. No Tauri permissions are added. This keeps the API generic for DB Client and other VS Code-like plugins.
 
 ## Workspace Root Selection
 
 Add an optional environment variable:
 
 ```text
-AIRDB_STANDALONE_WORKSPACE
+DBCLIENT_STANDALONE_WORKSPACE
 ```
 
 Selection order:
 
-1. If `AIRDB_STANDALONE_WORKSPACE` is set, use it as the workspace root.
+1. If `DBCLIENT_STANDALONE_WORKSPACE` is set, use it as the workspace root.
 2. Otherwise use `standaloneRoot` from `extension-host/src/main.ts`.
 
 The first version does not require the path to exist. `workspace.fs` can still report file-system errors if an extension later reads a missing path.
@@ -217,7 +217,7 @@ Extension-host unit tests:
 Smoke test:
 
 - Add `npm --prefix standalone run smoke:workspace-metadata-ipc`.
-- The smoke starts a fixture extension with `AIRDB_STANDALONE_WORKSPACE` pointing at a temporary workspace.
+- The smoke starts a fixture extension with `DBCLIENT_STANDALONE_WORKSPACE` pointing at a temporary workspace.
 - The fixture command returns:
   - `workspace.name`
   - `workspace.rootPath`
@@ -231,8 +231,8 @@ Smoke test:
 Verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 npm --prefix standalone run smoke:workspace-metadata-ipc

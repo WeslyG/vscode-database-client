@@ -11,9 +11,9 @@ export async function activeEs(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.languages.registerCompletionItemProvider(languages, new ElasticCompletionItemProvider(), '/', '?', '&', '"'),
         vscode.languages.registerCodeLensProvider(languages, new ElasticCodeLensProvider(context)),
-        vscode.commands.registerCommand('airdb.elastic.document', (em: ElasticMatch) => { DocumentFinder.open(em.Path.Text) }),
-        vscode.commands.registerCommand('airdb.elastic.execute', EsUtil.executeEsQueryFile),
-        vscode.commands.registerCommand('airdb.elastic.lint', (em: ElasticMatch) => {
+        vscode.commands.registerCommand('dbclient.elastic.document', (em: ElasticMatch) => { DocumentFinder.open(em.Path.Text) }),
+        vscode.commands.registerCommand('dbclient.elastic.execute', EsUtil.executeEsQueryFile),
+        vscode.commands.registerCommand('dbclient.elastic.lint', (em: ElasticMatch) => {
             if (em && em.HasBody) {
                 vscode.window.activeTextEditor.edit(editBuilder => {
                     editBuilder.replace(em.Body.Range, stringify(em.Body.obj, null, 2))

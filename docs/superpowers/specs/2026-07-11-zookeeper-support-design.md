@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Apache ZooKeeper as a first-class NoSQL connection type in AirDB. The first version lets users create a ZooKeeper connection, browse znodes from a configured root path, and open znode data as a temporary text/JSON file without requiring a native ZooKeeper client or external CLI.
+Add Apache ZooKeeper as a first-class NoSQL connection type in DB Client. The first version lets users create a ZooKeeper connection, browse znodes from a configured root path, and open znode data as a temporary text/JSON file without requiring a native ZooKeeper client or external CLI.
 
 ## References
 
@@ -10,7 +10,7 @@ Add Apache ZooKeeper as a first-class NoSQL connection type in AirDB. The first 
 - `zookeeper` npm package: https://www.npmjs.com/package/zookeeper
 - npm search result for ZooKeeper clients: https://www.npmjs.com/search?page=0&perPage=20&q=keywords%3Azookeeper
 
-`node-zookeeper-client` is the best fit for this extension because npm lists it as a pure JavaScript ZooKeeper client. The `zookeeper` package is newer, but its npm page states that it is implemented on top of the official ZooKeeper C Client API, and its dependency list includes native build tooling such as `nan` and `node-gyp-build`. AirDB should avoid that native packaging risk for a VSIX backend when a pure JavaScript option exists.
+`node-zookeeper-client` is the best fit for this extension because npm lists it as a pure JavaScript ZooKeeper client. The `zookeeper` package is newer, but its npm page states that it is implemented on top of the official ZooKeeper C Client API, and its dependency list includes native build tooling such as `nan` and `node-gyp-build`. DB Client should avoid that native packaging risk for a VSIX backend when a pure JavaScript option exists.
 
 ## Scope
 

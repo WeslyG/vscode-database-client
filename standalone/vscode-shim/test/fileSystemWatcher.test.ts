@@ -40,7 +40,7 @@ async function allowWatcherToStart(): Promise<void> {
 
 describe("workspace.createFileSystemWatcher", () => {
   it("emits create, change, and delete events for matching workspace files", async () => {
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-watcher-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-watcher-"));
     const api = createApi(root);
     const watcher = api.workspace.createFileSystemWatcher("**/*.sql");
     const file = path.join(root, "query.sql");
@@ -66,7 +66,7 @@ describe("workspace.createFileSystemWatcher", () => {
   });
 
   it("supports RelativePattern-like baseUri objects", async () => {
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-watcher-relative-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-watcher-relative-"));
     const subdir = path.join(root, "queries");
     const api = createApi(root);
     await mkdir(subdir, { recursive: true });

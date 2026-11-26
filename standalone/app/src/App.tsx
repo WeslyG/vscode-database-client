@@ -8,7 +8,7 @@ import {
   type LanguageRangeDto,
   type HostResponse,
   type ResolveTreeChildrenResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { respondToExternalActionRequest } from "./bridge/externalActions";
 import { handleFileDialogRequest } from "./bridge/fileDialogs";
 import { listenToHostMessages, sendHostNotification, sendHostRequest, sendHostResponse } from "./bridge/hostBridge";

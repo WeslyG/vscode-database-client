@@ -5,7 +5,7 @@ import {
   type HostRequest,
   type HostResponse,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   createTextEditorResponse,
   isHostTextDocumentDto,

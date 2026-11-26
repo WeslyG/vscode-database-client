@@ -1,20 +1,20 @@
 {
-  "name": "@airdb-standalone/app",
+  "name": "@dbclient-standalone/app",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "prebuild": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "build": "tsc -p tsconfig.json && vite build",
-    "pretypecheck": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "pretypecheck": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "tauri": "tauri",
-    "pretest": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "pretest": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@airdb-standalone/protocol": "0.1.0",
+    "@dbclient-standalone/protocol": "0.1.0",
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.3.2",
     "@tauri-apps/plugin-dialog": "^2.7.1",

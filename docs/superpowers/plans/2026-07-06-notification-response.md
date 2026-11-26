@@ -14,7 +14,7 @@
 - Cover string action items passed to `showInformationMessage`, `showWarningMessage`, and `showErrorMessage`.
 - Cover object action items with a `title` property, returning the original object payload when selected.
 - Dismissal returns `null`.
-- Add a smoke test using a temporary fixture extension, not an AirDB-only command.
+- Add a smoke test using a temporary fixture extension, not an DB Client-only command.
 - Do not implement modal notifications, `MessageOptions`, `detail`, VS Code's full `MessageItem` typing, notification persistence across app reloads, or native OS notifications.
 - Unknown or malformed `items` payloads are normalized to an empty array.
 
@@ -113,7 +113,7 @@ Append to `standalone/app/src/bridge/messageHandlers.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
 ```
 
 Expected: FAIL because `notification/close` is not in `WorkbenchAction` and notification requests do not include request metadata or items.
@@ -215,8 +215,8 @@ function getNotificationItemLabel(item: unknown): string {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Commit:
@@ -321,7 +321,7 @@ Create `standalone/app/src/App.test.tsx`:
 
 ```tsx
 import { describe, expect, it } from "vitest";
-import { createResponse, type HostResponse } from "@airdb-standalone/protocol";
+import { createResponse, type HostResponse } from "@dbclient-standalone/protocol";
 import { respondToNotification } from "./App";
 import type { WorkbenchAction } from "./workbench/workbenchStore";
 import type { NotificationState } from "./workbench/types";
@@ -362,7 +362,7 @@ describe("respondToNotification", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- NotificationHost.test.tsx App.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- NotificationHost.test.tsx App.test.tsx
 ```
 
 Expected: FAIL because `NotificationHost` has no `onRespond` prop and `respondToNotification` is not exported.
@@ -432,7 +432,7 @@ import {
   type HostMessage,
   type HostResponse,
   type ResolveTreeChildrenResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { initialWorkbenchState, workbenchReducer, type WorkbenchAction } from "./workbench/workbenchStore";
 import type { DialogState, NotificationState } from "./workbench/types";
 ```
@@ -522,9 +522,9 @@ Append to `standalone/app/src/styles.css`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Commit:
@@ -558,7 +558,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-notification-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-notification-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "notification-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -576,8 +576,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });

@@ -11,7 +11,7 @@ Add reusable VS Code API compatibility for the basic `vscode.workspace.fs` file-
 - `workspace.fs.createDirectory(uri)`
 - `workspace.fs.delete(uri, options?)`
 
-The goal is to let generic VS Code extensions read templates, write exports, inspect directories, and manage local cache files through the standard `workspace.fs` API without adding AirDB-specific host APIs.
+The goal is to let generic VS Code extensions read templates, write exports, inspect directories, and manage local cache files through the standard `workspace.fs` API without adding DB Client-specific host APIs.
 
 ## Scope
 
@@ -218,11 +218,11 @@ Smoke test:
 Verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 npm --prefix standalone run smoke:workspace-fs-ipc
 npm --prefix standalone run smoke:workbench-feedback-ipc
 npm --prefix standalone run smoke:external-actions-ipc

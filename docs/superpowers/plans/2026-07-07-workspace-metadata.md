@@ -4,7 +4,7 @@
 
 **Goal:** Add generic VS Code compatibility for basic workspace identity and extension-context path helpers in the standalone host.
 
-**Architecture:** Workspace metadata stays in the Node-side VS Code shim and is configured by the Node extension-host. The extension host reads `AIRDB_STANDALONE_WORKSPACE`, passes a resolved root into `createVscodeApi`, and exposes extension-local path helpers through `ExtensionContext`.
+**Architecture:** Workspace metadata stays in the Node-side VS Code shim and is configured by the Node extension-host. The extension host reads `DBCLIENT_STANDALONE_WORKSPACE`, passes a resolved root into `createVscodeApi`, and exposes extension-local path helpers through `ExtensionContext`.
 
 **Tech Stack:** TypeScript, Node.js `path`, Vitest, extension-host JSON-line smoke scripts.
 
@@ -37,7 +37,7 @@
 - Modify `standalone/vscode-shim/test/workspace.test.ts`: cover workspace folder, name, root path, and fallback behavior.
 - Modify `standalone/extension-host/src/extensionContext.ts`: add `asAbsolutePath`, `storagePath`, `globalStoragePath`, and `logUri`.
 - Modify `standalone/extension-host/src/extensionLoader.ts`: accept and pass `workspaceRoot` into `createVscodeApi`.
-- Modify `standalone/extension-host/src/main.ts`: derive `workspaceRoot` from `AIRDB_STANDALONE_WORKSPACE` or `standaloneRoot`.
+- Modify `standalone/extension-host/src/main.ts`: derive `workspaceRoot` from `DBCLIENT_STANDALONE_WORKSPACE` or `standaloneRoot`.
 - Create `standalone/extension-host/test/extensionContext.test.ts`: cover context path helpers.
 - Modify `standalone/extension-host/test/extensionLoader.test.ts`: prove loader passes workspace root into fixture extensions.
 - Modify `standalone/extension-host/test/fixtures/hello-extension/out/extension.js`: add a fixture command that returns workspace metadata.
@@ -104,7 +104,7 @@ Add these tests after the `"accepts document event subscriptions"` test:
 
 ```ts
   it("exposes a single synthetic workspace folder from the configured root", () => {
-    const workspaceRoot = path.join(tmpdir(), "airdb metadata workspace");
+    const workspaceRoot = path.join(tmpdir(), "dbclient metadata workspace");
     const resolvedRoot = path.resolve(workspaceRoot);
     const api = createApi({ workspaceRoot });
 
@@ -134,7 +134,7 @@ Add these tests after the `"accepts document event subscriptions"` test:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: FAIL because `api.workspace.workspaceFolders` is not defined. TypeScript also rejects `workspaceRoot` on `VscodeApiOptions` when typecheck runs.
@@ -243,7 +243,7 @@ with:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: PASS with all workspace tests green.
@@ -253,7 +253,7 @@ Expected: PASS with all workspace tests green.
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS with no TypeScript errors.
@@ -420,7 +420,7 @@ Add this test after the existing loader test:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionContext.test.ts extensionLoader.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionContext.test.ts extensionLoader.test.ts
 ```
 
 Expected: FAIL because context path helpers are missing and `ExtensionLoaderOptions.workspaceRoot` is not implemented.
@@ -431,7 +431,7 @@ Replace `standalone/extension-host/src/extensionContext.ts` with:
 
 ```ts
 import path from "node:path";
-import { MemoryMemento, Uri } from "@airdb-standalone/vscode-shim";
+import { MemoryMemento, Uri } from "@dbclient-standalone/vscode-shim";
 
 export interface ExtensionContextOptions {
   extensionPath: string;
@@ -496,7 +496,7 @@ In `loadExtension(extensionPath: string)`, replace the `createVscodeApi` call bl
 In `standalone/extension-host/src/main.ts`, add this line after `storageRoot`:
 
 ```ts
-const workspaceRoot = process.env.AIRDB_STANDALONE_WORKSPACE ?? standaloneRoot;
+const workspaceRoot = process.env.DBCLIENT_STANDALONE_WORKSPACE ?? standaloneRoot;
 ```
 
 Replace:
@@ -523,7 +523,7 @@ with:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionContext.test.ts extensionLoader.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionContext.test.ts extensionLoader.test.ts
 ```
 
 Expected: PASS for context and loader tests.
@@ -533,7 +533,7 @@ Expected: PASS for context and loader tests.
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS with no TypeScript errors.
@@ -543,7 +543,7 @@ Expected: PASS with no TypeScript errors.
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -567,7 +567,7 @@ git commit -m "feat: add extension context path helpers"
 - Modify: `standalone/README.md`
 
 **Interfaces:**
-- Consumes: `AIRDB_STANDALONE_WORKSPACE`.
+- Consumes: `DBCLIENT_STANDALONE_WORKSPACE`.
 - Consumes: `vscode.workspace.workspaceFolders`, `workspace.name`, and `workspace.rootPath`.
 - Consumes: `ExtensionContext.asAbsolutePath`, `storagePath`, `globalStoragePath`, and `logUri`.
 - Produces: npm script `smoke:workspace-metadata-ipc`.
@@ -585,7 +585,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-workspace-metadata-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-workspace-metadata-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "workspace-metadata-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -603,9 +603,9 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot,
-    AIRDB_STANDALONE_WORKSPACE: workspaceRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot,
+    DBCLIENT_STANDALONE_WORKSPACE: workspaceRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -828,7 +828,7 @@ npm run build
 npm run smoke:workspace-metadata-ipc
 ```
 
-The smoke test starts the Node extension host with a temporary fixture extension, sets `AIRDB_STANDALONE_WORKSPACE`, and verifies `workspace.workspaceFolders`, `workspace.name`, `workspace.rootPath`, `context.asAbsolutePath`, storage path aliases, and `context.logUri`.
+The smoke test starts the Node extension host with a temporary fixture extension, sets `DBCLIENT_STANDALONE_WORKSPACE`, and verifies `workspace.workspaceFolders`, `workspace.name`, `workspace.rootPath`, `context.asAbsolutePath`, storage path aliases, and `context.logUri`.
 ````
 
 - [ ] **Step 4: Build packages used by the smoke**
@@ -836,9 +836,9 @@ The smoke test starts the Node extension host with a temporary fixture extension
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: all three commands PASS.
@@ -874,8 +874,8 @@ Expected: all three commands PASS.
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
@@ -899,10 +899,10 @@ git commit -m "test: add workspace metadata ipc smoke test"
 After all tasks are committed, run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml

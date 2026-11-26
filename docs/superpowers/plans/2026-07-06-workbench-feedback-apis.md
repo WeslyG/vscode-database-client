@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Do not add AirDB-specific aliases, hard-coded channel names, or special terminal commands.
+- Do not add DB Client-specific aliases, hard-coded channel names, or special terminal commands.
 - Do not launch a real shell, pty, sidecar, SSH process, task runner, or native command.
 - Do not add Tauri native permissions.
 - Keep all protocol payloads JSON-safe.
@@ -141,7 +141,7 @@ Append this test inside `describe("tree protocol DTOs", () => { ... })`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
 ```
 
 Expected: FAIL because the new DTOs/message groups are not defined.
@@ -220,8 +220,8 @@ export interface TerminalAppendPayload {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: PASS.
@@ -405,7 +405,7 @@ Append these tests inside `describe("window IPC API", () => { ... })` in `standa
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
 ```
 
 Expected: FAIL because the current shim still emits `log` / `terminal.*` and status bar methods are no-ops.
@@ -423,7 +423,7 @@ import type {
   HostTerminalDto,
   OutputChannelAppendPayload,
   TerminalAppendPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { StatusBarAlignment } from "./types.js";
 
 export interface WorkbenchFeedbackBridge {
@@ -711,8 +711,8 @@ Replace the existing `createOutputChannel`, `createStatusBarItem`, and `createTe
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS.
@@ -942,7 +942,7 @@ Append these tests to `standalone/app/src/bridge/messageHandlers.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
 ```
 
 Expected: FAIL because output/status bar state and `workbench.*` mappings are not implemented.
@@ -952,7 +952,7 @@ Expected: FAIL because output/status bar state and `workbench.*` mappings are no
 Update `standalone/app/src/workbench/types.ts` to import `HostCommandDto`:
 
 ```ts
-import type { HostCommandDto } from "@airdb-standalone/protocol";
+import type { HostCommandDto } from "@dbclient-standalone/protocol";
 ```
 
 Add these interfaces after `NotificationState`:
@@ -1514,8 +1514,8 @@ Append these styles to `standalone/app/src/styles.css`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.
@@ -1546,7 +1546,7 @@ git commit -m "feat: render workbench feedback state"
 Update imports in `standalone/app/src/App.test.tsx`:
 
 ```ts
-import { createResponse, type HostMessageGroup, type HostResponse } from "@airdb-standalone/protocol";
+import { createResponse, type HostMessageGroup, type HostResponse } from "@dbclient-standalone/protocol";
 import { executeStatusBarCommand, respondToNotification } from "./App";
 import type { WorkbenchAction } from "./workbench/workbenchStore";
 import type { NotificationState, StatusBarItemState } from "./workbench/types";
@@ -1624,7 +1624,7 @@ Append these tests inside the existing `describe("respondToNotification", () => 
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- App.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- App.test.tsx
 ```
 
 Expected: FAIL because `executeStatusBarCommand` is not exported.
@@ -1716,10 +1716,10 @@ Before `</main>`, add:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- App.test.tsx
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- App.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS. The existing Tailwind purge warning during Vite build is acceptable if it remains the only warning.
@@ -1759,7 +1759,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-workbench-feedback-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-workbench-feedback-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "workbench-feedback-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -1776,8 +1776,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -2037,9 +2037,9 @@ The smoke test starts the Node extension host with a temporary fixture extension
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -2072,9 +2072,9 @@ git commit -m "test: add workbench feedback ipc smoke test"
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
@@ -2098,5 +2098,5 @@ Expected: all commands pass and git status is:
 ## Self-Review
 
 - Spec coverage: The plan covers protocol DTOs, shim output/status/terminal APIs, frontend state, output/status/terminal rendering, status bar command execution, legacy `log` and `terminal.*` compatibility, unit tests, smoke tests, and full regression verification.
-- Scope control: The plan does not add AirDB-specific APIs, real shell execution, pty support, sidecars, native permissions, status bar colors, or output syntax highlighting.
+- Scope control: The plan does not add DB Client-specific APIs, real shell execution, pty support, sidecars, native permissions, status bar colors, or output syntax highlighting.
 - Type consistency: DTO names are consistent across tasks: `HostCommandDto`, `HostOutputChannelDto`, `OutputChannelAppendPayload`, `HostStatusBarItemDto`, `HostTerminalDto`, and `TerminalAppendPayload`. Request/notification groups consistently use `workbench.output.*`, `workbench.statusBar.*`, and `workbench.terminal.*`.

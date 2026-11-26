@@ -23,7 +23,7 @@ describe("SecretStorage", () => {
   });
 
   it("persists file-backed secrets across storage instances", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-secret-storage-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-secret-storage-"));
     const filePath = path.join(root, "global", "secrets.json");
 
     try {

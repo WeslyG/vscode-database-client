@@ -9,11 +9,11 @@ import { getTableDump } from './getTableDump';
 import { getTriggerDump } from './getTriggerDump';
 import { getViewDump } from './getViewDump';
 import { HEADER_VARIABLES } from './sessionVariables';
-import {
+import type {
     CompletedOptions, Options
 } from './interfaces/Options';
 
-export {
+export type {
     Options
 };
 

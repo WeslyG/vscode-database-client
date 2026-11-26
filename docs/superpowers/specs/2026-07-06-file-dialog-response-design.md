@@ -20,7 +20,7 @@ It does not implement file read/write permissions, sandbox scopes for selected p
 
 The shim sends `showOpenDialog` and `showSaveDialog` through `bridge.request(...)`, but no frontend handler responds to `dialog.showOpenDialog`. Extension code that awaits these APIs will time out after 30 seconds.
 
-AirDB currently uses file dialogs for SQL import/export, dump generation, FTP/SSH upload path selection, and FTP/SSH download path selection. Several call sites expect returned values to be `vscode.Uri` objects and access `uri.fsPath`.
+DB Client currently uses file dialogs for SQL import/export, dump generation, FTP/SSH upload path selection, and FTP/SSH download path selection. Several call sites expect returned values to be `vscode.Uri` objects and access `uri.fsPath`.
 
 The Tauri app currently has no dialog plugin dependency and no capability file. It only exposes custom commands such as `send_extension_host_message` and `read_webview_resource`.
 
@@ -73,7 +73,7 @@ The frontend maps options as follows:
 - Folder mode is enabled when `canSelectFolders === true` and `canSelectFiles !== true`.
 - File mode is used when `canSelectFiles === true`, when neither flag is specified, or when both files and folders are requested.
 
-The both-files-and-folders case is intentionally downgraded to file mode in this milestone because Tauri's dialog option is a single `directory` boolean. AirDB call sites use either file or folder selection, not mixed selection.
+The both-files-and-folders case is intentionally downgraded to file mode in this milestone because Tauri's dialog option is a single `directory` boolean. DB Client call sites use either file or folder selection, not mixed selection.
 
 ## URI Materialization
 
@@ -89,7 +89,7 @@ The shim owns conversion back to `Uri` instances:
 - `showSaveDialog` maps the DTO to `Uri.file(dto.fsPath)`.
 - `null` maps to `undefined` for extension code.
 
-This keeps extension code compatible with `uri.fsPath`, `uri.toString()`, and existing AirDB path usage.
+This keeps extension code compatible with `uri.fsPath`, `uri.toString()`, and existing DB Client path usage.
 
 ## Error Handling
 
@@ -115,9 +115,9 @@ Smoke testing adds `npm --prefix standalone run smoke:file-dialog-ipc`. The scri
 Package verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 npm --prefix standalone run smoke:file-dialog-ipc

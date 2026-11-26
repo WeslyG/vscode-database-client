@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { createRequest, createResponse } from "@airdb-standalone/protocol";
+import { createRequest, createResponse } from "@dbclient-standalone/protocol";
 import { startStdinMessageLoop } from "../src/stdinMessageLoop";
 
 describe("startStdinMessageLoop", () => {
@@ -33,7 +33,7 @@ describe("startStdinMessageLoop", () => {
     const written: string[] = [];
     const response = createResponse(
       { id: "frontend-response", group: "dialog.showInputBox" },
-      "AirDB"
+      "DB Client"
     );
     const routed: unknown[] = [];
     const handled: unknown[] = [];

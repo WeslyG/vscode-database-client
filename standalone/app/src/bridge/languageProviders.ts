@@ -10,7 +10,7 @@ import type {
   ProvideDocumentSymbolsResponse,
   ProvideHoverPayload,
   ProvideHoverResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { sendHostRequest } from "./hostBridge";
 
 export interface LanguageProviderBridgeTransport {

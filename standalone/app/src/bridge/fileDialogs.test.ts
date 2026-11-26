@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createErrorResponse, createResponse, type HostRequest, type HostResponse } from "@airdb-standalone/protocol";
+import { createErrorResponse, createResponse, type HostRequest, type HostResponse } from "@dbclient-standalone/protocol";
 import {
   handleFileDialogRequest,
   normalizeFileDialogOptions,

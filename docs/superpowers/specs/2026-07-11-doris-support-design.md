@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Apache Doris as a first-class SQL database type in AirDB. The first version should let users create a Doris connection, browse databases/tables/views, open table data, and run SQL through the existing query workspace.
+Add Apache Doris as a first-class SQL database type in DB Client. The first version should let users create a Doris connection, browse databases/tables/views, open table data, and run SQL through the existing query workspace.
 
 ## References
 
@@ -31,7 +31,7 @@ The first version does not include:
 
 - Doris Stream Load, Broker Load, Routine Load, or S3 load workflows.
 - FE/BE node administration panels.
-- Catalog browsing beyond the current AirDB database/table tree model.
+- Catalog browsing beyond the current DB Client database/table tree model.
 - Doris materialized view management.
 - Privilege editing or role management.
 - A live Doris server integration test.

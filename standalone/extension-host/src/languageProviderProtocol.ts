@@ -12,8 +12,8 @@ import {
   type ProvideDocumentRangeFormattingEditsResponse,
   type ProvideDocumentSymbolsResponse,
   type ProvideHoverResponse
-} from "@airdb-standalone/protocol";
-import { Position, Range } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import { Position, Range } from "@dbclient-standalone/vscode-shim";
 
 export function positionFromDto(dto: LanguagePositionDto): Position {
   return new Position(numberOrZero(dto.line), numberOrZero(dto.character));

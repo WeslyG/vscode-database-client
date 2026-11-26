@@ -1,0 +1,51 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": [
+        "import",
+        "typescript",
+        "unicorn"
+    ],
+    "env": {
+        "node": true,
+        "browser": true,
+        "es2022": true
+    },
+    "rules": {
+        "no-unused-vars": [
+            "error",
+            {
+                "args": "none",
+                "caughtErrors": "none",
+                "ignoreRestSiblings": true,
+                "varsIgnorePattern": "^_"
+            }
+        ],
+        "no-undef": "error",
+        "no-dupe-keys": "error",
+        "no-unreachable": "error",
+        "no-const-assign": "error",
+        "no-debugger": "error",
+        "no-cond-assign": "error",
+        "no-control-regex": "off",
+        "no-empty": "warn",
+        "no-useless-escape": "warn",
+        "no-unused-expressions": "warn",
+        "eqeqeq": "off",
+        "unicorn/no-useless-spread": "off",
+        "unicorn/no-useless-fallback-in-spread": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "unicorn/no-useless-undefined": "off",
+        "no-eval": "off"
+    },
+    "ignorePatterns": [
+        "out/**",
+        "node_modules/**",
+        "src/bin/**",
+        "src/model/ftp/lib/**",
+        "public/**",
+        "*.config.js"
+    ],
+    "globals": {
+        "acquireVsCodeApi": "readonly"
+    }
+}

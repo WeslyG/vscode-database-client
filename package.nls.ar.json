@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "زيروون® AirDB إدارة قاعدة البيانات العميل",
+	"command.dbclient.app.name": "زيروون® DB Client إدارة قاعدة البيانات العميل",
 	"command.connection.hideName": "إخفاء الاسم",
 	"command.ssh.path.copy": "نسخ المسار",
 	"command.ssh.file.new": "إنشاء ملف جديد",
@@ -78,8 +78,8 @@
 	"command.redis.connection.status": "حالة الخدمة",
 	"command.redis.key.del": "حذف المفتاح",
 	"command.redis.key.detail": "مشاهدة تفاصيل المفتاح",
-	"config.title": "تكوين AirDB",
+	"config.title": "تكوين DB Client",
 	"config.preferConnectionName": "استخدام اسم الاتصال كاسم عرضي للاتصال",
 	"config.defaultSelectLimit": "حجم صفحة افتراضي.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

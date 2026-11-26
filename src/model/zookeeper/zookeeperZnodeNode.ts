@@ -19,7 +19,7 @@ export class ZooKeeperZnodeNode extends ZooKeeperBaseNode {
         this.label = labelFromPath(znodePath);
         this.tooltip = znodePath;
         this.command = {
-            command: "airdb.zookeeper.znode.open",
+            command: "dbclient.zookeeper.znode.open",
             arguments: [this],
             title: vscode.l10n.t("Open Znode Data"),
         };

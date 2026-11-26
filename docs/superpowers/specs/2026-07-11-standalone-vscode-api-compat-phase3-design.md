@@ -2,7 +2,7 @@
 
 ## Goal
 
-Expand the generic Tauri standalone VS Code API host with the next high-value compatibility layer for AirDB-like extensions, without introducing an AirDB-only Host API or claiming full VS Code parity.
+Expand the generic Tauri standalone VS Code API host with the next high-value compatibility layer for DB Client-like extensions, without introducing an DB Client-only Host API or claiming full VS Code parity.
 
 ## Scope
 
@@ -117,4 +117,4 @@ Phase 3 requires:
 
 ## Compatibility Statement
 
-After Phase 3, standalone remains a partial VS Code API compatibility host. It should support more AirDB-like extensions, but it is not a replacement for the full VS Code extension host, workbench, task runner, debug adapter service, or account service.
+After Phase 3, standalone remains a partial VS Code API compatibility host. It should support more DB Client-like extensions, but it is not a replacement for the full VS Code extension host, workbench, task runner, debug adapter service, or account service.

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Make the Tauri standalone host run AirDB webview pages with enough VS Code compatibility for connection management, query pages, result pages, status pages, and Redis/SSH pages to load their bundled HTML, CSS, and JavaScript and exchange messages with the extension host.
+Make the Tauri standalone host run DB Client webview pages with enough VS Code compatibility for connection management, query pages, result pages, status pages, and Redis/SSH pages to load their bundled HTML, CSS, and JavaScript and exchange messages with the extension host.
 
 This milestone builds on the existing tree and command IPC path. It keeps extension objects inside the Node extension host, sends only JSON-safe DTOs across process boundaries, and treats the Tauri frontend as the renderer for webview panels.
 
@@ -15,7 +15,7 @@ The standalone host already supports:
 - A React `WebviewPanel` component that renders HTML in an iframe using `srcDoc`.
 - Frontend-to-extension-host request delivery through Rust stdin and host responses.
 
-AirDB's `ViewManager` requires additional behavior:
+DB Client's `ViewManager` requires additional behavior:
 
 - HTML assets are read from `out/webview/<page>.html`.
 - Relative `src` and `href` references ending in `.js` or `.css` are rewritten with `webview.asWebviewUri(vscode.Uri.file(contextPath)) + "/asset"`.
@@ -32,7 +32,7 @@ Implement a focused webview compatibility layer for built-in local extensions:
 - VS Code shim hooks for panel registration, `postMessage`, `onDidReceiveMessage`, and `asWebviewUri`.
 - Tauri Rust command for reading allowlisted local webview resources.
 - Frontend iframe runtime that provides `acquireVsCodeApi`, forwards iframe messages to the extension host, and delivers extension messages into the iframe.
-- Tests and an AirDB smoke script that opens a real webview HTML page and verifies resource rewrite plus the initial message handshake.
+- Tests and an DB Client smoke script that opens a real webview HTML page and verifies resource rewrite plus the initial message handshake.
 
 ## Non-Goals
 
@@ -133,7 +133,7 @@ Replace the bare `srcDoc={html}` rendering with prepared iframe HTML:
 window.acquireVsCodeApi = function () {
   return {
     postMessage(message) {
-      window.parent.postMessage({ source: "airdb-standalone-webview", panelId: "__PANEL_ID__", message }, "*");
+      window.parent.postMessage({ source: "dbclient-standalone-webview", panelId: "__PANEL_ID__", message }, "*");
     },
     getState() { return undefined; },
     setState() {}
@@ -144,7 +144,7 @@ window.acquireVsCodeApi = function () {
 6. The parent React app listens for iframe `message` events and sends `webview.receiveMessage` requests to the extension host.
 7. The parent stores a ref per `panelId`; when it receives a `webview.postMessage` notification, it calls `iframe.contentWindow.postMessage(message, "*")`.
 
-This keeps the initial version independent from custom Tauri protocols while still letting AirDB's bundled pages load.
+This keeps the initial version independent from custom Tauri protocols while still letting DB Client's bundled pages load.
 
 ### Workbench State
 
@@ -169,16 +169,16 @@ Existing `webview/open` and `webview/html` behavior stays compatible.
 
 ### Create And Load Webview
 
-1. AirDB calls `vscode.window.createWebviewPanel`.
+1. DB Client calls `vscode.window.createWebviewPanel`.
 2. Shim registers the panel with `IpcBridge.registerWebviewPanel`.
 3. Extension-host stores the panel and notifies frontend with `webview.create`.
-4. AirDB assigns `panel.webview.html`.
+4. DB Client assigns `panel.webview.html`.
 5. Shim updates the registry and notifies frontend with `webview.setHtml`.
 6. Frontend prepares iframe HTML, resolves local resources through Rust, and renders the iframe.
 
 ### Iframe To Extension
 
-1. AirDB webview page calls `acquireVsCodeApi().postMessage({ type: "init" })`.
+1. DB Client webview page calls `acquireVsCodeApi().postMessage({ type: "init" })`.
 2. Injected runtime forwards the message to the parent window.
 3. React validates `panelId` and calls `sendHostRequest("webview.receiveMessage", { panelId, message })`.
 4. Extension-host dispatches the message to the registry.
@@ -186,7 +186,7 @@ Existing `webview/open` and `webview/html` behavior stays compatible.
 
 ### Extension To Iframe
 
-1. AirDB extension calls `panel.webview.postMessage({ type: "syncState", content })`.
+1. DB Client extension calls `panel.webview.postMessage({ type: "syncState", content })`.
 2. Registry validates the panel and emits `webview.postMessage` notification.
 3. Frontend receives the notification and posts the message into the matching iframe.
 4. Webview page receives the browser `message` event and updates its UI.
@@ -221,20 +221,20 @@ Unit tests:
 Integration tests:
 
 - Extension-host test fixture creates a webview, assigns HTML, receives an `init` message, and posts `syncState`.
-- Smoke script starts the extension host with AirDB, invokes a command or fixture path that creates a webview, verifies `webview.setHtml`, verifies at least one local JS/CSS URI is resolvable, sends `init`, and verifies `syncState`.
+- Smoke script starts the extension host with DB Client, invokes a command or fixture path that creates a webview, verifies `webview.setHtml`, verifies at least one local JS/CSS URI is resolvable, sends `init`, and verifies `syncState`.
 
 Manual smoke:
 
 - Start Tauri dev.
-- Open an AirDB webview path such as connection management or query result.
+- Open an DB Client webview path such as connection management or query result.
 - Confirm CSS/JS load.
 - Confirm the page sends `init`.
 - Confirm extension sends `syncState`.
 
 ## Acceptance Criteria
 
-- AirDB webview HTML renders with bundled CSS and JS in the standalone app.
-- AirDB webview pages can send messages to the extension host.
+- DB Client webview HTML renders with bundled CSS and JS in the standalone app.
+- DB Client webview pages can send messages to the extension host.
 - Extension code can send messages back to the matching iframe.
 - Resource reads are restricted to built-in extension webview assets.
 - Existing tree IPC smoke still passes.
@@ -242,7 +242,7 @@ Manual smoke:
 
 ## Implementation Notes
 
-- Prefer compatibility in `standalone/vscode-shim` and `standalone/extension-host` over changing AirDB source.
+- Prefer compatibility in `standalone/vscode-shim` and `standalone/extension-host` over changing DB Client source.
 - Keep payloads JSON-safe.
 - Keep resource bytes out of stdout/stderr JSON-line IPC.
 - Keep webview registry local to the Node extension host.

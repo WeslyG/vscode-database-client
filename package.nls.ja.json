@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "零雲データベース管理クライアント",
+	"command.dbclient.app.name": "零雲データベース管理クライアント",
 	"command.connection.hideName": "名称隠蔽",
 	"command.ssh.path.copy": "パスコピー",
 	"command.ssh.file.new": "ファイル新規作成",
@@ -78,8 +78,8 @@
 	"command.redis.connection.status": "サービス状態",
 	"command.redis.key.del": "キーを削除",
 	"command.redis.key.detail": "キーの詳細を表示",
-	"config.title": "AirDB設定",
+	"config.title": "DB Client設定",
 	"config.preferConnectionName": "接続名を使用して接続の表示名を設定",
 	"config.defaultSelectLimit": "デフォルトのページングサイズ。",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

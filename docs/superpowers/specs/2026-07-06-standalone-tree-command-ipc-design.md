@@ -2,9 +2,9 @@
 
 ## Goal
 
-Make the standalone Tauri host interactive enough for AirDB's contributed SQL and NoSQL views to load real tree data and invoke extension commands.
+Make the standalone Tauri host interactive enough for DB Client's contributed SQL and NoSQL views to load real tree data and invoke extension commands.
 
-The previous milestone proves that the app can start AirDB through the Node extension host. This milestone adds the missing bidirectional IPC path between the frontend, Rust backend, and extension host.
+The previous milestone proves that the app can start DB Client through the Node extension host. This milestone adds the missing bidirectional IPC path between the frontend, Rust backend, and extension host.
 
 ## Scope
 
@@ -138,11 +138,11 @@ Tree rendering remains simple. It should show labels, descriptions, twisties, lo
 
 Root loading:
 
-1. AirDB calls `window.createTreeView("activitybar.airdb.sql", { treeDataProvider })`.
+1. DB Client calls `window.createTreeView("activitybar.dbclient.sql", { treeDataProvider })`.
 2. Extension host registers the provider and sends `tree.create`.
 3. Frontend dispatches `tree/register`.
 4. Frontend sends `tree.resolveChildren` with no `nodeId`.
-5. Extension host calls AirDB provider `getChildren(undefined)`.
+5. Extension host calls DB Client provider `getChildren(undefined)`.
 6. Extension host serializes returned items and responds.
 7. Frontend dispatches `tree/updateChildren`.
 
@@ -184,31 +184,31 @@ Unit tests:
 Integration smoke:
 
 - Build standalone packages.
-- Prepare AirDB extension.
+- Prepare DB Client extension.
 - Start extension host directly.
-- Send `tree.resolveChildren` for `activitybar.airdb.sql`.
+- Send `tree.resolveChildren` for `activitybar.dbclient.sql`.
 - Verify a successful response is returned and no unsupported API error is thrown.
 
 Manual smoke:
 
-- Run `npm --prefix standalone run tauri --workspace @airdb-standalone/app -- dev`.
-- Confirm AirDB SQL and NoSQL containers appear.
+- Run `npm --prefix standalone run tauri --workspace @dbclient-standalone/app -- dev`.
+- Confirm DB Client SQL and NoSQL containers appear.
 - Confirm both root tree views request children.
-- Expand a root item if AirDB has saved connection state.
+- Expand a root item if DB Client has saved connection state.
 - Confirm command invocation reaches the extension host without transport errors.
 
 ## Risks
 
-- AirDB tree nodes may include non-serializable command arguments. The first version keeps original elements in the extension host and only sends node ids plus JSON-safe display data to the frontend.
-- AirDB may return empty roots without saved connections. This is valid; tests should use a fixture provider and manual smoke should check transport success, not require user data.
+- DB Client tree nodes may include non-serializable command arguments. The first version keeps original elements in the extension host and only sends node ids plus JSON-safe display data to the frontend.
+- DB Client may return empty roots without saved connections. This is valid; tests should use a fixture provider and manual smoke should check transport success, not require user data.
 - Tree refresh events may fire before the frontend has loaded a tree. The reducer must tolerate refresh for unknown trees.
 - Bidirectional stdin/stdout IPC can deadlock if stdout is not drained. Rust already drains stdout and stderr on background threads; this design keeps that pattern.
 
 ## Success Criteria
 
 - The Tauri frontend can send requests to the extension host and receive responses.
-- AirDB tree providers are registered without leaking provider objects into frontend JSON.
+- DB Client tree providers are registered without leaking provider objects into frontend JSON.
 - SQL and NoSQL tree roots can be resolved through `tree.resolveChildren`.
 - Tree item commands are routed through the existing command registry.
 - Tests pass with `npm --prefix standalone run test`, `npm --prefix standalone run build`, and `cargo check`.
-- Existing direct AirDB activation and Tauri startup smoke tests still pass.
+- Existing direct DB Client activation and Tauri startup smoke tests still pass.

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add KingbaseES support using Kingbase's official Nodejs driver package instead of the public npm `kb` package or the generic `pg` package. The first supported target is normal KingbaseES SQL usage in AirDB: create a connection, browse schemas/tables/views, open query pages, run SQL, and display result sets.
+Add KingbaseES support using Kingbase's official Nodejs driver package instead of the public npm `kb` package or the generic `pg` package. The first supported target is normal KingbaseES SQL usage in DB Client: create a connection, browse schemas/tables/views, open query pages, run SQL, and display result sets.
 
 ## Driver Source
 
@@ -64,7 +64,7 @@ If loading fails, surface an actionable error:
 
 Add `DatabaseType.KINGBASE = "KingbaseES"`.
 
-Add `KingbaseConnection` with the same AirDB `IConnection` contract as `PostgreSqlConnection`:
+Add `KingbaseConnection` with the same DB Client `IConnection` contract as `PostgreSqlConnection`:
 
 - Construct `new Client({ host, port, user, password, database, ssl, connectionTimeoutMillis, statement_timeout })`.
 - Default port is `54321`.

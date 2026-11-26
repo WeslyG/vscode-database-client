@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CommandRegistry, LanguageProviderRegistry, createExtensionsApi } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry, LanguageProviderRegistry, createExtensionsApi } from "@dbclient-standalone/vscode-shim";
 import { ExtensionDiagnosticsRegistry } from "../src/extensionDiagnostics";
 import { ExtensionLoader, resolveExtensionActivate } from "../src/extensionLoader";
 
@@ -85,7 +85,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("shares activated exports through vscode.extensions.getExtension across loaded extensions", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-extension-registry-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-extension-registry-"));
     const providerPath = path.join(root, "01-provider");
     const consumerPath = path.join(root, "02-consumer");
     const commandRegistry = new CommandRegistry();
@@ -156,7 +156,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("shares workspace configuration across loaded extension API instances", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-workspace-config-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-workspace-config-"));
     const providerPath = path.join(root, "01-provider");
     const consumerPath = path.join(root, "02-consumer");
     const commandRegistry = new CommandRegistry();
@@ -224,7 +224,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("shares authentication providers across loaded extension API instances", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-authentication-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-authentication-"));
     const providerPath = path.join(root, "01-provider");
     const consumerPath = path.join(root, "02-consumer");
     const commandRegistry = new CommandRegistry();
@@ -304,7 +304,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("shares language providers registered during activation", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-language-providers-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-language-providers-"));
     const extensionPath = path.join(root, "language-provider");
     const languageProviderRegistry = new LanguageProviderRegistry();
 
@@ -390,7 +390,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("emits diagnostics for successful activation", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-success-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-success-"));
     const extensionPath = path.join(root, "fixture");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(
@@ -432,7 +432,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("records missing main file failures", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-missing-main-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-missing-main-"));
     const extensionPath = path.join(root, "broken");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(
@@ -465,7 +465,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("records malformed manifest failures under the extension path", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-bad-manifest-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-bad-manifest-"));
     const extensionPath = path.join(root, "bad-manifest");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(path.join(extensionPath, "package.json"), "{ bad json");
@@ -492,7 +492,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("records discovery for every extension directory before a later load failure stops loading", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-discover-all-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-discover-all-"));
     const brokenPath = path.join(root, "01-broken");
     const pendingPath = path.join(root, "02-pending");
     await fs.mkdir(brokenPath, { recursive: true });
@@ -536,7 +536,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("records activation failures with the activation phase", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-activation-failure-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-activation-failure-"));
     const extensionPath = path.join(root, "activation-broken");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(

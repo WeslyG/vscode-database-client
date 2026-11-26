@@ -23,14 +23,14 @@ assert.deepStrictEqual(
 
 const plain = createKafkaConfig({
   brokers: "kafka-a:9092,kafka-b:9092",
-  clientId: "airdb-ui",
+  clientId: "dbclient-ui",
   kafkaAuth: "plain",
   user: "alice",
   password: "secret",
   useSSL: true,
 });
 
-assert.strictEqual(plain.clientId, "airdb-ui");
+assert.strictEqual(plain.clientId, "dbclient-ui");
 assert.deepStrictEqual(plain.brokers, ["kafka-a:9092", "kafka-b:9092"]);
 assert.strictEqual(plain.ssl, true);
 assert.strictEqual(plain.sasl.mechanism, "plain");
@@ -46,7 +46,7 @@ const scram = createKafkaConfig({
 });
 
 assert.deepStrictEqual(scram.brokers, ["kafka-c:9094"]);
-assert.strictEqual(scram.clientId, "airdb");
+assert.strictEqual(scram.clientId, "dbclient");
 assert.strictEqual(scram.sasl.mechanism, "scram-sha-512");
 assert.strictEqual(scram.ssl, undefined);
 

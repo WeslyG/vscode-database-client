@@ -1,6 +1,6 @@
-# AirDB Standalone
+# DB Client Standalone
 
-This directory contains the Tauri-based standalone host for AirDB and similar built-in VS Code extensions.
+This directory contains the Tauri-based standalone host for DB Client and similar built-in VS Code extensions.
 
 The first version loads extensions only from `standalone/extensions/` and implements a focused VS Code API compatibility layer. It is not a general-purpose VS Code replacement.
 
@@ -12,7 +12,7 @@ npm install
 npm run check:workspace
 ```
 
-After running `npm run prepare:extensions`, use `npm run check:prepared-extensions` to verify the prepared standalone extension set contains only AirDB.
+After running `npm run prepare:extensions`, use `npm run check:prepared-extensions` to verify the prepared standalone extension set contains only DB Client.
 
 For a full pre-package verification pass, run:
 
@@ -20,9 +20,9 @@ For a full pre-package verification pass, run:
 npm run verify
 ```
 
-This runs workspace checks, typecheck, build, AirDB extension preparation, the default extension-set guard, unit tests, and the full standalone IPC smoke suite. It does not build MSI/NSIS installers.
+This runs workspace checks, typecheck, build, DB Client extension preparation, the default extension-set guard, unit tests, and the full standalone IPC smoke suite. It does not build MSI/NSIS installers.
 
-AirDB webview builds also use the root project webpack dependencies. If the repository root does not already have `node_modules`, install them before running `npm run build:airdb` or AirDB-backed smoke tests:
+DB Client webview builds also use the root project webpack dependencies. If the repository root does not already have `node_modules`, install them before running `npm run build:dbclient` or DB Client-backed smoke tests:
 
 ```bash
 cd ..
@@ -36,9 +36,9 @@ cd standalone
 cd standalone
 npm install
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
-npm run tauri --workspace @airdb-standalone/app -- dev
+npm run tauri --workspace @dbclient-standalone/app -- dev
 ```
 
 The development runner expects `node` to be available on `PATH`.
@@ -49,12 +49,12 @@ Packaged builds include the compiled extension host, VS Code shim, protocol pack
 
 ```powershell
 cd standalone
-$env:AIRDB_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
+$env:DBCLIENT_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
 npm run package
-Remove-Item Env:\AIRDB_STANDALONE_NODE_RUNTIME
+Remove-Item Env:\DBCLIENT_STANDALONE_NODE_RUNTIME
 ```
 
-`AIRDB_STANDALONE_NODE_RUNTIME` may point to a Node executable, a directory containing `node.exe`, or a directory containing `<platform>/node.exe`. For Windows x64 packaging, the staged runtime path is `standalone/runtime/node/windows-x64/node.exe`. The application still falls back to system `node` during development.
+`DBCLIENT_STANDALONE_NODE_RUNTIME` may point to a Node executable, a directory containing `node.exe`, or a directory containing `<platform>/node.exe`. For Windows x64 packaging, the staged runtime path is `standalone/runtime/node/windows-x64/node.exe`. The application still falls back to system `node` during development.
 
 ## NSIS Installer Smoke Test
 
@@ -64,31 +64,31 @@ npm run package
 npm run smoke:nsis-install
 ```
 
-This Windows-only smoke test installs the generated NSIS setup executable into a temporary directory, verifies that the installed extension set contains only AirDB, starts the installed `airdb-standalone.exe`, runs `uninstall.exe /S`, and checks that no install directory, HKCU registry key, or `airdb-standalone` process remains. It refuses to run if an existing HKCU AirDB Standalone install is detected. Set `AIRDB_STANDALONE_NSIS_INSTALLER` to test a specific setup executable.
+This Windows-only smoke test installs the generated NSIS setup executable into a temporary directory, verifies that the installed extension set contains only DB Client, starts the installed `dbclient-standalone.exe`, runs `uninstall.exe /S`, and checks that no install directory, HKCU registry key, or `dbclient-standalone` process remains. It refuses to run if an existing HKCU DB Client Standalone install is detected. Set `DBCLIENT_STANDALONE_NSIS_INSTALLER` to test a specific setup executable.
 
 ## Tree IPC Smoke Test
 
 ```bash
 cd standalone
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:tree-ipc
 ```
 
-The smoke test starts the Node extension host, waits for AirDB activation, sends a `tree.resolveChildren` request for `activitybar.airdb.sql`, and verifies a successful response.
+The smoke test starts the Node extension host, waits for DB Client activation, sends a `tree.resolveChildren` request for `activitybar.dbclient.sql`, and verifies a successful response.
 
 ## Isolated Extension IPC Smoke Test
 
 ```bash
 cd standalone
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:isolated-extension-ipc
 ```
 
-The smoke test copies the prepared AirDB extension into a temporary extension root, starts the Node extension host with isolated storage, resolves `activitybar.airdb.sql`, and verifies activation does not depend on repository-root `node_modules`.
+The smoke test copies the prepared DB Client extension into a temporary extension root, starts the Node extension host with isolated storage, resolves `activitybar.dbclient.sql`, and verifies activation does not depend on repository-root `node_modules`.
 
 ## Dialog IPC Smoke Test
 
@@ -158,7 +158,7 @@ npm run build
 npm run smoke:workspace-metadata-ipc
 ```
 
-The smoke test starts the Node extension host with a temporary fixture extension, sets `AIRDB_STANDALONE_WORKSPACE`, and verifies `workspace.workspaceFolders`, `workspace.name`, `workspace.rootPath`, `context.asAbsolutePath`, storage path aliases, and `context.logUri`.
+The smoke test starts the Node extension host with a temporary fixture extension, sets `DBCLIENT_STANDALONE_WORKSPACE`, and verifies `workspace.workspaceFolders`, `workspace.name`, `workspace.rootPath`, `context.asAbsolutePath`, storage path aliases, and `context.logUri`.
 
 ## Notification IPC Smoke Test
 
@@ -176,12 +176,12 @@ The smoke test starts the Node extension host with a temporary fixture extension
 cd standalone
 npm install
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:webview-ipc
 ```
 
-The smoke test starts the Node extension host, waits for AirDB activation, executes `airdb.connection.add`, verifies that a webview panel emits HTML containing standalone local resource URIs, sends a simulated webview `init` message, and verifies the extension replies with `syncState`. If `build:airdb` cannot find `webpack`, install the root project dependencies as described in Development.
+The smoke test starts the Node extension host, waits for DB Client activation, executes `dbclient.connection.add`, verifies that a webview panel emits HTML containing standalone local resource URIs, sends a simulated webview `init` message, and verifies the extension replies with `syncState`. If `build:dbclient` cannot find `webpack`, install the root project dependencies as described in Development.
 
 ## Extension Diagnostics IPC Smoke Test
 
@@ -201,7 +201,7 @@ npm run build
 npm run smoke:vscode-api-compat-ipc
 ```
 
-The smoke test starts the Node extension host with the separate `extension-host/test/fixtures-compat` fixture and verifies configuration updates, file watchers, URI/RelativePattern helpers, sidebar webview views, progress IPC, completion/hover/document-symbol/range-formatting provider IPC, text editor lifecycle IPC, extension exports, context-key-filtered menus, secret storage, and command discovery. It does not change the default AirDB-only prepared extension set.
+The smoke test starts the Node extension host with the separate `extension-host/test/fixtures-compat` fixture and verifies configuration updates, file watchers, URI/RelativePattern helpers, sidebar webview views, progress IPC, completion/hover/document-symbol/range-formatting provider IPC, text editor lifecycle IPC, extension exports, context-key-filtered menus, secret storage, and command discovery. It does not change the default DB Client-only prepared extension set.
 
 ## Extension Diagnostics Troubleshooting
 

@@ -11,7 +11,7 @@ describe("isWebviewMessageFromPanel", () => {
         {
           source: otherWindow,
           data: {
-            source: "airdb-standalone-webview",
+            source: "dbclient-standalone-webview",
             panelId: "panel-1",
             message: { type: "sync" }
           }
@@ -30,7 +30,7 @@ describe("isWebviewMessageFromPanel", () => {
         {
           source: iframeWindow,
           data: {
-            source: "airdb-standalone-webview",
+            source: "dbclient-standalone-webview",
             panelId: "panel-1",
             message: { type: "sync" }
           }

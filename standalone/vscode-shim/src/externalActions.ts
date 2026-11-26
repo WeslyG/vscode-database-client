@@ -3,7 +3,7 @@ import {
   type HostExternalUriDto,
   type OpenExternalUriPayload,
   type WriteClipboardPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type { BuiltInCommandHandler, BuiltInCommandResult } from "./commands.js";
 import { Uri } from "./types.js";
 import type { HostBridge } from "./window.js";

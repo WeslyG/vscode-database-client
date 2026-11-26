@@ -2,7 +2,7 @@ import type {
   HostWebviewPanelDto,
   HostWebviewViewDto,
   WebviewPostMessagePayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export type WebviewMessageReceiver = (message: unknown) => void | Promise<void>;
 

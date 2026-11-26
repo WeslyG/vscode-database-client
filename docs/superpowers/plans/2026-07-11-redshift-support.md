@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Add `DatabaseType.REDSHIFT = "Redshift"`.
-- Redshift must appear in `activitybar.airdb.sql`, not the NoSQL tree.
+- Redshift must appear in `activitybar.dbclient.sql`, not the NoSQL tree.
 - Do not add a runtime dependency for Redshift.
 - Use the existing `pg` dependency for SQL sessions.
 - Default host must be `127.0.0.1`.

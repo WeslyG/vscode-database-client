@@ -2,13 +2,13 @@
 
 ## Goal
 
-Add a generic VS Code text-editor lifecycle and event compatibility layer to the Tauri standalone host so AirDB-like extensions can observe and react to:
+Add a generic VS Code text-editor lifecycle and event compatibility layer to the Tauri standalone host so DB Client-like extensions can observe and react to:
 
 - active editor changes
 - text editor selection changes
 - text document model changes
 
-This phase does **not** claim full VS Code editor parity. It implements lifecycle + events only, with a shared document/editor session model and bidirectional event sources. Default prepared extensions remain AirDB-only. The host remains generic; no AirDB-only Host API is introduced.
+This phase does **not** claim full VS Code editor parity. It implements lifecycle + events only, with a shared document/editor session model and bidirectional event sources. Default prepared extensions remain DB Client-only. The host remains generic; no DB Client-only Host API is introduced.
 
 ## Context
 
@@ -442,7 +442,7 @@ This phase guarantees:
 - extensions can subscribe to active editor and selection change events and receive real UI/API-driven updates
 - extensions can subscribe to `workspace.onDidChangeTextDocument` and receive host document-model changes
 - app tabs reflect open editors and active editor changes
-- host remains generic for non-AirDB extensions using the same VS Code APIs
+- host remains generic for non-DB Client extensions using the same VS Code APIs
 
 This phase does **not** guarantee:
 
@@ -466,7 +466,7 @@ Keep changes focused:
 Do not:
 
 - reopen historical diagnostics-panel work as a separate track
-- introduce AirDB-only host APIs
+- introduce DB Client-only host APIs
 - claim full VS Code compatibility in README/coverage docs
 
 ## Success Criteria

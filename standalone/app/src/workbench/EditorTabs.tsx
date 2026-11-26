@@ -1,4 +1,4 @@
-import type { HostCommandDto, LanguageCodeLensDto, LanguageRangeDto } from "@airdb-standalone/protocol";
+import type { HostCommandDto, LanguageCodeLensDto, LanguageRangeDto } from "@dbclient-standalone/protocol";
 import type { WorkbenchState } from "./types";
 
 interface EditorTabsProps {

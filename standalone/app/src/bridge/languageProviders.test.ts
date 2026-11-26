@@ -7,7 +7,7 @@ import type {
   ProvideDocumentRangeFormattingEditsResponse,
   ProvideDocumentSymbolsResponse,
   ProvideHoverResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { createLanguageProviderBridge, type LanguageProviderBridgeTransport } from "./languageProviders";
 
 const document: HostTextDocumentDto = {

@@ -10,8 +10,8 @@
 
 ## Global Constraints
 
-- Table data pages opened from `airdb.table.find` get the condition filter panel.
-- SQL connection, catalog, and schema query actions opened from `airdb.query.switch` open the new query workspace.
+- Table data pages opened from `dbclient.table.find` get the condition filter panel.
+- SQL connection, catalog, and schema query actions opened from `dbclient.query.switch` open the new query workspace.
 - Saved query nodes, stored procedure/function/template editors, MongoDB collection pages, and Elasticsearch `.es` query documents are out of scope.
 - Table filter rows are joined with `AND`.
 - Raw SQL rows insert their value directly into the generated `WHERE` expression.
@@ -138,12 +138,12 @@ assert.strictEqual(
 assert.strictEqual(
   buildTableFilterSql(
     "SELECT * FROM `demo` WHERE `uid` = 1 LIMIT 100;",
-    [{ enabled: true, field: "name", operator: "=", value: "AirDB", type: "varchar" }],
+    [{ enabled: true, field: "name", operator: "=", value: "DB Client", type: "varchar" }],
     "MySQL",
     wrapColumn,
     quoteValue
   ),
-  "SELECT * FROM `demo` WHERE `name` = 'AirDB' LIMIT 100;"
+  "SELECT * FROM `demo` WHERE `name` = 'DB Client' LIMIT 100;"
 );
 
 assert.strictEqual(
@@ -1353,7 +1353,7 @@ Run:
 npx --yes @vscode/vsce package --allow-star-activation
 ```
 
-Expected: PASS and produces `airdb-1.2.7.vsix` or the current package version's VSIX.
+Expected: PASS and produces `dbclient-1.2.7.vsix` or the current package version's VSIX.
 
 - [ ] **Step 4: Inspect Git status**
 

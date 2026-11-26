@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add bidirectional IPC so the Tauri frontend can resolve AirDB tree views and invoke extension commands through the Node extension host.
+**Goal:** Add bidirectional IPC so the Tauri frontend can resolve DB Client tree views and invoke extension commands through the Node extension host.
 
 **Architecture:** Keep extension objects inside the Node extension host and send only JSON-safe DTOs to the Tauri frontend. Frontend requests travel through Tauri `invoke`, Rust writes newline-delimited JSON to extension-host stdin, the extension host dispatches requests and writes `HostResponse` messages to stdout, and Rust forwards responses to the existing frontend event listener.
 
@@ -12,9 +12,9 @@
 
 - All standalone source and generated standalone assets live under `standalone/`.
 - First version loads only local built-in extensions from `standalone/extensions/`.
-- AirDB is the default built-in extension.
-- AirDB source stays in the repository root; standalone packaging consumes AirDB's built runtime assets.
-- Prefer fixing compatibility in `standalone/vscode-shim` over forking AirDB behavior.
+- DB Client is the default built-in extension.
+- DB Client source stays in the repository root; standalone packaging consumes DB Client's built runtime assets.
+- Prefer fixing compatibility in `standalone/vscode-shim` over forking DB Client behavior.
 - Unsupported VS Code APIs throw `Not implemented in standalone host: <api>`.
 - No VSIX user installation in this milestone.
 - No extension marketplace integration in this milestone.
@@ -96,7 +96,7 @@ import {
 describe("tree protocol DTOs", () => {
   it("supports typed tree resolve requests and responses", () => {
     const request = createRequest<ResolveTreeChildrenPayload>("tree.resolveChildren", {
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       nodeId: "node-1"
     });
 
@@ -105,11 +105,11 @@ describe("tree protocol DTOs", () => {
       label: "Local",
       description: "MySQL",
       collapsibleState: 1,
-      command: { command: "airdb.connection.open", title: "Open" }
+      command: { command: "dbclient.connection.open", title: "Open" }
     };
 
     const response = createResponse<ResolveTreeChildrenResponse>(request, {
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       parentNodeId: "node-1",
       nodes: [node]
     });
@@ -118,7 +118,7 @@ describe("tree protocol DTOs", () => {
       id: "node-2",
       label: "Local",
       collapsibleState: 1,
-      command: { command: "airdb.connection.open" }
+      command: { command: "dbclient.connection.open" }
     });
   });
 });
@@ -129,7 +129,7 @@ describe("tree protocol DTOs", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
 ```
 
 Expected: TypeScript transform fails because `HostTreeNodeDto` and related DTO types are not exported.
@@ -187,8 +187,8 @@ export interface ExecuteCommandPayload {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: all protocol tests pass and typecheck exits `0`.
@@ -263,7 +263,7 @@ In `standalone/vscode-shim/test/window.test.ts`, replace the existing `"sends tr
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
 ```
 
 Expected: TypeScript fails because `registerTreeView` is not in `HostBridge`, or the first test fails because the shim still calls `notify`.
@@ -305,8 +305,8 @@ Replace `createTreeView` with:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: shim tests pass and typecheck exits `0`.
@@ -342,7 +342,7 @@ Create `standalone/extension-host/test/treeViewRegistry.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { CommandRegistry, TreeItem, TreeItemCollapsibleState } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry, TreeItem, TreeItemCollapsibleState } from "@dbclient-standalone/vscode-shim";
 import { TreeViewRegistry } from "../src/treeViewRegistry";
 
 interface FixtureNode {
@@ -425,7 +425,7 @@ describe("TreeViewRegistry", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- treeViewRegistry.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- treeViewRegistry.test.ts
 ```
 
 Expected: FAIL because `../src/treeViewRegistry` does not exist.
@@ -439,8 +439,8 @@ import type {
   HostTreeCommandDto,
   HostTreeNodeDto,
   ResolveTreeChildrenResponse
-} from "@airdb-standalone/protocol";
-import type { CommandRegistry } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import type { CommandRegistry } from "@dbclient-standalone/vscode-shim";
 
 interface TreeDataProvider {
   getChildren(element?: unknown): unknown[] | Promise<unknown[]>;
@@ -601,8 +601,8 @@ function serializeUnknown(value: unknown): string | undefined {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- treeViewRegistry.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- treeViewRegistry.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: registry tests pass and typecheck exits `0`.
@@ -630,7 +630,7 @@ git commit -m "feat: add tree view registry"
 **Interfaces:**
 - Consumes:
   - `TreeViewRegistry` from Task 3.
-  - `CommandRegistry` from `@airdb-standalone/vscode-shim`.
+  - `CommandRegistry` from `@dbclient-standalone/vscode-shim`.
   - `HostRequest`, `HostMessage`, `createResponse`, `createErrorResponse`.
 - Produces:
   - `ExtensionHostController.handleMessage(message: HostMessage): Promise<HostResponse | undefined>`
@@ -643,8 +643,8 @@ Create `standalone/extension-host/test/extensionHostController.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { CommandRegistry } from "@airdb-standalone/vscode-shim";
-import { createRequest } from "@airdb-standalone/protocol";
+import { CommandRegistry } from "@dbclient-standalone/vscode-shim";
+import { createRequest } from "@dbclient-standalone/protocol";
 import { ExtensionHostController } from "../src/extensionHostController";
 import { TreeViewRegistry } from "../src/treeViewRegistry";
 
@@ -690,7 +690,7 @@ Create `standalone/extension-host/test/stdinMessageLoop.test.ts`:
 ```ts
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { createRequest, createResponse } from "@airdb-standalone/protocol";
+import { createRequest, createResponse } from "@dbclient-standalone/protocol";
 import { startStdinMessageLoop } from "../src/stdinMessageLoop";
 
 describe("startStdinMessageLoop", () => {
@@ -725,7 +725,7 @@ describe("startStdinMessageLoop", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionHostController.test.ts stdinMessageLoop.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionHostController.test.ts stdinMessageLoop.test.ts
 ```
 
 Expected: FAIL because `extensionHostController` and `stdinMessageLoop` do not exist.
@@ -744,8 +744,8 @@ import {
   type HostResponse,
   type InvokeTreeItemCommandPayload,
   type ResolveTreeChildrenPayload
-} from "@airdb-standalone/protocol";
-import type { CommandRegistry } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import type { CommandRegistry } from "@dbclient-standalone/vscode-shim";
 import type { TreeViewRegistry } from "./treeViewRegistry.js";
 
 export interface ExtensionHostControllerOptions {
@@ -812,7 +812,7 @@ function toJsonSafe(value: unknown): unknown {
 Create `standalone/extension-host/src/stdinMessageLoop.ts`:
 
 ```ts
-import { JsonLineDecoder, type HostMessage, type HostResponse } from "@airdb-standalone/protocol";
+import { JsonLineDecoder, type HostMessage, type HostResponse } from "@dbclient-standalone/protocol";
 
 export interface MessageController {
   handleMessage(message: HostMessage): Promise<HostResponse | undefined>;
@@ -852,8 +852,8 @@ export function startStdinMessageLoop(
 Modify `standalone/extension-host/src/ipcBridge.ts`:
 
 ```ts
-import { createNotification, type HostMessageGroup, type HostRequest } from "@airdb-standalone/protocol";
-import type { HostBridge } from "@airdb-standalone/vscode-shim";
+import { createNotification, type HostMessageGroup, type HostRequest } from "@dbclient-standalone/protocol";
+import type { HostBridge } from "@dbclient-standalone/vscode-shim";
 import type { TreeViewRegistry } from "./treeViewRegistry.js";
 
 export class IpcBridge implements HostBridge {
@@ -901,7 +901,7 @@ Modify `standalone/extension-host/src/main.ts`:
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CommandRegistry } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry } from "@dbclient-standalone/vscode-shim";
 import { IpcBridge } from "./ipcBridge.js";
 import { ContributionRegistry } from "./contributionRegistry.js";
 import { ExtensionHostController } from "./extensionHostController.js";
@@ -911,8 +911,8 @@ import { startStdinMessageLoop } from "./stdinMessageLoop.js";
 import { TreeViewRegistry } from "./treeViewRegistry.js";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const extensionsDir = process.env.AIRDB_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
-const storageRoot = process.env.AIRDB_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
+const extensionsDir = process.env.DBCLIENT_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
+const storageRoot = process.env.DBCLIENT_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
 const logger = new Logger();
 const commandRegistry = new CommandRegistry();
 const contributionRegistry = new ContributionRegistry();
@@ -944,9 +944,9 @@ try {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: all extension-host tests pass, typecheck exits `0`, and build emits `dist/main.js`.
@@ -1110,7 +1110,7 @@ Create `standalone/app/src/bridge/hostBridge.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { createResponse, type HostMessage } from "@airdb-standalone/protocol";
+import { createResponse, type HostMessage } from "@dbclient-standalone/protocol";
 import { createHostBridge } from "./hostBridge";
 
 describe("createHostBridge", () => {
@@ -1161,7 +1161,7 @@ describe("createHostBridge", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- hostBridge.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- hostBridge.test.ts
 ```
 
 Expected: FAIL because `createHostBridge` does not exist.
@@ -1179,7 +1179,7 @@ import {
   type HostMessage,
   type HostMessageGroup,
   type HostResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 type Unlisten = () => void;
 
@@ -1255,8 +1255,8 @@ function createTauriTransport(): HostBridgeTransport {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- hostBridge.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- hostBridge.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: host bridge tests pass and typecheck exits `0`.
@@ -1344,7 +1344,7 @@ Append to `standalone/app/src/workbench/workbenchStore.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts
 ```
 
 Expected: FAIL because `tree/updateChildren` and `tree/loading` are not valid actions.
@@ -1579,7 +1579,7 @@ export function SideBar({ state, onResolveChildren, onInvokeNode }: SideBarProps
 Modify imports in `standalone/app/src/App.tsx`:
 
 ```ts
-import type { HostMessage, ResolveTreeChildrenResponse } from "@airdb-standalone/protocol";
+import type { HostMessage, ResolveTreeChildrenResponse } from "@dbclient-standalone/protocol";
 import { listenToHostMessages, sendHostRequest } from "./bridge/hostBridge";
 ```
 
@@ -1665,9 +1665,9 @@ Update the `SideBar` call:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: app tests pass, typecheck exits `0`, and Vite build succeeds.
@@ -1681,7 +1681,7 @@ git commit -m "feat: resolve tree nodes from frontend"
 
 ---
 
-### Task 8: Add AirDB Tree IPC Smoke Verification
+### Task 8: Add DB Client Tree IPC Smoke Verification
 
 **Files:**
 - Create: `standalone/scripts/smoke-tree-ipc.mjs`
@@ -1689,7 +1689,7 @@ git commit -m "feat: resolve tree nodes from frontend"
 - Modify: `standalone/README.md`
 
 **Interfaces:**
-- Consumes: built `standalone/extension-host/dist/main.js` and prepared `standalone/extensions/airdb`.
+- Consumes: built `standalone/extension-host/dist/main.js` and prepared `standalone/extensions/dbclient`.
 - Produces: `npm --prefix standalone run smoke:tree-ipc`.
 
 - [ ] **Step 1: Add smoke script**
@@ -1709,15 +1709,15 @@ const request = {
   kind: "request",
   id: "smoke-tree-root",
   group: "tree.resolveChildren",
-  payload: { viewId: "activitybar.airdb.sql" }
+  payload: { viewId: "activitybar.dbclient.sql" }
 };
 
 const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -1806,12 +1806,12 @@ Add to `standalone/README.md` after the Running section:
 ```bash
 cd standalone
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:tree-ipc
 ```
 
-The smoke test starts the Node extension host, waits for AirDB activation, sends a `tree.resolveChildren` request for `activitybar.airdb.sql`, and verifies a successful response.
+The smoke test starts the Node extension host, waits for DB Client activation, sends a `tree.resolveChildren` request for `activitybar.dbclient.sql`, and verifies a successful response.
 ````
 
 - [ ] **Step 4: Run full verification**
@@ -1820,7 +1820,7 @@ Run:
 
 ```powershell
 npm --prefix standalone run build
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
 npm --prefix standalone run smoke:tree-ipc
 npm --prefix standalone run test
@@ -1836,17 +1836,17 @@ standalone\app\src-tauri
 Expected:
 
 ```text
-Resolved activitybar.airdb.sql with <N> root node(s).
+Resolved activitybar.dbclient.sql with <N> root node(s).
 ```
 
-`<N>` may be `0` when no AirDB connections are saved.
+`<N>` may be `0` when no DB Client connections are saved.
 
 - [ ] **Step 5: Run controlled Tauri startup smoke**
 
 Run the existing controlled `tauri dev` smoke pattern:
 
 ```powershell
-npm --prefix standalone run tauri --workspace @airdb-standalone/app -- dev
+npm --prefix standalone run tauri --workspace @dbclient-standalone/app -- dev
 ```
 
 Expected before stopping the process:
@@ -1877,7 +1877,7 @@ Spec coverage:
 - Root and child tree loading is covered by Task 7.
 - Tree item command invocation is covered by Tasks 3, 4, and 7.
 - Focused tests are included in every implementation task.
-- Direct AirDB smoke verification is covered by Task 8.
+- Direct DB Client smoke verification is covered by Task 8.
 
 Placeholder scan:
 

@@ -1,15 +1,13 @@
-import { Constants, ModelType } from "@/common/constants";
-import { Util } from "@/common/util";
-import { Node } from "@/model/interface/node";
+import { Constants, ModelType } from "@/common/constants"
+
+import { Node } from "@/model/interface/node"
 import * as path from "path";
 import * as vscode from "vscode";
-import { ThemeColor, ThemeIcon } from "vscode";
-import KeyNode from "./keyNode";
-import RedisBaseNode from "./redisBaseNode";
-import { RedisFolderNode } from "./folderNode";
-import { InfoNode } from "../other/infoNode";
+
+import RedisBaseNode from "./redisBaseNode"
+import { RedisFolderNode } from "./folderNode"
+
 // import { Console } from "console";
-import { Console } from "../../common/Console";
 
 export class DbNode extends RedisBaseNode {
 
@@ -52,7 +50,7 @@ export class DbNode extends RedisBaseNode {
       let children = await RedisFolderNode.buildChilds(this, this.keyList);  
     
       if (this.hasLeftData() && children.length === 0) {  
-          let message = this.contextValue === "redisFolder" ? vscode.l10n.t("Folder empty") : vscode.l10n.t("Db empty");  
+          const _message = this.contextValue === "redisFolder" ? vscode.l10n.t("Folder empty") : vscode.l10n.t("Db empty");
           // children.unshift(new InfoNode(message));  
       }
     

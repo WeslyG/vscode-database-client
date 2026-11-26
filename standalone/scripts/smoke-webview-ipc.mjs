@@ -10,7 +10,7 @@ const executeCommandRequest = {
   kind: "request",
   id: "smoke-webview-open",
   group: "command.execute",
-  payload: { command: "airdb.connection.add" }
+  payload: { command: "dbclient.connection.add" }
 };
 const webviewInitRequest = {
   kind: "request",
@@ -23,8 +23,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });

@@ -28,14 +28,11 @@ function bindSSHConnection(config, netConnection) {
 function createServer(config) {
     var server;
     var connections = [];
-    var connectionCount = 0;
 
     server = net.createServer(function (netConnection) {
         var sshConnection;
-        connectionCount++;
         netConnection.on('error', server.emit.bind(server, 'error'));
         netConnection.on('close', function () {
-            connectionCount--;
             // if (connectionCount === 0) {
             //     if (!config.keepAlive) {
             //         setTimeout(function () {

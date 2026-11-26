@@ -25,7 +25,7 @@ export class FileNode extends Node {
         this.iconPath = this.getIcon(this.file.filename)
         this.fullPath = this.parentName + this.file.filename;
         this.command = {
-            command: "airdb.ssh.file.open",
+            command: "dbclient.ssh.file.open",
             arguments: [this],
             title: vscode.l10n.t("Open File")
         }

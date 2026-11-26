@@ -1,20 +1,19 @@
-import { existsSync, readFileSync } from 'fs';
+
 import * as Mock from '@/bin/mockjs';
 import * as vscode from "vscode";
-import { MessageType } from "../../common/constants";
-import { ConnectionManager } from "../connectionManager";
-import { DatabaseCache } from "../common/databaseCache";
-import { QueryUnit } from "../queryUnit";
-import { ColumnNode } from "../../model/other/columnNode";
-import { TableNode } from '../../model/main/tableNode';
-import { QueryPage } from "../result/query";
-import { MessageResponse } from "../result/queryResponse";
-import { FileManager, FileModel } from '../../common/filesManager';
-import { MockModel } from './mockModel';
-import { Node } from '../../model/interface/node';
-import { ColumnMeta } from "@/common/typeDef";
-import { TableGroup } from '@/model/main/tableGroup';
+import { MessageType } from "../../common/constants"
+import { ConnectionManager } from "../connectionManager"
 
+import { QueryUnit } from "../queryUnit"
+import { ColumnNode } from "../../model/other/columnNode"
+import { TableNode } from '../../model/main/tableNode'
+import { QueryPage } from "../result/query"
+import { MessageResponse } from "../result/queryResponse"
+
+import { MockModel } from './mockModel'
+import { Node } from '../../model/interface/node'
+import { ColumnMeta } from "@/common/typeDef"
+import { TableGroup } from '@/model/main/tableGroup'
 export class MockRunner {
 
     private readonly MOCK_INDEX = "$mockIndex";
@@ -41,7 +40,6 @@ export class MockRunner {
 
         const content = vscode.window.activeTextEditor.document.getText()
         const mockModel = JSON.parse(content) as MockModel;
-
 
         const node = ConnectionManager.getByActiveFile();
         if (!node) {
@@ -78,7 +76,7 @@ export class MockRunner {
                 let tempInsertSql = insertSqlTemplate;
                 for (const column in mockData) {
                     let value = mockData[column].value;
-                    if (value && (typeof value == "string")) { value = value.replace(/^'|'$/g, "\\'") }
+                    if (value && (typeof value === "string")) { value = value.replace(/^'|'$/g, "\\'") }
                     if (value == this.MOCK_INDEX) { value = i; }
                     tempInsertSql = tempInsertSql.replace(new RegExp("\\$+" + column + "(,|\\s)", 'ig'), this.wrapQuote(mockData[column].type, Mock.mock(value)) + "$1");
                 }
@@ -88,7 +86,7 @@ export class MockRunner {
             const connection = await ConnectionManager.getConnection({ ...tableNode } as any as Node)
 
             const success = await QueryUnit.runBatch(connection, sqlList)
-            vscode.commands.executeCommand("airdb.table.find", tableNode, true)
+            vscode.commands.executeCommand("dbclient.table.find", tableNode, true)
             QueryPage.send({ queryOption: { split: true }, connection: tableNode, type: MessageType.MESSAGE, res: { message: `Generate mock data for ${tableNode.table} ${success ? 'success' : 'fail'}!`, success } as MessageResponse });
 
         }

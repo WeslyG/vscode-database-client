@@ -26,9 +26,9 @@ assert.strictEqual(
     port: 5672,
     user: "guest",
     password: "guest",
-    database: "/airdb",
+    database: "/dbclient",
   }),
-  "amqp://guest:guest@mq.local:5672/%2Fairdb"
+  "amqp://guest:guest@mq.local:5672/%2Fdbclient"
 );
 assert.strictEqual(createRabbitMQManagementUrl({ host: "mq.local" }), "http://mq.local:15672/api");
 

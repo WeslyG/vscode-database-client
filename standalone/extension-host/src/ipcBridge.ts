@@ -4,9 +4,9 @@ import {
   type HostMessageGroup,
   type HostRequest,
   type HostResponse
-} from "@airdb-standalone/protocol";
-import type { HostBridge, WebviewPanelBridgeRegistration } from "@airdb-standalone/vscode-shim";
-import type { WebviewViewBridgeRegistration } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import type { HostBridge, WebviewPanelBridgeRegistration } from "@dbclient-standalone/vscode-shim";
+import type { WebviewViewBridgeRegistration } from "@dbclient-standalone/vscode-shim";
 import type { TreeViewRegistry } from "./treeViewRegistry.js";
 import type { WebviewMessageReceiver, WebviewRegistry } from "./webviewRegistry.js";
 

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Amazon Redshift as a first-class SQL database type in AirDB. The first version should let users create a Redshift connection, browse databases/schemas/tables/views, open table data, and run SQL through the existing query workspace.
+Add Amazon Redshift as a first-class SQL database type in DB Client. The first version should let users create a Redshift connection, browse databases/schemas/tables/views, open table data, and run SQL through the existing query workspace.
 
 ## References
 
@@ -11,7 +11,7 @@ Add Amazon Redshift as a first-class SQL database type in AirDB. The first versi
 - Amazon Redshift `SHOW COLUMNS`: https://docs.aws.amazon.com/redshift/latest/dg/r_SHOW_COLUMNS.html
 - Amazon Redshift system views and catalog tables: https://docs.aws.amazon.com/redshift/latest/dg/cm_chap_system-tables.html
 
-The AWS documentation shows Redshift client connection strings using port `5439`. Redshift is PostgreSQL-derived, but it has enough metadata and DDL differences that AirDB should expose a dedicated Redshift type instead of silently treating it as PostgreSQL.
+The AWS documentation shows Redshift client connection strings using port `5439`. Redshift is PostgreSQL-derived, but it has enough metadata and DDL differences that DB Client should expose a dedicated Redshift type instead of silently treating it as PostgreSQL.
 
 ## Scope
 
@@ -105,7 +105,7 @@ Redshift connection
       views
 ```
 
-This matches the existing AirDB catalog/schema logic and lets `includeDatabases` filter Redshift databases before schema expansion. Table filter state and pinned-table state should use the same catalog/schema keying used by PostgreSQL and Kingbase.
+This matches the existing DB Client catalog/schema logic and lets `includeDatabases` filter Redshift databases before schema expansion. Table filter state and pinned-table state should use the same catalog/schema keying used by PostgreSQL and Kingbase.
 
 ## Error Handling
 

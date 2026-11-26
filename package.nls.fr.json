@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "Client de gestion de base de données",
+	"command.dbclient.app.name": "Client de gestion de base de données",
 	"command.connection.hideName": "Masquer le nom",
 	"command.ssh.path.copy": "Copier le chemin",
 	"command.ssh.file.new": "Nouveau fichier",
@@ -78,8 +78,8 @@
 	"command.redis.connection.status": "État du service",
 	"command.redis.key.del": "Supprimer la clé",
 	"command.redis.key.detail": "Voir les détails de la clé",
-	"config.title": "Configuration d'AirDB",
+	"config.title": "Configuration d'DB Client",
 	"config.preferConnectionName": "Utiliser le nom de connexion comme nom d'affichage",
 	"config.defaultSelectLimit": "Taille de pagination par défaut.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

@@ -127,9 +127,9 @@ function flush() {
   });
 
   native.results.push({ rowsAffected: 2 });
-  const updateResult = await query(connection, "UPDATE DEMO SET NAME=?", ["AirDB"]);
+  const updateResult = await query(connection, "UPDATE DEMO SET NAME=?", ["DB Client"]);
   assert.deepStrictEqual(updateResult.results, { affectedRows: 2 });
-  assert.deepStrictEqual(native.executed[native.executed.length - 1].values, ["AirDB"]);
+  assert.deepStrictEqual(native.executed[native.executed.length - 1].values, ["DB Client"]);
 
   native.results.push({
     rows: [{ ID: 1 }, { ID: 2 }],

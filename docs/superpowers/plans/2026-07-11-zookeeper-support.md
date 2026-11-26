@@ -37,7 +37,7 @@
 - Create `src/model/zookeeper/zookeeperZnodeNode.ts`: recursive znode node and read-only data preview.
 - Modify `src/vue/connect/index.vue`: add ZooKeeper logo, database selector entry, defaults watcher, and SSH/SSL visibility behavior.
 - Create `resources/icon/zookeeper.svg`: connection page and tree icon.
-- Modify `package.json`: add `airdb.zookeeper.znode.open` command and menu entries for opening/copying znodes.
+- Modify `package.json`: add `dbclient.zookeeper.znode.open` command and menu entries for opening/copying znodes.
 - Create focused ZooKeeper tests under `test/`.
 
 ---
@@ -92,7 +92,7 @@
 
 **Interfaces:**
 - Consumes: `ZooKeeperConnection.getRootPath()`, `listChildren()`, `getData()`, and `getStat()`.
-- Produces: recursive znode browsing and `airdb.zookeeper.znode.open` preview support.
+- Produces: recursive znode browsing and `dbclient.zookeeper.znode.open` preview support.
 
 - [ ] Write tree tests with a mocked `ConnectionManager.getConnection()` that returns children and data for `/`, `/brokers`, and `/brokers/ids`.
 - [ ] Implement base/root/znode nodes with error `InfoNode` handling and stable sorting.

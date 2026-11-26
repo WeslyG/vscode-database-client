@@ -73,8 +73,8 @@ function copyRuntimePackage(packageName, sourceRelativePath) {
 
 function createPackagedDependencyLayout() {
   fs.rmSync(packagedNodeModulesRoot, { recursive: true, force: true });
-  copyRuntimePackage("@airdb-standalone/protocol", "protocol");
-  copyRuntimePackage("@airdb-standalone/vscode-shim", "vscode-shim");
+  copyRuntimePackage("@dbclient-standalone/protocol", "protocol");
+  copyRuntimePackage("@dbclient-standalone/vscode-shim", "vscode-shim");
   fs.writeFileSync(path.join(packagedNodeModulesRoot, ".gitkeep"), "");
 }
 
@@ -90,11 +90,11 @@ function validatePackagedResolverLayout() {
     [
       "import { createRequire } from 'node:module';",
       "const require = createRequire(import.meta.url);",
-      "const shimPath = require.resolve('@airdb-standalone/vscode-shim');",
+      "const shimPath = require.resolve('@dbclient-standalone/vscode-shim');",
       "if (!shimPath.includes('node_modules')) throw new Error(`Unexpected shim resolution: ${shimPath}`);",
-      "const protocolPath = require.resolve('@airdb-standalone/protocol');",
+      "const protocolPath = require.resolve('@dbclient-standalone/protocol');",
       "if (!protocolPath.includes('node_modules')) throw new Error(`Unexpected protocol resolution: ${protocolPath}`);",
-      "const shim = await import('@airdb-standalone/vscode-shim');",
+      "const shim = await import('@dbclient-standalone/vscode-shim');",
       "if (typeof shim.CommandRegistry !== 'function') throw new Error('Shim package did not load CommandRegistry');"
     ].join("\n")
   );
@@ -119,7 +119,7 @@ function validatePackagedResolverLayout() {
 }
 
 run(["run", "build"]);
-run(["run", "build:airdb"]);
+run(["run", "build:dbclient"]);
 run(["run", "prepare:extensions"]);
 run(["run", "check:prepared-extensions"]);
 createPackagedDependencyLayout();
@@ -139,14 +139,14 @@ for (const resourcePath of [
   "vscode-shim/dist/index.js",
   "protocol/dist/index.js",
   "extensions",
-  ".packaged-resources/node_modules/@airdb-standalone/vscode-shim/package.json",
-  ".packaged-resources/node_modules/@airdb-standalone/vscode-shim/dist/index.js",
-  ".packaged-resources/node_modules/@airdb-standalone/protocol/package.json",
-  ".packaged-resources/node_modules/@airdb-standalone/protocol/dist/index.js",
+  ".packaged-resources/node_modules/@dbclient-standalone/vscode-shim/package.json",
+  ".packaged-resources/node_modules/@dbclient-standalone/vscode-shim/dist/index.js",
+  ".packaged-resources/node_modules/@dbclient-standalone/protocol/package.json",
+  ".packaged-resources/node_modules/@dbclient-standalone/protocol/dist/index.js",
   `runtime/node/${platformNodeRuntimeDirName()}/${nodeExecutableName()}`
 ]) {
   assertExists(resourcePath);
 }
 validatePackagedResolverLayout();
 
-run(["run", "tauri", "--workspace", "@airdb-standalone/app", "--", "build"]);
+run(["run", "tauri", "--workspace", "@dbclient-standalone/app", "--", "build"]);

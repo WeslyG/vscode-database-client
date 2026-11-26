@@ -3,7 +3,7 @@ import type {
   ExtensionDiagnosticStatus,
   HostCommandDto,
   LanguageRangeDto
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export interface ActivityContainer {
   id: string;

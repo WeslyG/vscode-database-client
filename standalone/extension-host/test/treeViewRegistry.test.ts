@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CommandRegistry, TreeItem, TreeItemCollapsibleState } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry, TreeItem, TreeItemCollapsibleState } from "@dbclient-standalone/vscode-shim";
 import { TreeViewRegistry } from "../src/treeViewRegistry";
 
 interface FixtureNode {

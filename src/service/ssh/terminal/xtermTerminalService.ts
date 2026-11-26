@@ -232,7 +232,9 @@ export class XtermTerminal implements TerminalService {
     }
 
     private getTitle(sshConfig: SSHConfig): string {
-        const type = vscode.workspace.getConfiguration("vscode-ssh").get<TerminalTitle>("terimanlTitle");
+        // the title preference is not implemented yet; keep the read so the
+        // setting stays documented in the code path that will use it
+        const _type = vscode.workspace.getConfiguration("vscode-ssh").get<TerminalTitle>("terimanlTitle");
         // if (type == TerminalTitle.connectionName && sshConfig.name) {
         // return sshConfig.name;
         // }

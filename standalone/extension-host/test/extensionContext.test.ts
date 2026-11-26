@@ -38,7 +38,7 @@ describe("createExtensionContext", () => {
 
   it("persists global and workspace state across context recreation", async () => {
     const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-context-test-"));
+    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-test-"));
 
     try {
       const firstContext = createExtensionContext({ extensionPath, storageRoot });
@@ -56,7 +56,7 @@ describe("createExtensionContext", () => {
 
   it("persists secrets under global storage and emits changes", async () => {
     const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-context-secrets-"));
+    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-secrets-"));
 
     try {
       const context = createExtensionContext({ extensionPath, storageRoot });
@@ -82,7 +82,7 @@ describe("createExtensionContext", () => {
 
   it("keeps workspace state isolated by workspace root", async () => {
     const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-context-test-"));
+    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-test-"));
 
     try {
       const firstWorkspace = createExtensionContext({

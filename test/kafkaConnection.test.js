@@ -26,7 +26,7 @@ function createFakeKafkaFactory() {
             { topic, partition: 0, low: "2", high: "8", offset: "8" },
           ],
           listGroups: async () => ({
-            groups: [{ groupId: "airdb-consumer", protocolType: "consumer" }],
+            groups: [{ groupId: "dbclient-consumer", protocolType: "consumer" }],
           }),
           describeGroups: async (groupIds) => ({
             groups: groupIds.map((groupId) => ({
@@ -85,7 +85,7 @@ function createFakeKafkaFactory() {
 (async () => {
   const fake = createFakeKafkaFactory();
   const connection = new KafkaConnection(
-    { brokers: "localhost:9092", clientId: "airdb-test", dbType: "Kafka" },
+    { brokers: "localhost:9092", clientId: "dbclient-test", dbType: "Kafka" },
     fake.factory
   );
 
@@ -103,12 +103,12 @@ function createFakeKafkaFactory() {
   assert.strictEqual(offsets[0].high, "8");
 
   const groups = await connection.listConsumerGroups();
-  assert.strictEqual(groups[0].groupId, "airdb-consumer");
+  assert.strictEqual(groups[0].groupId, "dbclient-consumer");
 
-  const groupDetails = await connection.describeConsumerGroups(["airdb-consumer"]);
+  const groupDetails = await connection.describeConsumerGroups(["dbclient-consumer"]);
   assert.strictEqual(groupDetails.groups[0].state, "Stable");
 
-  const groupOffsets = await connection.fetchConsumerGroupOffsets("airdb-consumer");
+  const groupOffsets = await connection.fetchConsumerGroupOffsets("dbclient-consumer");
   assert.strictEqual(groupOffsets[0].partitions[0].offset, "7");
 
   const messages = await connection.readMessages({

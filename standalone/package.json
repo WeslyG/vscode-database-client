@@ -1,5 +1,5 @@
 {
-  "name": "airdb-standalone-workspace",
+  "name": "dbclient-standalone-workspace",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -17,7 +17,7 @@
     "test:scripts": "node --check scripts/smoke-nsis-install.mjs && node --test scripts/node-runtime.test.mjs scripts/check-prepared-extensions.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "build:airdb": "node scripts/build-airdb.mjs",
+    "build:dbclient": "node scripts/build-dbclient.mjs",
     "prepare:extensions": "node scripts/prepare-extensions.mjs",
     "smoke:tree-ipc": "node scripts/smoke-tree-ipc.mjs",
     "smoke:isolated-extension-ipc": "node scripts/smoke-isolated-extension-ipc.mjs",

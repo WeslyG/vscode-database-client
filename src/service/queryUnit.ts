@@ -1,21 +1,20 @@
 "use strict";
 import * as vscode from "vscode";
-import { CodeCommand, MessageType } from "../common/constants";
-import { Console } from "../common/Console";
-import { FileManager, FileModel } from "../common/filesManager";
-import { Node } from "../model/interface/node";
-import { QueryPage } from "./result/query";
-import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse } from "./result/queryResponse";
-import { ConnectionManager } from "./connectionManager";
-import { DelimiterHolder } from "./common/delimiterHolder";
-import { ServiceManager } from "./serviceManager";
-import { NodeUtil } from "@/model/nodeUtil";
-import { Trans } from "@/common/trans";
-import { IConnection } from "./connect/connection";
-import { FieldInfo } from "@/common/typeDef";
-import { Util } from "@/common/util";
-import { SQLParser } from "@/provider/parser/sqlParser";
+import { CodeCommand, MessageType } from "../common/constants"
+import { Console } from "../common/Console"
+import { FileManager, FileModel } from "../common/filesManager"
+import { Node } from "../model/interface/node"
+import { QueryPage } from "./result/query"
+import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse } from "./result/queryResponse"
+import { ConnectionManager } from "./connectionManager"
+import { DelimiterHolder } from "./common/delimiterHolder"
 
+import { NodeUtil } from "@/model/nodeUtil"
+import { Trans } from "@/common/trans"
+import { IConnection } from "./connect/connection"
+import { FieldInfo } from "@/common/typeDef"
+import { Util } from "@/common/util"
+import { SQLParser } from "@/provider/parser/sqlParser"
 export class QueryUnit {
 
     public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: any[]): Promise<QueryResult<T>> {
@@ -41,7 +40,6 @@ export class QueryUnit {
             }
         });
     }
-
 
     public static async runQuery(sql: string, connectionNode: Node, queryOption: QueryOption = {}): Promise<void> {
 
@@ -78,7 +76,6 @@ export class QueryUnit {
         let viewId = new Date().getTime();
         if (!queryOption.viewId) {
             let sqlList = sql.split(/;\s*/);
-            let sqlDefault = '';
             sqlList.forEach(element => {
                 if (element != '') {
                     if (sql.match(/select/i)) {
@@ -226,13 +223,10 @@ export class QueryUnit {
 
 }
 
-
-
 export interface QueryResult<T> {
     rows: T; fields: FieldInfo[];
     total?: number;
 }
-
 
 export interface QueryOption {
     viewId?: any;

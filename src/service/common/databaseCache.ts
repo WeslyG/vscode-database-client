@@ -1,9 +1,8 @@
-import { GlobalState, WorkState } from "@/common/state";
-import { ExtensionContext, TreeItemCollapsibleState } from "vscode";
-import { CacheKey, ModelType } from "../../common/constants";
-import { SchemaNode } from "../../model/database/schemaNode";
-import { Node } from "../../model/interface/node";
-
+import { GlobalState, WorkState } from "@/common/state"
+import { TreeItemCollapsibleState } from "vscode"
+import { CacheKey, ModelType } from "../../common/constants"
+import { SchemaNode } from "../../model/database/schemaNode"
+import { Node } from "../../model/interface/node"
 export class DatabaseCache {
 
     private static cache = { database: {} };
@@ -36,7 +35,6 @@ export class DatabaseCache {
         }
 
     }
-
 
     /**
      * update tree node collapseState
@@ -71,7 +69,6 @@ export class DatabaseCache {
         this.childCache = {}
         this.cache.database = {}
     }
-
 
     public static setChildCache(uid: string, tableNodeList: Node[]) {
         this.childCache[uid] = tableNodeList;
@@ -118,7 +115,5 @@ export class DatabaseCache {
             return null;
         }
     }
-
-
 
 }

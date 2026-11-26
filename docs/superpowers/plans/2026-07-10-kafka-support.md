@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Apache Kafka support to AirDB as a NoSQL connection type with connection testing, topic/partition/group browsing, message viewing, and message sending.
+**Goal:** Add Apache Kafka support to DB Client as a NoSQL connection type with connection testing, topic/partition/group browsing, message viewing, and message sending.
 
-**Architecture:** Kafka is registered beside Redis, MongoDB, and ElasticSearch under `CacheKey.NOSQL_CONNECTION` and `activitybar.airdb.nosql`. A dedicated `KafkaConnection` wraps KafkaJS admin, consumer, and producer clients; tree nodes call Kafka methods directly; Vue webviews provide one-shot read and send workflows.
+**Architecture:** Kafka is registered beside Redis, MongoDB, and ElasticSearch under `CacheKey.NOSQL_CONNECTION` and `activitybar.dbclient.nosql`. A dedicated `KafkaConnection` wraps KafkaJS admin, consumer, and producer clients; tree nodes call Kafka methods directly; Vue webviews provide one-shot read and send workflows.
 
 **Tech Stack:** VS Code extension TypeScript, Vue 2, Element UI, webpack 4, Node.js, `kafkajs@2.2.4`, existing Node/Vue source-scan tests.
 
@@ -13,12 +13,12 @@
 - Use `kafkajs@2.2.4`.
 - KafkaJS must be bundled as a normal npm dependency.
 - Do not add `node-rdkafka`, native Kafka bindings, or external Kafka CLI requirements.
-- Kafka is a NoSQL connection using `CacheKey.NOSQL_CONNECTION` and `activitybar.airdb.nosql`.
+- Kafka is a NoSQL connection using `CacheKey.NOSQL_CONNECTION` and `activitybar.dbclient.nosql`.
 - Add `DatabaseType.KAFKA = "Kafka"`.
 - Add `ModelType.KAFKA_CONNECTION`, `KAFKA_TOPIC_GROUP`, `KAFKA_TOPIC`, `KAFKA_PARTITION`, `KAFKA_CONSUMER_GROUP`, and `KAFKA_CONSUMER_GROUP_ITEM`.
 - First version excludes long-running live subscription panels, topic create/delete, partition reassignment, Schema Registry, Avro/Protobuf decoding, Kafka Connect, transactions, ACL management, and cluster configuration editing.
 - Kafka auth modes are `none`, `plain`, `scram-sha-256`, and `scram-sha-512`.
-- Default Kafka connection values are `host: "127.0.0.1:9092"`, `brokers: "127.0.0.1:9092"`, `clientId: "airdb"`, `kafkaAuth: "none"`, `port: null`, and `useSSL: false`.
+- Default Kafka connection values are `host: "127.0.0.1:9092"`, `brokers: "127.0.0.1:9092"`, `clientId: "dbclient"`, `kafkaAuth: "none"`, `port: null`, and `useSSL: false`.
 
 ---
 
@@ -102,14 +102,14 @@ assert.deepStrictEqual(
 
 const plain = createKafkaConfig({
   brokers: "kafka-a:9092,kafka-b:9092",
-  clientId: "airdb-ui",
+  clientId: "dbclient-ui",
   kafkaAuth: "plain",
   user: "alice",
   password: "secret",
   useSSL: true,
 });
 
-assert.strictEqual(plain.clientId, "airdb-ui");
+assert.strictEqual(plain.clientId, "dbclient-ui");
 assert.deepStrictEqual(plain.brokers, ["kafka-a:9092", "kafka-b:9092"]);
 assert.strictEqual(plain.ssl, true);
 assert.strictEqual(plain.sasl.mechanism, "plain");
@@ -125,7 +125,7 @@ const scram = createKafkaConfig({
 });
 
 assert.deepStrictEqual(scram.brokers, ["kafka-c:9094"]);
-assert.strictEqual(scram.clientId, "airdb");
+assert.strictEqual(scram.clientId, "dbclient");
 assert.strictEqual(scram.sasl.mechanism, "scram-sha-512");
 assert.strictEqual(scram.ssl, undefined);
 
@@ -165,7 +165,7 @@ function createFakeKafkaFactory() {
             { topic, partition: 0, low: "2", high: "8", offset: "8" },
           ],
           listGroups: async () => ({
-            groups: [{ groupId: "airdb-consumer", protocolType: "consumer" }],
+            groups: [{ groupId: "dbclient-consumer", protocolType: "consumer" }],
           }),
           describeGroups: async (groupIds) => ({
             groups: groupIds.map((groupId) => ({
@@ -224,7 +224,7 @@ function createFakeKafkaFactory() {
 (async () => {
   const fake = createFakeKafkaFactory();
   const connection = new KafkaConnection(
-    { brokers: "localhost:9092", clientId: "airdb-test", dbType: "Kafka" },
+    { brokers: "localhost:9092", clientId: "dbclient-test", dbType: "Kafka" },
     fake.factory
   );
 
@@ -242,12 +242,12 @@ function createFakeKafkaFactory() {
   assert.strictEqual(offsets[0].high, "8");
 
   const groups = await connection.listConsumerGroups();
-  assert.strictEqual(groups[0].groupId, "airdb-consumer");
+  assert.strictEqual(groups[0].groupId, "dbclient-consumer");
 
-  const groupDetails = await connection.describeConsumerGroups(["airdb-consumer"]);
+  const groupDetails = await connection.describeConsumerGroups(["dbclient-consumer"]);
   assert.strictEqual(groupDetails.groups[0].state, "Stable");
 
-  const groupOffsets = await connection.fetchConsumerGroupOffsets("airdb-consumer");
+  const groupOffsets = await connection.fetchConsumerGroupOffsets("dbclient-consumer");
   assert.strictEqual(groupOffsets[0].partitions[0].offset, "7");
 
   const messages = await connection.readMessages({
@@ -387,7 +387,7 @@ export function normalizeKafkaBrokers(node: { brokers?: string; host?: string; p
 
 export function createKafkaConfig(node: Node | any): KafkaConfig {
   const config: KafkaConfig = {
-    clientId: node.clientId || "airdb",
+    clientId: node.clientId || "dbclient",
     brokers: normalizeKafkaBrokers(node),
     logLevel: logLevel.ERROR,
     connectionTimeout: parseInt(node.connectTimeout || 5000),
@@ -479,7 +479,7 @@ export class KafkaConnection extends IConnection {
   async readMessages(options: KafkaReadOptions): Promise<KafkaMessageRow[]> {
     const limit = Math.max(1, parseInt(String(options.limit || 100)));
     const timeoutMs = Math.max(500, parseInt(String(options.timeoutMs || 8000)));
-    const groupId = `airdb-preview-${Date.now()}-${Math.round(Math.random() * 100000)}`;
+    const groupId = `dbclient-preview-${Date.now()}-${Math.round(Math.random() * 100000)}`;
     const consumer = this.kafka.consumer({ groupId });
     const messages: KafkaMessageRow[] = [];
     let completed = false;
@@ -924,7 +924,7 @@ export class KafkaTopicNode extends KafkaBaseNode {
         this.topic = topic;
         this.init(parent);
         this.command = {
-            command: "airdb.kafka.topic.view",
+            command: "dbclient.kafka.topic.view",
             title: "View Kafka Messages",
             arguments: [this],
         };
@@ -1116,7 +1116,7 @@ assert.match(connect, /Kafka:\s*\{\s*text:\s*"KA"/);
 assert.match(connect, /supportDatabases:\s*\[[\s\S]*"Kafka"/);
 assert.match(connect, /<Kafka\s+v-else-if="connectionOption\.dbType == 'Kafka'"/);
 assert.match(connect, /\['MySQL', 'PostgreSQL', 'KingbaseES', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka'\]/);
-assert.match(connect, /case "Kafka":[\s\S]*this\.connectionOption\.host = "127\.0\.0\.1:9092";[\s\S]*this\.connectionOption\.brokers = "127\.0\.0\.1:9092";[\s\S]*this\.connectionOption\.clientId = "airdb";[\s\S]*this\.connectionOption\.kafkaAuth = "none";[\s\S]*this\.connectionOption\.port = null;/);
+assert.match(connect, /case "Kafka":[\s\S]*this\.connectionOption\.host = "127\.0\.0\.1:9092";[\s\S]*this\.connectionOption\.brokers = "127\.0\.0\.1:9092";[\s\S]*this\.connectionOption\.clientId = "dbclient";[\s\S]*this\.connectionOption\.kafkaAuth = "none";[\s\S]*this\.connectionOption\.port = null;/);
 
 assert.match(kafka, /Brokers/);
 assert.match(kafka, /Client ID/);
@@ -1164,7 +1164,7 @@ Create `src/vue/connect/component/Kafka.vue`:
     <section class="mb-2">
       <div class="inline-block mr-10">
         <label class="inline-block w-32 mr-5 font-bold">Client ID</label>
-        <input class="w-64 field__input" placeholder="airdb" v-model="connectionOption.clientId" />
+        <input class="w-64 field__input" placeholder="dbclient" v-model="connectionOption.clientId" />
       </div>
     </section>
     <section class="mb-2">
@@ -1214,7 +1214,7 @@ export default {
     },
   },
   mounted() {
-    if (!this.connectionOption.clientId) this.connectionOption.clientId = "airdb";
+    if (!this.connectionOption.clientId) this.connectionOption.clientId = "dbclient";
     if (!this.connectionOption.kafkaAuth) this.connectionOption.kafkaAuth = "none";
     if (!this.connectionOption.brokers) this.connectionOption.brokers = this.connectionOption.host || "127.0.0.1:9092";
     this.connectionOption.host = this.connectionOption.brokers;
@@ -1278,7 +1278,7 @@ Add the watcher case:
         case "Kafka":
           this.connectionOption.host = "127.0.0.1:9092";
           this.connectionOption.brokers = "127.0.0.1:9092";
-          this.connectionOption.clientId = "airdb";
+          this.connectionOption.clientId = "dbclient";
           this.connectionOption.kafkaAuth = "none";
           this.connectionOption.user = null;
           this.connectionOption.password = null;
@@ -1326,8 +1326,8 @@ git commit -m "feat: add kafka connection ui"
 
 **Interfaces:**
 - Consumes: `KafkaTopicNode.topic`, `KafkaConnection.readMessages()`, and `KafkaConnection.sendMessage()`.
-- Produces: command `airdb.kafka.topic.view`.
-- Produces: command `airdb.kafka.topic.send`.
+- Produces: command `dbclient.kafka.topic.view`.
+- Produces: command `dbclient.kafka.topic.send`.
 - Produces: app routes `kafkaMessageViewer` and `kafkaMessageProducer`.
 
 - [ ] **Step 1: Add failing command and route test**
@@ -1344,14 +1344,14 @@ function read(relativePath) {
 }
 
 const pkg = read("package.json");
-assert.match(pkg, /airdb\.kafka\.topic\.view/);
-assert.match(pkg, /airdb\.kafka\.topic\.send/);
+assert.match(pkg, /dbclient\.kafka\.topic\.view/);
+assert.match(pkg, /dbclient\.kafka\.topic\.send/);
 assert.match(pkg, /viewItem == kafkaTopic/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /KafkaTopicNode/);
-assert.match(extension, /"airdb\.kafka\.topic\.view"/);
-assert.match(extension, /"airdb\.kafka\.topic\.send"/);
+assert.match(extension, /"dbclient\.kafka\.topic\.view"/);
+assert.match(extension, /"dbclient\.kafka\.topic\.send"/);
 assert.match(extension, /topicNode\.viewMessages\(\)/);
 assert.match(extension, /topicNode\.sendMessage\(\)/);
 
@@ -1388,15 +1388,15 @@ Modify `package.json` under `contributes.commands`:
 
 ```json
 {
-  "command": "airdb.kafka.topic.view",
+  "command": "dbclient.kafka.topic.view",
   "title": "View Kafka Messages",
-  "category": "AirDB",
+  "category": "DB Client",
   "icon": "$(eye)"
 },
 {
-  "command": "airdb.kafka.topic.send",
+  "command": "dbclient.kafka.topic.send",
   "title": "Send Kafka Message",
-  "category": "AirDB",
+  "category": "DB Client",
   "icon": "$(send)"
 }
 ```
@@ -1405,13 +1405,13 @@ Modify `contributes.menus["view/item/context"]`:
 
 ```json
 {
-  "command": "airdb.kafka.topic.view",
-  "when": "view == activitybar.airdb.nosql && viewItem == kafkaTopic",
+  "command": "dbclient.kafka.topic.view",
+  "when": "view == activitybar.dbclient.nosql && viewItem == kafkaTopic",
   "group": "inline@0"
 },
 {
-  "command": "airdb.kafka.topic.send",
-  "when": "view == activitybar.airdb.nosql && viewItem == kafkaTopic",
+  "command": "dbclient.kafka.topic.send",
+  "when": "view == activitybar.dbclient.nosql && viewItem == kafkaTopic",
   "group": "inline@1"
 }
 ```
@@ -1436,8 +1436,8 @@ Add command definitions near the Redis block:
 ```ts
             // kafka
             ...{
-                "airdb.kafka.topic.view": (topicNode: KafkaTopicNode) => topicNode.viewMessages(),
-                "airdb.kafka.topic.send": (topicNode: KafkaTopicNode) => topicNode.sendMessage(),
+                "dbclient.kafka.topic.view": (topicNode: KafkaTopicNode) => topicNode.viewMessages(),
+                "dbclient.kafka.topic.send": (topicNode: KafkaTopicNode) => topicNode.sendMessage(),
             },
 ```
 
@@ -1691,7 +1691,7 @@ Create `src/vue/kafka/messageProducer.vue`:
         <el-input v-model="form.key" placeholder="optional"></el-input>
       </el-form-item>
       <el-form-item label="Headers">
-        <el-input type="textarea" :autosize="{ minRows: 3 }" v-model="headersText" placeholder="{&quot;source&quot;:&quot;airdb&quot;}"></el-input>
+        <el-input type="textarea" :autosize="{ minRows: 3 }" v-model="headersText" placeholder="{&quot;source&quot;:&quot;dbclient&quot;}"></el-input>
       </el-form-item>
       <el-form-item label="Value">
         <el-input type="textarea" :autosize="{ minRows: 10 }" v-model="form.value"></el-input>

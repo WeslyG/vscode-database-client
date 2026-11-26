@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultBundleDir = path.join(standaloneRoot, "app", "src-tauri", "target", "release", "bundle", "nsis");
-const appRegistryKey = "HKCU:\\Software\\lingyun\\AirDB Standalone";
-const uninstallRegistryKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AirDB Standalone";
+const appRegistryKey = "HKCU:\\Software\\lingyun\\DB Client Standalone";
+const uninstallRegistryKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DB Client Standalone";
 
 if (process.platform !== "win32") {
   console.error("NSIS installer smoke is only supported on Windows.");
@@ -15,7 +15,7 @@ if (process.platform !== "win32") {
 }
 
 const installer = await resolveInstaller();
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-standalone-nsis-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-standalone-nsis-smoke-"));
 
 try {
   await assertNoExistingInstall();
@@ -33,8 +33,8 @@ try {
 }
 
 async function resolveInstaller() {
-  if (process.env.AIRDB_STANDALONE_NSIS_INSTALLER) {
-    const explicitInstaller = path.resolve(process.env.AIRDB_STANDALONE_NSIS_INSTALLER);
+  if (process.env.DBCLIENT_STANDALONE_NSIS_INSTALLER) {
+    const explicitInstaller = path.resolve(process.env.DBCLIENT_STANDALONE_NSIS_INSTALLER);
     await fs.access(explicitInstaller);
     return explicitInstaller;
   }
@@ -66,7 +66,7 @@ async function assertNoExistingInstall() {
   }
 
   if (existingKeys.length > 0) {
-    throw new Error(`Refusing to run NSIS smoke because an AirDB Standalone install registry key already exists: ${existingKeys.join(", ")}`);
+    throw new Error(`Refusing to run NSIS smoke because an DB Client Standalone install registry key already exists: ${existingKeys.join(", ")}`);
   }
 }
 
@@ -76,14 +76,14 @@ async function installNsis(installerPath, installDir) {
   if (result.code !== 0) {
     throw new Error(`NSIS installer failed with exit code ${result.code ?? "(none)"}.\n${result.stderr}`);
   }
-  await waitForPath(path.join(installDir, "airdb-standalone.exe"), 30_000);
+  await waitForPath(path.join(installDir, "dbclient-standalone.exe"), 30_000);
 }
 
 async function assertInstalledLayout(installDir) {
   const requiredPaths = [
-    "airdb-standalone.exe",
+    "dbclient-standalone.exe",
     "uninstall.exe",
-    path.join("extensions", "airdb", "package.json"),
+    path.join("extensions", "dbclient", "package.json"),
     path.join("runtime", "node", "windows-x64", "node.exe"),
     path.join("extension-host", "dist", "main.js"),
     path.join("vscode-shim", "dist", "index.js")
@@ -96,13 +96,13 @@ async function assertInstalledLayout(installDir) {
   const extensionsDir = path.join(installDir, "extensions");
   const entries = await fs.readdir(extensionsDir, { withFileTypes: true });
   const extensionNames = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  if (extensionNames.length !== 1 || extensionNames[0] !== "airdb") {
+  if (extensionNames.length !== 1 || extensionNames[0] !== "dbclient") {
     throw new Error(`Unexpected installed extension set: ${extensionNames.join(", ") || "(none)"}`);
   }
 
-  const manifest = JSON.parse(await fs.readFile(path.join(extensionsDir, "airdb", "package.json"), "utf8"));
-  if (manifest.name !== "airdb" || manifest.publisher !== "jry") {
-    throw new Error(`Unexpected installed AirDB extension identity: ${manifest.publisher}.${manifest.name}`);
+  const manifest = JSON.parse(await fs.readFile(path.join(extensionsDir, "dbclient", "package.json"), "utf8"));
+  if (manifest.name !== "dbclient" || manifest.publisher !== "jry") {
+    throw new Error(`Unexpected installed DB Client extension identity: ${manifest.publisher}.${manifest.name}`);
   }
 
   const nodeVersion = await run(path.join(installDir, "runtime", "node", "windows-x64", "node.exe"), ["--version"], { timeoutMs: 10_000 });
@@ -116,8 +116,8 @@ async function assertInstalledLayout(installDir) {
 async function smokeLaunchInstalledApp(installDir) {
   const script = String.raw`
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $env:AIRDB_STANDALONE_NSIS_SMOKE_INSTALL_DIR 'airdb-standalone.exe'
-$proc = Start-Process -FilePath $exe -WorkingDirectory $env:AIRDB_STANDALONE_NSIS_SMOKE_INSTALL_DIR -PassThru -WindowStyle Hidden
+$exe = Join-Path $env:DBCLIENT_STANDALONE_NSIS_SMOKE_INSTALL_DIR 'dbclient-standalone.exe'
+$proc = Start-Process -FilePath $exe -WorkingDirectory $env:DBCLIENT_STANDALONE_NSIS_SMOKE_INSTALL_DIR -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 8
 $proc.Refresh()
 Write-Output "APP_PID=$($proc.Id)"
@@ -138,7 +138,7 @@ if (-not $proc.HasExited) {
 `;
 
   const result = await runPowerShell(script, {
-    AIRDB_STANDALONE_NSIS_SMOKE_INSTALL_DIR: installDir
+    DBCLIENT_STANDALONE_NSIS_SMOKE_INSTALL_DIR: installDir
   }, 30_000);
 
   if (result.code !== 0) {
@@ -162,11 +162,11 @@ async function uninstallNsis(installDir) {
 async function removeKnownSmokeRegistryResidue(installDir) {
   const script = String.raw`
 $ErrorActionPreference = 'Stop'
-$key = 'HKCU:\Software\lingyun\AirDB Standalone'
+$key = 'HKCU:\Software\lingyun\DB Client Standalone'
 if (Test-Path $key) {
   $item = Get-Item -LiteralPath $key
   $valueNames = @($item.GetValueNames())
-  $isSmokeResidue = $item.SubKeyCount -eq 0 -and $valueNames.Count -eq 1 -and $item.GetValue($valueNames[0]) -eq $env:AIRDB_STANDALONE_NSIS_SMOKE_INSTALL_DIR
+  $isSmokeResidue = $item.SubKeyCount -eq 0 -and $valueNames.Count -eq 1 -and $item.GetValue($valueNames[0]) -eq $env:DBCLIENT_STANDALONE_NSIS_SMOKE_INSTALL_DIR
   if (-not $isSmokeResidue) {
     throw "Refusing to remove unexpected registry key shape: $key"
   }
@@ -176,7 +176,7 @@ if (Test-Path $key) {
 `;
 
   const result = await runPowerShell(script, {
-    AIRDB_STANDALONE_NSIS_SMOKE_INSTALL_DIR: installDir
+    DBCLIENT_STANDALONE_NSIS_SMOKE_INSTALL_DIR: installDir
   }, 10_000);
 
   if (result.code !== 0) {
@@ -202,9 +202,9 @@ async function assertNoResidue(installDir) {
     throw new Error(`Smoke registry residue remains: ${remainingKeys.join(", ")}`);
   }
 
-  const processCheck = await runPowerShell("(Get-Process -Name 'airdb-standalone' -ErrorAction SilentlyContinue | Measure-Object).Count", {}, 10_000);
+  const processCheck = await runPowerShell("(Get-Process -Name 'dbclient-standalone' -ErrorAction SilentlyContinue | Measure-Object).Count", {}, 10_000);
   if (processCheck.code !== 0 || processCheck.stdout.trim() !== "0") {
-    throw new Error(`airdb-standalone process residue remains.\n${processCheck.stdout}\n${processCheck.stderr}`);
+    throw new Error(`dbclient-standalone process residue remains.\n${processCheck.stdout}\n${processCheck.stderr}`);
   }
 }
 

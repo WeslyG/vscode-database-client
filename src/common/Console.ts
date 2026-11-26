@@ -22,7 +22,7 @@ export class Console {
      */
     public static reportError(error: any, prefix?: string) {
         const message = error?.message || String(error);
-        if (error && typeof error == 'object') {
+        if (error && typeof error === 'object') {
             if (error[Console.REPORTED]) {
                 return;
             }
@@ -38,10 +38,10 @@ export class Console {
 
     /** True when reportError already showed this error to the user. */
     public static isReported(error: any): boolean {
-        return !!(error && typeof error == 'object' && error[Console.REPORTED]);
+        return !!(error && typeof error === 'object' && error[Console.REPORTED]);
     }
 
-    private static readonly REPORTED = Symbol.for('airdb.errorReported');
+    private static readonly REPORTED = Symbol.for('dbclient.errorReported');
 
     public static ling(){
         if (this.outputChannel == null) {

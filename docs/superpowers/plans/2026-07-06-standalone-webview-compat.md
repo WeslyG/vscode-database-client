@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add focused VS Code webview compatibility so AirDB built-in webview pages load local CSS/JS and exchange messages with the extension host.
+**Goal:** Add focused VS Code webview compatibility so DB Client built-in webview pages load local CSS/JS and exchange messages with the extension host.
 
 **Architecture:** Keep webview panel state and extension-side message emitters in the Node extension host. The Tauri frontend renders iframe panels, injects a small `acquireVsCodeApi` runtime, sends iframe-originated messages back through the existing host request bridge, and uses a Rust command to read allowlisted local extension resources.
 
@@ -12,9 +12,9 @@
 
 - All standalone source and generated standalone assets live under `standalone/`.
 - First version loads only local built-in extensions from `standalone/extensions/`.
-- AirDB is the default built-in extension.
-- AirDB source stays in the repository root; standalone packaging consumes AirDB's built runtime assets.
-- Prefer fixing compatibility in `standalone/vscode-shim` over forking AirDB behavior.
+- DB Client is the default built-in extension.
+- DB Client source stays in the repository root; standalone packaging consumes DB Client's built runtime assets.
+- Prefer fixing compatibility in `standalone/vscode-shim` over forking DB Client behavior.
 - Unsupported VS Code APIs throw `Not implemented in standalone host: <api>`.
 - No VSIX user installation in this milestone.
 - No extension marketplace integration in this milestone.
@@ -61,7 +61,7 @@ standalone/
     src/bridge/messageHandlers.ts      # Maps webview.postMessage notifications.
     src/bridge/messageHandlers.test.ts
   scripts/
-    smoke-webview-ipc.mjs              # AirDB webview smoke test.
+    smoke-webview-ipc.mjs              # DB Client webview smoke test.
   package.json                         # Adds smoke:webview-ipc script.
   README.md                            # Documents webview smoke command.
 ```
@@ -144,7 +144,7 @@ import {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
 ```
 
 Expected: FAIL because the webview DTO types are not exported.
@@ -190,8 +190,8 @@ export interface WebviewResourceResponse {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: all protocol tests pass and typecheck exits `0`.
@@ -215,7 +215,7 @@ git commit -m "feat: add webview protocol dto"
 - Consumes:
   - `HostWebviewPanelDto`
   - `WebviewPostMessagePayload`
-  - `Disposable` from `@airdb-standalone/vscode-shim`
+  - `Disposable` from `@dbclient-standalone/vscode-shim`
 - Produces:
   - `WebviewRegistry.registerPanel(panel: WebviewPanelRegistration, receiveMessage: WebviewMessageReceiver): void`
   - `WebviewRegistry.setHtml(panelId: string, html: string): HostWebviewPanelDto`
@@ -314,7 +314,7 @@ describe("WebviewRegistry", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- webviewRegistry.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- webviewRegistry.test.ts
 ```
 
 Expected: FAIL because `../src/webviewRegistry` does not exist.
@@ -327,7 +327,7 @@ Create `standalone/extension-host/src/webviewRegistry.ts`:
 import type {
   HostWebviewPanelDto,
   WebviewPostMessagePayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export type WebviewMessageReceiver = (message: unknown) => void | Promise<void>;
 
@@ -408,8 +408,8 @@ function toDto(panel: WebviewPanelRecord): HostWebviewPanelDto {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- webviewRegistry.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- webviewRegistry.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: tests pass and typecheck exits `0`.
@@ -509,7 +509,7 @@ Append to `standalone/vscode-shim/test/window.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
 ```
 
 Expected: FAIL because the new bridge hooks are not defined or not used.
@@ -519,7 +519,7 @@ Expected: FAIL because the new bridge hooks are not defined or not used.
 Modify `standalone/vscode-shim/src/window.ts`:
 
 ```ts
-import { createRequest, type HostMessageGroup, type HostRequest } from "@airdb-standalone/protocol";
+import { createRequest, type HostMessageGroup, type HostRequest } from "@dbclient-standalone/protocol";
 import { Disposable, EventEmitter, Uri } from "./types.js";
 
 export interface WebviewPanelBridgeRegistration {
@@ -600,8 +600,8 @@ Replace `createWebviewPanel` in the same file with:
 Modify `standalone/extension-host/src/ipcBridge.ts`:
 
 ```ts
-import { createNotification, type HostMessageGroup, type HostRequest } from "@airdb-standalone/protocol";
-import type { HostBridge, WebviewPanelBridgeRegistration } from "@airdb-standalone/vscode-shim";
+import { createNotification, type HostMessageGroup, type HostRequest } from "@dbclient-standalone/protocol";
+import type { HostBridge, WebviewPanelBridgeRegistration } from "@dbclient-standalone/vscode-shim";
 import type { TreeViewRegistry } from "./treeViewRegistry.js";
 import type { WebviewRegistry } from "./webviewRegistry.js";
 
@@ -712,10 +712,10 @@ Also add `ExtensionLoader.discoverExtensions()` in `standalone/extension-host/sr
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: tests pass and typechecks exit `0`.
@@ -790,7 +790,7 @@ import { WebviewRegistry } from "../src/webviewRegistry";
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionHostController.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionHostController.test.ts
 ```
 
 Expected: FAIL because `webviewRegistry` is not an accepted option or `webview.receiveMessage` is unsupported.
@@ -844,9 +844,9 @@ const controller = new ExtensionHostController({ commandRegistry, treeViewRegist
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: tests pass, typecheck exits `0`, build succeeds.
@@ -889,8 +889,8 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .expect("clock")
             .as_nanos();
-        let root = std::env::temp_dir().join(format!("airdb-webview-test-{suffix}"));
-        fs::create_dir_all(root.join("extensions").join("airdb").join("out").join("webview")).unwrap();
+        let root = std::env::temp_dir().join(format!("dbclient-webview-test-{suffix}"));
+        fs::create_dir_all(root.join("extensions").join("dbclient").join("out").join("webview")).unwrap();
         root
     }
 
@@ -902,7 +902,7 @@ mod tests {
     #[test]
     fn reads_allowed_webview_resource() {
         let root = temp_root();
-        let file = root.join("extensions").join("airdb").join("out").join("webview").join("app.js");
+        let file = root.join("extensions").join("dbclient").join("out").join("webview").join("app.js");
         fs::write(&file, "console.log('ok');").unwrap();
 
         let response = read_webview_resource_from_root(&root, &resource_uri(&file)).unwrap();
@@ -1151,7 +1151,7 @@ describe("webviewRuntime", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- webviewRuntime.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- webviewRuntime.test.ts
 ```
 
 Expected: FAIL because `webviewRuntime` does not exist.
@@ -1162,7 +1162,7 @@ Create `standalone/app/src/bridge/webviewResources.ts`:
 
 ```ts
 import { invoke } from "@tauri-apps/api/core";
-import type { WebviewResourceResponse } from "@airdb-standalone/protocol";
+import type { WebviewResourceResponse } from "@dbclient-standalone/protocol";
 
 export function readWebviewResource(uri: string): Promise<WebviewResourceResponse> {
   return invoke<WebviewResourceResponse>("read_webview_resource", { uri });
@@ -1174,7 +1174,7 @@ export function readWebviewResource(uri: string): Promise<WebviewResourceRespons
 Create `standalone/app/src/workbench/webviewRuntime.ts`:
 
 ```ts
-import type { WebviewResourceResponse } from "@airdb-standalone/protocol";
+import type { WebviewResourceResponse } from "@dbclient-standalone/protocol";
 
 export type ReadWebviewResource = (uri: string) => Promise<WebviewResourceResponse>;
 
@@ -1216,7 +1216,7 @@ export function createWebviewRuntimeScript(panelId: string): string {
   window.acquireVsCodeApi = function () {
     return {
       postMessage(message) {
-        window.parent.postMessage({ source: "airdb-standalone-webview", panelId, message }, "*");
+        window.parent.postMessage({ source: "dbclient-standalone-webview", panelId, message }, "*");
       },
       getState() {
         return state;
@@ -1270,7 +1270,7 @@ Append to `standalone/app/src/workbench/workbenchStore.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts
 ```
 
 Expected: FAIL because `webview/message` and `webview/error` actions are not defined.
@@ -1403,7 +1403,7 @@ function WebviewFrame({ panel }: { panel: WebviewState }) {
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       const data = event.data as { source?: string; panelId?: string; message?: unknown };
-      if (data?.source !== "airdb-standalone-webview" || data.panelId !== panel.id) {
+      if (data?.source !== "dbclient-standalone-webview" || data.panelId !== panel.id) {
         return;
       }
       void sendHostRequest<{ delivered: boolean }>(
@@ -1452,9 +1452,9 @@ export function WebviewPanel({ state }: WebviewPanelProps) {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: app tests pass, typecheck exits `0`, Vite build succeeds.
@@ -1468,7 +1468,7 @@ git commit -m "feat: render interactive webviews"
 
 ---
 
-### Task 7: Add AirDB Webview IPC Smoke Verification
+### Task 7: Add DB Client Webview IPC Smoke Verification
 
 **Files:**
 - Create: `standalone/scripts/smoke-webview-ipc.mjs`
@@ -1478,8 +1478,8 @@ git commit -m "feat: render interactive webviews"
 **Interfaces:**
 - Consumes:
   - built `standalone/extension-host/dist/main.js`
-  - prepared `standalone/extensions/airdb`
-  - AirDB command `airdb.connection.add`
+  - prepared `standalone/extensions/dbclient`
+  - DB Client command `dbclient.connection.add`
 - Produces:
   - `npm --prefix standalone run smoke:webview-ipc`
 
@@ -1500,15 +1500,15 @@ const executeCommandRequest = {
   kind: "request",
   id: "smoke-webview-open",
   group: "command.execute",
-  payload: { command: "airdb.connection.add" }
+  payload: { command: "dbclient.connection.add" }
 };
 
 const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -1608,12 +1608,12 @@ Add to `standalone/README.md` after the Tree IPC Smoke Test section:
 ```bash
 cd standalone
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:webview-ipc
 ```
 
-The smoke test starts the Node extension host, waits for AirDB activation, executes `airdb.connection.add`, and verifies that a webview panel emits HTML containing standalone local resource URIs.
+The smoke test starts the Node extension host, waits for DB Client activation, executes `dbclient.connection.add`, and verifies that a webview panel emits HTML containing standalone local resource URIs.
 ````
 
 - [ ] **Step 4: Run full verification**
@@ -1622,7 +1622,7 @@ Run:
 
 ```powershell
 npm --prefix standalone run build
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
 npm --prefix standalone run smoke:tree-ipc
 npm --prefix standalone run smoke:webview-ipc
@@ -1640,18 +1640,18 @@ standalone\app\src-tauri
 Expected:
 
 ```text
-Resolved activitybar.airdb.sql with <N> root node(s).
+Resolved activitybar.dbclient.sql with <N> root node(s).
 Opened <panelId> with local webview resources.
 ```
 
-`<N>` may be `0` when no AirDB connections are saved.
+`<N>` may be `0` when no DB Client connections are saved.
 
 - [ ] **Step 5: Run controlled Tauri startup smoke**
 
 Run the existing controlled startup pattern:
 
 ```powershell
-npm --prefix standalone run tauri --workspace @airdb-standalone/app -- dev
+npm --prefix standalone run tauri --workspace @dbclient-standalone/app -- dev
 ```
 
 Expected before stopping the process:
@@ -1684,7 +1684,7 @@ Spec coverage:
 - Shim hooks for panel registration, `postMessage`, `onDidReceiveMessage`, and `asWebviewUri` are covered by Task 3.
 - Rust allowlisted local resource reads are covered by Task 5.
 - Frontend iframe runtime, message forwarding, and resource replacement are covered by Task 6.
-- AirDB webview smoke verification is covered by Task 7.
+- DB Client webview smoke verification is covered by Task 7.
 
 Red-flag scan:
 

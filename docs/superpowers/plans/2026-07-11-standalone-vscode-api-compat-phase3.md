@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add the next high-value generic VS Code API compatibility layer for AirDB-like extensions in the Tauri standalone host.
+**Goal:** Add the next high-value generic VS Code API compatibility layer for DB Client-like extensions in the Tauri standalone host.
 
 **Architecture:** Keep the current split between the Node extension host, `vscode-shim`, typed protocol messages, and React workbench state. Add compatibility in focused shim modules, reuse the existing webview iframe runtime for sidebar webview views, and keep partial behavior documented in the coverage matrix.
 
@@ -10,10 +10,10 @@
 
 ## Global Constraints
 
-- Keep the host generic for VS Code API compatibility; do not add an AirDB-only Host API.
-- Keep the default prepared standalone extension set AirDB-only unless explicitly changed.
+- Keep the host generic for VS Code API compatibility; do not add an DB Client-only Host API.
+- Keep the default prepared standalone extension set DB Client-only unless explicitly changed.
 - Do not claim full VS Code API compatibility until the coverage matrix and fixture extension suite prove it.
-- Preserve the existing AirDB packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
+- Preserve the existing DB Client packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
 - Add compatibility through focused, tested `vscode-shim` and protocol surfaces.
 - Keep diagnostics observational; diagnostics must not change activation semantics.
 - Avoid bundling optional native database drivers by default unless a separate packaging strategy is chosen.
@@ -106,7 +106,7 @@ it("supports RelativePattern with Uri bases", () => {
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- types.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- types.test.ts`
 
 Expected: FAIL because `Uri.joinPath`, `Uri.with`, and `RelativePattern` are not implemented.
 
@@ -140,7 +140,7 @@ describe("createGlobMatcher", () => {
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- glob.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- glob.test.ts`
 
 Expected: FAIL because `src/glob.ts` does not exist.
 
@@ -162,7 +162,7 @@ In `standalone/vscode-shim/src/fileSystemWatcher.ts`, import `RelativePattern` a
 
 - [x] **Step 5: Verify Task 1**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- types.test.ts glob.test.ts fileSystemWatcher.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- types.test.ts glob.test.ts fileSystemWatcher.test.ts`
 
 Expected: PASS.
 
@@ -223,7 +223,7 @@ it("registers and resolves webview view providers", () => {
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts unsupported.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts unsupported.test.ts`
 
 Expected: FAIL because `registerWebviewViewProvider` is still unsupported and `HostBridge.registerWebviewView` is not defined.
 
@@ -259,7 +259,7 @@ it("registers webview views and delivers iframe messages", async () => {
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- webviewRegistry.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- webviewRegistry.test.ts`
 
 Expected: FAIL because `registerView` does not exist.
 
@@ -298,8 +298,8 @@ In `standalone/extension-host/src/ipcBridge.ts`, implement `registerWebviewView`
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts unsupported.test.ts
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- webviewRegistry.test.ts extensionHostController.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts unsupported.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- webviewRegistry.test.ts extensionHostController.test.ts
 ```
 
 Expected: PASS.
@@ -359,7 +359,7 @@ it("maps webview view create and html messages", () => {
 
 In `standalone/app/src/workbench/workbenchStore.test.ts`, add a reducer case that dispatches `webviewView/open`, then `webviewView/html`, and asserts `state.webviewViews[0].html` changes.
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts`
 
 Expected: FAIL because these actions and state fields do not exist.
 
@@ -388,7 +388,7 @@ In `WebviewPanel.tsx`, export `WebviewFrame`. In `SideBar.tsx`, render `state.we
 
 - [x] **Step 5: Verify Task 3**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts WebviewPanel.test.tsx`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts WebviewPanel.test.tsx`
 
 Expected: PASS.
 
@@ -447,7 +447,7 @@ it("passes progress and cancellation token objects to withProgress tasks", async
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts`
 
 Expected: FAIL because `withProgress` currently calls the task with no arguments.
 
@@ -455,7 +455,7 @@ Expected: FAIL because `withProgress` currently calls the task with no arguments
 
 In `messageHandlers.test.ts`, assert `workbench.progress.start`, `workbench.progress.report`, and `workbench.progress.end` map to reducer actions. In `workbenchStore.test.ts`, assert progress state is upserted, updated, and removed when ended.
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts`
 
 Expected: FAIL because progress state and actions do not exist.
 
@@ -485,8 +485,8 @@ Add `ProgressState` to `types.ts`, `progresses: ProgressState[]` to `WorkbenchSt
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
-npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts
 ```
 
 Expected: PASS.
@@ -521,7 +521,7 @@ In `compat-extension/package.json`, add a contributed view under the existing te
 
 ```json
 "views": {
-  "airdbStandalone": [
+  "dbclientStandalone": [
     {
       "id": "compat.webviewView",
       "name": "Compat Webview"
@@ -530,7 +530,7 @@ In `compat-extension/package.json`, add a contributed view under the existing te
 }
 ```
 
-If `viewsContainers` does not define `airdbStandalone`, add it with a title of `Compat`.
+If `viewsContainers` does not define `dbclientStandalone`, add it with a title of `Compat`.
 
 - [x] **Step 2: Update fixture extension code**
 
@@ -599,5 +599,5 @@ git commit -m "test: extend standalone vscode api compatibility smoke"
 - [x] `git status --short --branch` shows only intentional changes before each commit.
 - [x] The Phase 3 plan checkboxes reflect completed tasks.
 - [x] `standalone/docs/vscode-api-coverage.md` does not claim full VS Code API compatibility.
-- [x] Default prepared extensions remain AirDB-only.
+- [x] Default prepared extensions remain DB Client-only.
 - [x] Final verification commands pass.

@@ -5,7 +5,7 @@ import {
   type HostTextDocumentDto,
   type HostTextEditorDto,
   type LanguageRangeDto
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   StandaloneTextDocument,
   StandaloneTextEditor,

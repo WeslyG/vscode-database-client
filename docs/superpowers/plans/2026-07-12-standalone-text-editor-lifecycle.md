@@ -10,10 +10,10 @@
 
 ## Global Constraints
 
-- Keep the host generic for VS Code API compatibility; do not add an AirDB-only Host API.
-- Keep the default prepared standalone extension set AirDB-only unless explicitly changed.
+- Keep the host generic for VS Code API compatibility; do not add an DB Client-only Host API.
+- Keep the default prepared standalone extension set DB Client-only unless explicitly changed.
 - Do not claim full VS Code API compatibility; keep the coverage matrix honest about partial lifecycle support.
-- Preserve existing AirDB packaged path: `prepare:extensions`, `check:prepared-extensions`, tree/webview/compat smokes.
+- Preserve existing DB Client packaged path: `prepare:extensions`, `check:prepared-extensions`, tree/webview/compat smokes.
 - Editable UI content is supported through the generic VS Code-compatible document model path; `workspace.applyEdit`, save lifecycle, CodeLens invocation, decorations, and full editor parity remain pending.
 - Prefer narrow, tested compatibility slices and frequent commits.
 - Leave historical `feature/extension-diagnostics-panel` alone.
@@ -357,7 +357,7 @@ Verification run:
 ```bash
 npm --prefix standalone run test -- --workspaces --if-present
 npm --prefix standalone run typecheck -- --workspaces --if-present
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 npm --prefix standalone run smoke:vscode-api-compat-ipc
 ```
 
@@ -379,7 +379,7 @@ npm --prefix standalone run smoke:vscode-api-compat-ipc
 | App tab projection / editable UI | Task 4 + Task 5 |
 | Coverage matrix honesty | Task 4 + Task 5 |
 | No `workspace.applyEdit` or save lifecycle | all tasks avoid it |
-| Generic host, AirDB-only prepared set | all tasks |
+| Generic host, DB Client-only prepared set | all tasks |
 
 ## Placeholder / Consistency Review
 

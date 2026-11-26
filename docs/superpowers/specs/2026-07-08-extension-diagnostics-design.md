@@ -4,7 +4,7 @@
 
 Add a generic diagnostics surface for the standalone VS Code API host so users can see which extensions were discovered, loaded, activated, what they contributed, what commands they registered, and why an extension failed.
 
-This improves support for AirDB and future VS Code-style plugins without adding AirDB-specific host APIs.
+This improves support for DB Client and future VS Code-style plugins without adding DB Client-specific host APIs.
 
 ## Current Context
 
@@ -36,7 +36,7 @@ The current implementation reports only high-level extension activation success 
 - No installer changes in this iteration.
 - No remote telemetry or crash upload.
 - No full VS Code Developer Tools clone.
-- No AirDB-specific diagnostics contract.
+- No DB Client-specific diagnostics contract.
 
 ## Recommended Approach
 

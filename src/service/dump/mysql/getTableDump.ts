@@ -1,8 +1,7 @@
-import { Node } from '@/model/interface/node';
-import { TableNode } from '@/model/main/tableNode';
-import { table } from 'console';
-import { SchemaDumpOptions } from './interfaces/Options';
+import { Node } from '@/model/interface/node'
+import { TableNode } from '@/model/main/tableNode'
 
+import { SchemaDumpOptions } from './interfaces/Options'
 export interface ShowCreateTable {
     Table: string;
     'Create Table': string;

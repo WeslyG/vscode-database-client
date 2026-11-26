@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-workspace-metadata-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-workspace-metadata-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "workspace-metadata-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -25,9 +25,9 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot,
-    AIRDB_STANDALONE_WORKSPACE: workspaceRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot,
+    DBCLIENT_STANDALONE_WORKSPACE: workspaceRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });

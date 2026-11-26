@@ -112,11 +112,11 @@ function flush() {
   assert.deepStrictEqual(selectResult.fields, [{ name: "id" }]);
 
   client.results.push({ command: "UPDATE", rowCount: 2, rows: [], fields: [] });
-  const updateResult = await query(connection, "UPDATE demo SET name=$1", ["AirDB"]);
+  const updateResult = await query(connection, "UPDATE demo SET name=$1", ["DB Client"]);
   assert.deepStrictEqual(updateResult.results, { affectedRows: 2 });
   assert.deepStrictEqual(client.queries[client.queries.length - 1], {
     sql: "UPDATE demo SET name=$1",
-    values: ["AirDB"],
+    values: ["DB Client"],
   });
 
   client.results.push({ command: "SELECT", rows: [{ id: 1 }, { id: 2 }], fields: [] });

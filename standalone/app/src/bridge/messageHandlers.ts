@@ -6,7 +6,7 @@ import type {
   HostMessage,
   HostTextEditorDto,
   LanguageRangeDto
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type { WorkbenchAction } from "../workbench/workbenchStore";
 import type {
   ExtensionDiagnosticEventState,

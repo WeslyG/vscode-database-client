@@ -58,9 +58,9 @@ async function buildWebviewOnly() {
   });
 }
 
-if (process.env.AIRDB_STANDALONE_BUILD_WEBVIEW === "1") {
+if (process.env.DBCLIENT_STANDALONE_BUILD_WEBVIEW === "1") {
   await buildWebviewOnly();
 } else {
   runNode(["build.js"]);
-  runNode([fileURLToPath(import.meta.url)], { AIRDB_STANDALONE_BUILD_WEBVIEW: "1" });
+  runNode([fileURLToPath(import.meta.url)], { DBCLIENT_STANDALONE_BUILD_WEBVIEW: "1" });
 }

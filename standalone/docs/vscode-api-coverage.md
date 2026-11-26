@@ -38,7 +38,7 @@ This matrix tracks the generic VS Code API surface implemented by the Tauri stan
 
 ## Explicitly Unsupported With Diagnostics
 
-Calls or property access on these surfaces throw `UnsupportedApiError` with code `AIRDB_STANDALONE_UNSUPPORTED_VSCODE_API` and report an `unsupportedApi` extension diagnostics event when a reporter is configured.
+Calls or property access on these surfaces throw `UnsupportedApiError` with code `DBCLIENT_STANDALONE_UNSUPPORTED_VSCODE_API` and report an `unsupportedApi` extension diagnostics event when a reporter is configured.
 
 | Area | APIs |
 | --- | --- |
@@ -60,7 +60,7 @@ Calls or property access on these surfaces throw `UnsupportedApiError` with code
 Use the fixture and focused tests to validate coverage changes:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
 npm --prefix standalone run smoke:extension-diagnostics-ipc
 npm --prefix standalone run smoke:vscode-api-compat-ipc
 ```

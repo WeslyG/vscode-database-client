@@ -6,14 +6,14 @@
 
 **Architecture:** Dameng is implemented as a first-class database type with its own connection wrapper, result adapter, dialect, page service, import service, dump service, UI defaults, and tests. Kingbase keeps the official vendored Nodejs driver but gets dialect overrides, import parsing, and dump profile support for PostgreSQL-style routines. Import/export share small SQL script parser and dump profile helpers instead of duplicating logic in each database service.
 
-**Tech Stack:** TypeScript, VS Code extension APIs, Node.js, `dmdb@1.0.49630`, existing Kingbase official Nodejs driver, existing AirDB `IConnection`, `SqlDialect`, `PageService`, `ImportService`, and `DumpService` seams.
+**Tech Stack:** TypeScript, VS Code extension APIs, Node.js, `dmdb@1.0.49630`, existing Kingbase official Nodejs driver, existing DB Client `IConnection`, `SqlDialect`, `PageService`, `ImportService`, and `DumpService` seams.
 
 ## Global Constraints
 
 - Dameng must use the official `dmdb` npm package, pinned to `1.0.49630`.
 - Dameng must not depend on OCI, Oracle Instant Client, or a vendored driver directory.
 - KingbaseES must keep using `resources/drivers/kingbase/node_modules/kb`.
-- Import/export baseline must work through AirDB Node connections and must not require local CLIs.
+- Import/export baseline must work through DB Client Node connections and must not require local CLIs.
 - Complex routine scripts must preserve semicolons inside procedure/function/trigger bodies.
 - Kingbase routine scripts must support PostgreSQL dollar quotes such as `$$` and `$body$`.
 - Dameng routine scripts must support `/` on its own line as the routine terminator.
@@ -34,7 +34,7 @@ Create:
 - `src/service/dump/kingbaseDumpService.ts`: Kingbase dump profile service.
 - `src/service/dump/damengDumpService.ts`: Dameng dump profile service.
 - `src/service/connect/damengResultAdapter.ts`: pure Dameng result normalization.
-- `src/service/connect/damengConnection.ts`: `dmdb`-backed AirDB connection.
+- `src/service/connect/damengConnection.ts`: `dmdb`-backed DB Client connection.
 - `src/service/dialect/damengDialect.ts`: Dameng metadata and DDL dialect.
 - `src/service/page/damengPageService.ts`: Dameng pagination service.
 - `test/sqlScriptBatchParser.test.js`
@@ -307,8 +307,8 @@ assert.strictEqual(kingbase.dropTable("public", "demo"), "DROP TABLE IF EXISTS \
 assert.strictEqual(dameng.dropTable("SYSDBA", "DEMO"), "DROP TABLE IF EXISTS \"SYSDBA\".\"DEMO\";");
 
 assert.strictEqual(
-  buildInsertStatement(kingbase, "public", "demo", [{ id: 1, name: "AirDB" }]),
-  "INSERT INTO \"public\".\"demo\" (\"id\",\"name\") VALUES (1,'AirDB');"
+  buildInsertStatement(kingbase, "public", "demo", [{ id: 1, name: "DB Client" }]),
+  "INSERT INTO \"public\".\"demo\" (\"id\",\"name\") VALUES (1,'DB Client');"
 );
 assert.strictEqual(
   buildInsertStatement(dameng, "SYSDBA", "DEMO", [{ ID: 1, NAME: null }]),
@@ -634,11 +634,11 @@ const { requireTs } = require("./testSetup");
 const { adaptDamengResult } = requireTs("src/service/connect/damengResultAdapter.ts");
 
 const selectResult = adaptDamengResult({
-  rows: [{ ID: 1, NAME: "AirDB" }],
+  rows: [{ ID: 1, NAME: "DB Client" }],
   metaData: [{ name: "ID", precision: 10 }, { name: "NAME", precision: 100 }],
 });
 
-assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "AirDB" }]);
+assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "DB Client" }]);
 assert.deepStrictEqual(selectResult.fields.map((field) => field.name), ["ID", "NAME"]);
 assert.deepStrictEqual(adaptDamengResult({ rowsAffected: 2 }).results, { affectedRows: 2 });
 

@@ -505,7 +505,7 @@ export default {
         srv: false,
         esAuth: "none",
         brokers: "",
-        clientId: "airdb",
+        clientId: "dbclient",
         kafkaAuth: "none",
         vhost: "/",
         managementPort: 15672,
@@ -880,7 +880,7 @@ export default {
         case "Kafka":
           this.connectionOption.host = "127.0.0.1:9092";
           this.connectionOption.brokers = "127.0.0.1:9092";
-          this.connectionOption.clientId = "airdb";
+          this.connectionOption.clientId = "dbclient";
           this.connectionOption.kafkaAuth = "none";
           this.connectionOption.port = null;
           this.connectionOption.user = null;

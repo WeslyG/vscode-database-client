@@ -30,12 +30,12 @@ assert.match(tree, /new ZooKeeperConnectionNode\(key, connectInfo\)/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /ZooKeeperZnodeNode/);
-assert.match(extension, /"airdb\.zookeeper\.znode\.open": \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
+assert.match(extension, /"dbclient\.zookeeper\.znode\.open": \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
 
-assert.ok(pkg.contributes.commands.some((command) => command.command === "airdb.zookeeper.znode.open"));
+assert.ok(pkg.contributes.commands.some((command) => command.command === "dbclient.zookeeper.znode.open"));
 assert.ok(
   pkg.contributes.menus["view/item/context"].some((menu) =>
-    menu.command === "airdb.zookeeper.znode.open" && /zookeeperZnode/.test(menu.when)
+    menu.command === "dbclient.zookeeper.znode.open" && /zookeeperZnode/.test(menu.when)
   )
 );
 assert.ok(fs.existsSync(path.resolve(__dirname, "../resources/icon/zookeeper.svg")), "zookeeper icon exists");

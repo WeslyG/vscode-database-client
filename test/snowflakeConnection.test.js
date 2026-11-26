@@ -62,7 +62,7 @@ const { SnowflakeConnection } = requireTs("src/service/connect/snowflakeConnecti
     account: "xy12345.ap-southeast-1.aws",
     host: "xy12345.snowflakecomputing.com",
     port: 9443,
-    user: "AIRDB_USER",
+    user: "DBCLIENT_USER",
     password: "secret",
     database: "ANALYTICS",
     schema: "PUBLIC",
@@ -76,14 +76,14 @@ const { SnowflakeConnection } = requireTs("src/service/connect/snowflakeConnecti
 
   assert.strictEqual(createdConfigs[0].account, "xy12345.ap-southeast-1.aws");
   assert.strictEqual(createdConfigs[0].host, "xy12345.snowflakecomputing.com");
-  assert.strictEqual(createdConfigs[0].username, "AIRDB_USER");
+  assert.strictEqual(createdConfigs[0].username, "DBCLIENT_USER");
   assert.strictEqual(createdConfigs[0].password, "secret");
   assert.strictEqual(createdConfigs[0].database, "ANALYTICS");
   assert.strictEqual(createdConfigs[0].schema, "PUBLIC");
   assert.strictEqual(createdConfigs[0].warehouse, "COMPUTE_WH");
   assert.strictEqual(createdConfigs[0].role, "SYSADMIN");
   assert.strictEqual(createdConfigs[0].authenticator, "SNOWFLAKE");
-  assert.strictEqual(createdConfigs[0].application, "AirDB");
+  assert.strictEqual(createdConfigs[0].application, "DB Client");
   assert.strictEqual(createdConfigs[0].clientSessionKeepAlive, true);
   assert.strictEqual(createdConfigs[0].timeout, 11000);
 

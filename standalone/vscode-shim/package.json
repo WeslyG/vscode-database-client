@@ -1,19 +1,19 @@
 {
-  "name": "@airdb-standalone/vscode-shim",
+  "name": "@dbclient-standalone/vscode-shim",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "prebuild": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "prebuild": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "build": "tsc -p tsconfig.json",
-    "pretypecheck": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "pretypecheck": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "pretest": "npm --prefix .. run build --workspace @airdb-standalone/protocol",
+    "pretest": "npm --prefix .. run build --workspace @dbclient-standalone/protocol",
     "test": "vitest run"
   },
   "dependencies": {
-    "@airdb-standalone/protocol": "0.1.0"
+    "@dbclient-standalone/protocol": "0.1.0"
   },
   "devDependencies": {
     "vitest": "^2.1.1"

@@ -1,4 +1,4 @@
-const vscode = typeof (acquireVsCodeApi) != "undefined" ? acquireVsCodeApi() : null;
+const vscode = typeof (acquireVsCodeApi) !== "undefined" ? acquireVsCodeApi() : null;
 /**
  * Structured clone cannot serialise a Vue reactive Proxy, so a message that carries
  * component state (the connection form, for instance) throws DataCloneError and is

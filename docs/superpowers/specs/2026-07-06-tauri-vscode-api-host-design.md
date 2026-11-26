@@ -2,9 +2,9 @@
 
 ## Goal
 
-Build a standalone desktop application under `standalone/` that uses Tauri as the shell and runs AirDB plus similar database-oriented VS Code extensions through a reusable VS Code API compatibility host.
+Build a standalone desktop application under `standalone/` that uses Tauri as the shell and runs DB Client plus similar database-oriented VS Code extensions through a reusable VS Code API compatibility host.
 
-The first version is not a full VS Code clone. It targets built-in extensions only and implements the subset of VS Code APIs needed by AirDB and similar database management extensions.
+The first version is not a full VS Code clone. It targets built-in extensions only and implements the subset of VS Code APIs needed by DB Client and similar database management extensions.
 
 ## Scope
 
@@ -12,11 +12,11 @@ Included:
 
 - Create a Tauri-based standalone host structure under `standalone/`.
 - Run extensions from `standalone/extensions/`.
-- Include AirDB as the default built-in extension.
+- Include DB Client as the default built-in extension.
 - Provide a Node.js sidecar extension host.
 - Provide a `vscode` compatibility shim for the supported API subset.
 - Provide a workbench UI with activity bar, tree views, editor tabs, webview panels, status messages, quick pick/input dialogs, and basic terminal support.
-- Build scripts that compile AirDB, copy the extension into the standalone app, and package the Tauri app.
+- Build scripts that compile DB Client, copy the extension into the standalone app, and package the Tauri app.
 
 Excluded from the first version:
 
@@ -77,9 +77,9 @@ standalone/
       types.ts
       state.ts
   extensions/
-    airdb/
+    dbclient/
   scripts/
-    build-airdb.js
+    build-dbclient.js
     prepare-extensions.js
     build-standalone.js
 ```
@@ -99,7 +99,7 @@ Loading flow:
 5. Support command-based activation for `onCommand:<command>` as a follow-up after `*` activation works.
 6. Resolve the extension `main` entry and call `activate(context)`.
 
-AirDB currently uses `activationEvents: ["*"]`, so star activation is required in the first implementation.
+DB Client currently uses `activationEvents: ["*"]`, so star activation is required in the first implementation.
 
 ## Supported VS Code API Subset
 
@@ -170,14 +170,14 @@ State is stored by the extension host in app data. `globalState` is shared acros
 Activity bar:
 
 - Render contributed view containers.
-- Show AirDB SQL and NoSQL containers by default.
+- Show DB Client SQL and NoSQL containers by default.
 - Allow only built-in contributed containers in the first version.
 
 Tree views:
 
 - Support `TreeDataProvider.getChildren`, `getTreeItem`, and refresh through `EventEmitter`.
 - Support item labels, descriptions, tooltips, icons, context values, collapsible state, and item commands.
-- Support context menu command visibility for the subset of `when` clauses needed by AirDB.
+- Support context menu command visibility for the subset of `when` clauses needed by DB Client.
 
 Webview panels:
 
@@ -191,7 +191,7 @@ Editors:
 
 - Implement simple text document tabs for SQL and JSON-like files.
 - Provide enough `TextDocument` and `TextEditor` behavior for query execution, history display, SQL templates, completion, hover, formatting, and CodeLens.
-- Defer complex editor parity such as multi-cursor editing, workspace search, diff editors, and full Monaco feature coverage unless needed by AirDB.
+- Defer complex editor parity such as multi-cursor editing, workspace search, diff editors, and full Monaco feature coverage unless needed by DB Client.
 
 Dialogs:
 
@@ -237,15 +237,15 @@ Messages include a request id for promise resolution and an extension id for rou
 
 Build flow:
 
-1. Build AirDB using the existing root build command.
-2. Create or refresh `standalone/extensions/airdb`.
-3. Copy AirDB runtime assets: `package.json`, `out/`, `resources/`, `syntaxes/`, `l10n/`, `package.nls*.json`, and other files required by the extension package.
+1. Build DB Client using the existing root build command.
+2. Create or refresh `standalone/extensions/dbclient`.
+3. Copy DB Client runtime assets: `package.json`, `out/`, `resources/`, `syntaxes/`, `l10n/`, `package.nls*.json`, and other files required by the extension package.
 4. Install/build `standalone/extension-host`.
 5. Install/build `standalone/vscode-shim`.
 6. Install/build `standalone/app`.
 7. Package the Tauri app with bundled sidecar and built-in extension directory.
 
-The implementation should avoid moving AirDB source code into the standalone app. AirDB remains the source extension project; standalone packaging consumes its built output.
+The implementation should avoid moving DB Client source code into the standalone app. DB Client remains the source extension project; standalone packaging consumes its built output.
 
 ## Error Handling
 
@@ -275,7 +275,7 @@ Integration tests:
 Manual smoke tests:
 
 - Start the standalone app.
-- Verify AirDB SQL and NoSQL activity views appear.
+- Verify DB Client SQL and NoSQL activity views appear.
 - Add a database connection.
 - Open a query editor.
 - Execute a simple SQL query.
@@ -285,7 +285,7 @@ Manual smoke tests:
 ## Risks
 
 - VS Code API compatibility can grow quickly. The first version must reject unsupported APIs explicitly instead of silently approximating everything.
-- Some AirDB code assumes exact VS Code behavior. The implementation should fix compatibility in the shim first, not fork AirDB logic unless the extension relies on an API that is intentionally out of scope.
+- Some DB Client code assumes exact VS Code behavior. The implementation should fix compatibility in the shim first, not fork DB Client logic unless the extension relies on an API that is intentionally out of scope.
 - Native database dependencies may require packaging-specific handling in the Node sidecar.
 - Webview resource security must be conservative because extension HTML can load local assets.
 - Language features depend on a usable editor model. If a simple editor is insufficient, Monaco integration may become necessary.
@@ -293,8 +293,8 @@ Manual smoke tests:
 ## Success Criteria
 
 - `standalone/` contains a buildable Tauri app, Node extension host, VS Code shim, and built-in extension directory structure.
-- AirDB loads through the extension host without changing AirDB source.
-- AirDB contributed activity views render in the standalone workbench.
-- Core AirDB workflows work: connection management, tree refresh, query editing, query execution, result webview, history, settings, and basic terminal/webview paths.
+- DB Client loads through the extension host without changing DB Client source.
+- DB Client contributed activity views render in the standalone workbench.
+- Core DB Client workflows work: connection management, tree refresh, query editing, query execution, result webview, history, settings, and basic terminal/webview paths.
 - Unsupported VS Code APIs fail with clear diagnostics.
 - The architecture supports adding another built-in database-oriented VS Code extension by placing it under `standalone/extensions/`.

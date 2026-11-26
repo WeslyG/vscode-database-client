@@ -137,7 +137,7 @@ function createFakeClient() {
   assert.strictEqual(listed.objects[0].name, "a.txt");
   assert.strictEqual(listed.objects[0].size, 12);
 
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-s3-"));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-s3-"));
   const uploadPath = path.join(tempDir, "upload.txt");
   const downloadPath = path.join(tempDir, "download.txt");
   fs.writeFileSync(uploadPath, "upload-body");

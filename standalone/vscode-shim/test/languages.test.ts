@@ -105,13 +105,13 @@ describe("LanguageProviderRegistry", () => {
       provideCodeLenses(document, token) {
         expect(document.getText()).toBe("select 1");
         expect(token.isCancellationRequested).toBe(false);
-        return [new CodeLens(range, { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] })];
+        return [new CodeLens(range, { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] })];
       }
     });
 
     expect(registry.providers).toMatchObject([{ kind: "codeLens", selector: "sql" }]);
     await expect(registry.provideCodeLenses(sqlDocument())).resolves.toEqual([
-      [new CodeLens(range, { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] })]
+      [new CodeLens(range, { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] })]
     ]);
   });
 });

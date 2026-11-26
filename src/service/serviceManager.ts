@@ -7,7 +7,7 @@ import { Global } from "../common/global";
 import { CompletionProvider } from "../provider/complete/completionProvider";
 import { SqlFormattingProvider } from "../provider/sqlFormattingProvider";
 import { TableInfoHoverProvider } from "../provider/tableInfoHoverProvider";
-import { DbTreeDataProvider as DbTreeDataProvider } from "../provider/treeDataProvider";
+import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { ConnectService } from "./connect/connectService";
 import { MysqlStatusService } from "./status/mysqlStatusService";
 import { StatusService } from "./status/statusService";
@@ -104,7 +104,7 @@ export class ServiceManager {
     private initTreeView() {
         Console.log('*******' + CacheKey.DATBASE_CONECTIONS)
         this.provider = new DbTreeDataProvider(this.context, CacheKey.DATBASE_CONECTIONS);
-        const treeview = vscode.window.createTreeView("activitybar.airdb.sql", {
+        const treeview = vscode.window.createTreeView("activitybar.dbclient.sql", {
             treeDataProvider: this.provider,
         });
         treeview.onDidCollapseElement((event) => {

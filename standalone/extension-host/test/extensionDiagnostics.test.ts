@@ -99,7 +99,7 @@ describe("ExtensionDiagnosticsRegistry", () => {
       extensionPath: "C:/extensions/fixture",
       extensionId: id,
       api: "window.registerWebviewViewProvider",
-      code: "AIRDB_STANDALONE_UNSUPPORTED_VSCODE_API",
+      code: "DBCLIENT_STANDALONE_UNSUPPORTED_VSCODE_API",
       message: "Not implemented in standalone host: window.registerWebviewViewProvider"
     });
 
@@ -111,7 +111,7 @@ describe("ExtensionDiagnosticsRegistry", () => {
       message: "Not implemented in standalone host: window.registerWebviewViewProvider",
       details: {
         api: "window.registerWebviewViewProvider",
-        code: "AIRDB_STANDALONE_UNSUPPORTED_VSCODE_API"
+        code: "DBCLIENT_STANDALONE_UNSUPPORTED_VSCODE_API"
       }
     });
   });

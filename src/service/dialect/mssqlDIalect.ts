@@ -1,10 +1,9 @@
-import { window } from "vscode";
-import { CreateIndexParam } from "./param/createIndexParam";
-import { AddColumnParam } from "./param/addColumnParam";
-import { UpdateColumnParam } from "./param/updateColumnParam";
-import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect } from "./sqlDialect";
 
+import { CreateIndexParam } from "./param/createIndexParam"
+import { AddColumnParam } from "./param/addColumnParam"
+import { UpdateColumnParam } from "./param/updateColumnParam"
+import { UpdateTableParam } from "./param/updateTableParam"
+import { SqlDialect } from "./sqlDialect"
 export class MssqlDIalect extends SqlDialect {
     createIndex(createIndexParam:CreateIndexParam): string{
         return `ALTER TABLE ${createIndexParam.table} ADD ${createIndexParam.type} (${createIndexParam.column})`;
@@ -102,7 +101,7 @@ ALTER TABLE ${table} ALTER COLUMN ${column} ${type} ${defaultDefinition};
         return `SELECT name [user] from sys.database_principals where type='S'`
     }
     updateTable(update: UpdateTableParam):string{
-        const {database,table,newTableName}=update
+        const {table,newTableName}=update
         return `sp_rename '${table}', '${newTableName}'`;
     }
     truncateDatabase(database: string): string {

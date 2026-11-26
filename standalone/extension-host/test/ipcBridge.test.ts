@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRequest, createResponse } from "@airdb-standalone/protocol";
+import { createRequest, createResponse } from "@dbclient-standalone/protocol";
 import { IpcBridge } from "../src/ipcBridge";
 
 describe("IpcBridge", () => {
@@ -12,7 +12,7 @@ describe("IpcBridge", () => {
     const sent = JSON.parse(written[0]);
     expect(sent).toMatchObject({ kind: "request", id: request.id, group: "dialog.showInputBox" });
 
-    expect(bridge.handleResponse(createResponse(request, "AirDB"))).toBe(true);
-    await expect(result).resolves.toBe("AirDB");
+    expect(bridge.handleResponse(createResponse(request, "DB Client"))).toBe(true);
+    await expect(result).resolves.toBe("DB Client");
   });
 });

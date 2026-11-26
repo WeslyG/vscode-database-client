@@ -217,7 +217,7 @@ function pathEmits(entry) {
   // ---------------------------------------------------------------------------
   const fsMod = require("fs");
   const osMod = require("os");
-  const tmpDir = fsMod.mkdtempSync(path.join(osMod.tmpdir(), "airdb-term-key-"));
+  const tmpDir = fsMod.mkdtempSync(path.join(osMod.tmpdir(), "dbclient-term-key-"));
   const keyPath = path.join(tmpDir, "id_rsa");
   fsMod.writeFileSync(keyPath, "TERMINAL-KEY");
   try {

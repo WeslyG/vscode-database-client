@@ -6,7 +6,7 @@ const { requireTs } = require("./testSetup");
 
 const { resolvePrivateKey, buildConnectConfig } = requireTs("src/service/ssh/sshConfigResolver.ts");
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-sshkey-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-sshkey-"));
 const keyPath = path.join(tmpDir, "id_rsa");
 fs.writeFileSync(keyPath, "PRIVATE-KEY-BODY");
 

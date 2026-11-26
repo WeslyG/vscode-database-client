@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement read-only `workspace.openTextDocument` and `window.showTextDocument` compatibility so AirDB can open query, history, generated, and temporary text documents in standalone.
+**Goal:** Implement read-only `workspace.openTextDocument` and `window.showTextDocument` compatibility so DB Client can open query, history, generated, and temporary text documents in standalone.
 
 **Architecture:** The Node-side VS Code shim owns `TextDocument` and `TextEditor` instances, including file reads and text methods. The shim sends JSON-safe document DTOs to the Tauri frontend through `editor.showDocument`; the React app opens read-only editor tabs and responds with an editor DTO. The implementation stays read-only and avoids Monaco, save APIs, and editable buffers.
 
@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Implement enough of `vscode.workspace.openTextDocument` and `vscode.window.showTextDocument` for AirDB and similar database extensions to open SQL, JSON, history, generated, and temporary text files.
+- Implement enough of `vscode.workspace.openTextDocument` and `vscode.window.showTextDocument` for DB Client and similar database extensions to open SQL, JSON, history, generated, and temporary text files.
 - The extension-facing API returns usable `TextDocument` and `TextEditor` objects in the Node extension host.
 - The Tauri frontend receives JSON-safe editor DTOs and renders them in the existing editor tab surface.
 - Include `workspace.openTextDocument(Uri.file(...))`, path string input, `{ language: "sql" }`, and `{ content, language }`.
@@ -27,7 +27,7 @@
 - Modify `standalone/protocol/src/messages.ts` to define text document/editor DTOs and payload types.
 - Modify `standalone/protocol/test/messages.test.ts` to lock DTO shapes.
 - Create `standalone/vscode-shim/src/textDocument.ts` for `StandaloneTextDocument`, `StandaloneTextEditor`, document input resolution, DTO conversion, text ranges, and lightweight editor behavior.
-- Modify `standalone/vscode-shim/src/types.ts` to add `Position.isEqual`, `Range.isEqual`, `Range.contains`, and `Selection` constructor support required by AirDB active-editor listeners.
+- Modify `standalone/vscode-shim/src/types.ts` to add `Position.isEqual`, `Range.isEqual`, `Range.contains`, and `Selection` constructor support required by DB Client active-editor listeners.
 - Modify `standalone/vscode-shim/src/workspace.ts` to resolve supported `openTextDocument` inputs locally instead of sending `editor.openDocument`.
 - Modify `standalone/vscode-shim/src/window.ts` to serialize documents for `editor.showDocument`, materialize returned editors, update `activeTextEditor`, and fire `onDidChangeActiveTextEditor`.
 - Modify `standalone/vscode-shim/test/workspace.test.ts` and `standalone/vscode-shim/test/window.test.ts` to cover the shim API.
@@ -109,7 +109,7 @@ import {
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: FAIL with TypeScript errors that `HostTextDocumentDto`, `HostTextEditorDto`, and `ShowTextDocumentPayload` are not exported.
@@ -148,8 +148,8 @@ export interface ShowTextDocumentPayload {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: PASS.
@@ -246,7 +246,7 @@ describe("workspace API", () => {
 
   it("opens UTF-8 local files from Uri and infers language", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-text-document-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-text-document-"));
     const file = path.join(root, "query.sql");
     await writeFile(file, "select 42", "utf8");
 
@@ -265,7 +265,7 @@ describe("workspace API", () => {
 
   it("opens local files from path strings", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-text-document-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-text-document-"));
     const file = path.join(root, "settings.json");
     await writeFile(file, "{\"ok\":true}", "utf8");
 
@@ -279,7 +279,7 @@ describe("workspace API", () => {
     }
   });
 
-  it("adds basic Position and Range helpers used by AirDB listeners", () => {
+  it("adds basic Position and Range helpers used by DB Client listeners", () => {
     const api = createApi();
     const start = new api.Position(0, 0);
     const end = new api.Position(0, 6);
@@ -297,7 +297,7 @@ describe("workspace API", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: FAIL because `openTextDocument` still returns the bridge response and `Position`/`Range` lack helper methods.
@@ -362,7 +362,7 @@ import path from "node:path";
 import {
   type HostTextDocumentDto,
   type HostTextEditorDto
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { Position, Range, Selection, Uri, ViewColumn } from "./types.js";
 
 const MAX_TEXT_DOCUMENT_BYTES = 16 * 1024 * 1024;
@@ -690,7 +690,7 @@ export function createWorkspaceApi(_extensionId: string, _bridge: HostBridge) {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: PASS.
@@ -791,7 +791,7 @@ Append these tests to `standalone/vscode-shim/test/window.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
 ```
 
 Expected: FAIL because `showTextDocument` still sends a raw document and does not materialize a text editor or update active state.
@@ -808,7 +808,7 @@ import {
   type HostRequest,
   type HostTextEditorDto,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   isStandaloneTextDocument,
   textDocumentFromDto,
@@ -903,8 +903,8 @@ async showTextDocument(document: unknown, viewColumnOrOptions?: unknown, preserv
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts window.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts window.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS.
@@ -945,7 +945,7 @@ import {
   type HostRequest,
   type HostResponse,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   createTextEditorResponse,
   isHostTextDocumentDto,
@@ -1070,7 +1070,7 @@ Add this test to `standalone/app/src/bridge/messageHandlers.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- textEditors.test.ts messageHandlers.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- textEditors.test.ts messageHandlers.test.ts
 ```
 
 Expected: FAIL because `textEditors.ts` does not exist and `messageHandlers` does not map `editor.showDocument`.
@@ -1087,7 +1087,7 @@ import {
   type HostResponse,
   type HostTextDocumentDto,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export async function respondToTextEditorRequest(
   request: HostRequest,
@@ -1192,8 +1192,8 @@ Add this branch in the `listenToHostMessages` callback after the file dialog bra
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- textEditors.test.ts messageHandlers.test.ts App.test.tsx
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- textEditors.test.ts messageHandlers.test.ts App.test.tsx
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.
@@ -1233,7 +1233,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-text-document-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-text-document-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "text-document-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -1250,8 +1250,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -1471,9 +1471,9 @@ The smoke test starts the Node extension host with a temporary fixture extension
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -1506,9 +1506,9 @@ git commit -m "test: add text document ipc smoke test"
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 npm --prefix standalone run smoke:text-document-ipc

@@ -9,7 +9,7 @@ dist/
 app/dist/
 app/src-tauri/gen/
 app/src-tauri/target/
-extensions/airdb/
+extensions/dbclient/
 extension-host/dist/
 protocol/dist/
 vscode-shim/dist/

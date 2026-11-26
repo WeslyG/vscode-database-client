@@ -13,7 +13,7 @@ export class TableInfoHoverProvider implements HoverProvider {
         const sourceCode = await tableNode?.execute<any[]>(tableNode.dialect.showTableSource(tableNode.schema, tableNode.table))
         if (sourceCode) {
             const args = [{ sql: `SELECT * FROM ${tableNode.table}` }];
-            const runCommandUri = vscode.Uri.parse(`command:airdb.runQuery?${encodeURIComponent(JSON.stringify(args))}`);
+            const runCommandUri = vscode.Uri.parse(`command:dbclient.runQuery?${encodeURIComponent(JSON.stringify(args))}`);
             const markdownStr = new vscode.MarkdownString(`[Query Table](${runCommandUri})`);
             markdownStr.isTrusted = true;
             markdownStr.appendCodeblock(sourceCode[0]['Create Table'], "sql");
@@ -24,7 +24,7 @@ export class TableInfoHoverProvider implements HoverProvider {
         for (const selection of selections) {
             if (selection.contains(position)) {
                 const args = [{ sql: document.getText(selection) }];
-                const runCommandUri = vscode.Uri.parse(`command:airdb.runQuery?${encodeURIComponent(JSON.stringify(args))}`);
+                const runCommandUri = vscode.Uri.parse(`command:dbclient.runQuery?${encodeURIComponent(JSON.stringify(args))}`);
                 const contents = new vscode.MarkdownString(`[Run Selected SQL](${runCommandUri})`);
                 contents.isTrusted = true;
                 const hover = new vscode.Hover(contents);

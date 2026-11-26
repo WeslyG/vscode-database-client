@@ -18,7 +18,7 @@
     <section class="mb-2">
       <div class="inline-block mr-10">
         <label class="inline-block w-32 mr-5 font-bold">Client ID</label>
-        <input class="w-64 field__input" placeholder="airdb" v-model="connectionOption.clientId" />
+        <input class="w-64 field__input" placeholder="dbclient" v-model="connectionOption.clientId" />
       </div>
     </section>
     <section class="mb-2">
@@ -75,7 +75,7 @@ export default {
     },
   },
   mounted() {
-    if (!this.connectionOption.clientId) this.connectionOption.clientId = "airdb";
+    if (!this.connectionOption.clientId) this.connectionOption.clientId = "dbclient";
     if (!this.connectionOption.kafkaAuth) this.connectionOption.kafkaAuth = "none";
     if (!this.connectionOption.brokers) {
       this.connectionOption.brokers = this.connectionOption.host || "127.0.0.1:9092";

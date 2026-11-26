@@ -29,7 +29,7 @@ export function resolveNodeRuntimeSource({
   const platformDir = platformNodeRuntimeDirName(platform, arch);
   const executableName = nodeExecutableName(platform);
   const checkedPaths = [];
-  const envRuntime = env.AIRDB_STANDALONE_NODE_RUNTIME?.trim();
+  const envRuntime = env.DBCLIENT_STANDALONE_NODE_RUNTIME?.trim();
 
   if (envRuntime) {
     const sourcePath = resolveExecutableFromInput(
@@ -44,7 +44,7 @@ export function resolveNodeRuntimeSource({
 
     throw new Error(
       [
-        "AIRDB_STANDALONE_NODE_RUNTIME did not resolve to a Node executable.",
+        "DBCLIENT_STANDALONE_NODE_RUNTIME did not resolve to a Node executable.",
         `Checked: ${checkedPaths.join(", ")}`
       ].join(" ")
     );
@@ -59,7 +59,7 @@ export function resolveNodeRuntimeSource({
   throw new Error(
     [
       "Node runtime sidecar is required for packaging.",
-      "Set AIRDB_STANDALONE_NODE_RUNTIME to a Node executable or stage one at",
+      "Set DBCLIENT_STANDALONE_NODE_RUNTIME to a Node executable or stage one at",
       path.relative(standaloneRoot, stagedPath).replace(/\\/g, "/"),
       "before running npm run package."
     ].join(" ")

@@ -1,22 +1,21 @@
-import { FieldInfo } from "@/common/typeDef";
-import { Util } from "@/common/util";
-import { ConnectionManager } from "@/service/connectionManager";
-import { EsRequest } from "@/model/es/esRequest";
-import { ServiceManager } from "@/service/serviceManager";
-import { basename, extname } from "path";
-import { env, Uri, ViewColumn, window } from "vscode";
-import { Trans } from "@/common/trans";
-import { ConfigKey, DatabaseType, MessageType, ModelType } from "../../common/constants";
-import { Global } from "../../common/global";
-import { ViewManager } from "../../common/viewManager";
-import { Node } from "../../model/interface/node";
-import { ColumnNode } from "../../model/other/columnNode";
-import { ExportService } from "../export/exportService";
-import { QueryOption, QueryUnit } from "../queryUnit";
-import { DataResponse } from "./queryResponse";
+import { FieldInfo } from "@/common/typeDef"
+import { Util } from "@/common/util"
+import { ConnectionManager } from "@/service/connectionManager"
+import { EsRequest } from "@/model/es/esRequest"
+import { ServiceManager } from "@/service/serviceManager"
+import { basename, extname } from "path"
+import { ViewColumn, window } from "vscode"
+import { Trans } from "@/common/trans"
+import { ConfigKey, DatabaseType, MessageType, ModelType } from "../../common/constants"
+import { Global } from "../../common/global"
+import { ViewManager } from "../../common/viewManager"
+import { Node } from "../../model/interface/node"
+import { ColumnNode } from "../../model/other/columnNode"
+import { ExportService } from "../export/exportService"
+import { QueryOption, QueryUnit } from "../queryUnit"
+import { DataResponse } from "./queryResponse"
 import * as vscode from 'vscode';
-import { Console } from "@/common/Console";
-import { TableNode } from "@/model/main/tableNode";
+import { Console } from "@/common/Console"
 
 export class QueryParam<T> {
     public connection: Node;
@@ -118,7 +117,7 @@ export class QueryPage {
                     // or a bare SQL string from an older webview bundle.
                     const statements = Array.isArray(payload?.statements)
                         ? payload.statements
-                        : (typeof payload == 'string' ? [{ sql: payload }] : []);
+                        : (typeof payload === 'string' ? [{ sql: payload }] : []);
                     if (!statements.length) {
                         handler.emit('updateSuccess')
                         return;
@@ -173,7 +172,7 @@ export class QueryPage {
     }
 
     private static keepSingle(queryParam: QueryParam<any>) {
-        if (typeof queryParam.singlePage == 'undefined') {
+        if (typeof queryParam.singlePage === 'undefined') {
             queryParam.singlePage = true;
         }
         if (!queryParam.queryOption) {

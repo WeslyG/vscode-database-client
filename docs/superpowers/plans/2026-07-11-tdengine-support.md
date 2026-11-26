@@ -4,7 +4,7 @@
 
 **Goal:** Add TDengine as a first-class SQL backend using the official WebSocket connector, without requiring a native TDengine client on the user machine.
 
-**Architecture:** TDengine is registered as a normal SQL database type and uses the existing SQL tree, query workspace, page service, and generic SQL import/export surface. A new `TDengineConnection` adapts `@tdengine/websocket` result shapes into AirDB's `IConnection` contract, while `TDengineDialect` owns TDengine metadata SQL and templates. UI changes stay in the existing connection form with a TDengine logo and defaults.
+**Architecture:** TDengine is registered as a normal SQL database type and uses the existing SQL tree, query workspace, page service, and generic SQL import/export surface. A new `TDengineConnection` adapts `@tdengine/websocket` result shapes into DB Client's `IConnection` contract, while `TDengineDialect` owns TDengine metadata SQL and templates. UI changes stay in the existing connection form with a TDengine logo and defaults.
 
 **Tech Stack:** TypeScript, VS Code extension host, Vue 2 connection webview, webpack 4, Node.js package `@tdengine/websocket`, existing Node-based tests under `test/`.
 

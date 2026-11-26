@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createResponse, type HostMessageGroup, type HostResponse } from "@airdb-standalone/protocol";
+import { createResponse, type HostMessageGroup, type HostResponse } from "@dbclient-standalone/protocol";
 import { executeStatusBarCommand, respondToNotification } from "./App";
 import type { WorkbenchAction } from "./workbench/workbenchStore";
 import type { NotificationState, StatusBarItemState } from "./workbench/types";

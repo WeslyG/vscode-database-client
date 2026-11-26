@@ -241,7 +241,7 @@ docs/**
 logs/**
 *.vsix
 .superpowers/**
-airdb/**
+dbclient/**
 sqlite/**
 
 # Bundled into out/webview/js/*.js by webpack. Keep them out of the VSIX

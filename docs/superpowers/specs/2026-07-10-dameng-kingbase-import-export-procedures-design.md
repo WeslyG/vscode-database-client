@@ -49,7 +49,7 @@ Dameng uses the same extension seams as Oracle and Kingbase:
 
 Kingbase remains PostgreSQL-compatible for query execution and most metadata, but gets dedicated import/dump/routine handling instead of relying on the generic fallback.
 
-Dameng is closer to Oracle in object semantics. Its connection wrapper will normalize `dmdb.execute()` results into AirDB's existing `queryCallback` shape. Its dialect should expose schema-level tree semantics and use Dameng-compatible dictionary queries for metadata and source retrieval.
+Dameng is closer to Oracle in object semantics. Its connection wrapper will normalize `dmdb.execute()` results into DB Client's existing `queryCallback` shape. Its dialect should expose schema-level tree semantics and use Dameng-compatible dictionary queries for metadata and source retrieval.
 
 ## Components
 
@@ -73,7 +73,7 @@ Create `src/service/connect/damengResultAdapter.ts`:
 
 - Convert select results with `rows` and `metaData` into `{ results: rows, fields }`.
 - Convert DML results with `rowsAffected` into `{ affectedRows }`.
-- Build AirDB `FieldInfo` objects using metadata column names.
+- Build DB Client `FieldInfo` objects using metadata column names.
 
 ### Dameng Dialect And Page Service
 
@@ -114,7 +114,7 @@ Create database-specific import services:
 - `src/service/import/kingbaseImportService.ts`
 - `src/service/import/damengImportService.ts`
 
-Both services should execute through AirDB connections and must not require external CLIs. External tool acceleration is outside this design.
+Both services should execute through DB Client connections and must not require external CLIs. External tool acceleration is outside this design.
 
 Add a reusable script parser, for example `src/service/import/sqlScriptBatchParser.ts`:
 

@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "Клиент для управления базами данных",
+	"command.dbclient.app.name": "Клиент для управления базами данных",
 	"command.connection.hideName": "Скрыть название",
 	"command.ssh.path.copy": "Копировать путь",
 	"command.ssh.file.new": "Создать новый файл",
@@ -78,8 +78,8 @@
 	"command.redis.connection.status": "Статус сервиса",
 	"command.redis.key.del": "Удалить ключ",
 	"command.redis.key.detail": "Просмотреть детали ключа",
-	"config.title": "Конфигурация AirDB",
+	"config.title": "Конфигурация DB Client",
 	"config.preferConnectionName": "Использовать название соединения как отображаемое имя",
 	"config.defaultSelectLimit": "По умолчанию размер страницы при разбиении на страницы.",
-	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:airdb.connection.add)"
+	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:dbclient.connection.add)"
 }

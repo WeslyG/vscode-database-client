@@ -2,7 +2,7 @@
 
 ## Goal
 
-Implement enough of `vscode.workspace.openTextDocument` and `vscode.window.showTextDocument` for AirDB and similar database extensions to open SQL, JSON, history, generated, and temporary text files in the standalone host.
+Implement enough of `vscode.workspace.openTextDocument` and `vscode.window.showTextDocument` for DB Client and similar database extensions to open SQL, JSON, history, generated, and temporary text files in the standalone host.
 
 The extension-facing API should return usable `TextDocument` and `TextEditor` objects in the Node extension host, while the Tauri frontend receives JSON-safe editor DTOs and renders them in the existing editor tab surface.
 
@@ -215,9 +215,9 @@ Smoke test:
 Verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 npm --prefix standalone run smoke:text-document-ipc
@@ -236,7 +236,7 @@ This milestone intentionally creates a read-only editor foundation. Follow-up mi
 
 ## Success Criteria
 
-- AirDB commands that open query/history/generated SQL documents no longer time out on `openTextDocument` or `showTextDocument`.
+- DB Client commands that open query/history/generated SQL documents no longer time out on `openTextDocument` or `showTextDocument`.
 - Extension code receives usable document/editor objects with `getText`, `lineAt`, `uri`, `fsPath`, and `languageId`.
 - The standalone frontend shows opened text documents in existing read-only editor tabs.
 - Existing dialog, notification, tree, and webview smoke tests continue to pass.

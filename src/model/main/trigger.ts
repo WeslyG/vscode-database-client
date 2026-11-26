@@ -13,7 +13,7 @@ export class TriggerNode extends Node {
         super(name)
         this.init(parent)
         this.command = {
-            command: "airdb.show.trigger",
+            command: "dbclient.show.trigger",
             title: vscode.l10n.t("Show Trigger Create Source"),
             arguments: [this, true]
         }

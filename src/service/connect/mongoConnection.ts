@@ -122,6 +122,6 @@ export class MongoConnection extends IConnection {
 
 }
 
-function ObjectID(objectId: string) {
+export function ObjectID(objectId: string) {
     return new MObjectId(objectId)
 }

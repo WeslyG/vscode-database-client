@@ -1,9 +1,8 @@
-import { Cursor } from "@/common/constants";
+import { Cursor } from "@/common/constants"
 import * as vscode from "vscode";
-import { QueryUnit } from "../../service/queryUnit";
-import { SQLBlock, SQLToken } from "../parser/sqlBlcok";
-import { SQLParser } from "../parser/sqlParser";
 
+import { SQLBlock, SQLToken } from "../parser/sqlBlcok"
+import { SQLParser } from "../parser/sqlParser"
 export interface ComplectionChain {
     getComplection(context: ComplectionContext): vscode.CompletionItem[] | Promise<vscode.CompletionItem[]>;
 

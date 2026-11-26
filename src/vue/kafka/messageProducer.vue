@@ -11,7 +11,7 @@
         <el-input v-model="form.key" placeholder="optional"></el-input>
       </el-form-item>
       <el-form-item label="Headers">
-        <el-input type="textarea" :autosize="{ minRows: 3 }" v-model="headersText" placeholder="{&quot;source&quot;:&quot;airdb&quot;}"></el-input>
+        <el-input type="textarea" :autosize="{ minRows: 3 }" v-model="headersText" placeholder="{&quot;source&quot;:&quot;dbclient&quot;}"></el-input>
       </el-form-item>
       <el-form-item label="Value">
         <el-input type="textarea" :autosize="{ minRows: 10 }" v-model="form.value"></el-input>

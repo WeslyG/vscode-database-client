@@ -1,10 +1,9 @@
-import { CacheKey } from "@/common/constants";
-import { Global } from "@/common/global";
-import { GlobalState } from "@/common/state";
-import { NodeUtil } from "@/model/nodeUtil";
-import * as vscode from "vscode";
-import { HistoryNode } from "./historyNode";
+import { CacheKey } from "@/common/constants"
 
+import { GlobalState } from "@/common/state"
+import { NodeUtil } from "@/model/nodeUtil"
+import * as vscode from "vscode";
+import { HistoryNode } from "./historyNode"
 export class HistoryProvider implements vscode.TreeDataProvider<HistoryNode>{
 
     public static _onDidChangeTreeData: vscode.EventEmitter<HistoryNode> = new vscode.EventEmitter<HistoryNode>();

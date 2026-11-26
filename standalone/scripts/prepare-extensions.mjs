@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(standaloneRoot, "..");
-const target = path.join(standaloneRoot, "extensions", "airdb");
+const target = path.join(standaloneRoot, "extensions", "dbclient");
 
 const requiredEntries = [
   "package.json",
@@ -30,4 +30,4 @@ for (const entry of rootEntries) {
   }
 }
 
-console.log(`Prepared built-in AirDB extension at ${target}`);
+console.log(`Prepared built-in DB Client extension at ${target}`);

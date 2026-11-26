@@ -79,12 +79,12 @@ assert.strictEqual(
 assert.strictEqual(
   buildTableFilterSql(
     "SELECT * FROM `demo` WHERE `uid` = 1 LIMIT 100;",
-    [{ enabled: true, field: "name", operator: "=", value: "AirDB", type: "varchar" }],
+    [{ enabled: true, field: "name", operator: "=", value: "DB Client", type: "varchar" }],
     "MySQL",
     wrapColumn,
     quoteValue
   ),
-  "SELECT * FROM `demo` WHERE `uid` = 1 AND `name` = 'AirDB' LIMIT 100;"
+  "SELECT * FROM `demo` WHERE `uid` = 1 AND `name` = 'DB Client' LIMIT 100;"
 );
 
 assert.strictEqual(
@@ -133,7 +133,7 @@ assert.strictEqual(
 
 const mixedConditionRows = [
   { enabled: true, field: "uid", operator: "=", value: "2", type: "int" },
-  { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+  { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
   { field: "status", operator: "=", value: "1", type: "int" },
 ];
 
@@ -149,7 +149,7 @@ assert.deepStrictEqual(
   selectRowsForConditionApply(mixedConditionRows, 1),
   [
     { enabled: false, field: "uid", operator: "=", value: "2", type: "int" },
-    { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+    { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
     { enabled: false, field: "status", operator: "=", value: "1", type: "int" },
   ]
 );
@@ -158,7 +158,7 @@ assert.deepStrictEqual(
   selectRowsForConditionApply(mixedConditionRows, 2),
   [
     { enabled: false, field: "uid", operator: "=", value: "2", type: "int" },
-    { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+    { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
     { enabled: true, field: "status", operator: "=", value: "1", type: "int" },
   ]
 );

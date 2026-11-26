@@ -2,13 +2,13 @@
 
 ## Goal
 
-Add a generic VS Code language provider invocation path to the Tauri standalone host so AirDB-like extensions can register common language providers and have the host request results through IPC.
+Add a generic VS Code language provider invocation path to the Tauri standalone host so DB Client-like extensions can register common language providers and have the host request results through IPC.
 
 ## Context
 
 The standalone host already exposes `languages.registerCompletionItemProvider`, `registerHoverProvider`, `registerDocumentSymbolProvider`, `registerDocumentRangeFormattingEditProvider`, and `registerCodeLensProvider`. The current shim records provider registrations in memory, but no workbench or extension-host request path invokes those providers. The coverage matrix correctly lists language providers as partial.
 
-Phase 4 should close the highest-value part of that gap without changing the standalone product into a full VS Code workbench. The implementation should keep the host generic, keep the prepared extension set AirDB-only, and continue documenting partial behavior honestly.
+Phase 4 should close the highest-value part of that gap without changing the standalone product into a full VS Code workbench. The implementation should keep the host generic, keep the prepared extension set DB Client-only, and continue documenting partial behavior honestly.
 
 ## Selected Approach
 
@@ -177,7 +177,7 @@ Update `standalone/README.md` smoke coverage text to mention language provider I
 - Semantic tokens, diagnostics collections, signature help, references, definitions, rename, or workspace symbol providers
 - Full editor UI integration
 - Applying formatting edits to editor buffers
-- Changing default prepared extensions beyond AirDB-only packaging
+- Changing default prepared extensions beyond DB Client-only packaging
 
 ## Acceptance Criteria
 

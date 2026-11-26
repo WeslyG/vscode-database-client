@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Expand the generic Tauri standalone host from an AirDB-verified VS Code API subset into a broader compatibility host for AirDB-like VS Code extensions.
+**Goal:** Expand the generic Tauri standalone host from an DB Client-verified VS Code API subset into a broader compatibility host for DB Client-like VS Code extensions.
 
 **Architecture:** Keep the existing Tauri workbench, Node extension host, shared protocol, and `vscode-shim` architecture. Add compatibility incrementally behind tested shim APIs and IPC messages, using diagnostics to reveal unsupported extension behavior before adding new host surface.
 
@@ -10,10 +10,10 @@
 
 ## Global Constraints
 
-- Keep the host generic for VS Code API compatibility; do not add an AirDB-only Host API.
-- Keep the default prepared standalone extension set AirDB-only unless explicitly changed.
+- Keep the host generic for VS Code API compatibility; do not add an DB Client-only Host API.
+- Keep the default prepared standalone extension set DB Client-only unless explicitly changed.
 - Do not claim full VS Code API compatibility until the coverage matrix and fixture extension suite prove it.
-- Preserve the existing AirDB packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
+- Preserve the existing DB Client packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
 - Add compatibility through focused, tested `vscode-shim` and protocol surfaces.
 - Keep diagnostics observational; diagnostics must not change activation semantics.
 - Avoid bundling optional native database drivers by default unless a separate packaging strategy is chosen.
@@ -22,12 +22,12 @@
 
 ## Current Completion
 
-- [x] Phase-1 AirDB standalone packaging hardening committed on `main` as `dd6bdf5 fix: harden standalone AirDB packaging`.
+- [x] Phase-1 DB Client standalone packaging hardening committed on `main` as `dd6bdf5 fix: harden standalone DB Client packaging`.
 - [x] Phase-2 worktree created at `.worktrees/standalone-vscode-api-compat-phase2`.
 - [x] Phase-2 branch created: `feature/standalone-vscode-api-compat-phase2`.
 - [x] `feature/extension-diagnostics-panel` merged into phase-2 as `a08a82e merge: integrate extension diagnostics panel`.
 - [x] Merge conflict resolution preserved the CommonJS `default.activate` fix by using `resolveExtensionActivate()`.
-- [x] Merge conflict resolution preserved the AirDB-only prepared extension guard and diagnostics smoke script.
+- [x] Merge conflict resolution preserved the DB Client-only prepared extension guard and diagnostics smoke script.
 - [x] Task 1 added the coverage matrix and unsupported API diagnostics path.
 - [x] Task 2 added the shared extension registry and activated export visibility.
 - [x] Task 3 added in-memory workspace configuration and local file-system watchers.
@@ -37,8 +37,8 @@
 
 ## Verified Baseline
 
-- [x] `npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionLoader.test.ts extensionDiagnostics.test.ts`
-- [x] `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts DiagnosticsPanel.test.tsx`
+- [x] `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionLoader.test.ts extensionDiagnostics.test.ts`
+- [x] `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts workbenchStore.test.ts DiagnosticsPanel.test.tsx`
 - [x] `npm --prefix standalone run test`
 - [x] `npm --prefix standalone run typecheck`
 - [x] `npm --prefix standalone run build`
@@ -103,7 +103,7 @@ Missing high-priority surfaces:
 - [x] Add an optional bridge notification path for unsupported API calls without breaking existing thrown-error behavior.
 - [x] Add unit tests that assert unsupported calls include the API name and code.
 - [x] Add a fixture smoke path that triggers one unsupported API and verifies diagnostics can identify it.
-- [x] Verify with `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim`.
+- [x] Verify with `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim`.
 
 ### Task 2: Extension Registry And Activation Semantics
 
@@ -118,9 +118,9 @@ Missing high-priority surfaces:
 
 - [x] Introduce a shared extension registry record containing `id`, `extensionPath`, `packageJSON`, `isActive`, and `exports`.
 - [x] Update loader registration before import and after activation so exports are visible through the shim.
-- [x] Preserve current eager activation for bundled AirDB until activation-event gating is implemented.
+- [x] Preserve current eager activation for bundled DB Client until activation-event gating is implemented.
 - [x] Add tests for active extension exports, missing extension lookup, and CommonJS default activation exports.
-- [x] Verify with `npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionLoader.test.ts`.
+- [x] Verify with `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionLoader.test.ts`.
 
 ### Task 3: Workspace Configuration And Watchers
 
@@ -138,7 +138,7 @@ Missing high-priority surfaces:
 - [x] Add `onDidChangeConfiguration` events with affected-section checks.
 - [x] Implement a disposable `createFileSystemWatcher` backed by Node `fs.watch` for local `file:` workspace roots.
 - [x] Add tests for configuration read/update/change events and watcher create/change/delete notifications.
-- [x] Verify with `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim`.
+- [x] Verify with `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim`.
 
 ### Task 4: Context Keys, Menus, And Command Discovery
 
@@ -177,7 +177,7 @@ Missing high-priority surfaces:
 - [x] Add a minimal `authentication.registerAuthenticationProvider` and `getSession` registry.
 - [x] Return clear unsupported errors for account/session flows that require VS Code cloud services.
 - [x] Add persistence, change-event, and provider lookup tests.
-- [x] Verify with `npm --prefix standalone run test --workspace @airdb-standalone/extension-host` and `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim`.
+- [x] Verify with `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host` and `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim`.
 
 ### Task 6: Compatibility Fixture Suite
 
@@ -192,7 +192,7 @@ Missing high-priority surfaces:
 
 - [x] Add a fixture extension that touches configuration, watchers, extension exports, context keys, secrets, and command discovery.
 - [x] Add `smoke:vscode-api-compat-ipc` to run the fixture through the real extension host process.
-- [x] Keep the fixture separate from the default AirDB-only prepared extension set.
+- [x] Keep the fixture separate from the default DB Client-only prepared extension set.
 - [x] Document the smoke command in `standalone/README.md`.
 - [x] Verify with `npm --prefix standalone run smoke:vscode-api-compat-ipc`.
 

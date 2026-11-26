@@ -1,4 +1,4 @@
-import { createNotification } from "@airdb-standalone/protocol";
+import { createNotification } from "@dbclient-standalone/protocol";
 import type { ExtensionManifest } from "./manifest.js";
 import { getExtensionId } from "./manifest.js";
 

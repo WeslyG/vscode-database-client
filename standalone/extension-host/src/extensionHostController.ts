@@ -18,13 +18,13 @@ import {
   type ProvideHoverPayload,
   type ResolveTreeChildrenPayload,
   type WebviewReceiveMessagePayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   textDocumentFromDto,
   type CommandRegistry,
   type EditorSessionRegistry,
   type LanguageProviderRegistry
-} from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/vscode-shim";
 import {
   normalizeCodeLensResults,
   normalizeCompletionResults,

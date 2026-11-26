@@ -6,7 +6,7 @@ import {
   type HostRequest,
   type HostTextEditorDto,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { Buffer } from "node:buffer";
 import { EditorSessionRegistry } from "./editorSessions.js";
 import {

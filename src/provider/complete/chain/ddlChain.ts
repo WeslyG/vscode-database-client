@@ -18,7 +18,6 @@ export class DDLChain extends BaseChain {
 
         const isCreate = firstToken == 'create';
         const isAlter = firstToken == 'alter';
-        const isDrop = firstToken == 'drop';
         if (['create', 'alter', 'drop'].indexOf(firstToken) == -1) {
             return []
         }

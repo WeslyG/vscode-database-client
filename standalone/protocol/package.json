@@ -1,5 +1,5 @@
 {
-  "name": "@airdb-standalone/protocol",
+  "name": "@dbclient-standalone/protocol",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",

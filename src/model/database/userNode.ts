@@ -14,7 +14,7 @@ export class UserNode extends Node implements CopyAble {
         super(username)
         this.init(parent)
         this.command = {
-            command: "airdb.user.sql",
+            command: "dbclient.user.sql",
             title: vscode.l10n.t("Run User Detail Statement"),
             arguments: [this, true],
         }

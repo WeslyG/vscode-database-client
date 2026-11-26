@@ -1,31 +1,31 @@
 # Database Client for Visual Studio Code
 
-官网网站 [https://github.com/ijry/airdb](https://github.com/ijry/airdb).
+官网网站 [https://github.com/ijry/dbclient](https://github.com/ijry/dbclient).
 
 ---
 
 <p align="center">
-<a href="https://marketplace.visualstudio.com/items?itemName=jry.airdb">
-    <img src="https://img.shields.io/vscode-marketplace/v/jry.airdb.png?label=vscode%20marketplace">
+<a href="https://marketplace.visualstudio.com/items?itemName=jry.dbclient">
+    <img src="https://img.shields.io/vscode-marketplace/v/jry.dbclient.png?label=vscode%20marketplace">
   </a>
   <a href="https://marketplace.visualstudio.com/items?itemName=jry">
-    <img src="https://vsmarketplacebadge.apphb.com/installs-short/jry.airdb.png">
+    <img src="https://vsmarketplacebadge.apphb.com/installs-short/jry.dbclient.png">
   </a>
-  <a href="https://github.com/ijry/airdb">
-    <img src="https://img.shields.io/github/stars/ijry/airdb?logo=github&style=flat">
-  </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=jry">
-    <img src="https://img.shields.io/vscode-marketplace/r/jry.airdb.png">
+  <a href="https://github.com/ijry/dbclient">
+    <img src="https://img.shields.io/github/stars/ijry/dbclient?logo=github&style=flat">
   </a>
   <a href="https://marketplace.visualstudio.com/items?itemName=jry">
-    <img alt="GitHub" src="https://img.shields.io/github/license/ijry/airdb">
+    <img src="https://img.shields.io/vscode-marketplace/r/jry.dbclient.png">
+  </a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=jry">
+    <img alt="GitHub" src="https://img.shields.io/github/license/ijry/dbclient">
   </a>
 </p>
 <br>
 
 该项目为Visual Studio Code的数据库客户端扩展, 支持**MySQL/MariaDB, PostgreSQL, SQLite, Redis, ClickHouse, 达梦**以及**ElasticSearch**的管理, 且可以作为一个SSH客户端, 最大程度地提高你的生产力!
 
-<a href="https://github.com/ijry/airdb" target="_blank"><img src="./public/logo_dark.png" alt="Logo" style="height: auto !important;width: auto !important;" ></a>
+<a href="https://github.com/ijry/dbclient" target="_blank"><img src="./public/logo_dark.png" alt="Logo" style="height: auto !important;width: auto !important;" ></a>
 
 ## 功能
 
@@ -45,7 +45,7 @@
 
 ## 安装
 
-在 Visual Studio Code 扩展中心安装 [Database Client](https://marketplace.visualstudio.com/items?itemName=net.lingyun.airdb).
+在 Visual Studio Code 扩展中心安装 [Database Client](https://marketplace.visualstudio.com/items?itemName=net.lingyun.dbclient).
 
 ## 连接
 

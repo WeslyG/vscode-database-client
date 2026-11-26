@@ -1,23 +1,22 @@
-import { Console } from "@/common/Console";
-import { GlobalState, WorkState } from "@/common/state";
-import { DatabaseType, ModelType } from "@/common/constants";
-import { getKey } from "@/common/state";
-import { Util } from "@/common/util";
-import { DbTreeDataProvider } from "@/provider/treeDataProvider";
-import { getSqliteBinariesPath } from "@/service/connect/sqlite/sqliteCommandValidation";
-import { ConnectionManager } from "@/service/connectionManager";
-import { SqlDialect } from "@/service/dialect/sqlDialect";
-import { QueryUnit } from "@/service/queryUnit";
-import { ServiceManager } from "@/service/serviceManager";
-import { platform } from "os";
+import { Console } from "@/common/Console"
+
+import { DatabaseType, ModelType } from "@/common/constants"
+import { getKey } from "@/common/state"
+import { Util } from "@/common/util"
+import { DbTreeDataProvider } from "@/provider/treeDataProvider"
+import { getSqliteBinariesPath } from "@/service/connect/sqlite/sqliteCommandValidation"
+import { ConnectionManager } from "@/service/connectionManager"
+import { SqlDialect } from "@/service/dialect/sqlDialect"
+import { QueryUnit } from "@/service/queryUnit"
+import { ServiceManager } from "@/service/serviceManager"
+import { platform } from "os"
 import * as vscode from "vscode";
-import { Memento } from "vscode";
+import { Memento } from "vscode"
 var commandExistsSync = require('command-exists').sync;
-import { DatabaseCache } from "../../service/common/databaseCache";
-import { NodeUtil } from "../nodeUtil";
-import { CopyAble } from "./copyAble";
-import { SSHConfig } from "./sshConfig";
-import axios, { AxiosRequestConfig } from "axios";
+import { DatabaseCache } from "../../service/common/databaseCache"
+import { NodeUtil } from "../nodeUtil"
+import { CopyAble } from "./copyAble"
+import { SSHConfig } from "./sshConfig"
 
 export interface SwitchOpt {
     isGlobal?: boolean;
@@ -27,7 +26,7 @@ export interface SwitchOpt {
 
 export abstract class Node extends vscode.TreeItem implements CopyAble {
 
-    public pinedTablesMap?:Object = {};
+    public pinedTablesMap?:object = {};
     public pinedTables?: string[] = [];
     public host: string;
     public port: number;
@@ -212,7 +211,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             this.dialect = ServiceManager.getDialect(this.dbType)
         }
         if (this.disable) {
-            this.command = { command: "airdb.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] }
+            this.command = { command: "dbclient.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] }
         }
         this.key = source.key || this.key;
         this.initUid();
@@ -316,7 +315,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public getConnectId(opt?: SwitchOpt): string {
 
-
         let uid = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
         if (this.dbType == DatabaseType.SNOWFLAKE) {
             uid = `${this.account || this.host}@${this.port || 443}`;
@@ -337,7 +335,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         return uid.replace(/[\:\*\?"\<\>]*/g, "");
     }
 
-
     public getHost(): string { return this.usingSSH ? this.ssh.host : this.host }
     public getPort(): number { return this.usingSSH ? this.ssh.port : this.port }
     public getUser(): string { return this.usingSSH ? this.ssh.username : this.user }
@@ -353,7 +350,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public wrap(origin: string) {
         return Util.wrap(origin, this.dbType)
     }
-
 
     public openTerminal() {
         let command: string;

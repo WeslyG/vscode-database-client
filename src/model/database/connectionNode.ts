@@ -1,21 +1,19 @@
-import { Console } from "@/common/Console";
-import { Global } from "@/common/global";
+import { Console } from "@/common/Console"
+import { Global } from "@/common/global"
 import * as path from "path";
 import * as vscode from "vscode";
-import { CodeCommand, ConfigKey, Constants, DatabaseType, ModelType } from "../../common/constants";
-import { Util } from "../../common/util";
-import { DbTreeDataProvider } from "../../provider/treeDataProvider";
-import { DatabaseCache } from "../../service/common/databaseCache";
-import { ConnectionManager } from "../../service/connectionManager";
-import { CopyAble } from "../interface/copyAble";
-import { CommandKey, Node } from "../interface/node";
-import { TableGroup } from "../main/tableGroup";
-import { ViewGroup } from "../main/viewGroup";
-import { CatalogNode } from "./catalogNode";
-import { SchemaNode } from "./schemaNode";
-import { UserGroup } from "./userGroup";
-import { GlobalState, WorkState } from "@/common/state";
-import axios, { AxiosRequestConfig } from "axios";
+import { ConfigKey, Constants, DatabaseType, ModelType } from "../../common/constants"
+import { Util } from "../../common/util"
+import { DbTreeDataProvider } from "../../provider/treeDataProvider"
+import { DatabaseCache } from "../../service/common/databaseCache"
+import { ConnectionManager } from "../../service/connectionManager"
+import { CopyAble } from "../interface/copyAble"
+import { CommandKey, Node } from "../interface/node"
+import { TableGroup } from "../main/tableGroup"
+import { ViewGroup } from "../main/viewGroup"
+import { CatalogNode } from "./catalogNode"
+import { SchemaNode } from "./schemaNode"
+import { UserGroup } from "./userGroup"
 
 /**
  */

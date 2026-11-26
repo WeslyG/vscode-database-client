@@ -42,10 +42,10 @@ describe("core VS Code types", () => {
   });
 
   it("keeps Windows drive file paths without the URI leading slash", () => {
-    const uri = Uri.file("C:\\Program Files\\AirDB\\query file.sql");
+    const uri = Uri.file("C:\\Program Files\\DB Client\\query file.sql");
 
-    expect(uri.path).toBe("/C:/Program Files/AirDB/query file.sql");
-    expect(uri.fsPath).toBe("C:/Program Files/AirDB/query file.sql");
+    expect(uri.path).toBe("/C:/Program Files/DB Client/query file.sql");
+    expect(uri.fsPath).toBe("C:/Program Files/DB Client/query file.sql");
   });
 
   it("joins URI path segments without mutating the base URI", () => {

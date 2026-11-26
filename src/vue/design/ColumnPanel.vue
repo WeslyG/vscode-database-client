@@ -192,7 +192,7 @@ export default {
       batchMode: true,
       editLoading: false,
       typeList: [
-        {label: 'tinyint(1)', label: 'smallint(3)', onlyType: ['MySQL']},{label: 'int(11)'},{label: 'bigint(20)'},
+        {label: 'tinyint(1)', onlyType: ['MySQL']},{label: 'smallint(3)', onlyType: ['MySQL']},{label: 'int(11)'},{label: 'bigint(20)'},
         {label: 'char(20)'},{label: 'varchar(64)'},{label: 'varchar(256)'},
         {label: 'date'},{label: 'datetime'},{label: 'timestamp', onlyType: ['MySQL']},
         {label: 'text'},{label: 'longtext'},

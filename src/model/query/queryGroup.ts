@@ -1,13 +1,12 @@
-import { Constants, ModelType } from "@/common/constants";
-import { FileManager } from "@/common/filesManager";
-import { DbTreeDataProvider } from "@/provider/treeDataProvider";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "fs";
-import * as path from "path";
-import * as vscode from "vscode";
-import { Node } from "../interface/node";
-import { InfoNode } from "../other/infoNode";
-import { QueryNode } from "./queryNode";
+import { ModelType } from "@/common/constants"
+import { FileManager } from "@/common/filesManager"
+import { DbTreeDataProvider } from "@/provider/treeDataProvider"
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "fs"
 
+import * as vscode from "vscode";
+import { Node } from "../interface/node"
+import { InfoNode } from "../other/infoNode"
+import { QueryNode } from "./queryNode"
 export class QueryGroup extends Node {
     public contextValue = ModelType.QUERY_GROUP;
     public iconPath = new vscode.ThemeIcon("code")

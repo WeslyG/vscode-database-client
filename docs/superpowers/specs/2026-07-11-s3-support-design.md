@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Amazon S3 support to AirDB as a NoSQL/object-storage connection type. The first version supports AWS S3 and S3-compatible services with bucket browsing, object browsing, upload, download, delete, folder placeholder creation, object copy, and presigned URL generation.
+Add Amazon S3 support to DB Client as a NoSQL/object-storage connection type. The first version supports AWS S3 and S3-compatible services with bucket browsing, object browsing, upload, download, delete, folder placeholder creation, object copy, and presigned URL generation.
 
 ## Scope
 
@@ -45,7 +45,7 @@ Primary references:
 
 ## Architecture
 
-S3 is modeled as a NoSQL/object-storage connection, similar to FTP for file-like tree behavior and RabbitMQ/Kafka for dedicated non-SQL connection operations. It uses `CacheKey.NOSQL_CONNECTION`, appears in `activitybar.airdb.nosql`, and does not participate in SQL dialect, page service, import service, dump service, active database, or query workspace flows.
+S3 is modeled as a NoSQL/object-storage connection, similar to FTP for file-like tree behavior and RabbitMQ/Kafka for dedicated non-SQL connection operations. It uses `CacheKey.NOSQL_CONNECTION`, appears in `activitybar.dbclient.nosql`, and does not participate in SQL dialect, page service, import service, dump service, active database, or query workspace flows.
 
 The connection layer provides a focused `S3Connection` wrapper around `S3Client`. It exposes typed methods for listing buckets, listing prefix contents, uploading objects, downloading objects, deleting objects, copying objects, creating folder placeholders, and generating presigned URLs. Tree nodes call these methods directly instead of routing S3 operations through SQL query strings.
 

@@ -9,8 +9,8 @@ import {
   Position,
   Range,
   createLanguagesApi
-} from "@airdb-standalone/vscode-shim";
-import { createNotification, createRequest, type HostTextDocumentDto } from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/vscode-shim";
+import { createNotification, createRequest, type HostTextDocumentDto } from "@dbclient-standalone/protocol";
 import { ExtensionHostController } from "../src/extensionHostController";
 import { TreeViewRegistry } from "../src/treeViewRegistry";
 import { WebviewRegistry } from "../src/webviewRegistry";
@@ -194,7 +194,7 @@ describe("ExtensionHostController", () => {
         return [
           new CodeLens(
             new Range(new Position(0, 0), new Position(0, 8)),
-            { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] }
+            { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] }
           )
         ];
       }
@@ -217,7 +217,7 @@ describe("ExtensionHostController", () => {
       payload: {
         codeLenses: [{
           range: { start: { line: 0, character: 0 }, end: { line: 0, character: 8 } },
-          command: { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] }
+          command: { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] }
         }]
       }
     });

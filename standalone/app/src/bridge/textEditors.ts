@@ -5,7 +5,7 @@ import {
   type HostResponse,
   type HostTextDocumentDto,
   type ShowTextDocumentPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export const DEFAULT_EDITOR_SELECTION = {
   start: { line: 0, character: 0 },

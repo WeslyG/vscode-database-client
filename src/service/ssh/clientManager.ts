@@ -1,9 +1,8 @@
-import * as vscode from 'vscode';
-import { Client, SFTPWrapper } from "ssh2";
-import { SSHConfig } from '@/model/interface/sshConfig';
-import { Console } from '@/common/Console';
-import { buildConnectConfig } from './sshConfigResolver';
 
+import { Client, SFTPWrapper } from "ssh2"
+import { SSHConfig } from '@/model/interface/sshConfig'
+import { Console } from '@/common/Console'
+import { buildConnectConfig } from './sshConfigResolver'
 class SSH {
     client: Client;
     sftp: SFTPWrapper;

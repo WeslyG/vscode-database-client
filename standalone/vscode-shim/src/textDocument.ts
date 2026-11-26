@@ -4,7 +4,7 @@ import {
   type LanguageRangeDto,
   type HostTextDocumentDto,
   type HostTextEditorDto
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { Position, Range, Selection, Uri, ViewColumn } from "./types.js";
 
 const MAX_TEXT_DOCUMENT_BYTES = 16 * 1024 * 1024;

@@ -14,7 +14,7 @@ import {
 const tempRoots = [];
 
 function tempRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-node-runtime-test-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-node-runtime-test-"));
   tempRoots.push(root);
   return root;
 }
@@ -40,14 +40,14 @@ describe("node runtime packaging helpers", () => {
     assert.equal(nodeExecutableName("linux"), "node");
   });
 
-  it("resolves AIRDB_STANDALONE_NODE_RUNTIME when it points to an executable", () => {
+  it("resolves DBCLIENT_STANDALONE_NODE_RUNTIME when it points to an executable", () => {
     const root = tempRoot();
     const executable = path.join(root, "custom-node.exe");
     writeExecutable(executable);
 
     const resolved = resolveNodeRuntimeSource({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: executable },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: executable },
       platform: "win32",
       arch: "x64"
     });
@@ -58,7 +58,7 @@ describe("node runtime packaging helpers", () => {
     assert.equal(resolved.sourceKind, "env");
   });
 
-  it("resolves AIRDB_STANDALONE_NODE_RUNTIME when it points to a platform directory", () => {
+  it("resolves DBCLIENT_STANDALONE_NODE_RUNTIME when it points to a platform directory", () => {
     const root = tempRoot();
     const runtimeRoot = path.join(root, "node-runtime");
     const executable = path.join(runtimeRoot, "windows-x64", "node.exe");
@@ -66,7 +66,7 @@ describe("node runtime packaging helpers", () => {
 
     const resolved = resolveNodeRuntimeSource({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: runtimeRoot },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: runtimeRoot },
       platform: "win32",
       arch: "x64"
     });
@@ -75,7 +75,7 @@ describe("node runtime packaging helpers", () => {
     assert.equal(resolved.sourceKind, "env");
   });
 
-  it("resolves AIRDB_STANDALONE_NODE_RUNTIME when it points to a directory containing node.exe", () => {
+  it("resolves DBCLIENT_STANDALONE_NODE_RUNTIME when it points to a directory containing node.exe", () => {
     const root = tempRoot();
     const runtimeRoot = path.join(root, "node-runtime");
     const executable = path.join(runtimeRoot, "node.exe");
@@ -83,7 +83,7 @@ describe("node runtime packaging helpers", () => {
 
     const resolved = resolveNodeRuntimeSource({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: runtimeRoot },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: runtimeRoot },
       platform: "win32",
       arch: "x64"
     });
@@ -115,7 +115,7 @@ describe("node runtime packaging helpers", () => {
 
     const staged = ensureNodeRuntimeStaged({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: source },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: source },
       platform: "win32",
       arch: "x64"
     });
@@ -135,7 +135,7 @@ describe("node runtime packaging helpers", () => {
           platform: "win32",
           arch: "x64"
         }),
-      /AIRDB_STANDALONE_NODE_RUNTIME/
+      /DBCLIENT_STANDALONE_NODE_RUNTIME/
     );
   });
 

@@ -22,7 +22,7 @@ export class SnowflakeConnection extends IConnection {
             warehouse: normalized.warehouse || undefined,
             role: normalized.role || undefined,
             authenticator: normalized.authenticator || "SNOWFLAKE",
-            application: "AirDB",
+            application: "DB Client",
             clientSessionKeepAlive: true,
             timeout: normalized.requestTimeout || normalized.connectTimeout || 10000,
         };

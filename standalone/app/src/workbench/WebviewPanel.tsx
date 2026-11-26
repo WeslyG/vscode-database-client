@@ -25,7 +25,7 @@ export function isWebviewMessageFromPanel(
   return (
     iframeWindow != null &&
     event.source === iframeWindow &&
-    event.data?.source === "airdb-standalone-webview" &&
+    event.data?.source === "dbclient-standalone-webview" &&
     event.data.panelId === panelId
   );
 }

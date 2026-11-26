@@ -60,9 +60,9 @@ Unit tests cover:
 Package verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```

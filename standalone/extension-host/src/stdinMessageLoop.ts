@@ -1,4 +1,4 @@
-import { JsonLineDecoder, type HostMessage, type HostResponse } from "@airdb-standalone/protocol";
+import { JsonLineDecoder, type HostMessage, type HostResponse } from "@dbclient-standalone/protocol";
 
 export interface MessageController {
   handleMessage(message: HostMessage): Promise<HostResponse | undefined>;

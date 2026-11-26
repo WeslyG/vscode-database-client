@@ -1,12 +1,11 @@
-import * as path from "path";
-import { ThemeIcon } from "vscode";
-import { Constants, ModelType } from "../../common/constants";
-import { QueryUnit } from "../../service/queryUnit";
-import { Node } from "../interface/node";
-import { InfoNode } from "../other/infoNode";
-import { SchemaNode } from "./schemaNode";
-import { UserNode } from "./userNode";
 
+import { ThemeIcon } from "vscode"
+import { ModelType } from "../../common/constants"
+import { QueryUnit } from "../../service/queryUnit"
+import { Node } from "../interface/node"
+import { InfoNode } from "../other/infoNode"
+import { SchemaNode } from "./schemaNode"
+import { UserNode } from "./userNode"
 export class UserGroup extends SchemaNode {
 
     public contextValue: string = ModelType.USER_GROUP;
@@ -44,5 +43,4 @@ export class UserGroup extends SchemaNode {
     }
 
 }
-
 

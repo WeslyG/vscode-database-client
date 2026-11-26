@@ -4,14 +4,14 @@ const { requireTs } = require("./testSetup");
 const { adaptOracleResult } = requireTs("src/service/connect/oracleResultAdapter.ts");
 
 const selectResult = adaptOracleResult({
-  rows: [{ ID: 1, NAME: "AirDB" }],
+  rows: [{ ID: 1, NAME: "DB Client" }],
   metaData: [
     { name: "ID", dbTypeName: "NUMBER", byteSize: 22 },
     { name: "NAME", dbTypeName: "VARCHAR2", byteSize: 100 },
   ],
 });
 
-assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "AirDB" }]);
+assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "DB Client" }]);
 assert.deepStrictEqual(
   selectResult.fields.map((field) => ({ name: field.name, orgName: field.orgName, length: field.length })),
   [

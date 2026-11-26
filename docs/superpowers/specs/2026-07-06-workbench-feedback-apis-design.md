@@ -2,13 +2,13 @@
 
 ## Goal
 
-Add reusable VS Code API compatibility for workbench feedback surfaces used by AirDB and similar database extensions:
+Add reusable VS Code API compatibility for workbench feedback surfaces used by DB Client and similar database extensions:
 
 - `vscode.window.createOutputChannel(name)`
 - `vscode.window.createStatusBarItem(alignment?, priority?)`
 - `vscode.window.createTerminal(nameOrOptions?)`
 
-The goal is to make extension output, status, and command feedback visible in the standalone Tauri workbench without adding AirDB-specific host APIs and without launching a real shell process in this milestone.
+The goal is to make extension output, status, and command feedback visible in the standalone Tauri workbench without adding DB Client-specific host APIs and without launching a real shell process in this milestone.
 
 ## Scope
 
@@ -29,7 +29,7 @@ Excluded:
 - Full VS Code terminal API parity, including dimensions, environment variables, process id, exit status, and shell integration.
 - Output channel language-specific syntax highlighting.
 - Status bar item theme colors, accessibility metadata, background colors, and advanced command argument normalization beyond existing command execution support.
-- AirDB-specific aliases, hard-coded channel names, or special terminal commands.
+- DB Client-specific aliases, hard-coded channel names, or special terminal commands.
 
 ## Current Behavior
 
@@ -266,9 +266,9 @@ Smoke test:
 Verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 npm --prefix standalone run smoke:workbench-feedback-ipc
@@ -291,7 +291,7 @@ Future milestones can add:
 
 ## Success Criteria
 
-- Extensions can create visible output channels, status bar items, and virtual terminals without AirDB-specific APIs.
+- Extensions can create visible output channels, status bar items, and virtual terminals without DB Client-specific APIs.
 - Status bar commands execute through the existing generic command bridge.
 - Existing `log` and `terminal.*` notifications keep working during the transition.
 - The standalone frontend exposes enough feedback surfaces for database plugins to show logs, connection/status text, and submitted terminal-like commands.

@@ -54,7 +54,12 @@ module.exports = [
     ],
     module: {
       rules: [
-        { test: /\.ts$/, exclude: /(node_modules|bin)/, use: ['ts-loader'] }
+        {
+          test: /\.ts$/,
+          exclude: /(node_modules|bin)/,
+          loader: 'esbuild-loader',
+          options: { loader: 'ts', target: 'es2019' }
+        }
       ]
     },
     optimization: { minimize: isProd },

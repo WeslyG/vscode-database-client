@@ -13,7 +13,7 @@ It covers:
 - String action items passed to `showInformationMessage`, `showWarningMessage`, and `showErrorMessage`.
 - Object action items with a `title` property, returning the original object payload when selected.
 - Dismissal returning `null`.
-- A smoke test using a temporary fixture extension, not an AirDB-only command.
+- A smoke test using a temporary fixture extension, not an DB Client-only command.
 
 It does not implement modal notifications, `MessageOptions`, `detail`, VS Code's full `MessageItem` typing, notification persistence across app reloads, or native OS notifications.
 
@@ -77,9 +77,9 @@ Smoke testing adds `npm --prefix standalone run smoke:notification-ipc`. The scr
 Package verification:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 npm --prefix standalone run smoke:notification-ipc
 ```

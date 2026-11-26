@@ -185,7 +185,7 @@ major="${BASH_REMATCH[1]}"
 minor="${BASH_REMATCH[2]}"
 patch="${BASH_REMATCH[3]}"
 new_version="${major}.${minor}.$((patch + 1))"
-vsix_file="airdb-${new_version}.vsix"
+vsix_file="dbclient-${new_version}.vsix"
 
 log "Bumping version: ${current_version} -> ${new_version}"
 bump_package_version "$new_version"

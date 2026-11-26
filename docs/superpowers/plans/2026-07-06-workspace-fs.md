@@ -102,7 +102,7 @@ Add these tests inside `describe("workspace API", () => { ... })`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: FAIL because `FileSystemError` and `FileType` are not exported from `../src`.
@@ -168,7 +168,7 @@ function formatFileSystemErrorMessage(defaultMessage: string, messageOrUri?: unk
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: PASS for the new enum and error helper tests. Existing workspace tests should still pass.
@@ -178,7 +178,7 @@ Expected: PASS for the new enum and error helper tests. Existing workspace tests
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS with no TypeScript errors.
@@ -228,7 +228,7 @@ Add this test inside `describe("workspace API", () => { ... })`:
 ```ts
   it("supports workspace.fs operations for local file URIs", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-workspace-fs-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-workspace-fs-"));
 
     try {
       const nestedDir = path.join(root, "nested", "cache");
@@ -286,7 +286,7 @@ Add this test inside `describe("workspace API", () => { ... })`:
 ```ts
   it("maps workspace.fs validation and Node errors to FileSystemError", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-workspace-fs-errors-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-workspace-fs-errors-"));
 
     try {
       const missingUri = api.Uri.file(path.join(root, "missing.sql"));
@@ -327,7 +327,7 @@ Add this test inside `describe("workspace API", () => { ... })`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: FAIL because `api.workspace.fs` is not defined.
@@ -576,7 +576,7 @@ export * from "./workspaceFs.js";
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- workspace.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- workspace.test.ts
 ```
 
 Expected: PASS for all workspace API tests.
@@ -586,7 +586,7 @@ Expected: PASS for all workspace API tests.
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS with no TypeScript errors.
@@ -596,7 +596,7 @@ Expected: PASS with no TypeScript errors.
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS and `standalone/vscode-shim/dist/workspaceFs.js` is emitted.
@@ -637,7 +637,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-workspace-fs-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-workspace-fs-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "workspace-fs-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -654,8 +654,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -899,9 +899,9 @@ Expected before Task 2 build output exists: FAIL if `extension-host/dist/main.js
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: all three commands PASS.
@@ -937,7 +937,7 @@ Expected: all three commands PASS.
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
@@ -961,9 +961,9 @@ git commit -m "test: add workspace fs ipc smoke test"
 After all tasks are committed, run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml

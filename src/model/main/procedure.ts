@@ -14,7 +14,7 @@ export class ProcedureNode extends Node {
         super(name)
         this.init(parent)
         this.command = {
-            command: "airdb.show.procedure",
+            command: "dbclient.show.procedure",
             title: vscode.l10n.t("Show Procedure Create Source"),
             arguments: [this, true]
         }

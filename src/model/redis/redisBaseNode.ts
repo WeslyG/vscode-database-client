@@ -1,9 +1,8 @@
-import { Node } from "@/model/interface/node";
-import { RedisConnection } from "@/service/connect/redisConnection";
-import { ConnectionManager } from "@/service/connectionManager";
-import {Redis} from "ioredis";
-import { Console } from "../../common/Console";
-import * as vscode from "vscode";
+import { Node } from "@/model/interface/node"
+import { RedisConnection } from "@/service/connect/redisConnection"
+import { ConnectionManager } from "@/service/connectionManager"
+import { Redis } from "ioredis"
+import { Console } from "../../common/Console"
 
 export default abstract class RedisBaseNode extends Node {
     pattern = "";

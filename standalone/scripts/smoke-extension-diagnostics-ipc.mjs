@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-diagnostics-smoke-"));
+const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-diagnostics-smoke-"));
 const extensionsDir = path.join(tempRoot, "extensions");
 const storageRoot = path.join(tempRoot, ".data");
 const extensionPath = path.join(extensionsDir, "fixture");
@@ -14,7 +14,7 @@ const extensionPath = path.join(extensionsDir, "fixture");
 await fs.mkdir(extensionPath, { recursive: true });
 await fs.writeFile(path.join(extensionPath, "package.json"), JSON.stringify({
   name: "diagnostic-fixture",
-  publisher: "airdb",
+  publisher: "dbclient",
   version: "1.0.0",
   main: "./extension.js",
   activationEvents: ["onStartupFinished"],
@@ -43,9 +43,9 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot,
-    AIRDB_STANDALONE_WORKSPACE: tempRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot,
+    DBCLIENT_STANDALONE_WORKSPACE: tempRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -89,7 +89,7 @@ function handleStdoutLine(line) {
 
   const message = JSON.parse(line);
   if (message.kind === "notification" && message.group === "extension.diagnostics") {
-    const extension = message.payload?.extensions?.find((item) => item.id === "airdb.diagnostic-fixture");
+    const extension = message.payload?.extensions?.find((item) => item.id === "dbclient.diagnostic-fixture");
     if (
       extension &&
       extension.status === "activated" &&
@@ -102,7 +102,7 @@ function handleStdoutLine(line) {
       extension?.events?.some((event) =>
         event.phase === "unsupportedApi" &&
         event.details?.api === "tasks.fetchTasks" &&
-        event.details?.code === "AIRDB_STANDALONE_UNSUPPORTED_VSCODE_API"
+        event.details?.code === "DBCLIENT_STANDALONE_UNSUPPORTED_VSCODE_API"
       )
     ) {
       sawUnsupportedApi = true;
@@ -111,7 +111,7 @@ function handleStdoutLine(line) {
   if (
     message.kind === "notification" &&
     message.group === "extension.activated" &&
-    message.payload?.loaded?.includes("airdb.diagnostic-fixture")
+    message.payload?.loaded?.includes("dbclient.diagnostic-fixture")
   ) {
     sawActivated = true;
   }

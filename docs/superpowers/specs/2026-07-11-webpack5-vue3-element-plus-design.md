@@ -2,7 +2,7 @@
 
 ## Goal
 
-Upgrade the AirDB VS Code extension build and webview stack so build, package, and publish all run on Node 20, while migrating the webview runtime from Vue 2 + element-ui + umy-table to Vue 3 + Element Plus + vxe-table.
+Upgrade the DB Client VS Code extension build and webview stack so build, package, and publish all run on Node 20, while migrating the webview runtime from Vue 2 + element-ui + umy-table to Vue 3 + Element Plus + vxe-table.
 
 ## Scope
 

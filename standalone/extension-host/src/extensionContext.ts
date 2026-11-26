@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import type { Memento } from "@airdb-standalone/vscode-shim";
-import { FileSecretStorage, Uri } from "@airdb-standalone/vscode-shim";
+import type { Memento } from "@dbclient-standalone/vscode-shim";
+import { FileSecretStorage, Uri } from "@dbclient-standalone/vscode-shim";
 
 export interface ExtensionContextOptions {
   extensionPath: string;

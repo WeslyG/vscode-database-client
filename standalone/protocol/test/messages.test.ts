@@ -45,7 +45,7 @@ import {
 describe("tree protocol DTOs", () => {
   it("supports typed tree resolve requests and responses", () => {
     const request = createRequest<ResolveTreeChildrenPayload>("tree.resolveChildren", {
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       nodeId: "node-1"
     });
 
@@ -54,11 +54,11 @@ describe("tree protocol DTOs", () => {
       label: "Local",
       description: "MySQL",
       collapsibleState: 1,
-      command: { command: "airdb.connection.open", title: "Open" }
+      command: { command: "dbclient.connection.open", title: "Open" }
     };
 
     const response = createResponse<ResolveTreeChildrenResponse>(request, {
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       parentNodeId: "node-1",
       nodes: [node]
     });
@@ -67,7 +67,7 @@ describe("tree protocol DTOs", () => {
       id: "node-2",
       label: "Local",
       collapsibleState: 1,
-      command: { command: "airdb.connection.open" }
+      command: { command: "dbclient.connection.open" }
     });
   });
 
@@ -261,7 +261,7 @@ describe("tree protocol DTOs", () => {
     const codeLensesResponse = createResponse<ProvideCodeLensesResponse>(codeLensesRequest, {
       codeLenses: [{
         range: { start: { line: 0, character: 0 }, end: { line: 0, character: 8 } },
-        command: { command: "airdb.runQuery", title: "Run SQL", arguments: ["select 1"] }
+        command: { command: "dbclient.runQuery", title: "Run SQL", arguments: ["select 1"] }
       }]
     });
 
@@ -297,7 +297,7 @@ describe("tree protocol DTOs", () => {
     expect(completionResponse.payload?.items[0].label).toBe("select");
     expect(hoverResponse.payload?.hovers[0].contents).toEqual([{ value: "SQL hover" }]);
     expect(codeLensesResponse.payload?.codeLenses[0].command).toMatchObject({
-      command: "airdb.runQuery",
+      command: "dbclient.runQuery",
       title: "Run SQL"
     });
     expect(symbolsResponse.payload?.symbols[0].name).toBe("query");
@@ -379,15 +379,15 @@ describe("tree protocol DTOs", () => {
 
   it("supports invoking contributed tree menu commands", () => {
     const payload: InvokeTreeMenuCommandPayload = {
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       nodeId: "node-1",
-      command: "airdb.connection.open",
+      command: "dbclient.connection.open",
       arguments: ["extra"]
     };
 
-    const request = createRequest("tree.invokeMenuCommand", payload, "jry.airdb");
+    const request = createRequest("tree.invokeMenuCommand", payload, "jry.dbclient");
 
     expect(request.payload).toEqual(payload);
-    expect(request.extensionId).toBe("jry.airdb");
+    expect(request.extensionId).toBe("jry.dbclient");
   });
 });

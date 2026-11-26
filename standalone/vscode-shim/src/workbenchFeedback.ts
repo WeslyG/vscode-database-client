@@ -6,7 +6,7 @@ import type {
   HostTerminalDto,
   OutputChannelAppendPayload,
   TerminalAppendPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { StatusBarAlignment } from "./types.js";
 
 export interface WorkbenchFeedbackBridge {

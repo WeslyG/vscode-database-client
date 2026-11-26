@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HostRequest } from "@airdb-standalone/protocol";
+import type { HostRequest } from "@dbclient-standalone/protocol";
 import { createVscodeApi } from "../src";
 
 describe("env API", () => {

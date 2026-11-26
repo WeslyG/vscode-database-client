@@ -4,13 +4,13 @@
 
 **Goal:** Add reusable VS Code API compatibility for `vscode.open`, `env.openExternal`, and `env.clipboard` in the Tauri standalone host.
 
-**Architecture:** The VS Code shim converts extension API calls into JSON-safe `external.*` host requests. The React frontend handles those requests through focused bridge helpers and delegates native side effects to Tauri opener and clipboard plugins. The extension host remains generic and does not gain AirDB-specific APIs.
+**Architecture:** The VS Code shim converts extension API calls into JSON-safe `external.*` host requests. The React frontend handles those requests through focused bridge helpers and delegates native side effects to Tauri opener and clipboard plugins. The extension host remains generic and does not gain DB Client-specific APIs.
 
 **Tech Stack:** TypeScript, Vitest, React 18, Tauri 2, Rust stable, `@tauri-apps/plugin-opener`, `@tauri-apps/plugin-clipboard-manager`, existing JSON-line IPC.
 
 ## Global Constraints
 
-- Do not add AirDB-specific command aliases or host APIs.
+- Do not add DB Client-specific command aliases or host APIs.
 - Keep URI and clipboard payloads JSON-safe.
 - Native URI opening and clipboard access happen in the Tauri frontend, not inside the Node extension host.
 - Support only text clipboard operations; image, HTML, and rich text clipboard formats are out of scope.
@@ -107,7 +107,7 @@ Append this test to the existing `describe("tree protocol DTOs", () => { ... })`
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
 ```
 
 Expected: FAIL because `HostExternalUriDto`, `OpenExternalUriPayload`, `WriteClipboardPayload`, and the `external.*` message groups are not defined.
@@ -145,8 +145,8 @@ export interface WriteClipboardPayload {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: PASS.
@@ -181,7 +181,7 @@ git commit -m "feat: add external action protocol dtos"
 Append these tests to `standalone/vscode-shim/test/commands.test.ts`:
 
 ```ts
-import type { HostRequest } from "@airdb-standalone/protocol";
+import type { HostRequest } from "@dbclient-standalone/protocol";
 import { createVscodeApi } from "../src";
 ```
 
@@ -238,7 +238,7 @@ If the file already imports from `vitest` and `../src`, keep those imports and m
 Append these tests to `standalone/vscode-shim/test/env.test.ts`:
 
 ```ts
-import type { HostRequest } from "@airdb-standalone/protocol";
+import type { HostRequest } from "@dbclient-standalone/protocol";
 ```
 
 Add these cases inside `describe("env API", () => { ... })`:
@@ -301,7 +301,7 @@ Add these cases inside `describe("env API", () => { ... })`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- commands.test.ts env.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- commands.test.ts env.test.ts
 ```
 
 Expected: FAIL because `vscode.open` is not intercepted and `env.clipboard` is not present.
@@ -316,7 +316,7 @@ import {
   type HostExternalUriDto,
   type OpenExternalUriPayload,
   type WriteClipboardPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type { BuiltInCommandHandler, BuiltInCommandResult } from "./commands.js";
 import { Uri } from "./types.js";
 import type { HostBridge } from "./window.js";
@@ -501,8 +501,8 @@ export function createEnvApi(extensionId: string, bridge: HostBridge) {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- commands.test.ts env.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- commands.test.ts env.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: PASS.
@@ -540,7 +540,7 @@ git commit -m "feat: route external actions from vscode shim"
 Run:
 
 ```powershell
-npm --prefix standalone install @tauri-apps/plugin-opener @tauri-apps/plugin-clipboard-manager --workspace @airdb-standalone/app
+npm --prefix standalone install @tauri-apps/plugin-opener @tauri-apps/plugin-clipboard-manager --workspace @dbclient-standalone/app
 ```
 
 Expected: `standalone/app/package.json` gains `@tauri-apps/plugin-opener` and `@tauri-apps/plugin-clipboard-manager`, and `standalone/package-lock.json` updates.
@@ -559,7 +559,7 @@ import {
   type HostResponse,
   type OpenExternalUriPayload,
   type WriteClipboardPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import {
   isHostExternalUriDto,
   respondToExternalActionRequest,
@@ -705,7 +705,7 @@ function inertTransport(): ExternalActionTransport {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- externalActions.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- externalActions.test.ts
 ```
 
 Expected: FAIL because `standalone/app/src/bridge/externalActions.ts` does not exist.
@@ -725,7 +725,7 @@ import {
   type HostResponse,
   type OpenExternalUriPayload,
   type WriteClipboardPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export interface ExternalActionTransport {
   openUri(uri: HostExternalUriDto): Promise<void>;
@@ -888,9 +888,9 @@ The final permissions array should contain:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- externalActions.test.ts App.test.tsx
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- externalActions.test.ts App.test.tsx
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
 ```
 
@@ -931,7 +931,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-external-actions-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-external-actions-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "external-actions-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -951,8 +951,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -1200,9 +1200,9 @@ The smoke test starts the Node extension host with a temporary fixture extension
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -1235,9 +1235,9 @@ git commit -m "test: add external actions ipc smoke test"
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
@@ -1260,5 +1260,5 @@ Expected: all commands pass and git status is:
 ## Self-Review
 
 - Spec coverage: The plan covers protocol DTOs, `vscode.open`, `env.openExternal`, text clipboard write/read, frontend bridge handling, native Tauri plugin wiring, error responses, unit tests, IPC smoke tests, and regression verification.
-- Scope control: The plan does not add AirDB-specific APIs, command palette behavior, editor save/edit support, or rich clipboard formats.
+- Scope control: The plan does not add DB Client-specific APIs, command palette behavior, editor save/edit support, or rich clipboard formats.
 - Type consistency: DTO names are consistent across tasks: `HostExternalUriDto`, `OpenExternalUriPayload`, and `WriteClipboardPayload`. Request groups are consistently named `external.openUri`, `external.writeClipboard`, and `external.readClipboard`.

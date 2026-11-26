@@ -1,4 +1,4 @@
-import type { WebviewResourceResponse } from "@airdb-standalone/protocol";
+import type { WebviewResourceResponse } from "@dbclient-standalone/protocol";
 
 export type ReadWebviewResource = (uri: string) => Promise<WebviewResourceResponse>;
 
@@ -40,7 +40,7 @@ export function createWebviewRuntimeScript(panelId: string): string {
   window.acquireVsCodeApi = function () {
     return {
       postMessage(message) {
-        window.parent.postMessage({ source: "airdb-standalone-webview", panelId: metadata.panelId, message }, "*");
+        window.parent.postMessage({ source: "dbclient-standalone-webview", panelId: metadata.panelId, message }, "*");
       },
       getState() {
         return state;

@@ -7,7 +7,7 @@ import {
   type HostMessage,
   type HostMessageGroup,
   type HostResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 type Unlisten = () => void;
 

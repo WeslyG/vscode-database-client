@@ -2,8 +2,8 @@ import type {
   HostTreeCommandDto,
   HostTreeNodeDto,
   ResolveTreeChildrenResponse
-} from "@airdb-standalone/protocol";
-import type { CommandRegistry } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import type { CommandRegistry } from "@dbclient-standalone/vscode-shim";
 
 interface TreeDataProvider {
   getChildren(element?: unknown): unknown[] | Promise<unknown[]>;

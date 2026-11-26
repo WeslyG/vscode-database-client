@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add TDengine as a first-class SQL database type in AirDB. The first version should let users create a TDengine connection through taosAdapter WebSocket, browse databases/tables/views, open table data, and run SQL through the existing query workspace without installing the native TDengine client on the user's machine.
+Add TDengine as a first-class SQL database type in DB Client. The first version should let users create a TDengine connection through taosAdapter WebSocket, browse databases/tables/views, open table data, and run SQL through the existing query workspace without installing the native TDengine client on the user's machine.
 
 ## References
 
@@ -20,7 +20,7 @@ The first TDengine implementation includes:
 - TDengine logo support in the database selector and SQL tree.
 - Default host `127.0.0.1`, port `6041`, user `root`, password `taosdata`, optional database, SSL disabled by default, connect timeout `5000`, and request timeout `10000`.
 - Connection through the official `@tdengine/websocket` package.
-- A TDengine-specific connection class that wraps the WebSocket driver and adapts result rows to AirDB's existing SQL connection interface.
+- A TDengine-specific connection class that wraps the WebSocket driver and adapts result rows to DB Client's existing SQL connection interface.
 - A TDengine dialect for metadata queries, pagination, source display, and SQL templates.
 - Integration with the SQL tree so TDengine appears in the SQL view, not the NoSQL view.
 - Query workspace support through the existing SQL query flow.
@@ -43,7 +43,7 @@ TDengine is a SQL backend. It should use the existing SQL tree, query workspace,
 
 The implementation will add `DatabaseType.TDENGINE = "TDengine"`. `ConnectionManager` will route TDengine to a new `TDengineConnection`. The connection class should be independent rather than extending `MysqlConnection`, because TDengine uses taosAdapter WebSocket and has different connection options, result shapes, and metadata behavior.
 
-`TDengineConnection` will normalize AirDB `Node` fields into a WebSocket DSN or driver options:
+`TDengineConnection` will normalize DB Client `Node` fields into a WebSocket DSN or driver options:
 
 - `host`: taosAdapter host, default `127.0.0.1`.
 - `port`: taosAdapter port, default `6041`.
@@ -107,7 +107,7 @@ Transactions should be conservative. If TDengine does not support the same trans
 
 ## Metadata SQL
 
-TDengine dialect methods should use SQL that matches AirDB's expected aliases:
+TDengine dialect methods should use SQL that matches DB Client's expected aliases:
 
 - Databases: `SHOW DATABASES`, normalized as `"Database"`.
 - Tables: `INFORMATION_SCHEMA.INS_TABLES` or `SHOW TABLES`, returning `"name"` and optional `"comment"` when available.

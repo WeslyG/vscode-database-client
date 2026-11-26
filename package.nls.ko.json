@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "영윤® AirDB 데이터베이스 관리 클라이언트",
+	"command.dbclient.app.name": "영윤® DB Client 데이터베이스 관리 클라이언트",
 	"command.connection.hideName": "이름 숨기기",
 	"command.ssh.path.copy": "경로 복사",
 	"command.ssh.file.new": "새로운 파일 생성",
@@ -78,8 +78,8 @@
 	"command.redis.connection.status": "서비스 상태",
 	"command.redis.key.del": "키 삭제",
 	"command.redis.key.detail": "키 움시기",
-	"config.title": "AirDB 설정",
+	"config.title": "DB Client 설정",
 	"config.preferConnectionName": "연결 이름을 연결의 표시 이름으로 사용",
 	"config.defaultSelectLimit": "기본 페이징 크기.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

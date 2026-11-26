@@ -17,7 +17,7 @@ It does not change query execution, connection persistence, database drivers, or
 
 For a single row, `applyConditionFilters(rowIndex)` creates a temporary filter list where only the selected row remains enabled. For all rows, it currently passes the whole condition list to `buildTableFilterSql`. The SQL builder skips rows with `enabled === false`, but the caller does not make the "checked rows only" rule explicit.
 
-The connection page currently renders database types as plain text tabs in `src/vue/connect/index.vue`. AirDB already has several database icons in `resources/icon`. The `otools-dbm` reference stores database type metadata, logo colors, and several SVG Vue icon components.
+The connection page currently renders database types as plain text tabs in `src/vue/connect/index.vue`. DB Client already has several database icons in `resources/icon`. The `otools-dbm` reference stores database type metadata, logo colors, and several SVG Vue icon components.
 
 ## Desired Behavior
 
@@ -35,7 +35,7 @@ If no checked condition has a usable expression, the action should keep the exis
 
 The database type selector should remain compact and consistent with the current connection form. Each database type item should show a small logo or fallback badge plus the database name.
 
-Use existing AirDB assets when available:
+Use existing DB Client assets when available:
 
 - MySQL
 - PostgreSQL

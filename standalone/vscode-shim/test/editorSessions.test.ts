@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HostMessageGroup } from "@airdb-standalone/protocol";
+import type { HostMessageGroup } from "@dbclient-standalone/protocol";
 import {
   EditorSessionRegistry,
   Position,

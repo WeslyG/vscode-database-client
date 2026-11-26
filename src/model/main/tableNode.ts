@@ -1,19 +1,18 @@
-import { ColumnMeta, TableMeta } from "@/common/typeDef";
-import { Hanlder, ViewManager } from "@/common/viewManager";
+import { ColumnMeta, TableMeta } from "@/common/typeDef"
+import { Hanlder, ViewManager } from "@/common/viewManager"
 import * as vscode from "vscode";
-import { ConfigKey, DatabaseType, ModelType, Template } from "../../common/constants";
-import { Global } from "../../common/global";
-import { Util } from "../../common/util";
-import { DbTreeDataProvider } from "../../provider/treeDataProvider";
-import { ConnectionManager } from "../../service/connectionManager";
-import { MockRunner } from "../../service/mock/mockRunner";
-import { QueryUnit } from "../../service/queryUnit";
-import { CopyAble } from "../interface/copyAble";
-import { Node } from "../interface/node";
-import { ColumnNode } from "../other/columnNode";
-import { InfoNode } from "../other/infoNode";
-import { TableGroup } from "./tableGroup";
-import { Console } from "@/common/Console";
+import { ConfigKey, DatabaseType, ModelType, Template } from "../../common/constants"
+import { Global } from "../../common/global"
+import { Util } from "../../common/util"
+import { DbTreeDataProvider } from "../../provider/treeDataProvider"
+import { ConnectionManager } from "../../service/connectionManager"
+import { MockRunner } from "../../service/mock/mockRunner"
+import { QueryUnit } from "../../service/queryUnit"
+import { CopyAble } from "../interface/copyAble"
+import { Node } from "../interface/node"
+import { ColumnNode } from "../other/columnNode"
+import { InfoNode } from "../other/infoNode"
+import { TableGroup } from "./tableGroup"
 
 export class TableNode extends Node implements CopyAble {
 
@@ -41,7 +40,7 @@ export class TableNode extends Node implements CopyAble {
         this.tooltip = this.getToolTipe(meta)
         this.cacheSelf()
         this.command = {
-            command: "airdb.table.find",
+            command: "dbclient.table.find",
             title: vscode.l10n.t("Run Select Statement"),
             arguments: [this, true],
         }
@@ -83,7 +82,6 @@ export class TableNode extends Node implements CopyAble {
     public addColumnTemplate() {
         QueryUnit.showSQLTextDocument(this, this.dialect.addColumn(this.wrap(this.table)), Template.alter);
     }
-
 
     public async showSource(open = true) {
         let sql: string;
@@ -127,7 +125,6 @@ export class TableNode extends Node implements CopyAble {
 
     }
 
-
     public truncateTable() {
 
         Util.confirm(vscode.l10n.t(`Are you sure you want to clear table {0} all data ?`, this.table), async () => {
@@ -138,8 +135,6 @@ export class TableNode extends Node implements CopyAble {
         })
 
     }
-
-
 
     public designTable() {
 
@@ -318,13 +313,11 @@ ROW_FORMAT : ${meta.row_format}
             }
         }
 
-
         return Promise.resolve(0)
     }
 
     public copyName(): void {
         Util.copyToBoard(this.table);
     }
-
 
 }

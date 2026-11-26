@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Strengthen `smoke:webview-ipc` so it verifies the AirDB webview `init` to `syncState` message handshake.
+**Goal:** Strengthen `smoke:webview-ipc` so it verifies the DB Client webview `init` to `syncState` message handshake.
 
 **Architecture:** Keep the smoke test as a Node.js script that talks directly to the built extension host over JSON-line stdin/stdout. After observing the webview panel and resource HTML, the script sends `webview.receiveMessage` with `{ type: "init" }` and waits for both an OK delivery response and a `webview.postMessage` notification containing `syncState`.
 
@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Only standalone smoke verification changes.
-- Do not modify AirDB source, Tauri frontend, Rust backend, protocol DTOs, or VS Code shim behavior.
+- Do not modify DB Client source, Tauri frontend, Rust backend, protocol DTOs, or VS Code shim behavior.
 - Keep payloads JSON-safe.
 - Preserve the existing `npm --prefix standalone run smoke:webview-ipc` command.
 - Timeout failures must print actionable checkpoint state and captured extension-host stderr.
@@ -128,7 +128,7 @@ Run:
 
 ```powershell
 npm --prefix standalone run build
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
 npm --prefix standalone run smoke:webview-ipc
 ```

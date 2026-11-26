@@ -16,7 +16,7 @@ export class KafkaTopicNode extends KafkaBaseNode {
         this.topic = topic;
         this.init(parent);
         this.command = {
-            command: "airdb.kafka.topic.view",
+            command: "dbclient.kafka.topic.view",
             title: "View Kafka Messages",
             arguments: [this],
         };

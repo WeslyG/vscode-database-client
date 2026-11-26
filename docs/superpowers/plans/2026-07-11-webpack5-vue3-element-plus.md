@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Upgrade the AirDB VS Code extension so build, package, and publish run on Node 20, and migrate webviews from Vue 2 + element-ui + umy-table to Vue 3 + Element Plus + vxe-table.
+**Goal:** Upgrade the DB Client VS Code extension so build, package, and publish run on Node 20, and migrate webviews from Vue 2 + element-ui + umy-table to Vue 3 + Element Plus + vxe-table.
 
 **Architecture:** Keep the existing extension bundle plus multi-entry webview bundle in Webpack. The extension host remains `target: "node"` and emits `out/extension.js`; webviews remain `target: "web"` and emit the same HTML/JS paths under `out/webview`. Vue 3 apps continue to communicate through the existing VS Code postMessage bridge.
 
@@ -1776,7 +1776,7 @@ Run:
 npx @vscode/vsce package --allow-star-activation
 ```
 
-Expected: a new `airdb-<version>.vsix` is produced.
+Expected: a new `dbclient-<version>.vsix` is produced.
 
 - [ ] **Step 4: Run publish dry-run**
 
@@ -1786,7 +1786,7 @@ Run:
 bash -lc "PUBLISH_DRY_RUN=1 ./publish.sh"
 ```
 
-Expected: script builds and packages using Node 20 and prints `Dry run enabled. Skipping publish. Package ready: airdb-<new-version>.vsix`.
+Expected: script builds and packages using Node 20 and prints `Dry run enabled. Skipping publish. Package ready: dbclient-<new-version>.vsix`.
 
 - [ ] **Step 5: Manual VS Code smoke checks**
 

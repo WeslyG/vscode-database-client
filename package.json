@@ -1,1257 +1,1262 @@
 {
-	"name": "airdb",
-	"displayName": "MySQL Redis Client AirDB",
-	"description": "Database Client for vscode，现代化数据库管理工具。",
-	"version": "2.0.6",
-	"publisher": "jry",
-	"icon": "resources/logo.png",
-	"engines": {
-		"vscode": "^1.73.0"
-	},
-	"l10n": "./l10n",
-	"categories": [
-		"Programming Languages",
-		"Keymaps"
-	],
-	"keywords": [
-		"SQL",
-		"MySQL",
-		"Database",
-		"Postgresql",
-		"Redis"
-	],
-	"activationEvents": [
-		"*"
-	],
-	"overrides": {},
-	"main": "./out/extension",
-	"contributes": {
-		"languages": [
-			{
-				"id": "es",
-				"aliases": [
-					"ElasticSearch",
-					"es",
-					"elasticsearch"
-				],
-				"extensions": [
-					"es"
-				],
-				"configuration": "./syntaxes/es.configuration.json"
-			},
-			{
-				"id": "sql",
-				"extensions": [
-					".sql",
-					".dsql"
-				],
-				"aliases": [
-					"SQL"
-				],
-				"configuration": "./syntaxes/language-configuration.json"
-			}
-		],
-		"snippets": [
-			{
-				"language": "sql",
-				"path": "./syntaxes/snippets.json"
-			}
-		],
-		"grammars": [
-			{
-				"language": "sql",
-				"scopeName": "source.sql",
-				"path": "./syntaxes/mysql.tmLanguage.json"
-			},
-			{
-				"language": "es",
-				"scopeName": "source.es",
-				"path": "./syntaxes/es.tmLanguage.json"
-			}
-		],
-		"viewsContainers": {
-			"activitybar": [
-				{
-					"id": "activitybar-airdb-sql",
-					"title": "%command.airdb.app.name%",
-					"icon": "resources/icon/database-container.svg"
-				}
-			]
-		},
-		"views": {
-			"activitybar-airdb-sql": [
-				{
-					"id": "activitybar.airdb.sql",
-					"name": "%command.view.database%"
-				}
-			]
-		},
-		"commands": [
-			{
-				"command": "airdb.connection.hideName",
-				"title": "%command.connection.hideName%",
-				"category": "AirDB",
-				"icon": "$(eye)"
-			},
-			{
-				"command": "airdb.struct.diff",
-				"title": "%command.struct.diff%",
-				"category": "AirDB",
-				"icon": "$(diff)"
-			},
-			{
-				"command": "airdb.history.open",
-				"title": "%command.history.open%",
-				"category": "AirDB",
-				"icon": "$(history)"
-			},
-			{
-				"command": "airdb.setting.open",
-				"title": "%command.setting.open%",
-				"category": "AirDB",
-				"icon": "resources/icon/settings.svg"
-			},
-			{
-				"command": "airdb.refresh",
-				"title": "%command.refresh%",
-				"category": "AirDB",
-				"icon": "$(refresh)"
-			},
-			{
-				"command": "airdb.host.copy",
-				"title": "%command.host.copy%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.name.copy",
-				"title": "%command.name.copy%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.query.add",
-				"title": "%command.query.add%",
-				"icon": "$(add)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.query.rename",
-				"title": "%command.query.rename%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.query.run",
-				"title": "%command.query.run%",
-				"icon": "$(run)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.add",
-				"title": "%command.connection.add%",
-				"icon": "$(add)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.edit",
-				"title": "%command.connection.edit%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.open",
-				"title": "%command.connection.open%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.config",
-				"title": "%command.connection.config%",
-				"icon": "$(gear)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.disable",
-				"title": "%command.connection.disable%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.server.info",
-				"title": "%command.server.info%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.delete",
-				"title": "%command.connection.delete%",
-				"category": "AirDB",
-				"icon": "$(trash)"
-			},
-			{
-				"command": "airdb.database.add",
-				"title": "%command.database.add%",
-				"icon": "$(add)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.db.drop",
-				"title": "%command.db.drop%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.runQuery",
-				"title": "%command.runQuery%",
-				"category": "AirDB",
-				"icon": "$(run)"
-			},
-			{
-				"command": "airdb.runAllQuery",
-				"title": "%command.runAllQuery%",
-				"category": "AirDB",
-				"icon": "$(run)"
-			},
-			{
-				"command": "airdb.query.switch",
-				"title": "%command.query.switch%",
-				"category": "AirDB",
-				"icon": "$(symbol-file)"
-			},
-			{
-				"command": "airdb.data.import",
-				"title": "%command.data.import%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.data.export",
-				"title": "%command.data.export%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.struct.export",
-				"title": "%command.struct.export%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.document.generate",
-				"title": "%command.document.generate%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.db.active",
-				"title": "%command.db.active%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.table.truncate",
-				"title": "%command.table.truncate%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.db.truncate",
-				"title": "%command.db.truncate%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.table.drop",
-				"title": "%command.table.drop%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.mock.run",
-				"title": "%command.mock.run%",
-				"category": "AirDB",
-				"icon": "$(run)"
-			},
-			{
-				"command": "airdb.mock.table",
-				"title": "%command.mock.table%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.changeTableName",
-				"title": "%command.changeTableName%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.table.design",
-				"title": "%comman.table.design%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.column.add",
-				"title": "%command.column.add%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.column.up",
-				"title": "%command.column.up%",
-				"category": "AirDB",
-				"icon": "$(arrow-up)"
-			},
-			{
-				"command": "airdb.column.down",
-				"title": "%command.column.down%",
-				"category": "AirDB",
-				"icon": "$(arrow-down)"
-			},
-			{
-				"command": "airdb.table.source",
-				"title": "%command.table.source%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.view.source",
-				"title": "%command.view.source%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.table.pin",
-				"title": "%command.table.pin%",
-				"category": "AirDB",
-				"icon": "$(pinned)"
-			},
-			{
-				"command": "airdb.table.unpin",
-				"title": "%command.table.unpin%",
-				"category": "AirDB",
-				"icon": "$(pin)"
-			},
-			{
-				"command": "airdb.column.update",
-				"title": "%command.column.update%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.column.drop",
-				"title": "%command.column.drop%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.template.sql",
-				"title": "%command.template.sql%",
-				"category": "AirDB",
-				"icon": "$(symbol-file)"
-			},
-			{
-				"command": "airdb.template.table",
-				"title": "%command.template.table%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.template.view",
-				"title": "%command.template.view%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.template.procedure",
-				"title": "%command.template.procedure%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.template.trigger",
-				"title": "%command.template.trigger%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.template.function",
-				"title": "%command.template.function%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.template.user",
-				"title": "%command.template.user%",
-				"category": "AirDB",
-				"icon": "$(add)"
-			},
-			{
-				"command": "airdb.delete.user",
-				"title": "%command.delete.user%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.user.grant",
-				"title": "%command.user.grant%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.change.user",
-				"title": "%command.change.user%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.delete.view",
-				"title": "%command.delete.view%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.delete.procedure",
-				"title": "%command.delete.procedure%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.delete.function",
-				"title": "%command.delete.function%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.delete.trigger",
-				"title": "%command.delete.trigger%",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.connection.terminal",
-				"title": "%command.connection.terminal%",
-				"icon": "$(terminal)"
-			},
-			{
-				"command": "airdb.redis.connection.status",
-				"title": "%command.redis.connection.status%"
-			},
-			{
-				"command": "airdb.redis.key.del",
-				"title": "%command.redis.key.del%",
-				"icon": "$(trash)"
-			},
-			{
-				"command": "airdb.redis.key.detail",
-				"title": "%command.redis.key.detail%"
-			},
-			{
-				"command": "airdb.kafka.topic.view",
-				"title": "%command.kafka.topic.view%",
-				"category": "AirDB",
-				"icon": "$(eye)"
-			},
-			{
-				"command": "airdb.kafka.topic.send",
-				"title": "%command.kafka.topic.send%",
-				"category": "AirDB",
-				"icon": "$(send)"
-			},
-			{
-				"command": "airdb.rabbitmq.queue.view",
-				"title": "%command.rabbitmq.queue.view%",
-				"category": "AirDB",
-				"icon": "$(eye)"
-			},
-			{
-				"command": "airdb.rabbitmq.queue.send",
-				"title": "%command.rabbitmq.queue.send%",
-				"category": "AirDB",
-				"icon": "$(send)"
-			},
-			{
-				"command": "airdb.s3.object.open",
-				"title": "%command.s3.object.open%",
-				"category": "AirDB",
-				"icon": "$(go-to-file)"
-			},
-			{
-				"command": "airdb.s3.object.download",
-				"title": "%command.s3.object.download%",
-				"category": "AirDB",
-				"icon": "$(cloud-download)"
-			},
-			{
-				"command": "airdb.s3.object.delete",
-				"title": "%command.s3.object.delete%",
-				"category": "AirDB",
-				"icon": "$(trash)"
-			},
-			{
-				"command": "airdb.s3.object.copy",
-				"title": "%command.s3.object.copy%",
-				"category": "AirDB",
-				"icon": "$(copy)"
-			},
-			{
-				"command": "airdb.s3.object.presign",
-				"title": "%command.s3.object.presign%",
-				"category": "AirDB",
-				"icon": "$(link)"
-			},
-			{
-				"command": "airdb.s3.object.upload",
-				"title": "%command.s3.object.upload%",
-				"category": "AirDB",
-				"icon": "$(cloud-upload)"
-			},
-			{
-				"command": "airdb.s3.folder.new",
-				"title": "%command.s3.folder.new%",
-				"category": "AirDB",
-				"icon": "$(new-folder)"
-			},
-			{
-				"command": "airdb.zookeeper.znode.open",
-				"title": "%command.zookeeper.znode.open%",
-				"category": "AirDB",
-				"icon": "$(go-to-file)"
-			},
-			{
-				"command": "airdb.ssh.terminal.hear",
-				"title": "%command.ssh.terminal.hear%"
-			},
-			{
-				"command": "airdb.ssh.path.copy",
-				"title": "%command.ssh.path.copy%"
-			},
-			{
-				"command": "airdb.ssh.file.new",
-				"title": "%command.ssh.file.new%"
-			},
-			{
-				"command": "airdb.ssh.folder.new",
-				"title": "%command.ssh.folder.new%"
-			},
-			{
-				"command": "airdb.ssh.host.copy",
-				"title": "%command.ssh.host.copy%"
-			},
-			{
-				"command": "airdb.ssh.forward.port",
-				"title": "%command.ssh.forward.port%"
-			},
-			{
-				"command": "airdb.ssh.socks.port",
-				"title": "%command.ssh.socks.port%"
-			},
-			{
-				"command": "airdb.ssh.folder.open",
-				"title": "%command.ssh.folder.open%"
-			},
-			{
-				"command": "airdb.ssh.file.delete",
-				"title": "%command.ssh.file.delete%"
-			},
-			{
-				"command": "airdb.ssh.file.download",
-				"title": "%command.ssh.file.download%",
-				"icon": "$(cloud-download)"
-			},
-			{
-				"command": "airdb.ssh.file.upload",
-				"title": "%command.ssh.file.upload%",
-				"icon": "$(cloud-upload)"
-			}
-		],
-		"keybindings": [
-			{
-				"command": "airdb.runQuery",
-				"key": "f9",
-				"when": "editorLangId == sql"
-			},
-			{
-				"command": "airdb.runQuery",
-				"key": "ctrl+enter",
-				"when": "editorLangId == sql"
-			},
-			{
-				"command": "airdb.runAllQuery",
-				"key": "ctrl+f9",
-				"when": "editorLangId == sql"
-			},
-			{
-				"command": "airdb.runAllQuery",
-				"key": "ctrl+shift+enter",
-				"when": "editorLangId == sql"
-			},
-			{
-				"command": "airdb.mock.run",
-				"when": "resourceFilename =~ /mock\\.json$/ ",
-				"key": "f9"
-			}
-		],
-		"menus": {
-			"editor/context": [
-				{
-					"command": "airdb.runQuery",
-					"when": "editorLangId == sql",
-					"group": "navigation@-2"
-				},
-				{
-					"command": "airdb.runAllQuery",
-					"when": "editorLangId == sql",
-					"group": "navigation@1"
-				},
-				{
-					"command": "airdb.db.active",
-					"when": "editorLangId == sql",
-					"group": "navigation@2"
-				}
-			],
-			"editor/title": [
-				{
-					"command": "airdb.mock.run",
-					"when": "resourceFilename =~ /mock.json$/ ",
-					"group": "navigation"
-				},
-				{
-					"command": "airdb.runQuery",
-					"when": "editorLangId == sql || resourceFilename =~ /.sql$/ ",
-					"group": "navigation"
-				}
-			],
-			"view/title": [
-				{
-					"command": "airdb.connection.add",
-					"when": "view =~ /activitybar.airdb.+?ql/",
-					"group": "navigation@3"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/",
-					"group": "navigation@2"
-				},
-				{
-					"command": "airdb.history.open",
-					"when": "view == activitybar.airdb.sql",
-					"group": "navigation@0"
-				},
-				{
-					"command": "airdb.connection.config",
-					"when": "view =~ /activitybar.airdb.+?ql/",
-					"group": "navigation@-3"
-				},
-				{
-					"command": "airdb.connection.hideName",
-					"when": "view =~ /activitybar.airdb.+?ql/",
-					"group": "navigation@-5"
-				}
-			],
-			"view/item/context": [
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/",
-					"group": "inline@-2"
-				},
-				{
-					"command": "airdb.connection.edit",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.connection.open",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
-					"group": "1_mysql@3"
-				},
-				{
-					"command": "airdb.connection.disable",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
-					"group": "1_mysql@4"
-				},
-				{
-					"command": "airdb.host.copy",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection)$/",
-					"group": "1_mysql@6"
-				},
-				{
-					"command": "airdb.database.add",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == connection",
-					"group": "2_mysql@0"
-				},
-				{
-					"command": "airdb.query.add",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == queryGroup",
-					"group": "2_mysql@0"
-				},
-				{
-					"command": "airdb.query.rename",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == query",
-					"group": "2_mysql@0"
-				},
-				{
-					"command": "airdb.query.run",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == query",
-					"group": "2_mysql@0"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/",
-					"group": "2_mysql@1"
-				},
-				{
-					"command": "airdb.server.info",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == connection",
-					"group": "4_mysql@1"
-				},
-				{
-					"command": "airdb.data.import",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == connection",
-					"group": "8_mysql@1"
-				},
-				{
-					"command": "airdb.connection.delete",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
-					"group": "10mysql@2"
-				},
-				{
-					"command": "airdb.database.add",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == connection",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.connection.terminal",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|catalog)$/",
-					"group": "inline@2"
-				},
-				{
-					"command": "airdb.query.switch",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(connection|catalog|database|esConnection|esIndex)$/",
-					"group": "inline@5"
-				},
-				{
-					"command": "airdb.query.add",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == queryGroup",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.query.run",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == query",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.template.user",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == userGroup",
-					"group": "1_mysql@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == userGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.user",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == userGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.change.user",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == user",
-					"group": "1_mysql@-1"
-				},
-				{
-					"command": "airdb.user.grant",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == user",
-					"group": "1_mysql@0"
-				},
-				{
-					"command": "airdb.delete.user",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == user",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.name.copy",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(catalog|user|database|esColumn|column|table|view|esIndex|procedure|function|trigger|mongoTable|redisKey)$/",
-					"group": "-1_mysql@-5"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "3_mysql@0"
-				},
-				{
-					"command": "airdb.db.truncate",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "4_mysql@4"
-				},
-				{
-					"command": "airdb.db.drop",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(database|catalog)/",
-					"group": "4_mysql@5"
-				},
-				{
-					"command": "airdb.data.export",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "mysql@5"
-				},
-				{
-					"command": "airdb.struct.export",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "mysql@6"
-				},
-				{
-					"command": "airdb.document.generate",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "mysql@7"
-				},
-				{
-					"command": "airdb.data.import",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == database",
-					"group": "mysql@8"
-				},
-				{
-					"command": "airdb.table.pin",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(table|view)$/ && table.pined == false",
-					"group": "inline@3"
-				},
-				{
-					"command": "airdb.table.unpin",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(table|view)$/ && table.pined == true",
-					"group": "inline@3"
-				},
-				{
-					"command": "airdb.table.drop",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table && false",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.table.design",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "1_inline@0"
-				},
-				{
-					"command": "airdb.template.sql",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "inline@5"
-				},
-				{
-					"command": "airdb.table.source",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(table)$/",
-					"group": "1_inline@2"
-				},
-				{
-					"command": "airdb.view.source",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(view)$/",
-					"group": "1_inline@2"
-				},
-				{
-					"command": "airdb.column.add",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "1_inline@6"
-				},
-				{
-					"command": "airdb.mock.table",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "1_inline1@1"
-				},
-				{
-					"command": "airdb.data.export",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(table|view)$/",
-					"group": "1_inline1@2"
-				},
-				{
-					"command": "airdb.struct.export",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(table|view)$/",
-					"group": "1_inline1@3"
-				},
-				{
-					"command": "airdb.table.truncate",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "2_mysql@1"
-				},
-				{
-					"command": "airdb.table.drop",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == table",
-					"group": "2_mysql@2"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == tableGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.table",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == tableGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.column.up",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == column",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.column.down",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == column",
-					"group": "inline@2"
-				},
-				{
-					"command": "airdb.column.drop",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == column",
-					"group": "3_mysql@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == viewGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.view",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == viewGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.delete.view",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == view",
-					"group": "1_mysql@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == procedureGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.procedure",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == procedureGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.delete.procedure",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == procedure",
-					"group": "2_mysql@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == functionGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.function",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == functionGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.delete.function",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == function",
-					"group": "1_mysql@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == triggerGroup",
-					"group": "1_mysql@2"
-				},
-				{
-					"command": "airdb.template.trigger",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == triggerGroup",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.delete.trigger",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == trigger",
-					"group": "1_mysql@1"
-				},
-				{
-					"command": "airdb.connection.terminal",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == redisConnection",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.redis.connection.status",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == redisConnection",
-					"group": "connection"
-				},
-				{
-					"command": "airdb.redis.key.del",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(redisKey|redisFolder)$/",
-					"group": "inline"
-				},
-				{
-					"command": "airdb.kafka.topic.view",
-					"when": "view == activitybar.airdb.sql && viewItem == kafkaTopic",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.kafka.topic.send",
-					"when": "view == activitybar.airdb.sql && viewItem == kafkaTopic",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.rabbitmq.queue.view",
-					"when": "view == activitybar.airdb.sql && viewItem == rabbitmqQueue",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.rabbitmq.queue.send",
-					"when": "view == activitybar.airdb.sql && viewItem == rabbitmqQueue",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.refresh",
-					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/",
-					"group": "inline@-2"
-				},
-				{
-					"command": "airdb.s3.object.upload",
-					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.s3.folder.new",
-					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
-					"group": "s3@1"
-				},
-				{
-					"command": "airdb.s3.object.open",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.s3.object.download",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.s3.object.copy",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
-					"group": "s3@2"
-				},
-				{
-					"command": "airdb.s3.object.presign",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
-					"group": "s3@3"
-				},
-				{
-					"command": "airdb.s3.object.delete",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
-					"group": "s3@4"
-				},
-				{
-					"command": "airdb.s3.object.delete",
-					"when": "view == activitybar.airdb.sql && viewItem == s3Folder",
-					"group": "s3@4"
-				},
-				{
-					"command": "airdb.zookeeper.znode.open",
-					"when": "view == activitybar.airdb.sql && viewItem == zookeeperZnode",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.connection.delete",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
-					"group": "inline@0"
-				},
-				{
-					"command": "airdb.connection.terminal",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == sshConnection",
-					"group": "inline@1"
-				},
-				{
-					"command": "airdb.ssh.host.copy",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
-					"group": "0_connection@-2"
-				},
-				{
-					"command": "airdb.ssh.forward.port",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == sshConnection",
-					"group": "1_nosql@0"
-				},
-				{
-					"command": "airdb.ssh.socks.port",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == sshConnection",
-					"group": "1_nosql@1"
-				},
-				{
-					"command": "airdb.ssh.file.new",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
-					"group": "2_connection@2"
-				},
-				{
-					"command": "airdb.ssh.folder.new",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
-					"group": "2_connection@4"
-				},
-				{
-					"command": "airdb.ssh.path.copy",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(folder|file|link)/",
-					"group": "ssh@1"
-				},
-				{
-					"command": "airdb.ssh.folder.open",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem == folder",
-					"group": "ssh@2"
-				},
-				{
-					"command": "airdb.ssh.file.new",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
-					"group": "folder@0"
-				},
-				{
-					"command": "airdb.ssh.folder.new",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
-					"group": "folder@1"
-				},
-				{
-					"command": "airdb.ssh.file.upload",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
-					"group": "inline@-2"
-				},
-				{
-					"command": "airdb.ssh.file.delete",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /^(folder|ftpFolder|file|ftpFile|redisFolder)$/",
-					"group": "folder@4"
-				},
-				{
-					"command": "airdb.ssh.file.download",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(folder|file|ftpFile)/",
-					"group": "file@1"
-				},
-				{
-					"command": "airdb.ssh.file.download",
-					"when": "view =~ /activitybar.airdb.+?ql/ && viewItem =~ /(file|ftpFile)/",
-					"group": "inline@1"
-				}
-			]
-		},
-		"configuration": {
-			"type": "object",
-			"title": "%config.title%",
-			"properties": {
-				"airdb-config.defaultSelectLimit": {
-					"type": "integer",
-					"default": 100,
-					"description": "%config.defaultSelectLimit%"
-				},
-				"airdb-config.highlightSQLBlock": {
-					"type": "boolean",
-					"default": false,
-					"description": "%config.highlightSQLBlock%"
-				},
-				"airdb-config.preferConnectionName": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.preferConnectionName%"
-				},
-				"airdb-config.disableSqlCodeLen": {
-					"type": "boolean",
-					"default": false,
-					"description": "%config.disableSqlCodeLen%"
-				},
-				"airdb-config.showUser": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showUser%"
-				},
-				"airdb-config.showView": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showView%"
-				},
-				"airdb-config.showQuery": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showQuery%"
-				},
-				"airdb-config.showProcedure": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showProcedure%"
-				},
-				"airdb-config.showFunction": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showFunction%"
-				},
-				"airdb-config.showTrigger": {
-					"type": "boolean",
-					"default": true,
-					"description": "%config.showTrigger%"
-				},
-				"airdb-config.showLeftTables": {
-					"type": "boolean",
-					"default": false,
-					"description": "%config.showLeftTables%"
-				}
-			}
-		},
-		"viewsWelcome": [
-			{
-				"view": "activitybar.airdb.sql",
-				"contents": "%view.welcome.noConnections%"
-			}
-		]
-	},
-	"scripts": {
-		"dev": "webpack --progress",
-		"clean": "rimraf out",
-		"build": "npm run clean && webpack --progress --mode=production",
-		"lib": "webpack --config webpack.config.lib.js --progress --mode=production",
-		"package": "npx vsce package",
-		"publish": "npx vsce publish"
-	},
-	"devDependencies": {
-		"@antv/g2": "^4.0.9",
-		"@types/ioredis": "^4.22.0",
-		"@types/mongodb": "^3.6.3",
-		"@types/node": "^12.12.6",
-		"@types/pg": "^7.14.7",
-		"@types/redis": "^2.8.18",
-		"@types/ssh2": "^0.5.43",
-		"@types/tedious": "^4.0.3",
-		"@types/vscode": "1.73.0",
-		"@vscode/l10n-dev": "^0.0.35",
-		"@vue/compiler-sfc": "^3.5.39",
-		"copy-webpack-plugin": "^14.0.0",
-		"css-loader": "^7.1.4",
-		"html-webpack-plugin": "^5.6.7",
-		"postcss": "^8.2.1",
-		"postcss-loader": "^8.2.1",
-		"rimraf": "^6.0.1",
-		"style-loader": "^4.0.0",
-		"tailwindcss": "^2.0.2",
-		"ts-loader": "^9.6.2",
-		"typescript": "^5.6.2",
-		"vue-loader": "^17.4.2",
-		"vue-style-loader": "^4.1.2",
-		"webpack": "^5.108.4",
-		"webpack-cli": "^7.2.1"
-	},
-	"dependencies": {
-		"@aws-sdk/client-s3": "^3.1085.0",
-		"@aws-sdk/s3-request-presigner": "^3.1085.0",
-		"@clickhouse/client": "^1.20.0",
-		"@element-plus/icons-vue": "^2.3.2",
-		"@tdengine/websocket": "^3.5.0",
-		"@types/amqplib": "^0.10.8",
-		"@vscode/l10n": "^0.0.18",
-		"amqplib": "^2.0.1",
-		"axios": "^0.21.1",
-		"command-exists": "^1.2.9",
-		"comment-json": "^4.1.0",
-		"compare-versions": "^3.6.0",
-		"date-format": "^3.0.0",
-		"deepmerge": "^3.2.0",
-		"dmdb": "1.0.49630",
-		"duckdb": "^1.4.4",
-		"element-plus": "^2.14.3",
-		"esbuild": "^0.12.16",
-		"g2": "^2.3.13",
-		"ioredis": "^4.23.0",
-		"json-format-highlight": "^1.0.4",
-		"kafkajs": "^2.2.4",
-		"lodash": "^4.17.20",
-		"lodash.defaults": "^4.1.0",
-		"mongodb": "^3.6.9",
-		"mysql2": "^2.2.5",
-		"neo4j-driver": "^6.2.0",
-		"node-zookeeper-client": "^1.1.3",
-		"officegen": "^0.6.5",
-		"oracledb": "^7.0.0",
-		"pg": "^8.5.1",
-		"portfinder": "^1.0.26",
-		"pretty-bytes": "^5.3.0",
-		"progress-stream": "^2.0.0",
-		"readable-stream": "1.1.x",
-		"routington": "^1.0.3",
-		"snowflake-sdk": "^1.15.0",
-		"sqlstring": "^2.3.2",
-		"ssh2": "0.5.4",
-		"ssh2-streams": "^0.4.10",
-		"supports-color": "^9.0.1",
-		"ts-node": "^10.9.2",
-		"vue": "^3.5.39",
-		"vue-i18n": "^9.14.5",
-		"vue-router": "^4.6.3",
-		"vxe-table": "^4.19.25",
-		"xe-utils": "^4.0.11",
-		"xregexp": "2.0.0",
-		"xterm": "^4.12.0",
-		"xterm-addon-fit": "^0.5.0",
-		"xterm-addon-search": "^0.8.0",
-		"xterm-addon-web-links": "^0.4.0"
-	},
-	"__metadata": {
-		"id": "e2e981d6-f4da-4b69-a3ff-706de36aac5f",
-		"publisherDisplayName": "jry",
-		"publisherId": "jry"
-	}
+  "name": "dbclient",
+  "displayName": "Database Client",
+  "description": "Local-only database client for VS Code: SQL, NoSQL, brokers, SSH. No cloud, no account.",
+  "version": "2.0.6",
+  "publisher": "jry",
+  "icon": "resources/logo.png",
+  "engines": {
+    "vscode": "^1.73.0"
+  },
+  "l10n": "./l10n",
+  "categories": [
+    "Programming Languages",
+    "Keymaps"
+  ],
+  "keywords": [
+    "SQL",
+    "MySQL",
+    "Database",
+    "Postgresql",
+    "Redis"
+  ],
+  "activationEvents": [
+    "*"
+  ],
+  "overrides": {},
+  "main": "./out/extension",
+  "contributes": {
+    "languages": [
+      {
+        "id": "es",
+        "aliases": [
+          "ElasticSearch",
+          "es",
+          "elasticsearch"
+        ],
+        "extensions": [
+          "es"
+        ],
+        "configuration": "./syntaxes/es.configuration.json"
+      },
+      {
+        "id": "sql",
+        "extensions": [
+          ".sql",
+          ".dsql"
+        ],
+        "aliases": [
+          "SQL"
+        ],
+        "configuration": "./syntaxes/language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "sql",
+        "path": "./syntaxes/snippets.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "sql",
+        "scopeName": "source.sql",
+        "path": "./syntaxes/mysql.tmLanguage.json"
+      },
+      {
+        "language": "es",
+        "scopeName": "source.es",
+        "path": "./syntaxes/es.tmLanguage.json"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "activitybar-dbclient-sql",
+          "title": "%command.dbclient.app.name%",
+          "icon": "resources/icon/database-container.svg"
+        }
+      ]
+    },
+    "views": {
+      "activitybar-dbclient-sql": [
+        {
+          "id": "activitybar.dbclient.sql",
+          "name": "%command.view.database%"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "dbclient.connection.hideName",
+        "title": "%command.connection.hideName%",
+        "category": "DB Client",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "dbclient.struct.diff",
+        "title": "%command.struct.diff%",
+        "category": "DB Client",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "dbclient.history.open",
+        "title": "%command.history.open%",
+        "category": "DB Client",
+        "icon": "$(history)"
+      },
+      {
+        "command": "dbclient.setting.open",
+        "title": "%command.setting.open%",
+        "category": "DB Client",
+        "icon": "resources/icon/settings.svg"
+      },
+      {
+        "command": "dbclient.refresh",
+        "title": "%command.refresh%",
+        "category": "DB Client",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dbclient.host.copy",
+        "title": "%command.host.copy%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.name.copy",
+        "title": "%command.name.copy%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.query.add",
+        "title": "%command.query.add%",
+        "icon": "$(add)",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.query.rename",
+        "title": "%command.query.rename%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.query.run",
+        "title": "%command.query.run%",
+        "icon": "$(run)",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.add",
+        "title": "%command.connection.add%",
+        "icon": "$(add)",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.edit",
+        "title": "%command.connection.edit%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.open",
+        "title": "%command.connection.open%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.config",
+        "title": "%command.connection.config%",
+        "icon": "$(gear)",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.disable",
+        "title": "%command.connection.disable%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.server.info",
+        "title": "%command.server.info%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.delete",
+        "title": "%command.connection.delete%",
+        "category": "DB Client",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "dbclient.database.add",
+        "title": "%command.database.add%",
+        "icon": "$(add)",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.db.drop",
+        "title": "%command.db.drop%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.runQuery",
+        "title": "%command.runQuery%",
+        "category": "DB Client",
+        "icon": "$(run)"
+      },
+      {
+        "command": "dbclient.runAllQuery",
+        "title": "%command.runAllQuery%",
+        "category": "DB Client",
+        "icon": "$(run)"
+      },
+      {
+        "command": "dbclient.query.switch",
+        "title": "%command.query.switch%",
+        "category": "DB Client",
+        "icon": "$(symbol-file)"
+      },
+      {
+        "command": "dbclient.data.import",
+        "title": "%command.data.import%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.data.export",
+        "title": "%command.data.export%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.struct.export",
+        "title": "%command.struct.export%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.document.generate",
+        "title": "%command.document.generate%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.db.active",
+        "title": "%command.db.active%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.table.truncate",
+        "title": "%command.table.truncate%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.db.truncate",
+        "title": "%command.db.truncate%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.table.drop",
+        "title": "%command.table.drop%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.mock.run",
+        "title": "%command.mock.run%",
+        "category": "DB Client",
+        "icon": "$(run)"
+      },
+      {
+        "command": "dbclient.mock.table",
+        "title": "%command.mock.table%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.changeTableName",
+        "title": "%command.changeTableName%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.table.design",
+        "title": "%comman.table.design%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.column.add",
+        "title": "%command.column.add%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.column.up",
+        "title": "%command.column.up%",
+        "category": "DB Client",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "dbclient.column.down",
+        "title": "%command.column.down%",
+        "category": "DB Client",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "dbclient.table.source",
+        "title": "%command.table.source%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.view.source",
+        "title": "%command.view.source%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.table.pin",
+        "title": "%command.table.pin%",
+        "category": "DB Client",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "dbclient.table.unpin",
+        "title": "%command.table.unpin%",
+        "category": "DB Client",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "dbclient.column.update",
+        "title": "%command.column.update%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.column.drop",
+        "title": "%command.column.drop%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.template.sql",
+        "title": "%command.template.sql%",
+        "category": "DB Client",
+        "icon": "$(symbol-file)"
+      },
+      {
+        "command": "dbclient.template.table",
+        "title": "%command.template.table%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.template.view",
+        "title": "%command.template.view%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.template.procedure",
+        "title": "%command.template.procedure%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.template.trigger",
+        "title": "%command.template.trigger%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.template.function",
+        "title": "%command.template.function%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.template.user",
+        "title": "%command.template.user%",
+        "category": "DB Client",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbclient.delete.user",
+        "title": "%command.delete.user%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.user.grant",
+        "title": "%command.user.grant%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.change.user",
+        "title": "%command.change.user%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.delete.view",
+        "title": "%command.delete.view%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.delete.procedure",
+        "title": "%command.delete.procedure%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.delete.function",
+        "title": "%command.delete.function%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.delete.trigger",
+        "title": "%command.delete.trigger%",
+        "category": "MySQL"
+      },
+      {
+        "command": "dbclient.connection.terminal",
+        "title": "%command.connection.terminal%",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "dbclient.redis.connection.status",
+        "title": "%command.redis.connection.status%"
+      },
+      {
+        "command": "dbclient.redis.key.del",
+        "title": "%command.redis.key.del%",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "dbclient.redis.key.detail",
+        "title": "%command.redis.key.detail%"
+      },
+      {
+        "command": "dbclient.kafka.topic.view",
+        "title": "%command.kafka.topic.view%",
+        "category": "DB Client",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "dbclient.kafka.topic.send",
+        "title": "%command.kafka.topic.send%",
+        "category": "DB Client",
+        "icon": "$(send)"
+      },
+      {
+        "command": "dbclient.rabbitmq.queue.view",
+        "title": "%command.rabbitmq.queue.view%",
+        "category": "DB Client",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "dbclient.rabbitmq.queue.send",
+        "title": "%command.rabbitmq.queue.send%",
+        "category": "DB Client",
+        "icon": "$(send)"
+      },
+      {
+        "command": "dbclient.s3.object.open",
+        "title": "%command.s3.object.open%",
+        "category": "DB Client",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "dbclient.s3.object.download",
+        "title": "%command.s3.object.download%",
+        "category": "DB Client",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "dbclient.s3.object.delete",
+        "title": "%command.s3.object.delete%",
+        "category": "DB Client",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "dbclient.s3.object.copy",
+        "title": "%command.s3.object.copy%",
+        "category": "DB Client",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "dbclient.s3.object.presign",
+        "title": "%command.s3.object.presign%",
+        "category": "DB Client",
+        "icon": "$(link)"
+      },
+      {
+        "command": "dbclient.s3.object.upload",
+        "title": "%command.s3.object.upload%",
+        "category": "DB Client",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "dbclient.s3.folder.new",
+        "title": "%command.s3.folder.new%",
+        "category": "DB Client",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "dbclient.zookeeper.znode.open",
+        "title": "%command.zookeeper.znode.open%",
+        "category": "DB Client",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "dbclient.ssh.terminal.hear",
+        "title": "%command.ssh.terminal.hear%"
+      },
+      {
+        "command": "dbclient.ssh.path.copy",
+        "title": "%command.ssh.path.copy%"
+      },
+      {
+        "command": "dbclient.ssh.file.new",
+        "title": "%command.ssh.file.new%"
+      },
+      {
+        "command": "dbclient.ssh.folder.new",
+        "title": "%command.ssh.folder.new%"
+      },
+      {
+        "command": "dbclient.ssh.host.copy",
+        "title": "%command.ssh.host.copy%"
+      },
+      {
+        "command": "dbclient.ssh.forward.port",
+        "title": "%command.ssh.forward.port%"
+      },
+      {
+        "command": "dbclient.ssh.socks.port",
+        "title": "%command.ssh.socks.port%"
+      },
+      {
+        "command": "dbclient.ssh.folder.open",
+        "title": "%command.ssh.folder.open%"
+      },
+      {
+        "command": "dbclient.ssh.file.delete",
+        "title": "%command.ssh.file.delete%"
+      },
+      {
+        "command": "dbclient.ssh.file.download",
+        "title": "%command.ssh.file.download%",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "dbclient.ssh.file.upload",
+        "title": "%command.ssh.file.upload%",
+        "icon": "$(cloud-upload)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "dbclient.runQuery",
+        "key": "f9",
+        "when": "editorLangId == sql"
+      },
+      {
+        "command": "dbclient.runQuery",
+        "key": "ctrl+enter",
+        "when": "editorLangId == sql"
+      },
+      {
+        "command": "dbclient.runAllQuery",
+        "key": "ctrl+f9",
+        "when": "editorLangId == sql"
+      },
+      {
+        "command": "dbclient.runAllQuery",
+        "key": "ctrl+shift+enter",
+        "when": "editorLangId == sql"
+      },
+      {
+        "command": "dbclient.mock.run",
+        "when": "resourceFilename =~ /mock\\.json$/ ",
+        "key": "f9"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "dbclient.runQuery",
+          "when": "editorLangId == sql",
+          "group": "navigation@-2"
+        },
+        {
+          "command": "dbclient.runAllQuery",
+          "when": "editorLangId == sql",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dbclient.db.active",
+          "when": "editorLangId == sql",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "dbclient.mock.run",
+          "when": "resourceFilename =~ /mock.json$/ ",
+          "group": "navigation"
+        },
+        {
+          "command": "dbclient.runQuery",
+          "when": "editorLangId == sql || resourceFilename =~ /.sql$/ ",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "dbclient.connection.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dbclient.history.open",
+          "when": "view == activitybar.dbclient.sql",
+          "group": "navigation@0"
+        },
+        {
+          "command": "dbclient.connection.config",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@-3"
+        },
+        {
+          "command": "dbclient.connection.hideName",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@-5"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/",
+          "group": "inline@-2"
+        },
+        {
+          "command": "dbclient.connection.edit",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.connection.open",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+          "group": "1_mysql@3"
+        },
+        {
+          "command": "dbclient.connection.disable",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+          "group": "1_mysql@4"
+        },
+        {
+          "command": "dbclient.host.copy",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection)$/",
+          "group": "1_mysql@6"
+        },
+        {
+          "command": "dbclient.database.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == connection",
+          "group": "2_mysql@0"
+        },
+        {
+          "command": "dbclient.query.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == queryGroup",
+          "group": "2_mysql@0"
+        },
+        {
+          "command": "dbclient.query.rename",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == query",
+          "group": "2_mysql@0"
+        },
+        {
+          "command": "dbclient.query.run",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == query",
+          "group": "2_mysql@0"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/",
+          "group": "2_mysql@1"
+        },
+        {
+          "command": "dbclient.server.info",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == connection",
+          "group": "4_mysql@1"
+        },
+        {
+          "command": "dbclient.data.import",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == connection",
+          "group": "8_mysql@1"
+        },
+        {
+          "command": "dbclient.connection.delete",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+          "group": "10mysql@2"
+        },
+        {
+          "command": "dbclient.database.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == connection",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.connection.terminal",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|catalog)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "dbclient.query.switch",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(connection|catalog|database|esConnection|esIndex)$/",
+          "group": "inline@5"
+        },
+        {
+          "command": "dbclient.query.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == queryGroup",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.query.run",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == query",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.template.user",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == userGroup",
+          "group": "1_mysql@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == userGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.user",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == userGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.change.user",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == user",
+          "group": "1_mysql@-1"
+        },
+        {
+          "command": "dbclient.user.grant",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == user",
+          "group": "1_mysql@0"
+        },
+        {
+          "command": "dbclient.delete.user",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == user",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.name.copy",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(catalog|user|database|esColumn|column|table|view|esIndex|procedure|function|trigger|mongoTable|redisKey)$/",
+          "group": "-1_mysql@-5"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "3_mysql@0"
+        },
+        {
+          "command": "dbclient.db.truncate",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "4_mysql@4"
+        },
+        {
+          "command": "dbclient.db.drop",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(database|catalog)/",
+          "group": "4_mysql@5"
+        },
+        {
+          "command": "dbclient.data.export",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "mysql@5"
+        },
+        {
+          "command": "dbclient.struct.export",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "mysql@6"
+        },
+        {
+          "command": "dbclient.document.generate",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "mysql@7"
+        },
+        {
+          "command": "dbclient.data.import",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == database",
+          "group": "mysql@8"
+        },
+        {
+          "command": "dbclient.table.pin",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(table|view)$/ && table.pined == false",
+          "group": "inline@3"
+        },
+        {
+          "command": "dbclient.table.unpin",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(table|view)$/ && table.pined == true",
+          "group": "inline@3"
+        },
+        {
+          "command": "dbclient.table.drop",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table && false",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.table.design",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "1_inline@0"
+        },
+        {
+          "command": "dbclient.template.sql",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "inline@5"
+        },
+        {
+          "command": "dbclient.table.source",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(table)$/",
+          "group": "1_inline@2"
+        },
+        {
+          "command": "dbclient.view.source",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(view)$/",
+          "group": "1_inline@2"
+        },
+        {
+          "command": "dbclient.column.add",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "1_inline@6"
+        },
+        {
+          "command": "dbclient.mock.table",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "1_inline1@1"
+        },
+        {
+          "command": "dbclient.data.export",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(table|view)$/",
+          "group": "1_inline1@2"
+        },
+        {
+          "command": "dbclient.struct.export",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(table|view)$/",
+          "group": "1_inline1@3"
+        },
+        {
+          "command": "dbclient.table.truncate",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "2_mysql@1"
+        },
+        {
+          "command": "dbclient.table.drop",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == table",
+          "group": "2_mysql@2"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == tableGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.table",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == tableGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.column.up",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == column",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.column.down",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == column",
+          "group": "inline@2"
+        },
+        {
+          "command": "dbclient.column.drop",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == column",
+          "group": "3_mysql@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == viewGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.view",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == viewGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.delete.view",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == view",
+          "group": "1_mysql@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == procedureGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.procedure",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == procedureGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.delete.procedure",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == procedure",
+          "group": "2_mysql@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == functionGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.function",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == functionGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.delete.function",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == function",
+          "group": "1_mysql@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == triggerGroup",
+          "group": "1_mysql@2"
+        },
+        {
+          "command": "dbclient.template.trigger",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == triggerGroup",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.delete.trigger",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == trigger",
+          "group": "1_mysql@1"
+        },
+        {
+          "command": "dbclient.connection.terminal",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == redisConnection",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.redis.connection.status",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == redisConnection",
+          "group": "connection"
+        },
+        {
+          "command": "dbclient.redis.key.del",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(redisKey|redisFolder)$/",
+          "group": "inline"
+        },
+        {
+          "command": "dbclient.kafka.topic.view",
+          "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.kafka.topic.send",
+          "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.rabbitmq.queue.view",
+          "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.rabbitmq.queue.send",
+          "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.refresh",
+          "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/",
+          "group": "inline@-2"
+        },
+        {
+          "command": "dbclient.s3.object.upload",
+          "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.s3.folder.new",
+          "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+          "group": "s3@1"
+        },
+        {
+          "command": "dbclient.s3.object.open",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.s3.object.download",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.s3.object.copy",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+          "group": "s3@2"
+        },
+        {
+          "command": "dbclient.s3.object.presign",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+          "group": "s3@3"
+        },
+        {
+          "command": "dbclient.s3.object.delete",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+          "group": "s3@4"
+        },
+        {
+          "command": "dbclient.s3.object.delete",
+          "when": "view == activitybar.dbclient.sql && viewItem == s3Folder",
+          "group": "s3@4"
+        },
+        {
+          "command": "dbclient.zookeeper.znode.open",
+          "when": "view == activitybar.dbclient.sql && viewItem == zookeeperZnode",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.connection.delete",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
+          "group": "inline@0"
+        },
+        {
+          "command": "dbclient.connection.terminal",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == sshConnection",
+          "group": "inline@1"
+        },
+        {
+          "command": "dbclient.ssh.host.copy",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
+          "group": "0_connection@-2"
+        },
+        {
+          "command": "dbclient.ssh.forward.port",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == sshConnection",
+          "group": "1_nosql@0"
+        },
+        {
+          "command": "dbclient.ssh.socks.port",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == sshConnection",
+          "group": "1_nosql@1"
+        },
+        {
+          "command": "dbclient.ssh.file.new",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
+          "group": "2_connection@2"
+        },
+        {
+          "command": "dbclient.ssh.folder.new",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(sshConnection|ftpConnection)/",
+          "group": "2_connection@4"
+        },
+        {
+          "command": "dbclient.ssh.path.copy",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(folder|file|link)/",
+          "group": "ssh@1"
+        },
+        {
+          "command": "dbclient.ssh.folder.open",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem == folder",
+          "group": "ssh@2"
+        },
+        {
+          "command": "dbclient.ssh.file.new",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
+          "group": "folder@0"
+        },
+        {
+          "command": "dbclient.ssh.folder.new",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
+          "group": "folder@1"
+        },
+        {
+          "command": "dbclient.ssh.file.upload",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(folder|ftpFolder)/",
+          "group": "inline@-2"
+        },
+        {
+          "command": "dbclient.ssh.file.delete",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /^(folder|ftpFolder|file|ftpFile|redisFolder)$/",
+          "group": "folder@4"
+        },
+        {
+          "command": "dbclient.ssh.file.download",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(folder|file|ftpFile)/",
+          "group": "file@1"
+        },
+        {
+          "command": "dbclient.ssh.file.download",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && viewItem =~ /(file|ftpFile)/",
+          "group": "inline@1"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "title": "%config.title%",
+      "properties": {
+        "dbclient-config.defaultSelectLimit": {
+          "type": "integer",
+          "default": 100,
+          "description": "%config.defaultSelectLimit%"
+        },
+        "dbclient-config.highlightSQLBlock": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.highlightSQLBlock%"
+        },
+        "dbclient-config.preferConnectionName": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.preferConnectionName%"
+        },
+        "dbclient-config.disableSqlCodeLen": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.disableSqlCodeLen%"
+        },
+        "dbclient-config.showUser": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showUser%"
+        },
+        "dbclient-config.showView": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showView%"
+        },
+        "dbclient-config.showQuery": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showQuery%"
+        },
+        "dbclient-config.showProcedure": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showProcedure%"
+        },
+        "dbclient-config.showFunction": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showFunction%"
+        },
+        "dbclient-config.showTrigger": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showTrigger%"
+        },
+        "dbclient-config.showLeftTables": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.showLeftTables%"
+        }
+      }
+    },
+    "viewsWelcome": [
+      {
+        "view": "activitybar.dbclient.sql",
+        "contents": "%view.welcome.noConnections%"
+      }
+    ]
+  },
+  "scripts": {
+    "dev": "webpack --progress",
+    "clean": "rimraf out",
+    "build": "npm run clean && npm run typecheck && webpack --progress --mode=production",
+    "lib": "webpack --config webpack.config.lib.js --progress --mode=production",
+    "package": "npx vsce package",
+    "publish": "npx vsce publish",
+    "lint": "oxlint src",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint"
+  },
+  "devDependencies": {
+    "@antv/g2": "^4.0.9",
+    "@types/ioredis": "^4.22.0",
+    "@types/mongodb": "^3.6.3",
+    "@types/node": "^12.12.6",
+    "@types/pg": "^7.14.7",
+    "@types/redis": "^2.8.18",
+    "@types/ssh2": "^0.5.43",
+    "@types/tedious": "^4.0.3",
+    "@types/vscode": "1.73.0",
+    "@vscode/l10n-dev": "^0.0.35",
+    "@vue/compiler-sfc": "^3.5.39",
+    "@vxe-ui/core": "^4.5.11",
+    "copy-webpack-plugin": "^14.0.0",
+    "css-loader": "^7.1.4",
+    "esbuild-loader": "^4.5.0",
+    "html-webpack-plugin": "^5.6.7",
+    "oxlint": "^1.95.0",
+    "postcss": "^8.2.1",
+    "postcss-loader": "^8.2.1",
+    "rimraf": "^6.0.1",
+    "style-loader": "^4.0.0",
+    "tailwindcss": "^2.0.2",
+    "typescript": "^7.0.2",
+    "vue-loader": "^17.4.2",
+    "vue-style-loader": "^4.1.2",
+    "webpack": "^5.108.4",
+    "webpack-cli": "^7.2.1"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1085.0",
+    "@aws-sdk/s3-request-presigner": "^3.1085.0",
+    "@clickhouse/client": "^1.20.0",
+    "@element-plus/icons-vue": "^2.3.2",
+    "@tdengine/websocket": "^3.5.0",
+    "@types/amqplib": "^0.10.8",
+    "@vscode/l10n": "^0.0.18",
+    "amqplib": "^2.0.1",
+    "axios": "^0.21.1",
+    "command-exists": "^1.2.9",
+    "comment-json": "^4.1.0",
+    "compare-versions": "^3.6.0",
+    "date-format": "^3.0.0",
+    "deepmerge": "^3.2.0",
+    "dmdb": "1.0.49630",
+    "duckdb": "^1.4.4",
+    "element-plus": "^2.14.3",
+    "esbuild": "^0.12.16",
+    "g2": "^2.3.13",
+    "ioredis": "^4.23.0",
+    "json-format-highlight": "^1.0.4",
+    "kafkajs": "^2.2.4",
+    "lodash": "^4.17.20",
+    "lodash.defaults": "^4.1.0",
+    "mongodb": "^3.6.9",
+    "mysql2": "^2.2.5",
+    "neo4j-driver": "^6.2.0",
+    "node-zookeeper-client": "^1.1.3",
+    "officegen": "^0.6.5",
+    "oracledb": "^7.0.0",
+    "pg": "^8.5.1",
+    "portfinder": "^1.0.26",
+    "pretty-bytes": "^5.3.0",
+    "progress-stream": "^2.0.0",
+    "readable-stream": "1.1.x",
+    "routington": "^1.0.3",
+    "snowflake-sdk": "^1.15.0",
+    "sqlstring": "^2.3.2",
+    "ssh2": "0.5.4",
+    "ssh2-streams": "^0.4.10",
+    "supports-color": "^9.0.1",
+    "ts-node": "^10.9.2",
+    "vue": "^3.5.39",
+    "vue-i18n": "^9.14.5",
+    "vue-router": "^4.6.3",
+    "vxe-table": "^4.19.25",
+    "xe-utils": "^4.0.11",
+    "xregexp": "2.0.0",
+    "xterm": "^4.12.0",
+    "xterm-addon-fit": "^0.5.0",
+    "xterm-addon-search": "^0.8.0",
+    "xterm-addon-web-links": "^0.4.0"
+  },
+  "__metadata": {
+    "id": "e2e981d6-f4da-4b69-a3ff-706de36aac5f",
+    "publisherDisplayName": "jry",
+    "publisherId": "jry"
+  }
 }

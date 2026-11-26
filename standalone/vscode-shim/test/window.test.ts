@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { HostMessageGroup, HostRequest } from "@airdb-standalone/protocol";
+import type { HostMessageGroup, HostRequest } from "@dbclient-standalone/protocol";
 import { createVscodeApi, type WebviewPanelBridgeRegistration } from "../src";
 
 describe("window IPC API", () => {

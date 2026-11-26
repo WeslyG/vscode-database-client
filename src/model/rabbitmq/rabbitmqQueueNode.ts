@@ -15,7 +15,7 @@ export class RabbitMQQueueNode extends RabbitMQBaseNode {
         this.description = `messages ${meta.messages || 0}`;
         this.init(parent);
         this.command = {
-            command: "airdb.rabbitmq.queue.view",
+            command: "dbclient.rabbitmq.queue.view",
             title: "View RabbitMQ Messages",
             arguments: [this],
         };

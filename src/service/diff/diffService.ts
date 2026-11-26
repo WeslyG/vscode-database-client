@@ -1,18 +1,18 @@
-import { DatabaseType } from "@/common/constants";
-import { Global } from "@/common/global";
-import { Node } from "@/model/interface/node";
-import { TableNode } from "@/model/main/tableNode";
-import { NodeUtil } from "@/model/nodeUtil";
-import { ColumnNode } from "@/model/other/columnNode";
-import { DbTreeDataProvider } from "@/provider/treeDataProvider";
-import { ViewManager } from "@/common/viewManager";
-import { DatabaseCache } from "../common/databaseCache";
-import { ConnectionManager } from "../connectionManager";
-import { QueryUnit } from "../queryUnit";
-import { SchemaNode } from "@/model/database/schemaNode";
-import { UserGroup } from "@/model/database/userGroup";
-import { TableGroup } from "@/model/main/tableGroup";
-import { InfoNode } from "@/model/other/infoNode";
+import { DatabaseType } from "@/common/constants"
+import { Global } from "@/common/global"
+import { Node } from "@/model/interface/node"
+import { TableNode } from "@/model/main/tableNode"
+import { NodeUtil } from "@/model/nodeUtil"
+import { ColumnNode } from "@/model/other/columnNode"
+import { DbTreeDataProvider } from "@/provider/treeDataProvider"
+import { ViewManager } from "@/common/viewManager"
+
+import { ConnectionManager } from "../connectionManager"
+import { QueryUnit } from "../queryUnit"
+
+import { UserGroup } from "@/model/database/userGroup"
+import { TableGroup } from "@/model/main/tableGroup"
+import { InfoNode } from "@/model/other/infoNode"
 import * as vscode from "vscode";
 
 export class DiffService {
@@ -62,9 +62,7 @@ export class DiffService {
             })
         })
 
-
     }
-
 
     private async compareTables(fromTables: Node[], toTables: Node[]) {
         let toTablesMap = {}

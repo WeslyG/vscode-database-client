@@ -111,7 +111,7 @@ function humanizePlaceholder(value: string): string {
 }
 
 function humanizeCommand(value: string): string {
-  const meaningful = value.replace(/^airdb\./, "").split(".").filter(Boolean);
+  const meaningful = value.replace(/^dbclient\./, "").split(".").filter(Boolean);
   const words = meaningful.length > 0 ? meaningful : [value];
   return words.map((word) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`).join(" ");
 }

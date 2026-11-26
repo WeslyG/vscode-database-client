@@ -21,7 +21,7 @@ export default class KeyNode extends RedisBaseNode {
         }
         this.command = {
             title: vscode.l10n.t('View Key Detail'),
-            command: 'airdb.redis.key.detail',
+            command: 'dbclient.redis.key.detail',
             arguments: [this]
         }
     }

@@ -1,13 +1,12 @@
-import { Constants, ModelType } from "@/common/constants";
-import { Util } from "@/common/util";
-import { Node } from "@/model/interface/node";
+import { Constants, ModelType } from "@/common/constants"
+import { Util } from "@/common/util"
+
 import * as path from "path";
-import { ThemeColor, ThemeIcon } from "vscode";
-import KeyNode from "./keyNode";
-import RedisBaseNode from "./redisBaseNode";
-import { DbNode } from "./dbNode";
-import { Console } from "../../common/Console";
-import { InfoNode } from "../other/infoNode";
+
+import KeyNode from "./keyNode"
+import RedisBaseNode from "./redisBaseNode"
+
+import { InfoNode } from "../other/infoNode"
 import * as vscode from "vscode";
 
 export class RedisFolderNode extends RedisBaseNode {
@@ -24,7 +23,6 @@ export class RedisFolderNode extends RedisBaseNode {
     public async getChildren() {
         let keyLisWithPrefix = await this.getKeyList()
         return RedisFolderNode.buildChilds(this, keyLisWithPrefix)
-        return []
     }
 
     public static buildChilds(parent: RedisBaseNode, keys: string[]) {

@@ -17,8 +17,8 @@ assert.strictEqual(kingbase.dropTable("public", "demo"), "DROP TABLE IF EXISTS \
 assert.strictEqual(dameng.dropTable("SYSDBA", "DEMO"), "DROP TABLE IF EXISTS \"SYSDBA\".\"DEMO\";");
 
 assert.strictEqual(
-  buildInsertStatement(kingbase, "public", "demo", [{ id: 1, name: "AirDB" }]),
-  "INSERT INTO \"public\".\"demo\" (\"id\",\"name\") VALUES (1,'AirDB');"
+  buildInsertStatement(kingbase, "public", "demo", [{ id: 1, name: "DB Client" }]),
+  "INSERT INTO \"public\".\"demo\" (\"id\",\"name\") VALUES (1,'DB Client');"
 );
 assert.strictEqual(
   buildInsertStatement(dameng, "SYSDBA", "DEMO", [{ ID: 1, NAME: null }]),

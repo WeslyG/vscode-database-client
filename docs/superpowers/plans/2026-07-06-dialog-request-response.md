@@ -28,7 +28,7 @@
 - Modify: `standalone/extension-host/test/stdinMessageLoop.test.ts`
 
 **Interfaces:**
-- Consumes: `RequestStore` and `HostResponse` from `@airdb-standalone/protocol`.
+- Consumes: `RequestStore` and `HostResponse` from `@dbclient-standalone/protocol`.
 - Produces: `IpcBridge.handleResponse(response: HostResponse): boolean`.
 
 - [ ] **Step 1: Add failing IpcBridge request test**
@@ -37,7 +37,7 @@ Create `standalone/extension-host/test/ipcBridge.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { createRequest, createResponse } from "@airdb-standalone/protocol";
+import { createRequest, createResponse } from "@dbclient-standalone/protocol";
 import { IpcBridge } from "../src/ipcBridge";
 
 describe("IpcBridge", () => {
@@ -50,8 +50,8 @@ describe("IpcBridge", () => {
     const sent = JSON.parse(written[0]);
     expect(sent).toMatchObject({ kind: "request", id: request.id, group: "dialog.showInputBox" });
 
-    expect(bridge.handleResponse(createResponse(request, "AirDB"))).toBe(true);
-    await expect(result).resolves.toBe("AirDB");
+    expect(bridge.handleResponse(createResponse(request, "DB Client"))).toBe(true);
+    await expect(result).resolves.toBe("DB Client");
   });
 });
 ```
@@ -66,7 +66,7 @@ Append to `standalone/extension-host/test/stdinMessageLoop.test.ts`:
     const written: string[] = [];
     const response = createResponse(
       { id: "frontend-response", group: "dialog.showInputBox" },
-      "AirDB"
+      "DB Client"
     );
     const routed: unknown[] = [];
     const handled: unknown[] = [];
@@ -100,7 +100,7 @@ Append to `standalone/extension-host/test/stdinMessageLoop.test.ts`:
 Modify `standalone/extension-host/src/ipcBridge.ts`:
 
 ```ts
-import { RequestStore, createNotification, type HostMessageGroup, type HostRequest, type HostResponse } from "@airdb-standalone/protocol";
+import { RequestStore, createNotification, type HostMessageGroup, type HostRequest, type HostResponse } from "@dbclient-standalone/protocol";
 ```
 
 Inside `IpcBridge` add:
@@ -157,8 +157,8 @@ startStdinMessageLoop(process.stdin, controller, (line) => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Commit:
@@ -197,7 +197,7 @@ Append to `standalone/app/src/bridge/hostBridge.test.ts`:
         sent.push(message);
       }
     });
-    const response = createResponse({ id: "dialog-1", group: "dialog.showInputBox" }, "AirDB");
+    const response = createResponse({ id: "dialog-1", group: "dialog.showInputBox" }, "DB Client");
 
     await bridge.sendHostResponse(response);
 
@@ -348,8 +348,8 @@ Modify `standalone/app/src/bridge/messageHandlers.ts` before the notification sw
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- hostBridge.test.ts workbenchStore.test.ts messageHandlers.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- hostBridge.test.ts workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Commit:
@@ -389,7 +389,7 @@ It should render only `dialogs[0]`. For input boxes, submit text. For quick pick
 Modify `standalone/app/src/App.tsx` imports:
 
 ```ts
-import { createResponse, type HostMessage, type ResolveTreeChildrenResponse } from "@airdb-standalone/protocol";
+import { createResponse, type HostMessage, type ResolveTreeChildrenResponse } from "@dbclient-standalone/protocol";
 import { listenToHostMessages, sendHostRequest, sendHostResponse } from "./bridge/hostBridge";
 import type { DialogState } from "./workbench/types";
 ```
@@ -439,9 +439,9 @@ Append minimal overlay styles to `standalone/app/src/styles.css` for `.dialog-ho
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Commit:
@@ -464,7 +464,7 @@ git commit -m "feat: render frontend dialogs"
 
 - [ ] **Step 1: Add smoke script**
 
-Create `standalone/scripts/smoke-dialog-ipc.mjs` that starts the extension host, sends `command.execute` for `airdb.password.set`, waits for `dialog.showInputBox`, responds with `"standalone-password"`, and verifies the command response completes.
+Create `standalone/scripts/smoke-dialog-ipc.mjs` that starts the extension host, sends `command.execute` for `dbclient.password.set`, waits for `dialog.showInputBox`, responds with `"standalone-password"`, and verifies the command response completes.
 
 - [ ] **Step 2: Add npm script**
 
@@ -481,7 +481,7 @@ Add README section with:
 ```bash
 cd standalone
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
 npm run smoke:dialog-ipc
 ```
@@ -492,7 +492,7 @@ Run:
 
 ```powershell
 npm --prefix standalone run build
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
 npm --prefix standalone run smoke:dialog-ipc
 ```

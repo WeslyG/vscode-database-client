@@ -1,19 +1,18 @@
-import { Console } from "@/common/Console";
-import { ConfigKey, Constants, ModelType } from "@/common/constants";
-import { Global } from "@/common/global";
-import { Util } from "@/common/util";
-import { ViewManager } from "@/common/viewManager";
-import { CommandKey, Node } from "@/model/interface/node";
-import { NodeUtil } from "@/model/nodeUtil";
+import { Console } from "@/common/Console"
+import { ConfigKey, Constants, ModelType } from "@/common/constants"
+import { Global } from "@/common/global"
+import { Util } from "@/common/util"
+import { ViewManager } from "@/common/viewManager"
+import { CommandKey, Node } from "@/model/interface/node"
+import { NodeUtil } from "@/model/nodeUtil"
 import * as path from "path";
 import * as vscode from "vscode";
-import { RedisFolderNode } from "./folderNode";
-import RedisBaseNode from "./redisBaseNode";
-import { DbNode } from "./dbNode";
+
+import RedisBaseNode from "./redisBaseNode"
+import { DbNode } from "./dbNode"
 var commandExistsSync = require('command-exists').sync;
 
 export class RedisConnectionNode extends RedisBaseNode {
-
 
     contextValue = ModelType.REDIS_CONNECTION;
     iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, `image/redis_connection.png`);

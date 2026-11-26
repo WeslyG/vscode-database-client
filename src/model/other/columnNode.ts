@@ -27,7 +27,7 @@ export class ColumnNode extends Node implements CopyAble {
             this.iconPath = new vscode.ThemeIcon("symbol-field");
         }
         this.command = {
-            command: "airdb.column.update",
+            command: "dbclient.column.update",
             title: vscode.l10n.t("Update Column Statement"),
             arguments: [this, true],
         }

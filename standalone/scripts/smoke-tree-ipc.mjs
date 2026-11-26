@@ -10,15 +10,15 @@ const request = {
   kind: "request",
   id: "smoke-tree-root",
   group: "tree.resolveChildren",
-  payload: { viewId: "activitybar.airdb.sql" }
+  payload: { viewId: "activitybar.dbclient.sql" }
 };
 
 const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });

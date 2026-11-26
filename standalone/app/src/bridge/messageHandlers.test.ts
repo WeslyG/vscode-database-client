@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createNotification } from "@airdb-standalone/protocol";
+import { createNotification } from "@dbclient-standalone/protocol";
 import { mapHostMessageToActions } from "./messageHandlers";
 
 describe("mapHostMessageToActions", () => {
@@ -278,7 +278,7 @@ describe("mapHostMessageToActions", () => {
           manifest: {
             contributes: {
               viewsContainers: {
-                activitybar: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+                activitybar: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
               }
             }
           }
@@ -288,7 +288,7 @@ describe("mapHostMessageToActions", () => {
 
     expect(actions[0]).toMatchObject({
       type: "containers/register",
-      containers: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+      containers: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
     });
   });
 

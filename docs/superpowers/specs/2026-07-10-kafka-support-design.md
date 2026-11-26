@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Apache Kafka support to AirDB as a NoSQL connection type. The first version supports connection management, topic and consumer group browsing, one-shot message reads, and manual message production.
+Add Apache Kafka support to DB Client as a NoSQL connection type. The first version supports connection management, topic and consumer group browsing, one-shot message reads, and manual message production.
 
 ## Scope
 
@@ -36,7 +36,7 @@ Primary references:
 
 ## Architecture
 
-Kafka is modeled as a NoSQL connection, similar to Redis and ElasticSearch. It uses `CacheKey.NOSQL_CONNECTION`, appears in `activitybar.airdb.nosql`, and has dedicated model nodes instead of trying to reuse SQL schema/table nodes.
+Kafka is modeled as a NoSQL connection, similar to Redis and ElasticSearch. It uses `CacheKey.NOSQL_CONNECTION`, appears in `activitybar.dbclient.nosql`, and has dedicated model nodes instead of trying to reuse SQL schema/table nodes.
 
 The connection layer provides a focused `KafkaConnection` wrapper around KafkaJS. It exposes broker connectivity checks, admin operations, short-lived consumers for message reads, and producer operations for manual sends. Tree nodes call Kafka-specific methods directly instead of passing Kafka operations through SQL query strings.
 
@@ -51,7 +51,7 @@ Add Kafka to `src/vue/connect/index.vue` with a `KA` logo and defaults:
 - `dbType`: `Kafka`
 - `host`: `127.0.0.1:9092`
 - `port`: `null`
-- `clientId`: `airdb`
+- `clientId`: `dbclient`
 - `kafkaAuth`: `none`
 - `useSSL`: `false`
 
@@ -139,7 +139,7 @@ Output rows:
 - headers
 - partition
 
-Message reads use a short-lived consumer with a generated group id such as `airdb-preview-${Date.now()}`. It subscribes to one topic, seeks when an explicit offset is requested, collects up to `limit`, then disconnects.
+Message reads use a short-lived consumer with a generated group id such as `dbclient-preview-${Date.now()}`. It subscribes to one topic, seeks when an explicit offset is requested, collects up to `limit`, then disconnects.
 
 ### Message Producer
 

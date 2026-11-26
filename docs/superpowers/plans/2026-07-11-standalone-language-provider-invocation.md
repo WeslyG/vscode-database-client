@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a generic standalone IPC path that can invoke registered VS Code completion, hover, document symbol, and range formatting providers from AirDB-like extensions.
+**Goal:** Add a generic standalone IPC path that can invoke registered VS Code completion, hover, document symbol, and range formatting providers from DB Client-like extensions.
 
 **Architecture:** Keep provider registration in `vscode-shim`, share one `LanguageProviderRegistry` across every extension API instance, and dispatch typed `language.*` requests inside the Node extension host. The Tauri app gets a focused request helper only; no editor UI lifecycle or reducer state is added in this phase.
 
@@ -10,10 +10,10 @@
 
 ## Global Constraints
 
-- Keep the host generic for VS Code API compatibility; do not add an AirDB-only Host API.
-- Keep the default prepared standalone extension set AirDB-only unless explicitly changed.
+- Keep the host generic for VS Code API compatibility; do not add an DB Client-only Host API.
+- Keep the default prepared standalone extension set DB Client-only unless explicitly changed.
 - Do not claim full VS Code API compatibility until the coverage matrix and fixture extension suite prove it.
-- Preserve the existing AirDB packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
+- Preserve the existing DB Client packaged path: `prepare:extensions`, `check:prepared-extensions`, tree IPC, webview IPC, isolated extension IPC, NSIS smoke.
 - Add compatibility through focused, tested `vscode-shim` and protocol surfaces.
 - Keep diagnostics observational; diagnostics must not change activation semantics.
 - Avoid bundling optional native database drivers by default unless a separate packaging strategy is chosen.
@@ -238,7 +238,7 @@ function textDocument() {
 }
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- languages.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- languages.test.ts`
 
 Expected: FAIL because `LanguageProviderRegistry`, `DocumentSymbol`, and `SymbolKind` do not exist.
 
@@ -520,11 +520,11 @@ export * from "./textDocument.js";
 
 - [x] **Step 5: Verify Task 1**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- languages.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- languages.test.ts`
 
 Expected: PASS.
 
-Run: `npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim`
+Run: `npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim`
 
 Expected: PASS.
 
@@ -554,7 +554,7 @@ git commit -m "feat: add standalone language provider registry"
 - Produces request groups: `language.provideCompletionItems`, `language.provideHover`, `language.provideDocumentSymbols`, `language.provideDocumentRangeFormattingEdits`
 - Produces: `LanguagePositionDto`, `LanguageRangeDto`, `ProvideCompletionItemsPayload`, `ProvideCompletionItemsResponse`, `ProvideHoverPayload`, `ProvideHoverResponse`, `ProvideDocumentSymbolsPayload`, `ProvideDocumentSymbolsResponse`, `ProvideDocumentRangeFormattingEditsPayload`, `ProvideDocumentRangeFormattingEditsResponse`
 - Consumes: `LanguageProviderRegistry` from Task 1
-- Consumes: `textDocumentFromDto`, `Position`, and `Range` from `@airdb-standalone/vscode-shim`
+- Consumes: `textDocumentFromDto`, `Position`, and `Range` from `@dbclient-standalone/vscode-shim`
 - Produces: JSON-safe normalized provider response DTOs
 
 - [x] **Step 1: Add failing protocol DTO tests**
@@ -650,7 +650,7 @@ type ProvideDocumentRangeFormattingEditsPayload,
 type ProvideDocumentRangeFormattingEditsResponse
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts`
 
 Expected: FAIL because the `language.*` groups and DTOs are not defined.
 
@@ -671,7 +671,7 @@ import {
   Range,
   SymbolKind,
   TextEdit
-} from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/vscode-shim";
 import {
   normalizeCompletionResults,
   normalizeDocumentRangeFormattingResults,
@@ -833,8 +833,8 @@ import {
   LanguageProviderRegistry,
   Position,
   createLanguagesApi
-} from "@airdb-standalone/vscode-shim";
-import type { HostTextDocumentDto } from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/vscode-shim";
+import type { HostTextDocumentDto } from "@dbclient-standalone/protocol";
 ```
 
 Add this helper to the bottom of `extensionHostController.test.ts`:
@@ -858,7 +858,7 @@ function sqlDocument(): HostTextDocumentDto {
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- languageProviderProtocol.test.ts extensionHostController.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- languageProviderProtocol.test.ts extensionHostController.test.ts
 ```
 
 Expected: FAIL because `languageProviderProtocol.ts` and controller dispatch do not exist.
@@ -985,8 +985,8 @@ import {
   type ProvideDocumentRangeFormattingEditsResponse,
   type ProvideDocumentSymbolsResponse,
   type ProvideHoverResponse
-} from "@airdb-standalone/protocol";
-import { Position, Range } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import { Position, Range } from "@dbclient-standalone/vscode-shim";
 
 export function positionFromDto(dto: LanguagePositionDto): Position {
   return new Position(numberOrZero(dto.line), numberOrZero(dto.character));
@@ -1166,8 +1166,8 @@ import {
   type ProvideDocumentRangeFormattingEditsPayload,
   type ProvideDocumentSymbolsPayload,
   type ProvideHoverPayload
-} from "@airdb-standalone/protocol";
-import { type LanguageProviderRegistry, textDocumentFromDto } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/protocol";
+import { type LanguageProviderRegistry, textDocumentFromDto } from "@dbclient-standalone/vscode-shim";
 import {
   normalizeCompletionResults,
   normalizeDocumentRangeFormattingResults,
@@ -1249,7 +1249,7 @@ import {
   LanguageProviderRegistry,
   WorkspaceConfigurationStore,
   createVscodeApi
-} from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/vscode-shim";
 ```
 
 Extend `ExtensionLoaderOptions`:
@@ -1279,7 +1279,7 @@ languageProviderRegistry: this.languageProviderRegistry,
 In `standalone/extension-host/src/main.ts`, import and instantiate the registry:
 
 ```ts
-import { AuthenticationRegistry, CommandRegistry, LanguageProviderRegistry } from "@airdb-standalone/vscode-shim";
+import { AuthenticationRegistry, CommandRegistry, LanguageProviderRegistry } from "@dbclient-standalone/vscode-shim";
 ```
 
 Add near the existing registries:
@@ -1309,7 +1309,7 @@ Append this case to `standalone/extension-host/test/extensionLoader.test.ts`:
 
 ```ts
 it("shares language providers registered during activation", async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-language-providers-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-language-providers-"));
   const extensionPath = path.join(root, "language-provider");
   const languageProviderRegistry = new LanguageProviderRegistry();
 
@@ -1351,9 +1351,9 @@ it("shares language providers registered during activation", async () => {
 });
 ```
 
-Add `LanguageProviderRegistry` to the existing import from `@airdb-standalone/vscode-shim`.
+Add `LanguageProviderRegistry` to the existing import from `@dbclient-standalone/vscode-shim`.
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionLoader.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionLoader.test.ts`
 
 Expected before implementation is complete: FAIL because `ExtensionLoaderOptions.languageProviderRegistry` is not wired. Expected after Step 6: PASS.
 
@@ -1362,9 +1362,9 @@ Expected before implementation is complete: FAIL because `ExtensionLoaderOptions
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- languageProviderProtocol.test.ts extensionHostController.test.ts extensionLoader.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- languageProviderProtocol.test.ts extensionHostController.test.ts extensionLoader.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -1406,7 +1406,7 @@ import type {
   ProvideDocumentRangeFormattingEditsResponse,
   ProvideDocumentSymbolsResponse,
   ProvideHoverResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { createLanguageProviderBridge, type LanguageProviderBridgeTransport } from "./languageProviders";
 
 const document: HostTextDocumentDto = {
@@ -1492,7 +1492,7 @@ describe("language provider bridge", () => {
 });
 ```
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/app -- languageProviders.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/app -- languageProviders.test.ts`
 
 Expected: FAIL because `languageProviders.ts` does not exist.
 
@@ -1511,7 +1511,7 @@ import type {
   ProvideDocumentSymbolsResponse,
   ProvideHoverPayload,
   ProvideHoverResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import { sendHostRequest } from "./hostBridge";
 
 export interface LanguageProviderBridgeTransport {
@@ -1571,8 +1571,8 @@ export const languageProviderBridge = createLanguageProviderBridge();
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/app -- languageProviders.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- languageProviders.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.
@@ -1870,7 +1870,7 @@ Do not move language providers to full implemented support.
 In `standalone/README.md`, update the `VS Code API Compatibility IPC Smoke Test` paragraph to include language providers:
 
 ```md
-The smoke test starts the Node extension host with the separate `extension-host/test/fixtures-compat` fixture and verifies configuration updates, file watchers, URI/RelativePattern helpers, sidebar webview views, progress IPC, completion/hover/document-symbol/range-formatting provider IPC, extension exports, context-key-filtered menus, secret storage, and command discovery. It does not change the default AirDB-only prepared extension set.
+The smoke test starts the Node extension host with the separate `extension-host/test/fixtures-compat` fixture and verifies configuration updates, file watchers, URI/RelativePattern helpers, sidebar webview views, progress IPC, completion/hover/document-symbol/range-formatting provider IPC, extension exports, context-key-filtered menus, secret storage, and command discovery. It does not change the default DB Client-only prepared extension set.
 ```
 
 - [x] **Step 5: Verify Task 4**
@@ -1878,7 +1878,7 @@ The smoke test starts the Node extension host with the separate `extension-host/
 Run:
 
 ```bash
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionHostController.test.ts extensionLoader.test.ts languageProviderProtocol.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionHostController.test.ts extensionLoader.test.ts languageProviderProtocol.test.ts
 npm --prefix standalone run test
 npm --prefix standalone run typecheck
 npm --prefix standalone run build
@@ -1902,7 +1902,7 @@ git commit -m "test: cover language provider ipc compatibility"
 - [ ] `git status --short --branch` shows only intentional changes before each commit.
 - [x] Plan checkboxes reflect completed tasks after every task commit.
 - [x] `standalone/docs/vscode-api-coverage.md` says language provider invocation is partial IPC support, not full VS Code compatibility.
-- [x] Default prepared extensions remain AirDB-only.
+- [x] Default prepared extensions remain DB Client-only.
 - [x] `feature/extension-diagnostics-panel` remains historical context only; no branch juggling is required for this phase.
 - [x] Final verification commands pass:
 

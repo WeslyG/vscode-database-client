@@ -1,4 +1,5 @@
 var util = require('util');
+var vscode = require('vscode');
 var defaults = require('lodash.defaults');
 
 var ConfigError = function (message, extra) {

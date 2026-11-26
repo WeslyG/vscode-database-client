@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Keep compatibility generic for VS Code-style extensions; do not introduce an AirDB-only Host API.
+- Keep compatibility generic for VS Code-style extensions; do not introduce an DB Client-only Host API.
 - Reuse the existing `dialog.showOpenDialog` request group; `showSaveDialog` continues to send `{ save: true }`.
 - Use JSON-safe file URI DTOs only: `{ "scheme": "file", "fsPath": "C:/path/to/file.sql" }`.
 - Map cancel responses serialized as `null` to `undefined` in extension code.
@@ -93,7 +93,7 @@ import {
 
 - [ ] **Step 2: Run protocol test and verify it fails**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts`
 
 Expected: FAIL with TypeScript error that `HostFileUriDto` is not exported.
 
@@ -110,7 +110,7 @@ export interface HostFileUriDto {
 
 - [ ] **Step 4: Run protocol test and verify it passes**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts`
 
 Expected: PASS.
 
@@ -201,7 +201,7 @@ it("maps cancelled showSaveDialog responses to undefined", async () => {
 
 - [ ] **Step 6: Run shim tests and verify they fail**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts`
 
 Expected: FAIL because `showOpenDialog` and `showSaveDialog` return raw DTO objects, not `Uri` instances.
 
@@ -215,7 +215,7 @@ import {
   type HostFileUriDto,
   type HostMessageGroup,
   type HostRequest
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 ```
 
 Add these helpers before `createWindowApi`:
@@ -275,8 +275,8 @@ async showSaveDialog(saveDialogOptions: unknown) {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol -- messages.test.ts
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim -- window.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol -- messages.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim -- window.test.ts
 ```
 
 Expected: PASS.
@@ -310,7 +310,7 @@ git commit -m "feat: materialize file dialog uris"
 Run:
 
 ```powershell
-npm --prefix standalone install @tauri-apps/plugin-dialog --workspace @airdb-standalone/app
+npm --prefix standalone install @tauri-apps/plugin-dialog --workspace @dbclient-standalone/app
 ```
 
 Expected: `standalone/app/package.json` includes `@tauri-apps/plugin-dialog`, and `standalone/package-lock.json` includes package metadata for the plugin.
@@ -321,7 +321,7 @@ Create `standalone/app/src/bridge/fileDialogs.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { createErrorResponse, createResponse, type HostRequest, type HostResponse } from "@airdb-standalone/protocol";
+import { createErrorResponse, createResponse, type HostRequest, type HostResponse } from "@dbclient-standalone/protocol";
 import {
   handleFileDialogRequest,
   normalizeFileDialogOptions,
@@ -460,7 +460,7 @@ function request(payload: Record<string, unknown>): HostRequest<Record<string, u
 
 - [ ] **Step 3: Run app tests and verify they fail**
 
-Run: `npm --prefix standalone run test --workspace @airdb-standalone/app -- fileDialogs.test.ts`
+Run: `npm --prefix standalone run test --workspace @dbclient-standalone/app -- fileDialogs.test.ts`
 
 Expected: FAIL because `standalone/app/src/bridge/fileDialogs.ts` does not exist.
 
@@ -476,7 +476,7 @@ import {
   type HostFileUriDto,
   type HostRequest,
   type HostResponse
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 
 export interface TauriDialogFilter {
   name: string;
@@ -639,8 +639,8 @@ listenToHostMessages((message: HostMessage) => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- fileDialogs.test.ts
-npm --prefix standalone run test --workspace @airdb-standalone/app -- App.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- fileDialogs.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- App.test.tsx
 ```
 
 Expected: PASS.
@@ -725,8 +725,8 @@ Expected: PASS. If capability schema or command permission errors mention a miss
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- fileDialogs.test.ts
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- fileDialogs.test.ts
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.
@@ -766,7 +766,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-file-dialog-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-file-dialog-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
 const extensionDir = path.join(extensionsDir, "file-dialog-fixture");
 const storageRoot = path.join(smokeRoot, "storage");
@@ -784,8 +784,8 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -992,9 +992,9 @@ If the README contains a bullet list of covered smoke areas, add this line:
 Run:
 
 ```powershell
-npm --prefix standalone run build --workspace @airdb-standalone/protocol
-npm --prefix standalone run build --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run build --workspace @airdb-standalone/extension-host
+npm --prefix standalone run build --workspace @dbclient-standalone/protocol
+npm --prefix standalone run build --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run build --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -1038,9 +1038,9 @@ git commit -m "test: add file dialog ipc smoke test"
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run test --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.

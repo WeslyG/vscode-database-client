@@ -2,20 +2,20 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make packaged AirDB Standalone installers run the Node-based extension host without requiring `node` on the user's `PATH`.
+**Goal:** Make packaged DB Client Standalone installers run the Node-based extension host without requiring `node` on the user's `PATH`.
 
-**Architecture:** Keep the Node extension-host architecture unchanged, but add a deterministic sidecar runtime staging path under `standalone/runtime/node/<platform>/`. The package script validates and stages a caller-provided Node executable, Tauri bundles that resource directory, and the Rust backend resolves Node in the order `AIRDB_STANDALONE_NODE`, packaged sidecar, then system `node` for development fallback.
+**Architecture:** Keep the Node extension-host architecture unchanged, but add a deterministic sidecar runtime staging path under `standalone/runtime/node/<platform>/`. The package script validates and stages a caller-provided Node executable, Tauri bundles that resource directory, and the Rust backend resolves Node in the order `DBCLIENT_STANDALONE_NODE`, packaged sidecar, then system `node` for development fallback.
 
 **Tech Stack:** Tauri 2, Rust `std::process::Command`, Node.js ESM build scripts, Node `node:test`, PowerShell verification commands.
 
 ## Global Constraints
 
-- Packaged AirDB Standalone installers must run the Node-based extension host without requiring `node` on the user's `PATH`.
+- Packaged DB Client Standalone installers must run the Node-based extension host without requiring `node` on the user's `PATH`.
 - The build must not download Node implicitly.
 - The packaging step must consume a caller-provided Node runtime path or a checked-in/local runtime staging path.
-- Runtime resolution order must be `AIRDB_STANDALONE_NODE`, packaged sidecar runtime, then `node` on `PATH` as a development fallback.
+- Runtime resolution order must be `DBCLIENT_STANDALONE_NODE`, packaged sidecar runtime, then `node` on `PATH` as a development fallback.
 - Packaged resource layout must use `runtime/node/windows-x64/node.exe` for the current Windows packaging path.
-- `AIRDB_STANDALONE_NODE_RUNTIME` must accept an absolute or relative path to a Node executable or a directory containing the executable for the current platform.
+- `DBCLIENT_STANDALONE_NODE_RUNTIME` must accept an absolute or relative path to a Node executable or a directory containing the executable for the current platform.
 - `standalone/runtime/node/<platform>/node.exe` is an optional local staging path for developers or CI.
 - `standalone/app/src-tauri/tauri.conf.json` must bundle `"../../runtime/node": "runtime/node"`.
 - Existing extension-host resources and packaged `node_modules` layout remain unchanged.
@@ -94,7 +94,7 @@ import {
 const tempRoots = [];
 
 function tempRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-node-runtime-test-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-node-runtime-test-"));
   tempRoots.push(root);
   return root;
 }
@@ -120,14 +120,14 @@ describe("node runtime packaging helpers", () => {
     assert.equal(nodeExecutableName("linux"), "node");
   });
 
-  it("resolves AIRDB_STANDALONE_NODE_RUNTIME when it points to an executable", () => {
+  it("resolves DBCLIENT_STANDALONE_NODE_RUNTIME when it points to an executable", () => {
     const root = tempRoot();
     const executable = path.join(root, "custom-node.exe");
     writeExecutable(executable);
 
     const resolved = resolveNodeRuntimeSource({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: executable },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: executable },
       platform: "win32",
       arch: "x64"
     });
@@ -138,7 +138,7 @@ describe("node runtime packaging helpers", () => {
     assert.equal(resolved.sourceKind, "env");
   });
 
-  it("resolves AIRDB_STANDALONE_NODE_RUNTIME when it points to a platform directory", () => {
+  it("resolves DBCLIENT_STANDALONE_NODE_RUNTIME when it points to a platform directory", () => {
     const root = tempRoot();
     const runtimeRoot = path.join(root, "node-runtime");
     const executable = path.join(runtimeRoot, "windows-x64", "node.exe");
@@ -146,7 +146,7 @@ describe("node runtime packaging helpers", () => {
 
     const resolved = resolveNodeRuntimeSource({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: runtimeRoot },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: runtimeRoot },
       platform: "win32",
       arch: "x64"
     });
@@ -178,7 +178,7 @@ describe("node runtime packaging helpers", () => {
 
     const staged = ensureNodeRuntimeStaged({
       standaloneRoot: root,
-      env: { AIRDB_STANDALONE_NODE_RUNTIME: source },
+      env: { DBCLIENT_STANDALONE_NODE_RUNTIME: source },
       platform: "win32",
       arch: "x64"
     });
@@ -198,7 +198,7 @@ describe("node runtime packaging helpers", () => {
           platform: "win32",
           arch: "x64"
         }),
-      /AIRDB_STANDALONE_NODE_RUNTIME/
+      /DBCLIENT_STANDALONE_NODE_RUNTIME/
     );
   });
 
@@ -274,7 +274,7 @@ export function resolveNodeRuntimeSource({
   const platformDir = platformNodeRuntimeDirName(platform, arch);
   const executableName = nodeExecutableName(platform);
   const checkedPaths = [];
-  const envRuntime = env.AIRDB_STANDALONE_NODE_RUNTIME?.trim();
+  const envRuntime = env.DBCLIENT_STANDALONE_NODE_RUNTIME?.trim();
 
   if (envRuntime) {
     const sourcePath = resolveExecutableFromInput(
@@ -289,7 +289,7 @@ export function resolveNodeRuntimeSource({
 
     throw new Error(
       [
-        "AIRDB_STANDALONE_NODE_RUNTIME did not resolve to a Node executable.",
+        "DBCLIENT_STANDALONE_NODE_RUNTIME did not resolve to a Node executable.",
         `Checked: ${checkedPaths.join(", ")}`
       ].join(" ")
     );
@@ -304,7 +304,7 @@ export function resolveNodeRuntimeSource({
   throw new Error(
     [
       "Node runtime sidecar is required for packaging.",
-      "Set AIRDB_STANDALONE_NODE_RUNTIME to a Node executable or stage one at",
+      "Set DBCLIENT_STANDALONE_NODE_RUNTIME to a Node executable or stage one at",
       path.relative(standaloneRoot, stagedPath).replace(/\\/g, "/"),
       "before running npm run package."
     ].join(" ")
@@ -474,7 +474,7 @@ Add these tests after `extension_host_storage_uses_app_data_dir`:
         let error =
             resolve_node_runtime_from_candidates(None, &[resource_root.clone()], false).unwrap_err();
 
-        assert!(error.contains("AIRDB_STANDALONE_NODE"));
+        assert!(error.contains("DBCLIENT_STANDALONE_NODE"));
         assert!(error.contains("runtime/node"));
         fs::remove_dir_all(resource_root).unwrap();
     }
@@ -496,7 +496,7 @@ In `standalone/app/src-tauri/src/main.rs`, add this block after `prepare_extensi
 
 ```rust
 fn resolve_node_runtime(standalone_root: &Path) -> Result<PathBuf, String> {
-    let env_node = std::env::var("AIRDB_STANDALONE_NODE")
+    let env_node = std::env::var("DBCLIENT_STANDALONE_NODE")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .map(PathBuf::from);
@@ -526,7 +526,7 @@ fn resolve_node_runtime_from_candidates(
     }
 
     Err(format!(
-        "Unable to resolve Node runtime. Set AIRDB_STANDALONE_NODE, include the packaged sidecar at {}, or install node on PATH for development.",
+        "Unable to resolve Node runtime. Set DBCLIENT_STANDALONE_NODE, include the packaged sidecar at {}, or install node on PATH for development.",
         relative_path.display()
     ))
 }
@@ -583,7 +583,7 @@ Replace the `ErrorKind::NotFound` message inside `map_err` with:
 
 ```rust
                 format!(
-                    "Failed to start extension host because the Node runtime was not found. Tried: {}. Set AIRDB_STANDALONE_NODE, include the packaged Node sidecar, or install node on PATH for development. Extension host entry: {}",
+                    "Failed to start extension host because the Node runtime was not found. Tried: {}. Set DBCLIENT_STANDALONE_NODE, include the packaged Node sidecar, or install node on PATH for development. Extension host entry: {}",
                     node_runtime.display(),
                     host_entry.display()
                 )
@@ -634,7 +634,7 @@ git commit -m "feat: resolve packaged node runtime"
 **Interfaces:**
 - Consumes: `ensureNodeRuntimeStaged`, `validateNodeRuntime`, `platformNodeRuntimeDirName`, and `nodeExecutableName` from Task 1.
 - Consumes: Rust launcher sidecar path `runtime/node/<platform>/<node executable>` from Task 2.
-- Produces: package builds fail fast without `AIRDB_STANDALONE_NODE_RUNTIME` or `standalone/runtime/node/<platform>/<node executable>`.
+- Produces: package builds fail fast without `DBCLIENT_STANDALONE_NODE_RUNTIME` or `standalone/runtime/node/<platform>/<node executable>`.
 - Produces: Tauri packaged resources include `runtime/node`.
 
 - [ ] **Step 1: Write failing packaging-script integration change**
@@ -677,11 +677,11 @@ Temporarily ensure no local staged Node binary exists:
 
 ```powershell
 Remove-Item -Recurse -Force standalone/runtime/node/windows-x64 -ErrorAction SilentlyContinue
-Remove-Item Env:\AIRDB_STANDALONE_NODE_RUNTIME -ErrorAction SilentlyContinue
+Remove-Item Env:\DBCLIENT_STANDALONE_NODE_RUNTIME -ErrorAction SilentlyContinue
 npm --prefix standalone run package
 ```
 
-Expected: FAIL before Tauri starts, with an error containing `Node runtime sidecar is required for packaging` and `AIRDB_STANDALONE_NODE_RUNTIME`.
+Expected: FAIL before Tauri starts, with an error containing `Node runtime sidecar is required for packaging` and `DBCLIENT_STANDALONE_NODE_RUNTIME`.
 
 - [ ] **Step 3: Add Tauri runtime resource mapping**
 
@@ -718,12 +718,12 @@ with:
 Packaged builds include the compiled extension host, VS Code shim, protocol package, prepared extensions, and a platform-specific Node runtime sidecar as Tauri resources. The packaging command does not download Node; provide a runtime explicitly:
 
 ```powershell
-$env:AIRDB_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
+$env:DBCLIENT_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
 npm run package
-Remove-Item Env:\AIRDB_STANDALONE_NODE_RUNTIME
+Remove-Item Env:\DBCLIENT_STANDALONE_NODE_RUNTIME
 ```
 
-`AIRDB_STANDALONE_NODE_RUNTIME` may point to a Node executable, a directory containing `node.exe`, or a directory containing `<platform>/node.exe`. For Windows x64 packaging, the staged runtime path is `standalone/runtime/node/windows-x64/node.exe`. The application still falls back to system `node` during development.
+`DBCLIENT_STANDALONE_NODE_RUNTIME` may point to a Node executable, a directory containing `node.exe`, or a directory containing `<platform>/node.exe`. For Windows x64 packaging, the staged runtime path is `standalone/runtime/node/windows-x64/node.exe`. The application still falls back to system `node` during development.
 ````
 
 - [ ] **Step 5: Run script tests and Rust tests**
@@ -742,16 +742,16 @@ Expected: PASS.
 Run:
 
 ```powershell
-$env:AIRDB_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
+$env:DBCLIENT_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
 npm --prefix standalone run package
-Remove-Item Env:\AIRDB_STANDALONE_NODE_RUNTIME
+Remove-Item Env:\DBCLIENT_STANDALONE_NODE_RUNTIME
 ```
 
 Expected: PASS and produce:
 
 ```text
-standalone/app/src-tauri/target/release/bundle/msi/AirDB Standalone_0.1.0_x64_en-US.msi
-standalone/app/src-tauri/target/release/bundle/nsis/AirDB Standalone_0.1.0_x64-setup.exe
+standalone/app/src-tauri/target/release/bundle/msi/DB Client Standalone_0.1.0_x64_en-US.msi
+standalone/app/src-tauri/target/release/bundle/nsis/DB Client Standalone_0.1.0_x64-setup.exe
 ```
 
 Also verify the staged runtime exists:
@@ -802,9 +802,9 @@ npm --prefix standalone run typecheck
 npm --prefix standalone run build
 cargo test --manifest-path standalone/app/src-tauri/Cargo.toml
 cargo check --manifest-path standalone/app/src-tauri/Cargo.toml
-$env:AIRDB_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
+$env:DBCLIENT_STANDALONE_NODE_RUNTIME = (node -p "process.execPath")
 npm --prefix standalone run package
-Remove-Item Env:\AIRDB_STANDALONE_NODE_RUNTIME
+Remove-Item Env:\DBCLIENT_STANDALONE_NODE_RUNTIME
 npm --prefix standalone run smoke:webview-ipc
 git status --short --branch
 ```

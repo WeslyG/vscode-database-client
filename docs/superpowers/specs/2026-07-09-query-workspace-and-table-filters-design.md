@@ -8,15 +8,15 @@ Improve the database browsing workflow by separating table data browsing from fr
 
 This change covers SQL database table browsing and SQL database query entry points:
 
-- Table data pages opened from `airdb.table.find`.
-- SQL connection, catalog, and schema query actions opened from `airdb.query.switch`.
+- Table data pages opened from `dbclient.table.find`.
+- SQL connection, catalog, and schema query actions opened from `dbclient.query.switch`.
 - Existing SQL execution, pagination, export, edit, insert, delete, and design-table behavior where it already applies.
 
 This change does not redesign saved query nodes, stored procedure/function/template editors, MongoDB collection pages, or Elasticsearch `.es` query documents.
 
 ## Current Behavior
 
-Table data results and arbitrary SQL results share `src/vue/result/App.vue`. That page always shows a SQL textarea and table editing toolbar, even when the user only wants to browse table rows. Database query actions currently open a `.sql` text document through `QueryUnit.showSQLTextDocument`, so users leave the AirDB UI and must run SQL through editor commands.
+Table data results and arbitrary SQL results share `src/vue/result/App.vue`. That page always shows a SQL textarea and table editing toolbar, even when the user only wants to browse table rows. Database query actions currently open a `.sql` text document through `QueryUnit.showSQLTextDocument`, so users leave the DB Client UI and must run SQL through editor commands.
 
 ## Proposed UX
 

@@ -4,7 +4,7 @@
 
 **Goal:** Add KingbaseES support using Kingbase's official Nodejs driver package vendored with the extension.
 
-**Architecture:** Vendor the official pure JavaScript `kb` driver under `resources/drivers/kingbase/node_modules`, then load it at runtime from the installed extension path so webpack does not resolve it statically. Add a Kingbase connection class that follows AirDB's existing `IConnection` contract, and register Kingbase as a PostgreSQL-style dialect/page-service database with its own database type and UI option.
+**Architecture:** Vendor the official pure JavaScript `kb` driver under `resources/drivers/kingbase/node_modules`, then load it at runtime from the installed extension path so webpack does not resolve it statically. Add a Kingbase connection class that follows DB Client's existing `IConnection` contract, and register Kingbase as a PostgreSQL-style dialect/page-service database with its own database type and UI option.
 
 **Tech Stack:** VS Code extension, TypeScript, Vue 2, webpack 4, Kingbase official `kb` Nodejs driver V9R1C10 allmode.
 
@@ -28,7 +28,7 @@
 - Create `resources/drivers/kingbase/README.md`: provenance, retrieval command, package version, license metadata note.
 - Copy `resources/drivers/kingbase/node_modules/**`: official Kingbase driver package and its bundled dependencies.
 - Create `src/service/connect/kingbaseDriverLoader.ts`: extension-path driver resolution and runtime `require` wrapper.
-- Create `src/service/connect/kingbaseConnection.ts`: AirDB connection implementation backed by official `kb.Client`.
+- Create `src/service/connect/kingbaseConnection.ts`: DB Client connection implementation backed by official `kb.Client`.
 - Create `src/service/dialect/kingbaseDialect.ts`: Kingbase dialect class extending PostgreSQL SQL metadata behavior.
 - Modify `src/common/constants.ts`: add `DatabaseType.KINGBASE`.
 - Modify `src/service/connectionManager.ts`: construct `KingbaseConnection`.
@@ -49,7 +49,7 @@
 
 **Files:**
 - Create: `resources/drivers/kingbase/README.md`
-- Copy: `%TEMP%\airdb-kingbase-nodejs\extracted\nodejs\node_modules` to `resources/drivers/kingbase/node_modules`
+- Copy: `%TEMP%\dbclient-kingbase-nodejs\extracted\nodejs\node_modules` to `resources/drivers/kingbase/node_modules`
 
 **Interfaces:**
 - Consumes: Kingbase official ZIP `KingbaseES_V009R001C010B0004_NODEJS.zip`
@@ -70,7 +70,7 @@ Expected: command exits with code `0`.
 Run:
 
 ```powershell
-$root = Join-Path $env:TEMP "airdb-kingbase-nodejs"
+$root = Join-Path $env:TEMP "dbclient-kingbase-nodejs"
 $zip = Join-Path $root "KingbaseES_V009R001C010B0004_NODEJS.zip"
 $extract = Join-Path $root "extracted"
 if (!(Test-Path $zip)) {
@@ -94,7 +94,7 @@ Run:
 
 ```powershell
 Copy-Item `
-  -Path "$env:TEMP\airdb-kingbase-nodejs\extracted\nodejs\node_modules" `
+  -Path "$env:TEMP\dbclient-kingbase-nodejs\extracted\nodejs\node_modules" `
   -Destination "resources\drivers\kingbase" `
   -Recurse `
   -Force
@@ -125,7 +125,7 @@ The direct OSS URL requires the Kingbase download page referer.
 Invoke-WebRequest `
   -Uri "https://kingbase.oss-cn-beijing.aliyuncs.com/upload/KESV9-baseline/allmode/V009R001C010/V009R001C010B0004_interface/NODEJS/KingbaseES_V009R001C010B0004_NODEJS.zip" `
   -Headers @{ Referer = "https://www.kingbase.com.cn/download.html"; "User-Agent" = "Mozilla/5.0" } `
-  -OutFile "$env:TEMP\airdb-kingbase-nodejs\KingbaseES_V009R001C010B0004_NODEJS.zip"
+  -OutFile "$env:TEMP\dbclient-kingbase-nodejs\KingbaseES_V009R001C010B0004_NODEJS.zip"
 ```
 
 ## Package
@@ -133,9 +133,9 @@ Invoke-WebRequest `
 - Runtime entry: `node_modules/kb`
 - Package name: `kb`
 - Package version: `Build Version{ V009R001B0001 [d49ef542 2025-06-24 23:30:41] }`
-- Runtime mode used by AirDB: pure JavaScript `require("kb").Client`
+- Runtime mode used by DB Client: pure JavaScript `require("kb").Client`
 
-The inspected package contains no `.node`, `.dll`, `.so`, `.dylib`, or `.exe` files. The `kb/lib/native` path references `kb-native`; AirDB does not import that path.
+The inspected package contains no `.node`, `.dll`, `.so`, `.dylib`, or `.exe` files. The `kb/lib/native` path references `kb-native`; DB Client does not import that path.
 
 ## License Metadata
 
@@ -482,11 +482,11 @@ function flush() {
   assert.deepStrictEqual(selectResult.fields, [{ name: "id" }]);
 
   client.results.push({ command: "UPDATE", rowCount: 2, rows: [], fields: [] });
-  const updateResult = await query(connection, "UPDATE demo SET name=$1", ["AirDB"]);
+  const updateResult = await query(connection, "UPDATE demo SET name=$1", ["DB Client"]);
   assert.deepStrictEqual(updateResult.results, { affectedRows: 2 });
   assert.deepStrictEqual(client.queries[client.queries.length - 1], {
     sql: "UPDATE demo SET name=$1",
-    values: ["AirDB"],
+    values: ["DB Client"],
   });
 
   client.results.push({ command: "SELECT", rows: [{ id: 1 }, { id: 2 }], fields: [] });
@@ -1189,7 +1189,7 @@ Run these checks against a real KingbaseES instance before publishing:
 
 ```text
 1. Create a KingbaseES connection with host, user, password, database, and port 54321.
-2. Connect successfully from the AirDB connection page.
+2. Connect successfully from the DB Client connection page.
 3. Expand catalog, schema, table, and view nodes in the SQL tree.
 4. Open a query page and run SELECT 1.
 5. Open a table data page and verify LIMIT/OFFSET pagination.

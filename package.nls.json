@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "AirDB DBMS",
+	"command.dbclient.app.name": "DB Client DBMS",
 	"command.connection.hideName": "Hide Name",
 	"command.ssh.path.copy": "Copy Path",
 	"command.ssh.file.new": "New File",
@@ -102,5 +102,5 @@
 	"config.showFunction": "Show function on tree view.",
 	"config.showTrigger": "Show trigger on tree view.",
 	"config.showLeftTables": "Show left tables when filter.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

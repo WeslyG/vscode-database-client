@@ -63,7 +63,7 @@ export function normalizeKafkaBrokers(node: { brokers?: string; host?: string; p
 
 export function createKafkaConfig(node: Node | any): KafkaConfig {
     const config: KafkaConfig = {
-        clientId: node.clientId || "airdb",
+        clientId: node.clientId || "dbclient",
         brokers: normalizeKafkaBrokers(node),
         logLevel: logLevel.ERROR,
         connectionTimeout: parseInt(node.connectTimeout || 5000),
@@ -155,7 +155,7 @@ export class KafkaConnection extends IConnection {
     async readMessages(options: KafkaReadOptions): Promise<KafkaMessageRow[]> {
         const limit = Math.max(1, parseInt(String(options.limit || 100)));
         const timeoutMs = Math.max(500, parseInt(String(options.timeoutMs || 8000)));
-        const groupId = `airdb-preview-${Date.now()}-${Math.round(Math.random() * 100000)}`;
+        const groupId = `dbclient-preview-${Date.now()}-${Math.round(Math.random() * 100000)}`;
         const consumer = this.kafka.consumer({ groupId });
         const messages: KafkaMessageRow[] = [];
         let completed = false;

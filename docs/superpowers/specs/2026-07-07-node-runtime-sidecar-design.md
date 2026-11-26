@@ -2,7 +2,7 @@
 
 ## Goal
 
-Make packaged AirDB Standalone installers run the Node-based extension host without requiring `node` on the user's `PATH`.
+Make packaged DB Client Standalone installers run the Node-based extension host without requiring `node` on the user's `PATH`.
 
 ## Context
 
@@ -20,11 +20,11 @@ The build should not download Node implicitly. The packaging step must consume a
 
 The extension host launcher resolves the Node executable in this order:
 
-1. `AIRDB_STANDALONE_NODE`, if set.
+1. `DBCLIENT_STANDALONE_NODE`, if set.
 2. Packaged sidecar runtime under the Tauri resource root.
 3. `node` on `PATH` as a development fallback.
 
-If all candidates fail, the error must explain how to fix it: set `AIRDB_STANDALONE_NODE` for development or provide the sidecar runtime before packaging.
+If all candidates fail, the error must explain how to fix it: set `DBCLIENT_STANDALONE_NODE` for development or provide the sidecar runtime before packaging.
 
 ## Packaged Resource Layout
 
@@ -51,7 +51,7 @@ runtime/node/linux-x64/node
 
 `standalone/scripts/build-standalone.mjs` should support these inputs:
 
-- `AIRDB_STANDALONE_NODE_RUNTIME`: absolute or relative path to a Node executable or a directory containing the executable for the current platform.
+- `DBCLIENT_STANDALONE_NODE_RUNTIME`: absolute or relative path to a Node executable or a directory containing the executable for the current platform.
 - `standalone/runtime/node/<platform>/node.exe`: optional local staging path for developers or CI.
 
 The packaging command should fail fast if neither input exists. Development commands remain allowed to use system `node`.

@@ -6,10 +6,10 @@ describe("workbenchReducer", () => {
   it("registers containers and selects the first one", () => {
     const state = workbenchReducer(initialWorkbenchState, {
       type: "containers/register",
-      containers: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+      containers: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
     });
 
-    expect(state.activeContainerId).toBe("activitybar.airdb.sql");
+    expect(state.activeContainerId).toBe("activitybar.dbclient.sql");
   });
 
   it("stores context keys and filtered menu contributions defensively", () => {

@@ -24,7 +24,7 @@ export class S3ObjectNode extends S3BaseNode {
         this.tooltip = object.key;
         this.iconPath = this.getIcon(object.name);
         this.command = {
-            command: "airdb.s3.object.open",
+            command: "dbclient.s3.object.open",
             arguments: [this],
             title: vscode.l10n.t("Open File"),
         };

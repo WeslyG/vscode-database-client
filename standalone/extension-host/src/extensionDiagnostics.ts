@@ -4,7 +4,7 @@ import type {
   ExtensionDiagnosticPhase,
   ExtensionDiagnosticStatus,
   ExtensionDiagnosticsPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type { ExtensionManifest } from "./manifest.js";
 import { getExtensionId } from "./manifest.js";
 

@@ -7,14 +7,14 @@ function read(relativePath) {
 }
 
 const pkg = read("package.json");
-assert.match(pkg, /airdb\.rabbitmq\.queue\.view/);
-assert.match(pkg, /airdb\.rabbitmq\.queue\.send/);
+assert.match(pkg, /dbclient\.rabbitmq\.queue\.view/);
+assert.match(pkg, /dbclient\.rabbitmq\.queue\.send/);
 assert.match(pkg, /viewItem == rabbitmqQueue/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /RabbitMQQueueNode/);
-assert.match(extension, /"airdb\.rabbitmq\.queue\.view"/);
-assert.match(extension, /"airdb\.rabbitmq\.queue\.send"/);
+assert.match(extension, /"dbclient\.rabbitmq\.queue\.view"/);
+assert.match(extension, /"dbclient\.rabbitmq\.queue\.send"/);
 assert.match(extension, /queueNode\.viewMessages\(\)/);
 assert.match(extension, /queueNode\.sendMessage\(\)/);
 

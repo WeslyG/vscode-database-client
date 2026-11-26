@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a Tauri standalone app under `standalone/` that can run AirDB and similar built-in VS Code extensions through a reusable VS Code API compatibility host.
+**Goal:** Build a Tauri standalone app under `standalone/` that can run DB Client and similar built-in VS Code extensions through a reusable VS Code API compatibility host.
 
 **Architecture:** Use a TypeScript workspace under `standalone/` with four packages: `protocol`, `vscode-shim`, `extension-host`, and `app`. The extension host runs in Node.js, loads built-in extensions from `standalone/extensions/`, exposes a `vscode` shim to extension code, and communicates with the Tauri workbench through newline-delimited JSON messages. The Tauri app owns the native window, starts the extension host sidecar, and renders activity views, tree views, editor tabs, webviews, dialogs, notifications, and basic terminal surfaces.
 
@@ -12,9 +12,9 @@
 
 - All standalone source and generated standalone assets live under `standalone/`.
 - First version loads only local built-in extensions from `standalone/extensions/`.
-- AirDB is the default built-in extension.
-- AirDB source stays in the repository root; standalone packaging consumes AirDB's built runtime assets.
-- Prefer fixing compatibility in `standalone/vscode-shim` over forking AirDB behavior.
+- DB Client is the default built-in extension.
+- DB Client source stays in the repository root; standalone packaging consumes DB Client's built runtime assets.
+- Prefer fixing compatibility in `standalone/vscode-shim` over forking DB Client behavior.
 - Unsupported VS Code APIs throw `Not implemented in standalone host: <api>`.
 - No VSIX user installation in the first version.
 - No extension marketplace integration in the first version.
@@ -36,7 +36,7 @@ standalone/
   tsconfig.base.json
   scripts/
     check-workspace.mjs
-    build-airdb.mjs
+    build-dbclient.mjs
     prepare-extensions.mjs
     build-standalone.mjs
   protocol/
@@ -136,8 +136,8 @@ The `protocol` package is shared by `vscode-shim`, `extension-host`, and `app`. 
 - Create: `standalone/scripts/check-workspace.mjs`
 
 **Interfaces:**
-- Consumes: repository root as the AirDB extension source.
-- Produces: npm workspace root with script names used by later tasks: `check:workspace`, `test`, `typecheck`, `build`, `build:airdb`, `prepare:extensions`, and `package`.
+- Consumes: repository root as the DB Client extension source.
+- Produces: npm workspace root with script names used by later tasks: `check:workspace`, `test`, `typecheck`, `build`, `build:dbclient`, `prepare:extensions`, and `package`.
 
 - [ ] **Step 1: Create the workspace root files**
 
@@ -145,7 +145,7 @@ Create `standalone/package.json`:
 
 ```json
 {
-  "name": "airdb-standalone-workspace",
+  "name": "dbclient-standalone-workspace",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -160,7 +160,7 @@ Create `standalone/package.json`:
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "build:airdb": "node scripts/build-airdb.mjs",
+    "build:dbclient": "node scripts/build-dbclient.mjs",
     "prepare:extensions": "node scripts/prepare-extensions.mjs",
     "package": "node scripts/build-standalone.mjs"
   },
@@ -198,7 +198,7 @@ node_modules/
 dist/
 app/dist/
 app/src-tauri/target/
-extensions/airdb/
+extensions/dbclient/
 extension-host/dist/
 protocol/dist/
 vscode-shim/dist/
@@ -208,9 +208,9 @@ vscode-shim/dist/
 Create `standalone/README.md`:
 
 ```markdown
-# AirDB Standalone
+# DB Client Standalone
 
-This directory contains the Tauri-based standalone host for AirDB and similar built-in VS Code extensions.
+This directory contains the Tauri-based standalone host for DB Client and similar built-in VS Code extensions.
 
 The first version loads extensions only from `standalone/extensions/` and implements a focused VS Code API compatibility layer. It is not a general-purpose VS Code replacement.
 
@@ -301,7 +301,7 @@ Create `standalone/protocol/package.json`:
 
 ```json
 {
-  "name": "@airdb-standalone/protocol",
+  "name": "@dbclient-standalone/protocol",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -603,8 +603,8 @@ Run:
 
 ```powershell
 npm --prefix standalone install
-npm --prefix standalone run test --workspace @airdb-standalone/protocol
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run test --workspace @dbclient-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected:
@@ -640,7 +640,7 @@ git commit -m "feat: add standalone host protocol"
 - Create: `standalone/vscode-shim/test/state.test.ts`
 
 **Interfaces:**
-- Consumes: `@airdb-standalone/protocol` from Task 2.
+- Consumes: `@dbclient-standalone/protocol` from Task 2.
 - Produces: `createVscodeApi(options: VscodeApiOptions): VscodeApi`, classes matching common VS Code data types, command registry, and memento state.
 
 - [ ] **Step 1: Create package metadata**
@@ -649,7 +649,7 @@ Create `standalone/vscode-shim/package.json`:
 
 ```json
 {
-  "name": "@airdb-standalone/vscode-shim",
+  "name": "@dbclient-standalone/vscode-shim",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -660,7 +660,7 @@ Create `standalone/vscode-shim/package.json`:
     "test": "vitest run"
   },
   "dependencies": {
-    "@airdb-standalone/protocol": "0.1.0"
+    "@dbclient-standalone/protocol": "0.1.0"
   },
   "devDependencies": {
     "vitest": "^2.1.1"
@@ -1089,8 +1089,8 @@ describe("MemoryMemento", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: all shim tests pass and typecheck exits with code `0`.
@@ -1118,14 +1118,14 @@ git commit -m "feat: add core vscode shim"
 
 **Interfaces:**
 - Consumes: `createRequest`, `HostMessageGroup`, and command registry.
-- Produces: API namespaces used by AirDB: `window`, `workspace`, `languages`, `env`, `extensions`, and `l10n`.
+- Produces: API namespaces used by DB Client: `window`, `workspace`, `languages`, `env`, `extensions`, and `l10n`.
 
 - [ ] **Step 1: Define bridge interface and window API**
 
 Create `standalone/vscode-shim/src/window.ts`:
 
 ```ts
-import { createRequest, type HostMessageGroup, type HostRequest } from "@airdb-standalone/protocol";
+import { createRequest, type HostMessageGroup, type HostRequest } from "@dbclient-standalone/protocol";
 import { Disposable, EventEmitter, Uri } from "./types";
 
 export interface HostBridge {
@@ -1277,7 +1277,7 @@ export function createWindowApi(options: WindowApiOptions) {
 Create `standalone/vscode-shim/src/workspace.ts`:
 
 ```ts
-import { createRequest } from "@airdb-standalone/protocol";
+import { createRequest } from "@dbclient-standalone/protocol";
 import type { HostBridge } from "./window";
 
 export function createWorkspaceApi(extensionId: string, bridge: HostBridge) {
@@ -1346,7 +1346,7 @@ export function createLanguagesApi() {
 Create `standalone/vscode-shim/src/env.ts`:
 
 ```ts
-import { createRequest } from "@airdb-standalone/protocol";
+import { createRequest } from "@dbclient-standalone/protocol";
 import type { HostBridge } from "./window";
 
 export function createEnvApi(extensionId: string, bridge: HostBridge) {
@@ -1456,7 +1456,7 @@ Create `standalone/vscode-shim/test/window.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import type { HostMessageGroup, HostRequest } from "@airdb-standalone/protocol";
+import type { HostMessageGroup, HostRequest } from "@dbclient-standalone/protocol";
 import { createVscodeApi } from "../src";
 
 describe("window IPC API", () => {
@@ -1509,8 +1509,8 @@ describe("window IPC API", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/vscode-shim
-npm --prefix standalone run typecheck --workspace @airdb-standalone/vscode-shim
+npm --prefix standalone run test --workspace @dbclient-standalone/vscode-shim
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/vscode-shim
 ```
 
 Expected: all shim tests pass and typecheck exits with code `0`.
@@ -1543,7 +1543,7 @@ git commit -m "feat: add ipc backed vscode shim APIs"
 - Create: `standalone/extension-host/test/extensionLoader.test.ts`
 
 **Interfaces:**
-- Consumes: `@airdb-standalone/protocol` and `@airdb-standalone/vscode-shim`.
+- Consumes: `@dbclient-standalone/protocol` and `@dbclient-standalone/vscode-shim`.
 - Produces: `ExtensionLoader.loadAll(): Promise<LoadedExtension[]>`, `ContributionRegistry`, and a CLI entrypoint that scans `standalone/extensions`.
 
 - [ ] **Step 1: Create extension-host package metadata**
@@ -1552,13 +1552,13 @@ Create `standalone/extension-host/package.json`:
 
 ```json
 {
-  "name": "@airdb-standalone/extension-host",
+  "name": "@dbclient-standalone/extension-host",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/main.js",
   "types": "dist/main.d.ts",
   "bin": {
-    "airdb-extension-host": "dist/main.js"
+    "dbclient-extension-host": "dist/main.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -1566,8 +1566,8 @@ Create `standalone/extension-host/package.json`:
     "test": "vitest run"
   },
   "dependencies": {
-    "@airdb-standalone/protocol": "0.1.0",
-    "@airdb-standalone/vscode-shim": "0.1.0"
+    "@dbclient-standalone/protocol": "0.1.0",
+    "@dbclient-standalone/vscode-shim": "0.1.0"
   },
   "devDependencies": {
     "vitest": "^2.1.1"
@@ -1622,7 +1622,7 @@ export function getExtensionId(manifest: ExtensionManifest): string {
 Create `standalone/extension-host/src/contributionRegistry.ts`:
 
 ```ts
-import { createNotification } from "@airdb-standalone/protocol";
+import { createNotification } from "@dbclient-standalone/protocol";
 import type { ExtensionManifest } from "./manifest";
 import { getExtensionId } from "./manifest";
 
@@ -1681,7 +1681,7 @@ export function patchVscodeModule(vscodeApi: unknown): () => void {
 Create `standalone/extension-host/src/extensionContext.ts`:
 
 ```ts
-import { MemoryMemento, Uri } from "@airdb-standalone/vscode-shim";
+import { MemoryMemento, Uri } from "@dbclient-standalone/vscode-shim";
 
 export interface ExtensionContextOptions {
   extensionPath: string;
@@ -1706,8 +1706,8 @@ export function createExtensionContext(options: ExtensionContextOptions) {
 Create `standalone/extension-host/src/ipcBridge.ts`:
 
 ```ts
-import { createNotification, type HostMessageGroup, type HostRequest } from "@airdb-standalone/protocol";
-import type { HostBridge } from "@airdb-standalone/vscode-shim";
+import { createNotification, type HostMessageGroup, type HostRequest } from "@dbclient-standalone/protocol";
+import type { HostBridge } from "@dbclient-standalone/vscode-shim";
 
 export class IpcBridge implements HostBridge {
   constructor(private readonly write: (line: string) => void) {}
@@ -1746,8 +1746,8 @@ Create `standalone/extension-host/src/extensionLoader.ts`:
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CommandRegistry, createVscodeApi } from "@airdb-standalone/vscode-shim";
-import type { HostBridge } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry, createVscodeApi } from "@dbclient-standalone/vscode-shim";
+import type { HostBridge } from "@dbclient-standalone/vscode-shim";
 import { ContributionRegistry } from "./contributionRegistry";
 import { createExtensionContext } from "./extensionContext";
 import type { ExtensionManifest } from "./manifest";
@@ -1838,8 +1838,8 @@ import { ExtensionLoader } from "./extensionLoader";
 import { Logger } from "./logger";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const extensionsDir = process.env.AIRDB_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
-const storageRoot = process.env.AIRDB_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
+const extensionsDir = process.env.DBCLIENT_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
+const storageRoot = process.env.DBCLIENT_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
 const logger = new Logger();
 
 const bridge = new IpcBridge((line) => {
@@ -1919,7 +1919,7 @@ Create `standalone/extension-host/test/extensionLoader.test.ts`:
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CommandRegistry } from "@airdb-standalone/vscode-shim";
+import { CommandRegistry } from "@dbclient-standalone/vscode-shim";
 import { ExtensionLoader } from "../src/extensionLoader";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
@@ -1950,8 +1950,8 @@ describe("ExtensionLoader", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: extension-host tests pass and typecheck exits with code `0`.
@@ -1981,7 +1981,7 @@ git commit -m "feat: add standalone extension host loader"
 - Create: `standalone/app/src-tauri/src/main.rs`
 
 **Interfaces:**
-- Consumes: `@airdb-standalone/extension-host` build output.
+- Consumes: `@dbclient-standalone/extension-host` build output.
 - Produces: a Tauri app that can start and stop an extension-host sidecar and render a minimal shell.
 
 - [ ] **Step 1: Add app package metadata**
@@ -1990,7 +1990,7 @@ Create `standalone/app/package.json`:
 
 ```json
 {
-  "name": "@airdb-standalone/app",
+  "name": "@dbclient-standalone/app",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -2002,7 +2002,7 @@ Create `standalone/app/package.json`:
     "test": "vitest run"
   },
   "dependencies": {
-    "@airdb-standalone/protocol": "0.1.0",
+    "@dbclient-standalone/protocol": "0.1.0",
     "@tauri-apps/api": "^2.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -2060,7 +2060,7 @@ Create `standalone/app/index.html`:
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AirDB Standalone</title>
+    <title>DB Client Standalone</title>
   </head>
   <body>
     <div id="root"></div>
@@ -2090,9 +2090,9 @@ Create `standalone/app/src/App.tsx`:
 export function App() {
   return (
     <main className="app-shell">
-      <aside className="activity-bar">AirDB</aside>
+      <aside className="activity-bar">DB Client</aside>
       <section className="workbench">
-        <h1>AirDB Standalone Host</h1>
+        <h1>DB Client Standalone Host</h1>
         <p>Extension host startup is controlled by the Tauri backend.</p>
       </section>
     </main>
@@ -2139,9 +2139,9 @@ Create `standalone/app/src-tauri/Cargo.toml`:
 
 ```toml
 [package]
-name = "airdb-standalone"
+name = "dbclient-standalone"
 version = "0.1.0"
-description = "AirDB Standalone Host"
+description = "DB Client Standalone Host"
 edition = "2021"
 
 [build-dependencies]
@@ -2167,9 +2167,9 @@ Create `standalone/app/src-tauri/tauri.conf.json`:
 ```json
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AirDB Standalone",
+  "productName": "DB Client Standalone",
   "version": "0.1.0",
-  "identifier": "net.lingyun.airdb.standalone",
+  "identifier": "net.lingyun.dbclient.standalone",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -2179,7 +2179,7 @@ Create `standalone/app/src-tauri/tauri.conf.json`:
   "app": {
     "windows": [
       {
-        "title": "AirDB Standalone",
+        "title": "DB Client Standalone",
         "width": 1280,
         "height": 820,
         "minWidth": 960,
@@ -2215,7 +2215,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running AirDB standalone");
+        .expect("error while running DB Client standalone");
 }
 ```
 
@@ -2224,8 +2224,8 @@ fn main() {
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: Vite build succeeds and emits `standalone/app/dist`.
@@ -2412,10 +2412,10 @@ describe("workbenchReducer", () => {
   it("registers containers and selects the first one", () => {
     const state = workbenchReducer(initialWorkbenchState, {
       type: "containers/register",
-      containers: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+      containers: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
     });
 
-    expect(state.activeContainerId).toBe("activitybar.airdb.sql");
+    expect(state.activeContainerId).toBe("activitybar.dbclient.sql");
   });
 
   it("opens editors and updates active editor", () => {
@@ -2484,9 +2484,9 @@ export function App() {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: reducer tests pass, app typecheck exits with code `0`, and Vite build succeeds.
@@ -2510,7 +2510,7 @@ git commit -m "feat: add standalone workbench UI"
 - Modify: `standalone/app/src-tauri/src/main.rs`
 
 **Interfaces:**
-- Consumes: `HostMessage` from `@airdb-standalone/protocol` and `workbenchReducer` from Task 7.
+- Consumes: `HostMessage` from `@dbclient-standalone/protocol` and `workbenchReducer` from Task 7.
 - Produces: frontend handlers for `extension.registerContributions`, `tree.create`, `webview.create`, `webview.setHtml`, `editor.openDocument`, `editor.showDocument`, `notification.show`, `terminal.create`, and `terminal.sendText`.
 
 - [ ] **Step 1: Add message-to-action mapping**
@@ -2518,7 +2518,7 @@ git commit -m "feat: add standalone workbench UI"
 Create `standalone/app/src/bridge/messageHandlers.ts`:
 
 ```ts
-import type { HostMessage } from "@airdb-standalone/protocol";
+import type { HostMessage } from "@dbclient-standalone/protocol";
 import type { WorkbenchAction } from "../workbench/workbenchStore";
 
 export function mapHostMessageToActions(message: HostMessage): WorkbenchAction[] {
@@ -2589,7 +2589,7 @@ Create `standalone/app/src/bridge/hostBridge.ts`:
 
 ```ts
 import { listen } from "@tauri-apps/api/event";
-import type { HostMessage } from "@airdb-standalone/protocol";
+import type { HostMessage } from "@dbclient-standalone/protocol";
 
 export async function listenToHostMessages(onMessage: (message: HostMessage) => void) {
   return listen<string>("extension-host-message", (event) => {
@@ -2604,7 +2604,7 @@ Create `standalone/app/src/bridge/messageHandlers.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
-import { createNotification } from "@airdb-standalone/protocol";
+import { createNotification } from "@dbclient-standalone/protocol";
 import { mapHostMessageToActions } from "./messageHandlers";
 
 describe("mapHostMessageToActions", () => {
@@ -2625,7 +2625,7 @@ describe("mapHostMessageToActions", () => {
           manifest: {
             contributes: {
               viewsContainers: {
-                activitybar: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+                activitybar: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
               }
             }
           }
@@ -2635,7 +2635,7 @@ describe("mapHostMessageToActions", () => {
 
     expect(actions[0]).toMatchObject({
       type: "containers/register",
-      containers: [{ id: "activitybar.airdb.sql", title: "AirDB" }]
+      containers: [{ id: "activitybar.dbclient.sql", title: "DB Client" }]
     });
   });
 });
@@ -2663,9 +2663,9 @@ Add the command to `tauri::generate_handler![host_health, emit_extension_host_me
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
-npm --prefix standalone run build --workspace @airdb-standalone/app
+npm --prefix standalone run test --workspace @dbclient-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
+npm --prefix standalone run build --workspace @dbclient-standalone/app
 ```
 
 Expected: app tests pass, typecheck exits with code `0`, and Vite build succeeds.
@@ -2679,21 +2679,21 @@ git commit -m "feat: connect host messages to workbench"
 
 ---
 
-### Task 9: Add AirDB Build And Built-In Extension Preparation Scripts
+### Task 9: Add DB Client Build And Built-In Extension Preparation Scripts
 
 **Files:**
-- Create: `standalone/scripts/build-airdb.mjs`
+- Create: `standalone/scripts/build-dbclient.mjs`
 - Create: `standalone/scripts/prepare-extensions.mjs`
 - Create: `standalone/scripts/build-standalone.mjs`
 - Modify: `standalone/.gitignore`
 
 **Interfaces:**
-- Consumes: root AirDB package build output at `out/`.
-- Produces: `standalone/extensions/airdb` with AirDB runtime files.
+- Consumes: root DB Client package build output at `out/`.
+- Produces: `standalone/extensions/dbclient` with DB Client runtime files.
 
-- [ ] **Step 1: Add AirDB build script**
+- [ ] **Step 1: Add DB Client build script**
 
-Create `standalone/scripts/build-airdb.mjs`:
+Create `standalone/scripts/build-dbclient.mjs`:
 
 ```js
 import { spawnSync } from "node:child_process";
@@ -2725,7 +2725,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(standaloneRoot, "..");
-const target = path.join(standaloneRoot, "extensions", "airdb");
+const target = path.join(standaloneRoot, "extensions", "dbclient");
 
 const requiredEntries = [
   "package.json",
@@ -2746,7 +2746,7 @@ for (const entry of requiredEntries) {
   await fs.cp(source, destination, { recursive: true });
 }
 
-console.log(`Prepared built-in AirDB extension at ${target}`);
+console.log(`Prepared built-in DB Client extension at ${target}`);
 ```
 
 Create `standalone/scripts/build-standalone.mjs`:
@@ -2771,9 +2771,9 @@ function run(args, cwd = standaloneRoot) {
 }
 
 run(["run", "build"]);
-run(["run", "build:airdb"]);
+run(["run", "build:dbclient"]);
 run(["run", "prepare:extensions"]);
-run(["run", "tauri", "--workspace", "@airdb-standalone/app", "--", "build"]);
+run(["run", "tauri", "--workspace", "@dbclient-standalone/app", "--", "build"]);
 ```
 
 - [ ] **Step 3: Verify scripts without packaging**
@@ -2781,10 +2781,10 @@ run(["run", "tauri", "--workspace", "@airdb-standalone/app", "--", "build"]);
 Run:
 
 ```powershell
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
-Test-Path standalone\extensions\airdb\package.json
-Test-Path standalone\extensions\airdb\out\extension.js
+Test-Path standalone\extensions\dbclient\package.json
+Test-Path standalone\extensions\dbclient\out\extension.js
 ```
 
 Expected:
@@ -2798,12 +2798,12 @@ True
 
 ```powershell
 git add standalone/scripts standalone/.gitignore
-git commit -m "feat: prepare airdb built-in extension"
+git commit -m "feat: prepare dbclient built-in extension"
 ```
 
 ---
 
-### Task 10: Wire Real Extension Host Startup And Run AirDB Smoke Test
+### Task 10: Wire Real Extension Host Startup And Run DB Client Smoke Test
 
 **Files:**
 - Modify: `standalone/app/src-tauri/tauri.conf.json`
@@ -2812,8 +2812,8 @@ git commit -m "feat: prepare airdb built-in extension"
 - Modify: `standalone/README.md`
 
 **Interfaces:**
-- Consumes: built extension host from Task 5, Tauri app from Task 6, frontend handlers from Task 8, and AirDB extension directory from Task 9.
-- Produces: a standalone app that starts the extension host and receives real AirDB contribution messages.
+- Consumes: built extension host from Task 5, Tauri app from Task 6, frontend handlers from Task 8, and DB Client extension directory from Task 9.
+- Produces: a standalone app that starts the extension host and receives real DB Client contribution messages.
 
 - [ ] **Step 1: Add sidecar declaration**
 
@@ -2842,8 +2842,8 @@ fn spawn_extension_host(app: tauri::AppHandle) -> Result<(), String> {
 
     let mut child = Command::new("node")
         .arg(host_entry)
-        .env("AIRDB_STANDALONE_EXTENSIONS", extensions_dir)
-        .env("AIRDB_STANDALONE_STORAGE", storage_root)
+        .env("DBCLIENT_STANDALONE_EXTENSIONS", extensions_dir)
+        .env("DBCLIENT_STANDALONE_STORAGE", storage_root)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -2885,9 +2885,9 @@ Update `standalone/README.md` with:
 cd standalone
 npm install
 npm run build
-npm run build:airdb
+npm run build:dbclient
 npm run prepare:extensions
-npm run tauri --workspace @airdb-standalone/app -- dev
+npm run tauri --workspace @dbclient-standalone/app -- dev
 ```
 
 The development runner expects `node` to be available on PATH. Installer packaging can replace this with a Tauri sidecar binary wrapper once the extension-host runtime is stable.
@@ -2899,9 +2899,9 @@ Run:
 
 ```powershell
 npm --prefix standalone run build
-npm --prefix standalone run build:airdb
+npm --prefix standalone run build:dbclient
 npm --prefix standalone run prepare:extensions
-npm --prefix standalone run tauri --workspace @airdb-standalone/app -- dev
+npm --prefix standalone run tauri --workspace @dbclient-standalone/app -- dev
 ```
 
 Expected:
@@ -2910,15 +2910,15 @@ Expected:
 [extension-host] Loaded 1 extension(s).
 ```
 
-The app window opens and shows AirDB contributed activity containers after extension-host messages arrive.
+The app window opens and shows DB Client contributed activity containers after extension-host messages arrive.
 
-- [ ] **Step 5: Manual AirDB smoke test**
+- [ ] **Step 5: Manual DB Client smoke test**
 
 In the running app:
 
-1. Confirm AirDB SQL and NoSQL activity containers appear.
+1. Confirm DB Client SQL and NoSQL activity containers appear.
 2. Confirm extension activation does not throw `Cannot find module 'vscode'`.
-3. Confirm `tree.create` messages are received for `activitybar.airdb.sql` and `activitybar.airdb.nosql`.
+3. Confirm `tree.create` messages are received for `activitybar.dbclient.sql` and `activitybar.dbclient.nosql`.
 4. Open the diagnostics console and confirm unsupported APIs, if any, are explicit `Not implemented in standalone host: <api>` errors.
 5. Record the first missing API in the plan execution notes before expanding compatibility.
 
@@ -2926,7 +2926,7 @@ In the running app:
 
 ```powershell
 git add standalone/app standalone/extension-host standalone/README.md
-git commit -m "feat: run airdb in standalone host"
+git commit -m "feat: run dbclient in standalone host"
 ```
 
 ---
@@ -2937,7 +2937,7 @@ Spec coverage:
 
 - `standalone/` structure is covered by Tasks 1, 2, 3, 5, 6, 7, and 9.
 - Built-in extension loading from `standalone/extensions/` is covered by Tasks 5 and 9.
-- AirDB as default built-in extension is covered by Task 9 and Task 10.
+- DB Client as default built-in extension is covered by Task 9 and Task 10.
 - Node.js sidecar extension host is covered by Tasks 5 and 10.
 - VS Code shim is covered by Tasks 3 and 4.
 - Workbench UI surfaces are covered by Tasks 7 and 8.
@@ -2949,7 +2949,7 @@ Known scope gaps intentionally left outside this first implementation plan:
 - User VSIX installation.
 - Extension marketplace integration.
 - Full VS Code editor parity.
-- Packaged Node sidecar binary wrapper for installer distribution. Task 10 starts with dev-mode Node process to validate AirDB compatibility before freezing packaging.
+- Packaged Node sidecar binary wrapper for installer distribution. Task 10 starts with dev-mode Node process to validate DB Client compatibility before freezing packaging.
 
 Placeholder scan:
 

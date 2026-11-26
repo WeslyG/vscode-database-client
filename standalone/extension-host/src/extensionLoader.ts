@@ -10,8 +10,8 @@ import {
   LanguageProviderRegistry,
   WorkspaceConfigurationStore,
   createVscodeApi
-} from "@airdb-standalone/vscode-shim";
-import type { HostBridge } from "@airdb-standalone/vscode-shim";
+} from "@dbclient-standalone/vscode-shim";
+import type { HostBridge } from "@dbclient-standalone/vscode-shim";
 import { ContributionRegistry } from "./contributionRegistry.js";
 import { createExtensionContext } from "./extensionContext.js";
 import type { ExtensionDiagnosticsRegistry } from "./extensionDiagnostics.js";
@@ -145,7 +145,7 @@ export class ExtensionLoader {
         details: { resolvedMain: mainFile }
       });
       delete extensionRequire.cache[extensionRequire.resolve(mainFile)];
-      const moduleUrl = `${pathToFileURL(mainFile).href}?airdbLoad=${extensionImportNonce++}`;
+      const moduleUrl = `${pathToFileURL(mainFile).href}?dbclientLoad=${extensionImportNonce++}`;
       failurePhase = "moduleImport";
       this.options.diagnostics?.recordPhase({
         extensionPath,

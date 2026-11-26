@@ -4,7 +4,7 @@ import * as path from "path";
 const extName=require("@/../package.json")
 
 export class Constants {
-    public static CONFIG_PREFIX = "airdb-config"
+    public static CONFIG_PREFIX = "dbclient-config"
     public static RES_PATH = path.join(vscode.extensions.getExtension(`${extName.publisher}.${extName.name}`).extensionPath, "resources");
 }
 
@@ -16,13 +16,13 @@ export class Pattern {
 
 export enum CacheKey {
     // sql
-    DATBASE_CONECTIONS = "airdb.connections",
-    DATABASE_SATE = "airdb.database.cache.collapseState",
+    DATBASE_CONECTIONS = "dbclient.connections",
+    DATABASE_SATE = "dbclient.database.cache.collapseState",
     // nosql
-    NOSQL_CONNECTION = "airdb.redis.connections",
-    COLLAPSE_SATE = "airdb.redis.cache.collapseState",
+    NOSQL_CONNECTION = "dbclient.redis.connections",
+    COLLAPSE_SATE = "dbclient.redis.cache.collapseState",
     // history
-    GLOBAL_HISTORY="airdb.sql.history"
+    GLOBAL_HISTORY="dbclient.sql.history"
 }
 
 export enum ConfigKey {
@@ -33,8 +33,8 @@ export enum ConfigKey {
 }
 
 export enum CodeCommand {
-    RecordHistory = "airdb.history.record",
-    Refresh = "airdb.refresh"
+    RecordHistory = "dbclient.history.record",
+    Refresh = "dbclient.refresh"
 }
 
 export class Cursor {

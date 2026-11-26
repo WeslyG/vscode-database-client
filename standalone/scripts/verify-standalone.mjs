@@ -8,7 +8,7 @@ const steps = [
   ["check:workspace", ["run", "check:workspace"]],
   ["typecheck", ["run", "typecheck"]],
   ["build", ["run", "build"]],
-  ["build:airdb", ["run", "build:airdb"]],
+  ["build:dbclient", ["run", "build:dbclient"]],
   ["prepare:extensions", ["run", "prepare:extensions"]],
   ["check:prepared-extensions", ["run", "check:prepared-extensions"]],
   ["test", ["run", "test"]],

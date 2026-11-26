@@ -1,28 +1,27 @@
-import { Console } from "@/common/Console";
-import { GlobalState, WorkState } from "@/common/state";
-import { CatalogNode } from "@/model/database/catalogNode";
-import { EsConnectionNode } from "@/model/es/model/esConnectionNode";
-import { FTPConnectionNode } from "@/model/ftp/ftpConnectionNode";
-import { InfoNode } from "@/model/other/infoNode";
-import { RedisConnectionNode } from "@/model/redis/redisConnectionNode";
-import { SSHConnectionNode } from "@/model/ssh/sshConnectionNode";
-import { KafkaConnectionNode } from "@/model/kafka/kafkaConnectionNode";
-import { Neo4jConnectionNode } from "@/model/neo4j/neo4jConnectionNode";
-import { RabbitMQConnectionNode } from "@/model/rabbitmq/rabbitmqConnectionNode";
-import { S3ConnectionNode } from "@/model/s3/s3ConnectionNode";
-import { ZooKeeperConnectionNode } from "@/model/zookeeper/zookeeperConnectionNode";
-import { CacheKey, DatabaseType } from "../common/constants";
-import { ConnectionNode } from "../model/database/connectionNode";
-import { SchemaNode } from "../model/database/schemaNode";
-import { UserGroup } from "../model/database/userGroup";
-import { CommandKey, Node } from "../model/interface/node";
-import { DatabaseCache } from "../service/common/databaseCache";
-import { ConnectionManager } from "../service/connectionManager";
-import { Util } from "../common/util";
-import * as vscode from "vscode";
-import { QueryUnit } from "@/service/queryUnit";
-import { ClientManager } from "@/service/ssh/clientManager";
+import { Console } from "@/common/Console"
+import { GlobalState, WorkState } from "@/common/state"
+import { CatalogNode } from "@/model/database/catalogNode"
+import { EsConnectionNode } from "@/model/es/model/esConnectionNode"
+import { FTPConnectionNode } from "@/model/ftp/ftpConnectionNode"
+import { InfoNode } from "@/model/other/infoNode"
+import { RedisConnectionNode } from "@/model/redis/redisConnectionNode"
+import { SSHConnectionNode } from "@/model/ssh/sshConnectionNode"
+import { KafkaConnectionNode } from "@/model/kafka/kafkaConnectionNode"
+import { Neo4jConnectionNode } from "@/model/neo4j/neo4jConnectionNode"
+import { RabbitMQConnectionNode } from "@/model/rabbitmq/rabbitmqConnectionNode"
+import { S3ConnectionNode } from "@/model/s3/s3ConnectionNode"
+import { ZooKeeperConnectionNode } from "@/model/zookeeper/zookeeperConnectionNode"
+import { CacheKey, DatabaseType } from "../common/constants"
+import { ConnectionNode } from "../model/database/connectionNode"
 
+import { UserGroup } from "../model/database/userGroup"
+import { CommandKey, Node } from "../model/interface/node"
+import { DatabaseCache } from "../service/common/databaseCache"
+import { ConnectionManager } from "../service/connectionManager"
+
+import * as vscode from "vscode";
+
+import { ClientManager } from "@/service/ssh/clientManager"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public _onDidChangeTreeData: vscode.EventEmitter<Node> = new vscode.EventEmitter<Node>();
@@ -124,7 +123,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return CacheKey.DATBASE_CONECTIONS;
     }
 
-
     public reload(element?: Node) {
         this._onDidChangeTreeData.fire(element);
     }
@@ -173,7 +171,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         let stars = '*'.repeat(remainingChars);
         return firstThreeChars + stars;
     }
-
 
     private getNode(connectInfo: Node, key: string, global: boolean, connectionKey: string) {
         if (!connectInfo.dbType) connectInfo.dbType = DatabaseType.MYSQL

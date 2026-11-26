@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Add first-class Oracle Database support to AirDB without requiring Oracle Instant Client, OCI, or native client installation. The implementation will use the official `oracledb` Node package in Thin mode only. AirDB must not call `oracledb.initOracleClient()`.
+Add first-class Oracle Database support to DB Client without requiring Oracle Instant Client, OCI, or native client installation. The implementation will use the official `oracledb` Node package in Thin mode only. DB Client must not call `oracledb.initOracleClient()`.
 
 ## Scope
 
@@ -27,7 +27,7 @@ Use `oracledb` Thin mode:
 - License: `Apache-2.0 OR UPL-1.0`
 - Runtime requirement: no Oracle Client libraries
 
-Thin mode is the correct fit because the user explicitly wants no OCI dependency and AirDB is distributed as a VS Code extension where native client installation would make setup brittle.
+Thin mode is the correct fit because the user explicitly wants no OCI dependency and DB Client is distributed as a VS Code extension where native client installation would make setup brittle.
 
 ## Architecture
 
@@ -35,7 +35,7 @@ Add `DatabaseType.ORACLE = "Oracle"` and route it through the same extension sea
 
 New backend units:
 
-- `OracleConnection` implements `IConnection` and adapts `oracledb` results to AirDB's callback shape.
+- `OracleConnection` implements `IConnection` and adapts `oracledb` results to DB Client's callback shape.
 - `OracleDialect` extends the SQL dialect layer with Oracle metadata SQL.
 - `OraclePageService` builds paged SQL using `OFFSET ... ROWS FETCH NEXT ... ROWS ONLY`.
 
@@ -49,7 +49,7 @@ Existing dispatch points will add Oracle cases:
 
 ## Connection Model
 
-AirDB will continue storing connection details on the existing `Node` shape.
+DB Client will continue storing connection details on the existing `Node` shape.
 
 Oracle will use:
 
@@ -85,7 +85,7 @@ Query execution:
 
 1. `QueryUnit.runQuery()` obtains `OracleConnection`.
 2. `OracleConnection.query()` executes SQL through `oracledb.execute()`.
-3. Results are returned as row objects plus fields shaped like AirDB expects.
+3. Results are returned as row objects plus fields shaped like DB Client expects.
 4. `QueryPage` and `QueryWorkspacePage` render through the existing result UI.
 
 ## SQL Metadata
@@ -107,7 +107,7 @@ Object names should be uppercased for metadata filters unless the user entered q
 - `result.metaData` to `FieldInfo[]` with at least `name`.
 - DML row counts to `{ affectedRows: result.rowsAffected || 0 }`.
 
-The driver should request object rows, not positional arrays, to match the rest of AirDB's result pipeline.
+The driver should request object rows, not positional arrays, to match the rest of DB Client's result pipeline.
 
 Transactions will map to SQL statements:
 
@@ -128,7 +128,7 @@ Unsupported first-release features should degrade to generic SQL behavior instea
 Add unit-level tests where possible without a live Oracle server:
 
 - `OraclePageService.build()` wraps basic SELECT SQL with Oracle 12c pagination.
-- `OracleConnection` result adaptation converts mocked `oracledb` results into AirDB rows and fields.
+- `OracleConnection` result adaptation converts mocked `oracledb` results into DB Client rows and fields.
 - `OracleDialect` metadata SQL includes owner/table filters correctly.
 
 Manual verification with a real Oracle database is required before release:

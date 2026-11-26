@@ -1,11 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { WebviewPanel } from "vscode";
-import { Console } from "./Console";
+import { WebviewPanel } from "vscode"
+import { Console } from "./Console"
 import { EventEmitter } from 'events'
-import { GlobalState, WorkState } from "@/common/state";
-import { CodeCommand } from "@/common/constants";
 
 export class ViewOption {
     public iconPath?:  string|vscode.Uri | { light: vscode.Uri; dark: vscode.Uri };
@@ -74,7 +72,7 @@ export class ViewManager {
 
         return new Promise((resolve, reject) => {
 
-            if (typeof (viewOption.singlePage) == 'undefined') { viewOption.singlePage = true }
+            if (typeof (viewOption.singlePage) === 'undefined') { viewOption.singlePage = true }
 
             if(viewOption.preserveFocus==null){
                 viewOption.preserveFocus=true;

@@ -1,5 +1,5 @@
-import { ModelType } from "../../common/constants";
-import { Node } from "../interface/node";
+
+import { Node } from "../interface/node"
 import * as vscode from "vscode";
 
 export class FilterNode extends Node {
@@ -9,7 +9,7 @@ export class FilterNode extends Node {
         super( vscode.l10n.t('Filter') + ': ' + label)
 
         this.command = {
-            command: "airdb.table.filter",
+            command: "dbclient.table.filter",
             title: vscode.l10n.t("Filter Table"),
             arguments: [parent],
         }

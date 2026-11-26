@@ -1,9 +1,8 @@
-import { DelimiterHolder } from '@/service/common/delimiterHolder';
-import { ConnectionManager } from '@/service/connectionManager';
+import { DelimiterHolder } from '@/service/common/delimiterHolder'
+import { ConnectionManager } from '@/service/connectionManager'
 import * as vscode from 'vscode';
-import { SQLBlock, SQLToken } from './sqlBlcok';
-import { TokenContext } from './tokenContext';
-
+import { SQLBlock } from './sqlBlcok'
+import { TokenContext } from './tokenContext'
 export class SQLParser {
 
     public static parseBlockSingle(document: vscode.TextDocument, current?: vscode.Position): SQLBlock {
@@ -11,7 +10,6 @@ export class SQLParser {
     }
 
     public static parseBlocks(document: vscode.TextDocument, current?: vscode.Position): SQLBlock[] {
-
 
         const delimter = this.getDelimter();
 

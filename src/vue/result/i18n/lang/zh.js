@@ -57,7 +57,6 @@ export default {
     'Save': '保存',
     'Changes': '变动',
     'Run': '执行',
-    'Export': '导出',
     'Value': '值',
     'Apply': '应用',
     'Apply all': '全部应用',

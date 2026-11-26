@@ -15,7 +15,7 @@
 - "Apply all" should build SQL from checked rows only.
 - Unchecked rows remain visible in the UI and keep their values.
 - The database type selector should remain compact and consistent with the current connection form.
-- Use existing AirDB assets when available; use `otools-dbm` metadata colors and text badge fallback for missing standalone assets.
+- Use existing DB Client assets when available; use `otools-dbm` metadata colors and text badge fallback for missing standalone assets.
 - Existing connection defaults and database type switching behavior are unchanged.
 
 ---
@@ -60,7 +60,7 @@ Append these assertions before `console.log("tableFilterSql tests passed");`:
 ```js
 const mixedConditionRows = [
   { enabled: true, field: "uid", operator: "=", value: "2", type: "int" },
-  { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+  { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
   { field: "status", operator: "=", value: "1", type: "int" },
 ];
 
@@ -76,7 +76,7 @@ assert.deepStrictEqual(
   selectRowsForConditionApply(mixedConditionRows, 1),
   [
     { enabled: false, field: "uid", operator: "=", value: "2", type: "int" },
-    { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+    { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
     { enabled: false, field: "status", operator: "=", value: "1", type: "int" },
   ]
 );
@@ -85,7 +85,7 @@ assert.deepStrictEqual(
   selectRowsForConditionApply(mixedConditionRows, 2),
   [
     { enabled: false, field: "uid", operator: "=", value: "2", type: "int" },
-    { enabled: false, field: "name", operator: "=", value: "AirDB", type: "varchar" },
+    { enabled: false, field: "name", operator: "=", value: "DB Client", type: "varchar" },
     { enabled: true, field: "status", operator: "=", value: "1", type: "int" },
   ]
 );

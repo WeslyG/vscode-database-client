@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add first-class Oracle Database support to AirDB using the official `oracledb` package in Thin mode, with no OCI or Oracle Instant Client dependency.
+**Goal:** Add first-class Oracle Database support to DB Client using the official `oracledb` package in Thin mode, with no OCI or Oracle Instant Client dependency.
 
-**Architecture:** Oracle is added through the existing AirDB extension seams: `DatabaseType`, `ConnectionManager`, `ServiceManager`, SQL dialects, page services, connection form, and database tree nodes. Oracle uses schema-level tree semantics (`connection -> schema -> table/view`) and a dedicated `OracleConnection` that normalizes `oracledb` results into AirDB's existing query callback shape.
+**Architecture:** Oracle is added through the existing DB Client extension seams: `DatabaseType`, `ConnectionManager`, `ServiceManager`, SQL dialects, page services, connection form, and database tree nodes. Oracle uses schema-level tree semantics (`connection -> schema -> table/view`) and a dedicated `OracleConnection` that normalizes `oracledb` results into DB Client's existing query callback shape.
 
 **Tech Stack:** TypeScript, Vue 2 connection webview, webpack 4, VS Code extension APIs, Node `oracledb@^7.0.0`, direct Node assertion tests with `ts-node/register/transpile-only`.
 
@@ -765,14 +765,14 @@ const { requireTs } = require("./testSetup");
 const { adaptOracleResult } = requireTs("src/service/connect/oracleResultAdapter.ts");
 
 const selectResult = adaptOracleResult({
-  rows: [{ ID: 1, NAME: "AirDB" }],
+  rows: [{ ID: 1, NAME: "DB Client" }],
   metaData: [
     { name: "ID", dbTypeName: "NUMBER", byteSize: 22 },
     { name: "NAME", dbTypeName: "VARCHAR2", byteSize: 100 },
   ],
 });
 
-assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "AirDB" }]);
+assert.deepStrictEqual(selectResult.results, [{ ID: 1, NAME: "DB Client" }]);
 assert.deepStrictEqual(
   selectResult.fields.map((field) => ({ name: field.name, orgName: field.orgName, length: field.length })),
   [
@@ -1478,13 +1478,13 @@ If Step 3 changed no files, skip this commit.
 
 Run the VS Code extension debug configuration or package/install the extension locally after `npm run build`.
 
-Expected: AirDB extension activates and the SQL tree is visible.
+Expected: DB Client extension activates and the SQL tree is visible.
 
 - [ ] **Step 2: Verify Oracle connection form**
 
 Actions:
 
-- Open AirDB connection form.
+- Open DB Client connection form.
 - Select `Oracle`.
 - Confirm defaults: host `127.0.0.1`, port `1521`, user `system`, service name `FREEPDB1`.
 - Fill real host, port, service name, user, and password.

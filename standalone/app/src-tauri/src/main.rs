@@ -289,7 +289,7 @@ fn mime_type_for_path(path: &Path) -> &'static str {
 }
 
 fn resolve_standalone_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    if let Ok(root) = std::env::var("AIRDB_STANDALONE_ROOT") {
+    if let Ok(root) = std::env::var("DBCLIENT_STANDALONE_ROOT") {
         return Ok(PathBuf::from(root));
     }
 
@@ -328,7 +328,7 @@ fn resolve_standalone_root_from_candidates(
         return Ok(root);
     }
 
-    Err("Unable to resolve standalone resources. Expected extension-host/dist/main.js in AIRDB_STANDALONE_ROOT, the packaged Tauri resource directory, or the source standalone directory. Run the standalone package build after preparing resources, or set AIRDB_STANDALONE_ROOT.".to_string())
+    Err("Unable to resolve standalone resources. Expected extension-host/dist/main.js in DBCLIENT_STANDALONE_ROOT, the packaged Tauri resource directory, or the source standalone directory. Run the standalone package build after preparing resources, or set DBCLIENT_STANDALONE_ROOT.".to_string())
 }
 
 fn packaged_resource_root_candidates(resource_dir: &Path) -> Vec<PathBuf> {
@@ -388,7 +388,7 @@ fn prepare_extension_host_storage_root(app_data_dir: &Path) -> Result<PathBuf, S
 }
 
 fn host_log_path_from_env() -> Option<PathBuf> {
-    std::env::var("AIRDB_STANDALONE_HOST_LOG")
+    std::env::var("DBCLIENT_STANDALONE_HOST_LOG")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .map(PathBuf::from)
@@ -407,7 +407,7 @@ fn append_host_log(log_path: &Option<PathBuf>, line: impl AsRef<str>) {
 }
 
 fn resolve_node_runtime(standalone_root: &Path) -> Result<PathBuf, String> {
-    let env_node = std::env::var("AIRDB_STANDALONE_NODE")
+    let env_node = std::env::var("DBCLIENT_STANDALONE_NODE")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .map(PathBuf::from);
@@ -438,7 +438,7 @@ fn resolve_node_runtime_from_candidates(
 
     let relative_path_for_message = relative_path.to_string_lossy().replace('\\', "/");
     Err(format!(
-        "Unable to resolve Node runtime. Set AIRDB_STANDALONE_NODE, include the packaged sidecar at {}, or install node on PATH for development.",
+        "Unable to resolve Node runtime. Set DBCLIENT_STANDALONE_NODE, include the packaged sidecar at {}, or install node on PATH for development.",
         relative_path_for_message
     ))
 }
@@ -472,7 +472,7 @@ fn node_executable_name() -> &'static str {
 
 fn resolve_extension_host_language() -> Option<String> {
     resolve_extension_host_language_from_values(
-        std::env::var("AIRDB_STANDALONE_LANGUAGE").ok(),
+        std::env::var("DBCLIENT_STANDALONE_LANGUAGE").ok(),
         windows_user_default_locale(),
         std::env::var("LC_ALL").ok(),
         std::env::var("LC_MESSAGES").ok(),
@@ -593,15 +593,15 @@ fn spawn_extension_host(app: tauri::AppHandle, state: ExtensionHostState) -> Res
     let mut command = Command::new(&node_runtime);
     command
         .arg(&host_entry)
-        .env("AIRDB_STANDALONE_EXTENSIONS", &extensions_dir)
-        .env("AIRDB_STANDALONE_STORAGE", &storage_root)
+        .env("DBCLIENT_STANDALONE_EXTENSIONS", &extensions_dir)
+        .env("DBCLIENT_STANDALONE_STORAGE", &storage_root)
         .current_dir(&standalone_root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if let Some(language) = language {
         command
-            .env("AIRDB_STANDALONE_LANGUAGE", &language)
+            .env("DBCLIENT_STANDALONE_LANGUAGE", &language)
             .env("VSCODE_NLS_CONFIG", extension_host_nls_config(&language));
     }
 
@@ -613,7 +613,7 @@ fn spawn_extension_host(app: tauri::AppHandle, state: ExtensionHostState) -> Res
     let mut child = command.spawn().map_err(|error| {
         let message = if error.kind() == ErrorKind::NotFound {
             format!(
-                "Failed to start extension host because the Node runtime was not found. Tried: {}. Set AIRDB_STANDALONE_NODE, include the packaged Node sidecar, or install node on PATH for development. Extension host entry: {}",
+                "Failed to start extension host because the Node runtime was not found. Tried: {}. Set DBCLIENT_STANDALONE_NODE, include the packaged Node sidecar, or install node on PATH for development. Extension host entry: {}",
                 node_runtime.display(),
                 host_entry.display()
             )
@@ -699,7 +699,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running AirDB standalone");
+        .expect("error while running DB Client standalone");
 }
 
 #[cfg(test)]
@@ -718,10 +718,10 @@ mod tests {
             .expect("clock")
             .as_nanos();
         let counter = TEMP_ROOT_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!("airdb-webview-test-{suffix}-{counter}"));
+        let root = std::env::temp_dir().join(format!("dbclient-webview-test-{suffix}-{counter}"));
         fs::create_dir_all(
             root.join("extensions")
-                .join("airdb")
+                .join("dbclient")
                 .join("out")
                 .join("webview"),
         )
@@ -761,7 +761,7 @@ mod tests {
         let root = temp_root();
         let webview_root = root
             .join("extensions")
-            .join("airdb")
+            .join("dbclient")
             .join("out")
             .join("webview");
         let file = webview_root.join("app.js");
@@ -789,7 +789,7 @@ mod tests {
         let error = read_webview_resource_from_root(
             &root,
             "panel-1",
-            &[root_string(&root.join("extensions").join("airdb"))],
+            &[root_string(&root.join("extensions").join("dbclient"))],
             &resource_uri("panel-1", &file),
         )
         .unwrap_err();
@@ -803,7 +803,7 @@ mod tests {
         let root = temp_root();
         let allowed_root = root
             .join("extensions")
-            .join("airdb")
+            .join("dbclient")
             .join("out")
             .join("webview");
         let other_root = root
@@ -832,7 +832,7 @@ mod tests {
         let root = temp_root();
         let webview_root = root
             .join("extensions")
-            .join("airdb")
+            .join("dbclient")
             .join("out")
             .join("webview");
         let file = webview_root.join("app.js");
@@ -855,7 +855,7 @@ mod tests {
         let root = temp_root();
         let webview_root = root
             .join("extensions")
-            .join("airdb")
+            .join("dbclient")
             .join("out")
             .join("webview");
         let file = webview_root.join("app.js");
@@ -879,7 +879,7 @@ mod tests {
         let root = temp_root();
         let webview_root = root
             .join("extensions")
-            .join("airdb")
+            .join("dbclient")
             .join("out")
             .join("webview");
 
@@ -980,12 +980,12 @@ mod tests {
     #[test]
     fn normalizes_windows_verbatim_paths_for_child_processes() {
         assert_eq!(
-            normalize_child_process_path(Path::new(r"\\?\C:\AirDB Standalone\extension-host")),
-            PathBuf::from(r"C:\AirDB Standalone\extension-host")
+            normalize_child_process_path(Path::new(r"\\?\C:\DB Client Standalone\extension-host")),
+            PathBuf::from(r"C:\DB Client Standalone\extension-host")
         );
         assert_eq!(
-            normalize_child_process_path(Path::new(r"\\?\UNC\server\share\AirDB Standalone")),
-            PathBuf::from(r"\\server\share\AirDB Standalone")
+            normalize_child_process_path(Path::new(r"\\?\UNC\server\share\DB Client Standalone")),
+            PathBuf::from(r"\\server\share\DB Client Standalone")
         );
     }
 
@@ -1051,7 +1051,7 @@ mod tests {
     #[test]
     fn extension_host_storage_uses_app_data_dir() {
         let root = std::env::temp_dir().join(format!(
-            "airdb-storage-test-{}",
+            "dbclient-storage-test-{}",
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .expect("clock")
@@ -1113,7 +1113,7 @@ mod tests {
         let error = resolve_node_runtime_from_candidates(None, &[resource_root.clone()], false)
             .unwrap_err();
 
-        assert!(error.contains("AIRDB_STANDALONE_NODE"));
+        assert!(error.contains("DBCLIENT_STANDALONE_NODE"));
         assert!(error.contains("runtime/node"));
         fs::remove_dir_all(resource_root).unwrap();
     }

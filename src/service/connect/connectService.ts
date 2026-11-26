@@ -1,23 +1,21 @@
-import { CacheKey, CodeCommand, DatabaseType } from "@/common/constants";
-import { FileManager, FileModel } from "@/common/filesManager";
+import { CacheKey, DatabaseType } from "@/common/constants"
+import { FileManager, FileModel } from "@/common/filesManager"
 import * as vscode from "vscode";
-import { ConnectionManager } from "@/service/connectionManager";
-import { resolve } from "path";
-import { platform } from "os";
-import { commands, Disposable, window, workspace } from "vscode";
-import { Global } from "../../common/global";
-import { Util } from "../../common/util";
-import { ViewManager } from "../../common/viewManager";
-import { ConnectionNode } from "../../model/database/connectionNode";
-import { Node } from "../../model/interface/node";
-import { NodeUtil } from "../../model/nodeUtil";
-import { DbTreeDataProvider } from "../../provider/treeDataProvider";
-import { ClientManager } from "../ssh/clientManager";
-import { ConnnetionConfig } from "./config/connnetionConfig";
-import { readFileSync, writeFileSync } from "fs";
-import { GlobalState, WorkState } from "@/common/state";
-import axios, { AxiosRequestConfig } from "axios";
-import crypto from 'crypto';
+import { ConnectionManager } from "@/service/connectionManager"
+import { resolve } from "path"
+import { platform } from "os"
+import { Disposable, window, workspace } from "vscode"
+import { Global } from "../../common/global"
+import { Util } from "../../common/util"
+import { ViewManager } from "../../common/viewManager"
+import { ConnectionNode } from "../../model/database/connectionNode"
+import { Node } from "../../model/interface/node"
+import { NodeUtil } from "../../model/nodeUtil"
+import { DbTreeDataProvider } from "../../provider/treeDataProvider"
+import { ClientManager } from "../ssh/clientManager"
+import { ConnnetionConfig } from "./config/connnetionConfig"
+import { readFileSync, writeFileSync } from "fs"
+import { GlobalState, WorkState } from "@/common/state"
 
 var commandExistsSync = require('command-exists').sync;
 
@@ -230,8 +228,8 @@ export class ConnectService {
     private static normalizeConfig(raw: any): { global: any, workspace: any } {
         if (raw && (raw.database || raw.nosql)) {
             return {
-                global: { ...(raw.nosql?.global || {}), ...(raw.database?.global || {}) },
-                workspace: { ...(raw.nosql?.workspace || {}), ...(raw.database?.workspace || {}) },
+                global: { ...raw.nosql?.global, ...raw.database?.global },
+                workspace: { ...raw.nosql?.workspace, ...raw.database?.workspace },
             }
         }
         return {

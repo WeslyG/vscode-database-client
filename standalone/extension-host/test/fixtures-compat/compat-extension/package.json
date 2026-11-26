@@ -38,13 +38,13 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "airdbStandalone",
+          "id": "dbclientStandalone",
           "title": "Compat"
         }
       ]
     },
     "views": {
-      "airdbStandalone": [
+      "dbclientStandalone": [
         {
           "id": "compat.webviewView",
           "name": "Compat Webview"

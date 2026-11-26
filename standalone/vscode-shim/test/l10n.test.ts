@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createVscodeApi, loadL10nMessages } from "../src";
 
 async function createExtensionFixture(files: Record<string, Record<string, string>>) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-l10n-test-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-l10n-test-"));
   const l10nDir = path.join(root, "l10n");
   await fs.mkdir(l10nDir, { recursive: true });
   for (const [fileName, content] of Object.entries(files)) {

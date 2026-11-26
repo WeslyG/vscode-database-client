@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Apache Doris as a first-class SQL database type in AirDB.
+**Goal:** Add Apache Doris as a first-class SQL database type in DB Client.
 
 **Architecture:** Doris uses the existing SQL tree, query workspace, table result page, import/export entry points, and MySQL-compatible wire protocol through the existing `mysql2` dependency. Add Doris-specific routing and a Doris dialect so metadata SQL and table templates are safe for Doris while connection behavior stays a thin MySQL-compatible wrapper.
 

@@ -15,13 +15,13 @@ export class ESIndexNode extends Node {
     public properties: string;
     constructor(readonly info: string, readonly parent: Node) {
         super(null)
-        const [health, status, index, uuid, pri, rep, docsCount, docsDeleted, storeSize, priStoreSize] = info.split(/\s+/)
+        const [, , index, , , , docsCount, , storeSize] = info.split(/\s+/)
         this.label = index
         this.init(parent)
         this.cacheSelf()
         this.description = `${storeSize} Docs ${docsCount}`
         this.command = {
-            command: "airdb.show.esIndex",
+            command: "dbclient.show.esIndex",
             title: "Show ES Index Data",
             arguments: [this, true],
         }

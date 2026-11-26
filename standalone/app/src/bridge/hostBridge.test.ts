@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createNotification, createResponse, type HostMessage } from "@airdb-standalone/protocol";
+import { createNotification, createResponse, type HostMessage } from "@dbclient-standalone/protocol";
 import { createHostBridge, parseHostMessagePayload } from "./hostBridge";
 
 describe("createHostBridge", () => {
@@ -56,7 +56,7 @@ describe("createHostBridge", () => {
         sent.push(message);
       }
     });
-    const response = createResponse({ id: "dialog-1", group: "dialog.showInputBox" }, "AirDB");
+    const response = createResponse({ id: "dialog-1", group: "dialog.showInputBox" }, "DB Client");
 
     await bridge.sendHostResponse(response);
 

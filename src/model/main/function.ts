@@ -13,7 +13,7 @@ export class FunctionNode extends Node {
         super(name)
         this.init(parent)
         this.command = {
-            command: "airdb.show.function",
+            command: "dbclient.show.function",
             title: vscode.l10n.t("Show Function Create Source"),
             arguments: [this, true],
         }

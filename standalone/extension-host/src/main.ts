@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AuthenticationRegistry, CommandRegistry, EditorSessionRegistry, LanguageProviderRegistry } from "@airdb-standalone/vscode-shim";
+import { AuthenticationRegistry, CommandRegistry, EditorSessionRegistry, LanguageProviderRegistry } from "@dbclient-standalone/vscode-shim";
 import { IpcBridge } from "./ipcBridge.js";
 import { ContributionRegistry } from "./contributionRegistry.js";
 import { ExtensionDiagnosticsRegistry } from "./extensionDiagnostics.js";
@@ -13,9 +13,9 @@ import { TreeViewRegistry } from "./treeViewRegistry.js";
 import { WebviewRegistry } from "./webviewRegistry.js";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const extensionsDir = process.env.AIRDB_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
-const storageRoot = process.env.AIRDB_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
-const workspaceRoot = process.env.AIRDB_STANDALONE_WORKSPACE ?? standaloneRoot;
+const extensionsDir = process.env.DBCLIENT_STANDALONE_EXTENSIONS ?? path.join(standaloneRoot, "extensions");
+const storageRoot = process.env.DBCLIENT_STANDALONE_STORAGE ?? path.join(standaloneRoot, ".data");
+const workspaceRoot = process.env.DBCLIENT_STANDALONE_WORKSPACE ?? standaloneRoot;
 const logger = new Logger();
 const commandRegistry = new CommandRegistry();
 const authenticationRegistry = new AuthenticationRegistry();

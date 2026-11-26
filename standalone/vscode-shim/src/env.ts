@@ -25,7 +25,7 @@ export function createEnvApi(extensionId: string, bridge: HostBridge, language =
 
 export function resolveUiLanguage(explicitLanguage?: string): string {
   return normalizeUiLanguage(explicitLanguage)
-    ?? normalizeUiLanguage(process.env.AIRDB_STANDALONE_LANGUAGE)
+    ?? normalizeUiLanguage(process.env.DBCLIENT_STANDALONE_LANGUAGE)
     ?? normalizeUiLanguage(resolveVscodeNlsLocale(process.env.VSCODE_NLS_CONFIG))
     ?? normalizeUiLanguage(process.env.LC_ALL)
     ?? normalizeUiLanguage(process.env.LC_MESSAGES)

@@ -1,5 +1,5 @@
 {
-	"command.airdb.app.name": "零云®AirDB数据库管理客户端",
+	"command.dbclient.app.name": "零云®DB Client数据库管理客户端",
 	"command.connection.hideName": "名称防窥",
 	"command.ssh.path.copy": "拷贝路径",
 	"command.ssh.file.new": "新建文件",
@@ -90,7 +90,7 @@
 	"command.s3.object.upload": "上传 S3 对象",
 	"command.s3.folder.new": "新建 S3 文件夹",
 	"command.zookeeper.znode.open": "打开 ZooKeeper 节点",
-	"config.title": "AirDB配置",
+	"config.title": "DB Client配置",
 	"config.preferConnectionName": "使用连接名称作为连接的显示名",
 	"config.defaultSelectLimit": "默认的分页大小.",
 	"config.highlightSQLBlock": "高亮SQL代码",
@@ -102,5 +102,5 @@
 	"config.showFunction": "显示数据库函数",
 	"config.showTrigger": "显示数据库触发器",
 	"config.showLeftTables": "显示数据库筛选条件外的其它表",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
 }

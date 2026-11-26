@@ -9,7 +9,7 @@ describe("TreeView", () => {
 
     const element = TreeView({
       tree: {
-        id: "activitybar.airdb.sql",
+        id: "activitybar.dbclient.sql",
         name: "Database",
         nodes: [{
           id: "node-1",
@@ -20,10 +20,10 @@ describe("TreeView", () => {
       },
       menus: {
         "view/title": [
-          { command: "airdb.connection.add", title: "Add Connection", when: "view == activitybar.airdb.sql" }
+          { command: "dbclient.connection.add", title: "Add Connection", when: "view == activitybar.dbclient.sql" }
         ],
         "view/item/context": [
-          { command: "airdb.connection.open", title: "Open", when: "viewItem =~ /connection/" }
+          { command: "dbclient.connection.open", title: "Open", when: "viewItem =~ /connection/" }
         ]
       },
       contextKeys: {},
@@ -35,7 +35,7 @@ describe("TreeView", () => {
 
     findButton(element, "Add Connection").props.onClick();
     const row = TreeNodeRow({
-      viewId: "activitybar.airdb.sql",
+      viewId: "activitybar.dbclient.sql",
       node: {
         id: "node-1",
         label: "Local",
@@ -45,7 +45,7 @@ describe("TreeView", () => {
       depth: 0,
       menus: {
         "view/item/context": [
-          { command: "airdb.connection.open", title: "Open", when: "viewItem =~ /connection/" }
+          { command: "dbclient.connection.open", title: "Open", when: "viewItem =~ /connection/" }
         ]
       },
       contextKeys: {},
@@ -55,9 +55,9 @@ describe("TreeView", () => {
     });
     findButton(row, "Open").props.onClick();
 
-    expect(viewCommands).toEqual(["airdb.connection.add"]);
+    expect(viewCommands).toEqual(["dbclient.connection.add"]);
     expect(nodeCommands).toEqual([
-      { viewId: "activitybar.airdb.sql", nodeId: "node-1", command: "airdb.connection.open" }
+      { viewId: "activitybar.dbclient.sql", nodeId: "node-1", command: "dbclient.connection.open" }
     ]);
   });
 });

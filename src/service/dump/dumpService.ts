@@ -1,23 +1,22 @@
-import { TableGroup } from "@/model/main/tableGroup";
-import { ViewGroup } from "@/model/main/viewGroup";
-import { ViewNode } from "@/model/main/viewNode";
+import { TableGroup } from "@/model/main/tableGroup"
+import { ViewGroup } from "@/model/main/viewGroup"
+import { ViewNode } from "@/model/main/viewNode"
 import * as vscode from "vscode";
-import { Node } from "../../model/interface/node";
-import { TableNode } from "../../model/main/tableNode";
+import { Node } from "../../model/interface/node"
+import { TableNode } from "../../model/main/tableNode"
 import format = require('date-format');
-import { FunctionGroup } from "@/model/main/functionGroup";
-import { ProcedureGroup } from "@/model/main/procedureGroup";
-import { TriggerGroup } from "@/model/main/triggerGroup";
-import { ConfigKey, ModelType } from "@/common/constants";
-import { Util } from "@/common/util";
-import mysqldump, { Options } from './mysql/main';
-import { Global } from "@/common/global";
-import { SchemaNode } from "@/model/database/schemaNode";
-import { DumpDocument as GenerateDocument } from "./generateDocument";
-import { createWriteStream } from "fs";
-import { ColumnNode } from "@/model/other/columnNode";
-import { Console } from "@/common/Console";
-
+import { FunctionGroup } from "@/model/main/functionGroup"
+import { ProcedureGroup } from "@/model/main/procedureGroup"
+import { TriggerGroup } from "@/model/main/triggerGroup"
+import { ModelType } from "@/common/constants"
+import { Util } from "@/common/util"
+import mysqldump, { Options } from './mysql/main'
+import { Global } from "@/common/global"
+import { SchemaNode } from "@/model/database/schemaNode"
+import { DumpDocument as GenerateDocument } from "./generateDocument"
+import { createWriteStream } from "fs"
+import { ColumnNode } from "@/model/other/columnNode"
+import { Console } from "@/common/Console"
 export class DumpService {
 
     public async dump(node: Node, withData: boolean) {
@@ -114,7 +113,7 @@ export class DumpService {
                 })
                 let data = []
                 for (const tableNode of nodes) {
-                    data.push(...[{
+                    data.push({
                         type: 'text',
                         val: tableNode.label
                     },
@@ -136,8 +135,7 @@ export class DumpService {
                         type: 'linebreak'
                     }, {
                         type: 'linebreak'
-                    }
-                    ])
+                    })
                 }
                 docx.createByJson(data)
                 var out = createWriteStream(generatePath.fsPath)
@@ -156,6 +154,5 @@ export class DumpService {
         })
 
     }
-
 
 }

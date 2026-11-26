@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add Neo4j as a first-class NoSQL database type in AirDB. The first version should let users create a Neo4j connection, browse databases, labels, and relationship types, and run Cypher through the existing query/result surface without requiring any external Neo4j CLI.
+Add Neo4j as a first-class NoSQL database type in DB Client. The first version should let users create a Neo4j connection, browse databases, labels, and relationship types, and run Cypher through the existing query/result surface without requiring any external Neo4j CLI.
 
 ## References
 
@@ -21,7 +21,7 @@ The first Neo4j implementation includes:
 - Neo4j logo support in the database selector and tree.
 - Default host `127.0.0.1`, port `7687`, user `neo4j`, empty password, database `neo4j`, SSL disabled by default, connect timeout `5000`, and request timeout `10000`.
 - Connection through the official `neo4j-driver` package.
-- A `Neo4jConnection` wrapper that adapts the Bolt driver to AirDB's `IConnection` contract.
+- A `Neo4jConnection` wrapper that adapts the Bolt driver to DB Client's `IConnection` contract.
 - Cypher query execution through the existing query/result display path.
 - Result serialization for Neo4j integers, nodes, relationships, paths, lists, maps, temporal values, and spatial values into plain displayable JavaScript objects.
 - NoSQL tree browsing for databases, labels, and relationship types.
@@ -38,7 +38,7 @@ The first version does not include:
 
 ## Architecture
 
-Neo4j should be modeled as a NoSQL backend, not as a SQL dialect. It should use `CacheKey.NOSQL_CONNECTION`, appear in `activitybar.airdb.nosql`, and get dedicated model nodes under `src/model/neo4j/`. It should not reuse SQL schema/table nodes because labels and relationship types are graph metadata, not relational tables.
+Neo4j should be modeled as a NoSQL backend, not as a SQL dialect. It should use `CacheKey.NOSQL_CONNECTION`, appear in `activitybar.dbclient.nosql`, and get dedicated model nodes under `src/model/neo4j/`. It should not reuse SQL schema/table nodes because labels and relationship types are graph metadata, not relational tables.
 
 The implementation will add:
 
@@ -101,7 +101,7 @@ When `connectionUrl` is absent, the URI should be:
 
 ## Result Serialization
 
-The connection adapter should convert Neo4j driver values into plain objects before returning them to AirDB:
+The connection adapter should convert Neo4j driver values into plain objects before returning them to DB Client:
 
 - Neo4j Integer: number when safe, string when outside JavaScript safe integer range.
 - Node: `{ identity, labels, properties, elementId }`

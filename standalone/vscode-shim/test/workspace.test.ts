@@ -65,7 +65,7 @@ describe("workspace API", () => {
   });
 
   it("exposes a single synthetic workspace folder from the configured root", () => {
-    const workspaceRoot = path.join(tmpdir(), "airdb metadata workspace");
+    const workspaceRoot = path.join(tmpdir(), "dbclient metadata workspace");
     const resolvedRoot = path.resolve(workspaceRoot);
     const api = createApi({ workspaceRoot });
 
@@ -122,7 +122,7 @@ describe("workspace API", () => {
 
   it("supports workspace.fs operations for local file URIs", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-workspace-fs-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-workspace-fs-"));
 
     try {
       const nestedDir = path.join(root, "nested", "cache");
@@ -174,7 +174,7 @@ describe("workspace API", () => {
 
   it("maps workspace.fs validation and Node errors to FileSystemError", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-workspace-fs-errors-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-workspace-fs-errors-"));
 
     try {
       const missingUri = api.Uri.file(path.join(root, "missing.sql"));
@@ -248,7 +248,7 @@ describe("workspace API", () => {
 
   it("opens UTF-8 local files from Uri and infers language", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-text-document-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-text-document-"));
     const file = path.join(root, "query.sql");
     await writeFile(file, "select 42", "utf8");
 
@@ -267,7 +267,7 @@ describe("workspace API", () => {
 
   it("opens local files from path strings", async () => {
     const api = createApi();
-    const root = await mkdtemp(path.join(tmpdir(), "airdb-text-document-"));
+    const root = await mkdtemp(path.join(tmpdir(), "dbclient-text-document-"));
     const file = path.join(root, "settings.json");
     await writeFile(file, "{\"ok\":true}", "utf8");
 
@@ -281,7 +281,7 @@ describe("workspace API", () => {
     }
   });
 
-  it("adds basic Position and Range helpers used by AirDB listeners", () => {
+  it("adds basic Position and Range helpers used by DB Client listeners", () => {
     const api = createApi();
     const start = new api.Position(0, 0);
     const end = new api.Position(0, 6);

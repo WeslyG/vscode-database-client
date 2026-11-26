@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { WebviewResourceResponse } from "@airdb-standalone/protocol";
+import type { WebviewResourceResponse } from "@dbclient-standalone/protocol";
 
 export function readWebviewResource(
   panelId: string,

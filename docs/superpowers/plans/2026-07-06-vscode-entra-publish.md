@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add `bash ./publish.sh` as the local command that bumps the patch version at runtime, builds, packages, and publishes `jry.airdb` through Microsoft Entra ID.
+**Goal:** Add `bash ./publish.sh` as the local command that bumps the patch version at runtime, builds, packages, and publishes `jry.dbclient` through Microsoft Entra ID.
 
 **Architecture:** Use one focused Bash script at the repo root. The script owns release orchestration and delegates build/package/publish work to existing npm scripts and `@vscode/vsce`. It supports POSIX `nvm` directly and supports `nvm-windows` from Bash by delegating Node/npm/vsce commands to PowerShell.
 
@@ -28,7 +28,7 @@
 
 **Interfaces:**
 - Consumes: `package.json.version` as a semantic version string in `major.minor.patch` format.
-- Produces: `airdb-<new-version>.vsix` and publishes it with `vsce publish --azure-credential`.
+- Produces: `dbclient-<new-version>.vsix` and publishes it with `vsce publish --azure-credential`.
 
 - [x] **Step 1: Add `publish.sh` with fail-fast helpers and tool checks**
 
@@ -124,7 +124,7 @@ run_node_command "$NODE_BUILD_VERSION" npm run build
 log "Packaging with Node ${NODE_PUBLISH_VERSION}"
 run_node_command "$NODE_PUBLISH_VERSION" npx --yes @vscode/vsce package --allow-star-activation
 
-vsix_file="airdb-${new_version}.vsix"
+vsix_file="dbclient-${new_version}.vsix"
 if [ ! -f "$vsix_file" ]; then
   fail "Expected package not found: ${vsix_file}"
 fi

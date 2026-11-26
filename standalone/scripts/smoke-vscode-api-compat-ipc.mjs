@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
 const extensionsDir = path.join(standaloneRoot, "extension-host", "test", "fixtures-compat");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-vscode-api-compat-smoke-"));
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-vscode-api-compat-smoke-"));
 const storageRoot = path.join(smokeRoot, "storage");
 const workspaceRoot = path.join(smokeRoot, "workspace");
 const commandRequest = {
@@ -86,9 +86,9 @@ const child = spawn(process.execPath, [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot,
-    AIRDB_STANDALONE_WORKSPACE: workspaceRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot,
+    DBCLIENT_STANDALONE_WORKSPACE: workspaceRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });

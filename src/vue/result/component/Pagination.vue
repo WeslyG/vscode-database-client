@@ -14,6 +14,8 @@
   </template>
   
   <script>
+  import { getVscodeEvent } from "../../util/vscode";
+
   export default {
     props: ["page"],
     data() {
@@ -23,7 +25,7 @@
     methods: {
       changePageSize(size) {
         this.page.pageSize = size;
-        vscodeEvent.emit("changePageSize", size);
+        getVscodeEvent().emit("changePageSize", size);
         this.changePage(0);
       },
     },

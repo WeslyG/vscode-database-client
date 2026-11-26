@@ -1,13 +1,12 @@
-import { Constants, ModelType } from "@/common/constants";
-import { FileManager } from "@/common/filesManager";
-import { DbTreeDataProvider } from "@/provider/treeDataProvider";
-import { QueryUnit } from "@/service/queryUnit";
-import { readFileSync, renameSync } from "fs";
+import { ModelType } from "@/common/constants"
+import { FileManager } from "@/common/filesManager"
+import { DbTreeDataProvider } from "@/provider/treeDataProvider"
+import { QueryUnit } from "@/service/queryUnit"
+import { readFileSync, renameSync } from "fs"
 import * as vscode from "vscode";
-import { TreeItemCollapsibleState } from "vscode";
-import { Node } from "../interface/node";
-import { ConnectionManager } from "@/service/connectionManager";
-
+import { TreeItemCollapsibleState } from "vscode"
+import { Node } from "../interface/node"
+import { ConnectionManager } from "@/service/connectionManager"
 export class QueryNode extends Node {
     public contextValue = ModelType.QUERY;
     public iconPath = new vscode.ThemeIcon("code")
@@ -21,7 +20,7 @@ export class QueryNode extends Node {
         this.init(parent)
         this.collapsibleState = TreeItemCollapsibleState.None
         this.command = {
-            command: "airdb.query.open",
+            command: "dbclient.query.open",
             title: vscode.l10n.t("Open Query"),
             arguments: [this, true],
         }
@@ -57,7 +56,5 @@ export class QueryNode extends Node {
     private getFilePath(newName?: string): string {
         return `${FileManager.storagePath}/query/${this.getConnectId({ withSchema: true })}/${newName || this.name}.sql`;
     }
-
-
 
 }

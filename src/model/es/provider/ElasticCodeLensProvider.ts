@@ -16,25 +16,25 @@ export class ElasticCodeLensProvider implements vscode.CodeLensProvider {
             if (em.Error.Text == null) {
                 ret.push(new vscode.CodeLens(em.Method.Range, {
                     title: vscode.l10n.t("▶ Run Query"),
-                    command: "airdb.elastic.execute",
+                    command: "dbclient.elastic.execute",
                     arguments: [em,false]
                 }))
                 ret.push(new vscode.CodeLens(em.Method.Range, {
                     title: vscode.l10n.t("▶ Run Query And Parse"),
-                    command: "airdb.elastic.execute",
+                    command: "dbclient.elastic.execute",
                     arguments: [em,true]
                 }))
                 if(DocumentFinder.find(em.Path.Text)){
                     ret.push(new vscode.CodeLens(em.Method.Range, {
                         title: vscode.l10n.t("📃 Api Document"),
-                        command: "airdb.elastic.document",
+                        command: "dbclient.elastic.document",
                         arguments: [em]
                     }))
                 }
                 if (em.HasBody) {
                     var command = {
                         title: vscode.l10n.t("⚡Auto indent"),
-                        command: "airdb.elastic.lint",
+                        command: "dbclient.elastic.lint",
                         arguments: [em]
                     }
                     ret.push(new vscode.CodeLens(em.Method.Range, command))

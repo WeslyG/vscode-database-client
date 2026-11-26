@@ -1,3 +1,3 @@
-[submodule "airdb"]
-	path = airdb
-	url = git@github.com:ijry/airdb.git
+[submodule "dbclient"]
+	path = dbclient
+	url = git@github.com:ijry/dbclient.git

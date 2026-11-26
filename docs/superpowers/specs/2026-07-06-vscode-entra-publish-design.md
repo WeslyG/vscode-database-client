@@ -8,7 +8,7 @@ Provide a local release command:
 bash ./publish.sh
 ```
 
-The command builds, packages, and publishes a new VS Code Marketplace version of `jry.airdb` using Microsoft Entra ID authentication instead of a PAT.
+The command builds, packages, and publishes a new VS Code Marketplace version of `jry.dbclient` using Microsoft Entra ID authentication instead of a PAT.
 
 ## Scope
 

@@ -1,6 +1,6 @@
 import type {
   LanguageRangeDto,
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type {
   ActivityContainer,
   DialogState,

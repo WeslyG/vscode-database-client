@@ -59,36 +59,36 @@ function reportCommandError(err, command) {
   // 1. An async handler's rejection must reach the user.
   reset();
   await commandWrapper({
-    "airdb.redis.key.detail": async () => { throw new Error("connection lost"); },
-  }, "airdb.redis.key.detail")();
+    "dbclient.redis.key.detail": async () => { throw new Error("connection lost"); },
+  }, "dbclient.redis.key.detail")();
   assert.strictEqual(shown.length, 1, "an async failure must show exactly one notification");
   assert.match(shown[0], /connection lost/);
-  assert.match(shown[0], /airdb\.redis\.key\.detail/, "the message should name the command");
+  assert.match(shown[0], /dbclient\.redis\.key\.detail/, "the message should name the command");
 
   // 2. A synchronous throw still reaches the user.
   reset();
-  commandWrapper({ "airdb.sync.fail": () => { throw new Error("boom"); } }, "airdb.sync.fail")();
+  commandWrapper({ "dbclient.sync.fail": () => { throw new Error("boom"); } }, "dbclient.sync.fail")();
   assert.strictEqual(shown.length, 1, "a sync failure must still be reported");
   assert.match(shown[0], /boom/);
 
   // 3. A handler that already told the user must not double-notify.
   reset();
   await commandWrapper({
-    "airdb.column.up": async () => {
+    "dbclient.column.up": async () => {
       const err = new Error("Only mysql support change column position.");
       Console.reportError(err);          // handler surfaces it itself
       throw err;                         // ...and rethrows
     },
-  }, "airdb.column.up")();
+  }, "dbclient.column.up")();
   assert.strictEqual(
     shown.length, 1,
     `one failure must yield one notification, got ${shown.length}: ${JSON.stringify(shown)}`
   );
-  assert.ok(logged.some((l) => l.includes("airdb.column.up")), "the rethrow should still be logged");
+  assert.ok(logged.some((l) => l.includes("dbclient.column.up")), "the rethrow should still be logged");
 
   // 4. A successful handler must not report anything, and its value passes through.
   reset();
-  const ok = await commandWrapper({ "airdb.ok": async () => "value" }, "airdb.ok")();
+  const ok = await commandWrapper({ "dbclient.ok": async () => "value" }, "dbclient.ok")();
   assert.strictEqual(ok, "value", "the handler's resolved value should pass through");
   assert.strictEqual(shown.length, 0, "success must not notify");
 

@@ -4,7 +4,7 @@
 
 **Goal:** Add a generic diagnostics surface for the standalone VS Code API host so users can see extension discovery, loading, activation, contributions, commands, and failures.
 
-**Architecture:** Add typed diagnostics DTOs to the shared protocol, an extension-host diagnostics registry that emits idempotent snapshots over the existing stdout IPC, and a React workbench diagnostics panel backed by reducer state. The feature is observational only: it must not change extension activation semantics or introduce AirDB-specific host APIs.
+**Architecture:** Add typed diagnostics DTOs to the shared protocol, an extension-host diagnostics registry that emits idempotent snapshots over the existing stdout IPC, and a React workbench diagnostics panel backed by reducer state. The feature is observational only: it must not change extension activation semantics or introduce DB Client-specific host APIs.
 
 **Tech Stack:** TypeScript, Vitest, React 18, Vite, Node.js child process smoke tests, existing standalone IPC protocol.
 
@@ -18,24 +18,24 @@ Latest hardening completed on 2026-07-08:
 
 - Tightened front-end `extension.diagnostics` IPC validation for optional string fields, optional string arrays, and event `details` records.
 - Added regression tests that reject invalid `activationEvents`, invalid `contributedViews`, and invalid event `details`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app`.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/app`.
 
 Additional hardening completed on 2026-07-08:
 
 - Tightened app diagnostics state types to reuse protocol `ExtensionDiagnosticStatus` and `ExtensionDiagnosticPhase`.
 - Added regression tests that reject unknown extension status, unknown event phase, and unknown event status.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts`.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/app`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app`.
 
 Additional hardening completed on 2026-07-11:
 
 - Sanitized diagnostics manifest metadata extraction in the extension-host registry so invalid optional strings and mixed arrays are dropped before snapshot emission.
 - Added a regression test that keeps valid publisher/activation/view data while rejecting dirty `displayName`, `version`, `main`, activation events, and view ids.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/extension-host`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/extension-host`.
 
 Additional hardening completed on 2026-07-11:
 
@@ -48,25 +48,25 @@ Additional hardening completed on 2026-07-11:
 
 - Deep-copied nested diagnostics event `details` in the app reducer so action payload mutations cannot leak into workbench state.
 - Extended the diagnostics state defensive-copy regression test to cover nested detail objects.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts -t "stores extension diagnostics snapshots defensively"`.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/app`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts -t "stores extension diagnostics snapshots defensively"`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app`.
 
 Additional hardening completed on 2026-07-11:
 
 - Tightened app diagnostics IPC validation so `commandCount` must be a non-negative safe integer.
 - Added a regression test that rejects diagnostics snapshots with invalid command counts.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts -t "invalid command counts"`.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/app`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts -t "invalid command counts"`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app`.
 
 Additional hardening completed on 2026-07-11:
 
 - Tightened app diagnostics IPC validation to reject snapshots with more than 200 events per extension.
 - Added a regression test for oversized diagnostics event arrays.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app -- messageHandlers.test.ts -t "too many events"`.
-- Verified `npm --prefix standalone run typecheck --workspace @airdb-standalone/app`.
-- Verified `npm --prefix standalone run test --workspace @airdb-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app -- messageHandlers.test.ts -t "too many events"`.
+- Verified `npm --prefix standalone run typecheck --workspace @dbclient-standalone/app`.
+- Verified `npm --prefix standalone run test --workspace @dbclient-standalone/app`.
 
 ## Global Constraints
 
@@ -82,7 +82,7 @@ Additional hardening completed on 2026-07-11:
 - No installer changes in this iteration.
 - No remote telemetry or crash upload.
 - No full VS Code Developer Tools clone.
-- No AirDB-specific diagnostics contract.
+- No DB Client-specific diagnostics contract.
 
 ---
 
@@ -120,12 +120,12 @@ Additional hardening completed on 2026-07-11:
 
 - [ ] **Step 1: Add a failing protocol type usage check**
 
-Add this temporary compile target mentally by editing `standalone/protocol/src/messages.ts` last: no runtime test is needed because protocol has type-only exports. The verification is `npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol`, which should fail before the DTOs exist if another package imports them.
+Add this temporary compile target mentally by editing `standalone/protocol/src/messages.ts` last: no runtime test is needed because protocol has type-only exports. The verification is `npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol`, which should fail before the DTOs exist if another package imports them.
 
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected before implementation if downstream imports are already added: FAIL with missing exported diagnostic types. If no downstream import exists yet, this step can pass and Task 2 will provide the first failing test.
@@ -193,7 +193,7 @@ export interface ExtensionDiagnosticsPayload {
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/protocol
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/protocol
 ```
 
 Expected: PASS.
@@ -340,7 +340,7 @@ describe("ExtensionDiagnosticsRegistry", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionDiagnostics.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionDiagnostics.test.ts
 ```
 
 Expected: FAIL with `Cannot find module '../src/extensionDiagnostics'`.
@@ -356,7 +356,7 @@ import type {
   ExtensionDiagnosticPhase,
   ExtensionDiagnosticStatus,
   ExtensionDiagnosticsPayload
-} from "@airdb-standalone/protocol";
+} from "@dbclient-standalone/protocol";
 import type { ExtensionManifest } from "./manifest.js";
 import { getExtensionId } from "./manifest.js";
 
@@ -553,7 +553,7 @@ function extractContributedViews(manifest: ExtensionManifest): string[] {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionDiagnostics.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionDiagnostics.test.ts
 ```
 
 Expected: PASS.
@@ -596,7 +596,7 @@ import { ExtensionLoader } from "../src/extensionLoader";
 
 describe("ExtensionLoader diagnostics", () => {
   it("emits diagnostics for successful activation", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-success-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-success-"));
     const extensionPath = path.join(root, "fixture");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(path.join(extensionPath, "package.json"), JSON.stringify({
@@ -632,7 +632,7 @@ describe("ExtensionLoader diagnostics", () => {
   });
 
   it("records missing main file failures", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-loader-missing-main-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-missing-main-"));
     const extensionPath = path.join(root, "broken");
     await fs.mkdir(extensionPath, { recursive: true });
     await fs.writeFile(path.join(extensionPath, "package.json"), JSON.stringify({
@@ -668,7 +668,7 @@ describe("ExtensionLoader diagnostics", () => {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionLoader.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionLoader.test.ts
 ```
 
 Expected: FAIL because `ExtensionLoaderOptions` does not accept `diagnostics` and no diagnostics are recorded.
@@ -755,7 +755,7 @@ Update `loadExtension()` so each phase records success or failure. The implement
         details: { resolvedMain: mainFile }
       });
       delete extensionRequire.cache[extensionRequire.resolve(mainFile)];
-      const moduleUrl = `${pathToFileURL(mainFile).href}?airdbLoad=${extensionImportNonce++}`;
+      const moduleUrl = `${pathToFileURL(mainFile).href}?dbclientLoad=${extensionImportNonce++}`;
       this.options.diagnostics?.recordPhase({
         extensionPath,
         extensionId,
@@ -843,7 +843,7 @@ Pass `diagnostics` into `new ExtensionLoader({ ... })`.
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/extension-host -- extensionLoader.test.ts extensionDiagnostics.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/extension-host -- extensionLoader.test.ts extensionDiagnostics.test.ts
 ```
 
 Expected: PASS.
@@ -853,7 +853,7 @@ Expected: PASS.
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/extension-host
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/extension-host
 ```
 
 Expected: PASS.
@@ -975,7 +975,7 @@ Append to `standalone/app/src/bridge/messageHandlers.test.ts`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
 ```
 
 Expected: FAIL because `diagnostics` state and action do not exist.
@@ -1104,7 +1104,7 @@ function isDiagnosticExtension(value: unknown): value is {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- workbenchStore.test.ts messageHandlers.test.ts
 ```
 
 Expected: PASS.
@@ -1223,7 +1223,7 @@ function textContent(node: React.ReactNode): string {
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- DiagnosticsPanel.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- DiagnosticsPanel.test.tsx
 ```
 
 Expected: FAIL because `DiagnosticsPanel` does not exist.
@@ -1480,7 +1480,7 @@ Append to `standalone/app/src/styles.css`:
 Run:
 
 ```powershell
-npm --prefix standalone run test --workspace @airdb-standalone/app -- DiagnosticsPanel.test.tsx
+npm --prefix standalone run test --workspace @dbclient-standalone/app -- DiagnosticsPanel.test.tsx
 ```
 
 Expected: PASS.
@@ -1490,7 +1490,7 @@ Expected: PASS.
 Run:
 
 ```powershell
-npm --prefix standalone run typecheck --workspace @airdb-standalone/app
+npm --prefix standalone run typecheck --workspace @dbclient-standalone/app
 ```
 
 Expected: PASS.
@@ -1532,7 +1532,7 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-diagnostics-smoke-"));
+const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-diagnostics-smoke-"));
 const extensionsDir = path.join(tempRoot, "extensions");
 const storageRoot = path.join(tempRoot, ".data");
 const extensionPath = path.join(extensionsDir, "fixture");
@@ -1540,7 +1540,7 @@ const extensionPath = path.join(extensionsDir, "fixture");
 await fs.mkdir(extensionPath, { recursive: true });
 await fs.writeFile(path.join(extensionPath, "package.json"), JSON.stringify({
   name: "diagnostic-fixture",
-  publisher: "airdb",
+  publisher: "dbclient",
   version: "1.0.0",
   main: "./extension.js",
   activationEvents: ["onStartupFinished"],
@@ -1555,9 +1555,9 @@ const child = spawn("node", [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot,
-    AIRDB_STANDALONE_WORKSPACE: tempRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot,
+    DBCLIENT_STANDALONE_WORKSPACE: tempRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
@@ -1603,7 +1603,7 @@ child.stdout.on("data", (chunk) => {
     }
     const message = JSON.parse(line);
     if (message.kind === "notification" && message.group === "extension.diagnostics") {
-      const extension = message.payload?.extensions?.find((item) => item.id === "airdb.diagnostic-fixture");
+      const extension = message.payload?.extensions?.find((item) => item.id === "dbclient.diagnostic-fixture");
       if (
         extension &&
         extension.status === "activated" &&
@@ -1616,7 +1616,7 @@ child.stdout.on("data", (chunk) => {
     if (
       message.kind === "notification" &&
       message.group === "extension.activated" &&
-      message.payload?.loaded?.includes("airdb.diagnostic-fixture")
+      message.payload?.loaded?.includes("dbclient.diagnostic-fixture")
     ) {
       sawActivated = true;
     }
@@ -1776,6 +1776,6 @@ Expected: documentation commit only when the plan file was edited.
 ## Self-Review Notes
 
 - Spec coverage: protocol, registry, loader wiring, front-end state, UI, smoke test, README, and verification are covered.
-- Scope: this plan does not add hot reload, installer changes, telemetry, or AirDB-specific APIs.
+- Scope: this plan does not add hot reload, installer changes, telemetry, or DB Client-specific APIs.
 - Type consistency: protocol DTO names match registry and front-end state names.
 - Failure semantics: loader still stops on first load failure while recording diagnostics for every discovered directory first.

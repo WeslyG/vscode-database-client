@@ -6,16 +6,16 @@ import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const sourceExtensionDir = path.join(standaloneRoot, "extensions", "airdb");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "airdb-isolated-extension-smoke-"));
+const sourceExtensionDir = path.join(standaloneRoot, "extensions", "dbclient");
+const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-isolated-extension-smoke-"));
 const extensionsDir = path.join(smokeRoot, "extensions");
-const isolatedExtensionDir = path.join(extensionsDir, "airdb");
+const isolatedExtensionDir = path.join(extensionsDir, "dbclient");
 const storageRoot = path.join(smokeRoot, "storage");
 const request = {
   kind: "request",
   id: "smoke-isolated-tree-root",
   group: "tree.resolveChildren",
-  payload: { viewId: "activitybar.airdb.sql" }
+  payload: { viewId: "activitybar.dbclient.sql" }
 };
 
 await prepareIsolatedExtension();
@@ -24,8 +24,8 @@ const child = spawn(process.execPath, [hostEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
-    AIRDB_STANDALONE_EXTENSIONS: extensionsDir,
-    AIRDB_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+    DBCLIENT_STANDALONE_STORAGE: storageRoot
   },
   stdio: ["pipe", "pipe", "pipe"]
 });
