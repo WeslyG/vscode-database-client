@@ -8,7 +8,8 @@ export const i18n = createI18n({
   locale,
   messages: {
     zh: require('./lang/zh').default,
-    en: require('./lang/en').default
+    en: require('./lang/en').default,
+    ru: require('./lang/ru').default
   }
 });
 

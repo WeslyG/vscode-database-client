@@ -7,7 +7,7 @@ body {
   box-sizing: border-box;
   padding-left: 5px;
   font-size: 1.1em;
-  color: #444;
+  color: var(--vscode-foreground);
   width: 95vw;
   display: inline-block;
   margin-top: 8px;
@@ -32,9 +32,9 @@ overflow: unset;
 }
 
 .info-panel {
-  color: #444;
+  color: var(--vscode-foreground);
   font-size: var(--vscode-font-size);
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--border-color);
   border-radius: 5px;
   padding: 10px;
   margin-left: 6px;

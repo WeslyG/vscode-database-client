@@ -15340,6 +15340,48 @@ body {
     --el-dialog-bg-color: var(--vscode-editor-background);
 }
 
+/* vxe-table theme. Its palette is a light one (white rows, #f8f8f9 header), which
+   on a dark VS Code theme is unreadable, so every visible colour is mapped onto
+   the theme instead of the library default. */
+:root {
+    --vxe-ui-font-color: var(--vscode-foreground);
+    --vxe-ui-font-primary-color: var(--vscode-textLink-foreground, #409EFF);
+    --vxe-ui-font-lighten-color: var(--vscode-descriptionForeground);
+    --vxe-ui-font-disabled-color: var(--vscode-disabledForeground, var(--vscode-descriptionForeground));
+    --vxe-ui-layout-background-color: var(--vscode-editor-background);
+    --vxe-ui-base-hover-background-color: var(--vscode-list-hoverBackground);
+    --vxe-ui-base-popup-border-color: var(--border-color);
+    --vxe-ui-input-border-color: var(--border-color);
+    --vxe-ui-input-disabled-background-color: var(--vscode-input-background);
+    --vxe-ui-input-placeholder-color: var(--vscode-input-placeholderForeground);
+    --vxe-ui-loading-background-color: var(--vscode-editor-background);
+    --vxe-ui-table-border-color: var(--border-color);
+    --vxe-ui-table-header-background-color: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+    --vxe-ui-table-header-font-color: var(--vscode-foreground);
+    --vxe-ui-table-footer-background-color: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+    --vxe-ui-table-footer-font-color: var(--vscode-foreground);
+    --vxe-ui-table-row-hover-background-color: var(--vscode-list-hoverBackground);
+    --vxe-ui-table-row-hover-striped-background-color: var(--vscode-list-hoverBackground);
+    --vxe-ui-table-row-striped-background-color: var(--vscode-editor-background);
+    --vxe-ui-table-row-current-background-color: var(--vscode-list-activeSelectionBackground);
+    --vxe-ui-table-row-hover-current-background-color: var(--vscode-list-activeSelectionBackground);
+    --vxe-ui-table-row-checkbox-checked-background-color: var(--vscode-list-inactiveSelectionBackground);
+    --vxe-ui-table-column-hover-background-color: var(--vscode-list-hoverBackground);
+    --vxe-ui-table-column-current-background-color: var(--vscode-list-inactiveSelectionBackground);
+    --vxe-ui-table-column-hover-current-background-color: var(--vscode-list-hoverBackground);
+    --vxe-ui-table-cell-area-background-color: var(--vscode-editor-selectionBackground);
+    --vxe-ui-table-cell-area-border-color: var(--vscode-focusBorder);
+    --vxe-ui-table-cell-active-area-background-color: var(--vscode-editor-selectionBackground);
+    --vxe-ui-table-cell-active-area-border-color: var(--vscode-focusBorder);
+    --vxe-ui-table-cell-placeholder-color: var(--vscode-input-placeholderForeground);
+    --vxe-ui-table-checkbox-range-background-color: var(--vscode-editor-selectionBackground);
+    --vxe-ui-table-checkbox-range-border-color: var(--vscode-focusBorder);
+    --vxe-ui-table-validate-error-color: var(--vscode-errorForeground);
+    --vxe-ui-table-validate-error-cell-background-color: var(--vscode-inputValidation-errorBackground);
+    --vxe-ui-table-tree-node-line-color: var(--border-color);
+    --vxe-ui-table-resizable-line-color: var(--vscode-focusBorder);
+}
+
 .el-form-item {
     display: flex;
     margin-bottom: 18px;

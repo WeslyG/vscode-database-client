@@ -43,28 +43,28 @@
         v-model="row.value"
         size="small"
         class="condition-filter__value"
-        :placeholder="row.field === RAW_SQL_FIELD ? 'Raw SQL' : '值'"
+        :placeholder="row.field === RAW_SQL_FIELD ? 'Raw SQL' : $t('Value')"
         @input="emitFilters"
         @keyup.enter="applyRow(index)"
         @keyup.ctrl.enter="applyAll"
       ></el-input>
 
-      <el-tooltip content="应用" placement="bottom" :open-delay="350">
+      <el-tooltip :content="$t('Apply')" placement="bottom" :open-delay="350">
         <el-button size="small" @click="applyRow(index)"><el-icon><CaretRight /></el-icon></el-button>
       </el-tooltip>
-      <el-tooltip content="删除条件" placement="bottom" :open-delay="350">
+      <el-tooltip :content="$t('Remove condition')" placement="bottom" :open-delay="350">
         <el-button size="small" @click="removeRow(index)"><el-icon><Minus /></el-icon></el-button>
       </el-tooltip>
-      <el-tooltip content="添加条件" placement="bottom" :open-delay="350">
+      <el-tooltip :content="$t('Add condition')" placement="bottom" :open-delay="350">
         <el-button size="small" @click="addRow(index + 1)"><el-icon><Plus /></el-icon></el-button>
       </el-tooltip>
     </div>
 
     <div class="condition-filter__footer">
-      <el-tooltip content="添加条件" placement="bottom" :open-delay="350">
+      <el-tooltip :content="$t('Add condition')" placement="bottom" :open-delay="350">
         <el-button size="small" @click="addRow(localFilters.length)"><el-icon><Operation /></el-icon></el-button>
       </el-tooltip>
-      <el-button size="small" @click="$emit('clear')">清除过滤器</el-button>
+      <el-button size="small" @click="$emit('clear')">{{ $t('Clear filters') }}</el-button>
       <el-popover placement="bottom-start" width="520" trigger="click">
         <pre class="condition-filter__sql">{{ generatedSql }}</pre>
         <template #reference>
@@ -75,7 +75,7 @@
         {{ costLabel }}: {{ costTime }}ms
       </span>
       <span class="condition-filter__spacer"></span>
-      <el-button size="small" type="primary" @click="applyAll">全部应用</el-button>
+      <el-button size="small" type="primary" @click="applyAll">{{ $t('Apply all') }}</el-button>
     </div>
   </div>
 </template>

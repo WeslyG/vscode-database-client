@@ -35,7 +35,7 @@
         <CellEditor v-model="editModel[column.name]" :type="column.type" />
       </el-form-item>
       <div v-if="!safeColumnList.length" class="edit-dialog__empty">
-        未获取到列信息，请先查询表数据后再插入。
+        {{ $t('No column information yet. Query the table data first.') }}
       </div>
     </el-form>
     <template #footer>

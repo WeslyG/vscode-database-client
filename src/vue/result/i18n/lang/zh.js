@@ -56,4 +56,13 @@ export default {
     'Struct': '表结构',
     'Save': '保存',
     'Changes': '变动',
+    'Run': '执行',
+    'Export': '导出',
+    'Value': '值',
+    'Apply': '应用',
+    'Apply all': '全部应用',
+    'Add condition': '添加条件',
+    'Remove condition': '删除条件',
+    'Clear filters': '清除过滤器',
+    'No column information yet. Query the table data first.': '未获取到列信息，请先查询表数据后再插入。',
 }
