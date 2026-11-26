@@ -24,7 +24,7 @@
 | Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве |
 | MongoDB | `mongo:8` | ✅ | connect, ping, список БД, раскрытие БД, коллекция `items` в дереве |
 | RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево Queues/Exchanges, объявленная очередь видна |
-| S3 | `bitnamilegacy/minio` (настоящий MinIO) | ✅ | connect, ping, дерево бакетов и объектов, **полный оборот файла**: создание бакета, upload, листинг, download с побайтовым совпадением, чтение в память, copy, delete |
+| S3 | `bitnamilegacy/minio:latest` — MinIO DEVELOPMENT.2025-05-24T17-08-30Z, arm64 | ✅ | connect, ping, дерево бакетов и объектов, **полный оборот файла**: создание бакета, upload, листинг, download с побайтовым совпадением, чтение в память, copy, delete |
 | ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный znode виден |
 | Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
 | Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
@@ -73,6 +73,23 @@
 Эти коннекторы не сломаны — они просто не проверены в этом окружении. Первое, что стоит
 сделать на машине с amd64 или с доступом к реестрам: прогнать MSSQL и Oracle тем же
 `scripts/smoke.sh`.
+
+## Как поднимался MinIO для S3
+
+```bash
+docker run -d --name minio-smoke -p 59000:9000 -p 59001:9001 \
+  -e MINIO_ROOT_USER=airdb -e MINIO_ROOT_PASSWORD=airdb123456 bitnamilegacy/minio:latest
+```
+
+Параметры подключения в расширении: URL/endpoint `http://127.0.0.1:59000`, access key
+`airdb`, secret `airdb123456`, region `us-east-1`, path-style включён.
+
+Версия сервера: `minio version DEVELOPMENT.2025-05-24T17-08-30Z`, `go1.24.2 linux/arm64`.
+Официальные `minio/minio` и `quay.io/minio/minio` анонимно не отдаются (pull access denied
+и 401 соответственно), `bitnamilegacy/minio` — это тот же бинарник MinIO, не эмулятор.
+
+Проверено дважды, повторный прогон проходит на уже существующем бакете (MinIO отвечает
+`BucketAlreadyOwnedByYou`, харнесс это учитывает).
 
 ## Оговорки
 
