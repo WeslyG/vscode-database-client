@@ -149,7 +149,6 @@ export class ConnectService {
 
                         node.initKey();
 
-                        // 连接数据库
                         await Promise.race([this.connect(node), deadline])
 
                         if (disposed) {
@@ -157,7 +156,6 @@ export class ConnectService {
                             return
                         }
 
-                        // 连接成功自动保存
                         await provider.addConnection(node)
 
                         const { key, connectionKey } = node
@@ -215,28 +213,38 @@ export class ConnectService {
     private static async saveConfig(path: string) {
         const configContent = readFileSync(path, { encoding: 'utf8' })
         try {
-            const connectonConfig: ConnnetionConfig = JSON.parse(configContent)
-            await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connectonConfig.database.global);
-            await WorkState.update(CacheKey.DATBASE_CONECTIONS, connectonConfig.database.workspace);
-            await GlobalState.update(CacheKey.NOSQL_CONNECTION, connectonConfig.nosql.global);
-            await WorkState.update(CacheKey.NOSQL_CONNECTION, connectonConfig.nosql.workspace);
+            const raw = JSON.parse(configContent)
+            const { global, workspace } = ConnectService.normalizeConfig(raw)
+            await GlobalState.update(CacheKey.DATBASE_CONECTIONS, global);
+            await WorkState.update(CacheKey.DATBASE_CONECTIONS, workspace);
             DbTreeDataProvider.refresh();
         } catch (error) {
             window.showErrorMessage(vscode.l10n.t("Parse connect config fail!"))
         }
     }
 
+    /**
+     * Accepts the current flat layout and the old "database"/"nosql" split, so a
+     * config exported before the merge still imports instead of wiping connections.
+     */
+    private static normalizeConfig(raw: any): { global: any, workspace: any } {
+        if (raw && (raw.database || raw.nosql)) {
+            return {
+                global: { ...(raw.nosql?.global || {}), ...(raw.database?.global || {}) },
+                workspace: { ...(raw.nosql?.workspace || {}), ...(raw.database?.workspace || {}) },
+            }
+        }
+        return {
+            global: raw?.global || {},
+            workspace: raw?.workspace || {},
+        }
+    }
+
     public openConfig() {
 
         const connectonConfig: ConnnetionConfig = {
-            database: {
-                global: GlobalState.get(CacheKey.DATBASE_CONECTIONS),
-                workspace: WorkState.get(CacheKey.DATBASE_CONECTIONS),
-            },
-            nosql: {
-                global: GlobalState.get(CacheKey.NOSQL_CONNECTION),
-                workspace: WorkState.get(CacheKey.NOSQL_CONNECTION),
-            }
+            global: GlobalState.get(CacheKey.DATBASE_CONECTIONS),
+            workspace: WorkState.get(CacheKey.DATBASE_CONECTIONS),
         };
 
         FileManager.record("config.json", JSON.stringify(connectonConfig, this.trim, 2), FileModel.WRITE).then(filePath => {

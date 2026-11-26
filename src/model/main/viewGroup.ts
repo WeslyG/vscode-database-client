@@ -12,7 +12,7 @@ export class ViewGroup extends Node {
 
     public iconPath=new ThemeIcon("menu")
     public contextValue = ModelType.VIEW_GROUP
-    public pinedTables: string[] = []; // 获取当前数据库置顶表的列表
+    public pinedTables: string[] = [];
     constructor(readonly parent: Node) {
         super(vscode.l10n.t("View"))
         this.init(parent)

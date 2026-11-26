@@ -18,7 +18,6 @@ import { GlobalState, WorkState } from "@/common/state";
 import axios, { AxiosRequestConfig } from "axios";
 
 /**
- * TODO: 切换为使用连接池, 现在会导致消费队列不正确, 导致视图失去响应
  */
 export class ConnectionNode extends Node implements CopyAble {
 
@@ -86,9 +85,7 @@ export class ConnectionNode extends Node implements CopyAble {
         }
     }
 
-    // 获取连接节点下层
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
-Console.log('asdasd')
 
         if (this.dbType == DatabaseType.SQLITE || this.dbType == DatabaseType.DUCKDB) {
             return [new TableGroup(this), new ViewGroup(this)];
@@ -114,7 +111,6 @@ Console.log('asdasd')
             && this.dbType != DatabaseType.DORIS
             && this.dbType != DatabaseType.TDENGINE
             && this.contextValue == ModelType.CONNECTION;
-        // pg/mssql与mysql相比多一层Catalog
         const sql = hasCatalog ? this.dialect.showDatabases() : this.dialect.showSchemas();
         return this.execute<any[]>(sql)
             .then((databases) => {
@@ -144,7 +140,6 @@ Console.log('asdasd')
         Util.copyToBoard(this.host)
     }
 
-    // 新建查询
     public async newQuery() {
 
         const { QueryWorkspacePage } = await import("../../service/result/queryWorkspace");
@@ -167,7 +162,6 @@ Console.log('asdasd')
 
     }
 
-    // 新建数据库
     public createDatabase() {
         vscode.window.showInputBox({ placeHolder: vscode.l10n.t('Input you want to create new database name.') })
             .then(async (inputContent) => {
@@ -180,7 +174,6 @@ Console.log('asdasd')
             });
     }
 
-    // 删除连接
     public async deleteConnection(context: vscode.ExtensionContext) {
         Util.confirm(vscode.l10n.t(`Are you sure you want to delete Connection {0} ? `, this.label), async () => {
             this.indent({ command: CommandKey.delete })

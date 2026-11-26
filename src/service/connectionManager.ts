@@ -211,7 +211,7 @@ export class ConnectionManager {
                 // the password, SSH credentials and access keys into the output
                 // channel -- which Console.log also reveals, and which users paste
                 // into bug reports.
-                Console.log(`创建连接出错: unsupported dbType ${opt?.dbType}`)
+                Console.log(`create connection failed: unsupported dbType ${opt?.dbType}`)
                 throw new Error(vscode.l10n.t('no dbType'))
         }
     }

@@ -63,7 +63,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public uid: string;
     public key: string;
     public provider?: DbTreeDataProvider;
-    public context?: Memento; // 全局状态和工作区状态
+    public context?: Memento;
     public parent?: Node;
 
     public useSSL?: boolean;
@@ -208,12 +208,10 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         if (!this.provider) this.provider = source.provider
         if (!this.context) this.context = source.context
         // init dialect
-        // redis/kafka不需要dialect，其它类型需要。
         if (!this.dialect && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER) {
             this.dialect = ServiceManager.getDialect(this.dbType)
         }
         if (this.disable) {
-            // 节点默认点击的事件
             this.command = { command: "airdb.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] }
         }
         this.key = source.key || this.key;
@@ -243,12 +241,10 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                 case CommandKey.add:
                     connections[key] = NodeUtil.removeParent(this);
                     break;
-                // 关闭连接
                 case CommandKey.update:
                     connections[key] = NodeUtil.removeParent(this);
                     ConnectionManager.removeConnection(key)
                     break;
-                // 删除连接
                 case CommandKey.delete:
                     ConnectionManager.removeConnection(key)
                     delete connections[key]

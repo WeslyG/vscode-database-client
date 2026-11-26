@@ -276,15 +276,12 @@ export function activate(context: vscode.ExtensionContext) {
                 "airdb.view.source": (tableNode: TableNode) => {
                     if (tableNode) { tableNode.showSource(); }
                 },
-                // 在新的面板打开表数据页面
                 "airdb.table.show": (tableNode: TableNode) => {
                     if (tableNode) { tableNode.openInNew(); }
                 },
-                // 表置顶
                 "airdb.table.pin": (tableNode: TableNode) => {
                     if (tableNode) { tableNode.pin(tableNode); }
                 },
-                // 取消表置顶
                 "airdb.table.unpin": (tableNode: TableNode) => {
                     if (tableNode) { tableNode.unpin(tableNode); }
                 }
@@ -311,16 +308,12 @@ export function activate(context: vscode.ExtensionContext) {
             ...{
                 "airdb.table.find": (tableNode: TableNode) => {
                     // tableNode.openTable();
-                    // 在新TAB打开
                     tableNode.openInNew();
                 },
-                // 表筛选
                 "airdb.table.filter": (tableGroup: TableGroup) => {
                     tableGroup.filterTable();
                 },
-                // sql文件执行
                 "airdb.codeLens.run": (sql: string) => {
-                    // Console.log("sql文件执行");
                     QueryUnit.runQuery(sql, ConnectionManager.tryGetConnection(), { split: true, recordHistory: true })
                 },
                 "airdb.table.design": (tableNode: TableNode) => {

@@ -8,7 +8,6 @@ export class FilterNode extends Node {
     constructor(readonly label: string, parent: Node) {
         super( vscode.l10n.t('Filter') + ': ' + label)
 
-        // 默认点击事件
         this.command = {
             command: "airdb.table.filter",
             title: vscode.l10n.t("Filter Table"),

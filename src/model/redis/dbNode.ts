@@ -18,14 +18,14 @@ export class DbNode extends RedisBaseNode {
     readonly iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, `icon/database-container.svg`);
 
     constructor(readonly info: any, readonly parent: RedisBaseNode) {
-        super('db' + info.name) // 数据库的名称作为树的标题
+        super('db' + info.name)
         // this.info = info;
         this.parent = parent;
         this.contextValue = ModelType.REDIS_DB;
         this.iconPath = new vscode.ThemeIcon("database", new vscode.ThemeColor("dropdown.foreground"));
         this.init(parent)
-        this.database = info.name; // 这是redis数据库序号
-        this.description = info.keys ? `(${info.keys})` : ""; // db中包含keys数量
+        this.database = info.name;
+        this.description = info.keys ? `(${info.keys})` : "";
         this.level = parent.hasOwnProperty('level') ? parent.level + 1 : 0
     }
 
@@ -43,27 +43,22 @@ export class DbNode extends RedisBaseNode {
 
     async getChildren(initialCall: boolean = true): Promise<Node[]> {  
       // Console.log("$$$$$$$$$" + initialCall)
-      // 如果initialCall为真，或者当前没有keyList，或者keyList长度为0，则重置currentCursor和currentTemp，并保存状态  
       if (initialCall || !this.keyList || this.keyList.length === 0) {  
           this.currentCursor = 0;  
           this.currentTemp = {};  
-          this.keyList = await this.getKeyList(); // 假设getKeys方法异步获取keys
+          this.keyList = await this.getKeyList();
       }  
 
-      // 构建子节点  
       let children = await RedisFolderNode.buildChilds(this, this.keyList);  
     
-      // 如果还有更多数据并且children数组为空，则添加一个特殊的节点。
       if (this.hasLeftData() && children.length === 0) {  
           let message = this.contextValue === "redisFolder" ? vscode.l10n.t("Folder empty") : vscode.l10n.t("Db empty");  
           // children.unshift(new InfoNode(message));  
       }
     
-      // 返回子节点数组  
       return children;  
     }
 
-    // 筛选
     async filter(): Promise<void> {
       const pattern = await vscode.window.showInputBox({
           prompt: 'pattern',
@@ -75,7 +70,6 @@ export class DbNode extends RedisBaseNode {
       this.currentCursor = 0;
       this.pattern = pattern || '';
 
-      // 刷新
       this.refresh();
   }
 

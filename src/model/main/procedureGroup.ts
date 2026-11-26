@@ -11,7 +11,7 @@ export class ProcedureGroup extends Node {
     public contextValue = ModelType.PROCEDURE_GROUP
     public iconPath =new ThemeIcon("gear")
     constructor(readonly parent: Node) {
-        super(vscode.l10n.t("Procedure")) // 存储过程
+        super(vscode.l10n.t("Procedure"))
         this.init(parent)
     }
 

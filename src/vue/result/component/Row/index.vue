@@ -45,7 +45,6 @@ export default {
       }
       return origin;
     },
-    // 单元格变动事件
     editListen(event, scope) {
       const { row, column } = scope;
       const columnName = column.title || column.field;

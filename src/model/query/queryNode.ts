@@ -16,7 +16,7 @@ export class QueryNode extends Node {
     constructor(public name: string, readonly parent: Node, dataId?: string) {
         super(name)
         if (dataId) {
-            this.dataId = dataId // 云端数据ID
+            this.dataId = dataId
         }
         this.init(parent)
         this.collapsibleState = TreeItemCollapsibleState.None

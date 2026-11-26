@@ -8,7 +8,6 @@ import { Node } from "../interface/node";
 import { InfoNode } from "../other/infoNode";
 import { QueryNode } from "./queryNode";
 
-// 查询组节点
 export class QueryGroup extends Node {
     public contextValue = ModelType.QUERY_GROUP;
     public iconPath = new vscode.ThemeIcon("code")
@@ -19,7 +18,6 @@ export class QueryGroup extends Node {
         this.storePath = `${FileManager.storagePath}/query/${this.getConnectId({ withSchema: true })}`;
     }
 
-    // 获取查询列表
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
         const queries = this.readdir(this.storePath)?.map(fileName => new QueryNode(fileName.replace(/\.[^/.]+$/, ""), this));
         if (!queries || queries.length == 0) {

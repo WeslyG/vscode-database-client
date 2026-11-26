@@ -156,13 +156,11 @@ export class ViewManager {
             }
             webviewPanel.webview.onDidReceiveMessage((message) => {
                 if (message.type == 'init') {
-                    // console.log('初始化')
                     if (newStatus.creating) {
                         newStatus.eventEmitter.emit(message.type, message.content)
                         newStatus.creating = false
                     }
 
-                    // 发送同步数据
                     webviewPanel.webview.postMessage({ type: 'syncState',
                         content: {
                             lang : vscode.env.language

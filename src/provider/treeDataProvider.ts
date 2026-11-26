@@ -72,13 +72,11 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public async openConnection(connectionNode: ConnectionNode) {
         Console.log('Opening connection')
-        // 如果是 SSH 连接，需要实际建立连接
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
                 connectionNode.ssh.key = connectionNode.key;
                 await ClientManager.getSSH(connectionNode.ssh);
             } catch (error) {
-                // 如果连接失败，恢复 disable 状态
                 connectionNode.disable = true;
                 throw error;
             }
@@ -96,7 +94,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         connectionNode.indent({ command: CommandKey.update })
     }
 
-    // 添加本地连接
     public async addConnection(node: Node) {
 
         const newKey = this.getKeyByNode(node)
@@ -112,15 +109,12 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
         // config has change, remove old connection.
         if (isGlobal != null) {
-            // 全局配置还是当前工作空间
             node.context = isGlobal ? this.context.globalState : this.context.workspaceState
-            // 删除已存在的相同连接
             await node.indent({ command: CommandKey.delete, connectionKey: node.connectionKey, refresh: false })
             node.context = node.global ? this.context.globalState : this.context.workspaceState
         }
 
         node.connectionKey = newKey
-        // 添加新连接，存储到context中。
         await node.indent({ command: CommandKey.add, connectionKey: newKey })
 
     }
@@ -166,29 +160,22 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return nodes;
     }
 
-    // 替换喂*号
     private  replaceFromFourthChar(str, len = 5) {
         if (!str) {
             return str;
         }
-        // 如果字符串长度小于4，则直接返回原字符串或根据需要调整
         if (str.length < len) {
-          return str; // 或者你可以选择返回前几个字符加*  
+          return str;
         }
           
-        // 提取前三个字符
         let firstThreeChars = str.slice(0, len - 1);
-        // 计算剩余字符的数量
         let remainingChars = str.length - (len - 1) ;
-        // 生成相应数量的*
         let stars = '*'.repeat(remainingChars);
-        // 拼接前三个字符和*
         return firstThreeChars + stars;
     }
 
 
     private getNode(connectInfo: Node, key: string, global: boolean, connectionKey: string) {
-        // 兼容老版本的连接信息
         if (!connectInfo.dbType) connectInfo.dbType = DatabaseType.MYSQL
         let node: Node;
         if (connectInfo.dbType == DatabaseType.ES) {
@@ -213,7 +200,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         } else {
             node = new ConnectionNode(key, connectInfo)
         }
-        // 防窥模式
         let hideName = GlobalState.get('hideName', 0);
         if (hideName == 1) {
             node.name = this.replaceFromFourthChar(node.name);
@@ -221,7 +207,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         node.connectionKey = connectionKey;
         node.provider = this
         node.global = global;
-        // 这里context存在才能支持关闭连接等功能
         node.context = node.global ? this.context.globalState : this.context.workspaceState;
         if (!node.global) {
             node.description = `${node.description || ''} workspace`
@@ -230,7 +215,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return node;
     }
 
-    // 激活数据库，激活主要用于辨别执行SQL脚本时默认查询哪个数据库。
     public async activeDb() {
 
         const node = ConnectionManager.getByActiveFile()

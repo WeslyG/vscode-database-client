@@ -79,11 +79,9 @@
     </vxe-table>
     <el-dialog :title="$t('Update Column')" v-model="column.editVisible" top="5vh">
       <el-form :inline='false' label-width="100px" label-suffix=":" size="small">
-        <!-- 字段名称 -->
         <el-form-item :label="$t('Design.Column.Name')" required>
           <el-input v-model="editColumn.name" :placeholder="$t('Design.Column.Name')"></el-input>
         </el-form-item>
-        <!-- 字段类型 -->
         <el-form-item :label="$t('Design.Column.Type')" required>
           <el-input :placeholder="$t('Design.Column.Type')" v-model="editColumn.type">
             <template #suffix>
@@ -96,7 +94,6 @@
             </template>
           </el-input>
         </el-form-item>
-        <!-- 默认值 -->
         <el-form-item :label="$t('Design.Column.Default')">
           <el-input :placeholder="$t('Design.Column.Default')"
             v-model="editColumn.defaultValue">
@@ -110,14 +107,10 @@
             </template>
           </el-input>
         </el-form-item>
-        <!-- 字符集 -->
-        <!-- 字符排序规则 -->
-        <!-- 备注 -->
         <el-form-item :label="$t('Design.Column.Comment')">
           <el-input type="textarea" :placeholder="$t('Design.Column.Comment')"
             v-model="editColumn.comment"></el-input>
         </el-form-item>
-        <!-- 允许Null -->
         <el-form-item :label="$t('Allow Null')">
           <el-checkbox v-model="editColumn.allowNull"></el-checkbox>
         </el-form-item>
@@ -216,7 +209,7 @@ export default {
       },
       editColumn: {},
       column: {
-        editState: 0, // 0不变1新增-1删除2修改
+        editState: 0,
         visible: false,
         editVisible: false,
         loading: false,
@@ -253,7 +246,6 @@ export default {
       let loadingInstance = ElLoading.service({
         text: 'saveing...'
       });
-      // 保存表结构设计
       let changeList = [];
       this.designData.editColumnList.forEach(ele => {
         if (ele.defaultValue == undefined) {
@@ -416,7 +408,6 @@ export default {
         if (scope.row.editState == 1) {
           this.designData.editColumnList.splice(rowIndex, 1);
         } else {
-          // 其它状态置为删除状态等待保存变更
           scope.row.editState = -1
         }
       } else {

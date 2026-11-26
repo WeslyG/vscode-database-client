@@ -224,10 +224,6 @@ export default {
         lock: false,
       },
       // hasChanged: false,
-      // 代替叫变更
-      // { rowIndex: 12, type: 'add', row: {...}} // 新增行
-      // { rowIndex: 1, type: 'delete', row: {...}} // 删除行
-      // { rowIndex: 2, type: 'edit', row: {...}} // 修改
       waitCommitChange: [
       ]
     };
@@ -281,7 +277,6 @@ export default {
     };
     vscodeEvent = getVscodeEvent();
 
-    // 监听状态同步
     vscodeEvent.on("syncState", (state) => {
       let locale = 'en'
       if (state.lang == 'zh-cn' || state.lang == 'zh-tw') {
@@ -542,7 +537,6 @@ export default {
     },
     sendToVscode(event, param) {
       if (event == 'dataModify') {
-        // 有数据变动标记
         if (Object.keys(this.update.editList).length > 0) {
           // this.hasChanged = true;
         }

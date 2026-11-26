@@ -10,7 +10,6 @@ const vscodeEvent = getVscodeEvent()
 export default {
   name: "App",
   mounted() {
-    // 监听语言
     vscodeEvent.on("syncState", (state) => {
       let locale = 'en'
       if (state.lang == 'zh-cn' || state.lang == 'zh-tw') {

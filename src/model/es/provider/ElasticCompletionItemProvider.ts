@@ -128,17 +128,14 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
     }
 
     private async listIndices(): Promise<string[]> {
-        // 返回所有索引
         return []
     }
     private async listAliases(): Promise<string[]> {
-        // 返回所有索引别名
         // /_cat/aliases
         return []
     }
 
     private async listRepositories(): Promise<string[]> {
-        // 返回所有快照仓库
         // /_snapshot
         return []
     }

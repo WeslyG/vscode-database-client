@@ -69,7 +69,7 @@ export class QueryPage {
                     queryParam.res.viewId = queryParam.queryOption?.viewId;
                     handler.emit(queryParam.type, {
                         ...queryParam.res, dbType: dbOption.dbType,
-                        showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE // 是否显示表结构按钮
+                        showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
                 }).on('execute', (params) => {
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
@@ -136,7 +136,6 @@ export class QueryPage {
                         handler.emit("updateFail", { message: err?.message || String(err) })
                     }
                 }).on('designTable', () => {
-                    // 跳转表结构设计
                     // @ts-ignore
                     dbOption.designTable()
                 })
@@ -233,7 +232,6 @@ export class QueryPage {
             tableName = tableName.split(".")[1]
         }
 
-        // mysql直接从结果集拿
         const fields = queryParam.res.fields
         if (fields && fields[0]?.orgTable) {
             tableName = fields[0].orgTable;

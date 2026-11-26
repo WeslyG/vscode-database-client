@@ -43,7 +43,6 @@ export class QueryUnit {
     }
 
 
-    // airdb.runQuery查询数据
     public static async runQuery(sql: string, connectionNode: Node, queryOption: QueryOption = {}): Promise<void> {
 
         if (!connectionNode) {
@@ -75,7 +74,6 @@ export class QueryUnit {
             return;
         }
 
-        // 分割sql为数组，如果不分割，当一个SQL文件中存在多个select语句时，查询结果展示页面只会展示最后一个。
         let sqlList2 = [''];
         let viewId = new Date().getTime();
         if (!queryOption.viewId) {
@@ -97,7 +95,6 @@ export class QueryUnit {
         }
         sqlList2.forEach(async (sql, sqlIndex) => {
             if (sql != '') {
-                // 打开一个页面
                 let queryOptionCrt: QueryOption = {...queryOption};
                 if (!queryOptionCrt.viewId) {
                     if(sqlIndex == 0

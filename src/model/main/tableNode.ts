@@ -36,23 +36,19 @@ export class TableNode extends Node implements CopyAble {
             // this.iconPath=new vscode.ThemeIcon("split-horizontal",new vscode.ThemeColor("problemsWarningIcon.foreground"))
         }
         if (parent != null) {
-            // parent.pinedTablesMap = null; // 防止向子级传递导致多余的内存占用
         }
         this.init(parent)
         this.tooltip = this.getToolTipe(meta)
         this.cacheSelf()
-        // 默认点击事件
         this.command = {
             command: "airdb.table.find",
             title: vscode.l10n.t("Run Select Statement"),
             arguments: [this, true],
         }
 
-        // 上下文关键字，这会决定表上按钮的选项显隐。
         // vscode.commands.executeCommand('setContext', 'table.pined', this.pined);
     }
 
-    // 表置顶
     public async pin(table: TableNode) {
         if (this.pined) {
             this.parent?.unpinTable(this.table);
@@ -61,7 +57,6 @@ export class TableNode extends Node implements CopyAble {
         }
     }
 
-    // 表取消置顶
     public async unpin(table: TableNode) {
         this.pined = false;
         this.parent.unpinTable(this.table);
@@ -172,7 +167,7 @@ export class TableNode extends Node implements CopyAble {
                             primaryKey = columnNode.column.name;
                         }
                         columnNode.column.newColumnName = columnNode.column.name;
-                        columnNode.column.editState = 0; // 0是默认状态
+                        columnNode.column.editState = 0;
                         return columnNode.column;
                     });
                     handler.emit('design-data', { indexs: result, table: this.table, comment: this.meta.comment, columnList, primaryKey, dbType: this.dbType })
@@ -180,7 +175,6 @@ export class TableNode extends Node implements CopyAble {
                     const sql = this.dialect.updateTable({ table: this.table, newTableName, comment: this.meta.comment, newComment });
                     await executeAndRefresh(sql, handler)
                     this.parent.setChildCache(null)
-                    // 下面两行缺失会导致设计表页面修改后页面还是老数据
                     this.table = newTableName;
                     this.meta.comment = newComment;
                     this.provider.reload(this.parent)
@@ -206,7 +200,6 @@ export class TableNode extends Node implements CopyAble {
                     const sql = this.dialect.createIndex({ column, type, indexType, table: this.wrap(this.table) });
                     await executeAndRefresh(sql, handler)
                 }).on("saveDesign", async (changeList) => {
-                    // 批量执行设计表时的字段变动SQL
                     let sql = '';
                     // @ts-ignore
                     changeList.forEach(element => {
@@ -235,7 +228,6 @@ export class TableNode extends Node implements CopyAble {
 
     }
 
-    // 在新标签页打开表
     public async openInNew() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
         const sql = this.dialect.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
@@ -243,7 +235,6 @@ export class TableNode extends Node implements CopyAble {
         ConnectionManager.changeActive(this)
     }
 
-    // 在同一标签页打开表
     public async openTable() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
         const sql = this.dialect.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);

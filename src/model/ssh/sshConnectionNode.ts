@@ -47,14 +47,12 @@ export class SSHConnectionNode extends Node {
             this.iconPath = iconPath;
         }
 
-        // 关闭状态不显示最左侧展开图标
         if (this.disable || this.disable == undefined) {
             this.collapsibleState = vscode.TreeItemCollapsibleState.None;
             this.description = (this.description || '') + " closed"
             return;
         }
 
-        // SSH 节点只在用户手动展开时再去加载，避免初始化时递归请求远端目录。
         this.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
     }
 

@@ -15,7 +15,6 @@ export default abstract class RedisBaseNode extends Node {
 
     abstract getChildren(first?: boolean): Promise<Node[]>;
 
-    // 获取Redis连接实例
     public async getClient(): Promise<Redis> {
         try {
             const redis = (await ConnectionManager.getConnection(this)) as RedisConnection
@@ -25,14 +24,9 @@ export default abstract class RedisBaseNode extends Node {
         }
     }
 
-    // 根据pattern获取key列表
-    // 参考https://github.com/pikadun/vscode-redis等
     async getKeyList() {
         let client = await this.getClient();
-        // 切换数据库
         await client.select(parseInt(this.database))
-        // 分页读取
-        // 第一次遍历时，cursor 值为 0，然后将返回结果中第一个整数值作为下一次遍历的 cursor。
         let ret
         try {
             ret = await client.scan(
@@ -44,7 +38,7 @@ export default abstract class RedisBaseNode extends Node {
         }
   
         // Console.log("getKeyList" + JSON.stringify(ret))
-        this.currentCursor = ret[0] // 下一次游标值
+        this.currentCursor = ret[0]
         return ret[1];
       }
 

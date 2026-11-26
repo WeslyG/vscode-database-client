@@ -25,7 +25,6 @@ export function installUi(app, options = {}) {
   app.use(VXETable);
 
   // vxe-table ships with Chinese as its default language; without this the grid
-  // shows Chinese strings ("暂无数据", "确定", …) in every non-Chinese UI.
   VXETable.setI18n('en-US', vxeEnUS);
   VXETable.setI18n('zh-CN', vxeZhCN);
   VXETable.setLanguage(locale === zhCn ? 'zh-CN' : 'en-US');

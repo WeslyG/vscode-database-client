@@ -16,9 +16,7 @@ export class TableGroup extends Node {
 
     public iconPath=new ThemeIcon("list-flat")
     public contextValue: string = ModelType.TABLE_GROUP;
-    public pinedTables: string[] = []; // 获取当前数据库置顶表的列表
-    // 存储不同数据库不同表置顶/查询SQl用的key
-    // 不能使用uid会造成执行SQL文件时无法自动获取激活的数据库
+    public pinedTables: string[] = [];
     public stateKey:string = '';
     constructor(readonly parent: Node) {
         super(vscode.l10n.t("Table"));
@@ -52,7 +50,6 @@ export class TableGroup extends Node {
 
     public async updatePinedTables() {
         {
-            // 本地更新
             const connectionKey = this.connectionKey;
             const key = this.key
             const connections = this.context.get<{ [key: string]: Node }>(connectionKey, {});
@@ -113,7 +110,6 @@ export class TableGroup extends Node {
         return keyword.split(/[,\s]+/).map(item => item.trim()).filter(item => item);
     }
 
-    // 表筛选
     public filterTable() {
         let tableFilterKeyword = GlobalState.get<any>(this.stateKey) || '';
         vscode.window.showInputBox({
@@ -133,7 +129,6 @@ export class TableGroup extends Node {
     }
 
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
-        // 获取表搜索
         let tableFilterLabel = '';
         let tableFilterKeyword = GlobalState.get<any>(this.stateKey) || '';
         if (!tableFilterKeyword) {
@@ -142,30 +137,25 @@ export class TableGroup extends Node {
             tableFilterLabel = vscode.l10n.t('Filtered') + ': ' + tableFilterKeyword;
         }
         
-        // 获取表列表
         let tableNodes = this.getChildCache();
         if (tableNodes && !isRresh) {
             let tableNodesPined = [];
             let tableNodesFilter = [];
             let tableNodesNew = [];
             tableNodes.forEach((table: TableNode) => {
-                // 过滤置顶的表
                 if (!this.pinedTables.includes(table.table)) {
                     table.pined = false;
-                    // 支持多个字符搜索
                     let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);
                     // Console.log(tableFilterKeywordList);
                     if (tableFilterKeywordList.length > 0) {
                         let hit = false;
                         tableFilterKeywordList.forEach((eleKeyword) => {
                             if (table.table.indexOf(eleKeyword) > -1) {
-                                // 筛选
                                 table.iconPath = new vscode.ThemeIcon("search");
                                 tableNodesFilter.push(table);
                                 hit = true;
                             }
                         })
-                        // 获取配置决定是否显示除筛选外的表
                         if (!hit && Global.getConfig('showLeftTables')) {
                             table.iconPath = new vscode.ThemeIcon("split-horizontal");
                             tableNodesNew.push(table);
@@ -193,15 +183,12 @@ export class TableGroup extends Node {
                 let tableNodesNew = [];
                 // Console.log(this.pinedTables)
                 tables.forEach(table => {
-                    // 过滤置顶的表
                     if (!this.pinedTables.includes(table.name)) {
-                        // 支持多个字符搜索
                         let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);
                         if (tableFilterKeywordList.length > 0) {
                             let hit = false;
                             tableFilterKeywordList.forEach((eleKeyword) => {
                                 if (table.name.indexOf(eleKeyword) > -1) {
-                                    // 筛选
                                     table.iconPath = new vscode.ThemeIcon("search");
                                     tableNodesFilter.push(new TableNode({...table, pined: false}, this));
                                     hit = true;

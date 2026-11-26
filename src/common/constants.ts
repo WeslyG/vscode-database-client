@@ -4,7 +4,6 @@ import * as path from "path";
 const extName=require("@/../package.json")
 
 export class Constants {
-    // vs配置前缀
     public static CONFIG_PREFIX = "airdb-config"
     public static RES_PATH = path.join(vscode.extensions.getExtension(`${extName.publisher}.${extName.name}`).extensionPath, "resources");
 }
@@ -111,7 +110,6 @@ export enum ModelType {
     PROCEDURE_GROUP = "procedureGroup", PROCEDURE = "procedure", FUNCTION_GROUP = "functionGroup", FUNCTION = "function",
     QUERY_GROUP = "queryGroup", QUERY = "query",
     DIAGRAM_GROUP = "diagramGroup", DIAGRAM = "diagram",
-    // 左侧树根节点
     ROOTGROUP = "root"
 }
 

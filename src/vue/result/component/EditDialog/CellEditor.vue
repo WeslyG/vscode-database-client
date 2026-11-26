@@ -39,7 +39,6 @@ export default {
     isText(type, value){
       if (!type) return 0;
       let rows = 1
-      // 判断内容长度超过一定字数则显示textarea
       if (value && value.length) {
         if (value.length > 100) rows = 2
         if (value.length > 200) rows = 5
