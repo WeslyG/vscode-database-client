@@ -1,5 +1,6 @@
 
 import { Client, SFTPWrapper } from "ssh2"
+import type { ConnectConfig } from "ssh2"
 import { SSHConfig } from '@/model/interface/sshConfig'
 import { Console } from '@/common/Console'
 import { buildConnectConfig } from './sshConfigResolver'
@@ -27,7 +28,7 @@ export class ClientManager {
             return Promise.resolve(this.activeClient[key]);
         }
 
-        let connectConfig: SSHConfig & { readyTimeout: number };
+        let connectConfig: ConnectConfig;
         try {
             connectConfig = buildConnectConfig(sshConfig);
         } catch (err) {

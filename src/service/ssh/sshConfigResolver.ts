@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "fs";
 import * as vscode from "vscode";
+import type { ConnectConfig } from "ssh2";
 import { SSHConfig } from "@/model/interface/sshConfig";
 
 /**
@@ -38,11 +39,20 @@ export function resolvePrivateKey(sshConfig: SSHConfig): Buffer | undefined {
  * Connection options for ssh2, with the private key resolved and a bounded handshake
  * timeout. Without the timeout ssh2 waits out its 20s default with no feedback.
  */
-export function buildConnectConfig(sshConfig: SSHConfig): SSHConfig & { readyTimeout: number } {
+export function buildConnectConfig(sshConfig: SSHConfig): ConnectConfig {
     const privateKey = resolvePrivateKey(sshConfig);
+    // our cipher list is user supplied and unvalidated; ssh2 only accepts names it
+    // knows, so the narrow cast is the honest place to admit that
+    const algorithms = sshConfig.algorithms
+        ? { ...sshConfig.algorithms, cipher: sshConfig.algorithms.cipher as ConnectConfig["algorithms"] extends infer A ? A : never }
+        : undefined;
     return {
-        ...sshConfig,
+        host: sshConfig.host,
+        port: sshConfig.port,
+        username: sshConfig.username,
+        ...(sshConfig.password ? { password: sshConfig.password } : {}),
         ...(privateKey ? { privateKey } : {}),
+        ...(algorithms ? { algorithms: algorithms as ConnectConfig["algorithms"] } : {}),
         readyTimeout: 1000 * 10
     };
 }

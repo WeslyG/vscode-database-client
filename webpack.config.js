@@ -19,7 +19,9 @@ const extensionExternals = {
   '@aws-sdk/client-s3': 'commonjs @aws-sdk/client-s3',
   '@aws-sdk/s3-request-presigner': 'commonjs @aws-sdk/s3-request-presigner',
   'neo4j-driver': 'commonjs neo4j-driver',
-  'snowflake-sdk': 'commonjs snowflake-sdk'
+  'snowflake-sdk': 'commonjs snowflake-sdk',
+  // optional native accelerators of ssh2; both loads are wrapped in try/catch
+  'cpu-features': 'commonjs cpu-features'
 };
 
 module.exports = [
@@ -59,7 +61,10 @@ module.exports = [
           exclude: /(node_modules|bin)/,
           loader: 'esbuild-loader',
           options: { loader: 'ts', target: 'es2019' }
-        }
+        },
+        // ssh2 loads an optional native crypto addon; without this rule webpack
+        // tries to parse the binary and fails the build
+        { test: /\.node$/, loader: 'node-loader' }
       ]
     },
     optimization: { minimize: isProd },

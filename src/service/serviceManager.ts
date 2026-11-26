@@ -54,7 +54,6 @@ import { MongoPageService } from "./page/mongoPageService";
 import { HighlightCreator } from "@/provider/codelen/highlightCreator";
 import { SQLSymbolProvide } from "@/provider/sqlSymbolProvide";
 import { MysqlDumpService } from "./dump/mysqlDumpService";
-import { Console } from "@/common/Console";
 
 class GenericImportService extends ImportService { }
 
@@ -102,7 +101,6 @@ export class ServiceManager {
 
 
     private initTreeView() {
-        Console.log('*******' + CacheKey.DATBASE_CONECTIONS)
         this.provider = new DbTreeDataProvider(this.context, CacheKey.DATBASE_CONECTIONS);
         const treeview = vscode.window.createTreeView("activitybar.dbclient.sql", {
             treeDataProvider: this.provider,
