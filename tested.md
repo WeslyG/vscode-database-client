@@ -1,28 +1,87 @@
 # Проверка баз данных
 
 Каждая база поднимается в Docker по одной, проверяется через тот же сервисный слой,
-что использует дерево (`node scripts/smoke.js <dbType> '<json>'`), контейнер после
-проверки удаляется вместе с образом.
+что использует дерево, контейнер после проверки удаляется вместе с образом.
 
-Шаги проверки: подключение → ping → запись (DDL + INSERT) → чтение → список баз →
-список таблиц.
+```bash
+./scripts/smoke.sh <dbType> '<json-параметры подключения>'
+```
+
+Шаги: сборка узла деревом → подключение → ping → запись (DDL/INSERT) → чтение →
+раскрытие узла в дереве на один и два уровня → список баз → список таблиц.
+Для SSH (это файловый браузер, а не БД) подключение идёт через `ClientManager`, шаги
+с SQL пропускаются.
 
 Статусы: ✅ работает, ⚠️ работает с оговоркой, ❌ сломано, ⛔ не проверялось.
+
+## Что работает
 
 | База | Образ | Статус | Что проверено |
 |---|---|---|---|
 | SQLite | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
 | DuckDB | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
-| PostgreSQL | `postgres:16-alpine` | ✅ | connect, ping, DDL+INSERT, SELECT, список баз, список таблиц в `public` |
-| Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи видны в дереве |
-| SSH | `linuxserver/openssh-server` | ✅ | connect через ClientManager, листинг `/` (28 записей), вход в каталог. Починено: сохранённое SSH-подключение роняло всё дерево (`connectInfo.ssh` у него нет) |
-| TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц. Починено: алиасы `comment`/`rows` — зарезервированные слова, TDengine 3.3.6 отвергал `showTables`. На 3.3.0 коннектор сам отказывается работать (требует ≥3.3.2) |
-| FTP | `stilliard/pure-ftpd` (amd64) | ✅ | connect, ping, листинг папки, файл `hello.txt` виден. По дороге починено два бага: падение на `getConnectId` при раскрытии и вечное ожидание при обрыве соединения |
-| ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево: Index / Query, индексы видны. Поле URL в форме включает порт — отдельный port игнорируется |
-| Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево: Topics / Consumer Groups, созданный `smoke-topic` виден |
-| Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево: Databases / Labels / Relationship Types |
-| ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный `smoke-znode` виден |
-| ClickHouse | `clickhouse/clickhouse-server:24-alpine` | ⚠️ | connect, ping, CREATE/INSERT/SELECT, список баз и таблиц, дерево. Мультизапросы не поддерживаются (ограничение ClickHouse по HTTP): один statement за вызов |
-| S3 | `localstack/localstack:3` (S3 API) | ✅ | connect, ping, бакет `smoke-bucket` и объект `hello.txt` видны в дереве. MinIO в реестре недоступен (pull denied), поэтому S3-совместимый сервер — LocalStack |
-| RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево: Queues/Exchanges, объявленная очередь `smoke-q` видна |
-| MongoDB | `mongo:8` | ✅ | connect, ping, список БД, раскрытие БД, коллекция `items` видна в дереве (документы открываются в панели, у узла коллекции детей нет по устройству) |
+| PostgreSQL | `postgres:16-alpine` | ✅ | connect, ping, DDL+INSERT, SELECT, список баз, таблицы в `public` |
+| Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве |
+| MongoDB | `mongo:8` | ✅ | connect, ping, список БД, раскрытие БД, коллекция `items` в дереве |
+| RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево Queues/Exchanges, объявленная очередь видна |
+| S3 | `localstack/localstack:3` | ✅ | connect, ping, бакет `smoke-bucket` и объект `hello.txt` в дереве |
+| ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный znode виден |
+| Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
+| Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
+| ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево Index/Query, индексы видны |
+| TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц |
+| ClickHouse | `clickhouse/clickhouse-server:24-alpine` | ⚠️ | connect, ping, CREATE/INSERT/SELECT, список баз и таблиц, дерево. Мультизапросы не поддерживаются (ограничение ClickHouse по HTTP) — один statement за вызов |
+| FTP | `stilliard/pure-ftpd` (amd64) | ✅ | connect, ping, листинг каталога, файл виден в дереве |
+| SSH | `linuxserver/openssh-server` | ✅ | connect через ClientManager, листинг `/` (28 записей), вход в каталог |
+
+## Что починили по дороге
+
+Проверка нашла шесть настоящих дефектов, все исправлены:
+
+1. **SQLite: падение всего extension host на любой ошибке SQL.** `SqliteConnection`
+   выпускал событие `error` на только что созданном `EventEmitter`, когда вызывающий
+   передал callback. Событие `error` без подписчика в Node — это `ERR_UNHANDLED_ERROR`,
+   то есть падение процесса. Теперь ошибка уходит в callback, а событие — только для
+   потокового пути, где на него подписаны.
+2. **FTP: раскрытие подключения падало** с `connectionNode.getConnectId is not a function`.
+   Верхний узел FTP хранит в `parent` сохранённый дескриптор подключения, а это не `Node`,
+   но `FtpBaseNode.getClient` передавал его в `ConnectionManager`. Теперь поднимаемся до
+   узла, с которого открывается подключение.
+3. **FTP: вечное ожидание при обрыве.** `connect()` завершался только по `ready` или
+   `error`; если сервер закрывал сокет во время рукопожатия, приходил только `close` —
+   дерево крутило спиннер бесконечно. Теперь `close` тоже завершает попытку.
+4. **SSH: сохранённое подключение роняло всё дерево.** У обычного SSH-подключения нет
+   вложенного `ssh`-конфига (host/port/user лежат в корне), а провайдер безусловно читал
+   `connectInfo.ssh.key`. Теперь конфиг собирается из полей верхнего уровня.
+5. **TDengine: не работал список таблиц.** Диалект использовал алиасы `comment` и `rows`,
+   а это зарезервированные слова в TDengine 3.3.x — `showTables` падал с синтаксической
+   ошибкой. Алиасы взяты в обратные кавычки.
+6. **Логирование.** Канал вывода писал строку на каждый запрос всегда; теперь это
+   настройка `dbclient-config.logLevel` (по умолчанию `off`).
+
+## Что проверить не удалось
+
+| База | Причина |
+|---|---|
+| MySQL / MariaDB | исключено по просьбе: считаем уже проверенным |
+| Microsoft SQL Server | образ `mcr.microsoft.com/mssql/server:2022-latest` есть только под amd64; под эмуляцией на arm64 `sqlservr` падает с segfault (qemu), до подключения дело не доходит |
+| Oracle | образ `container-registry.oracle.com` требует логина в реестр; под arm64 недоступен |
+| Snowflake, Redshift | только облако, нужен аккаунт и сеть до провайдера |
+| KingbaseES, Dameng, Doris | публичных образов нет (проприетарные/закрытые реестры), локально поднять нечем |
+| MinIO | `docker pull minio/minio` отклонён реестром (`pull access denied`); S3 проверяли на LocalStack |
+
+Эти коннекторы не сломаны — они просто не проверены в этом окружении. Первое, что стоит
+сделать на машине с amd64 или с доступом к реестрам: прогнать MSSQL и Oracle тем же
+`scripts/smoke.sh`.
+
+## Оговорки
+
+- S3: MinIO недоступен в реестре, поэтому S3-совместимый сервер — LocalStack. Проверены
+  листинг бакетов и объектов; загрузка/скачивание файлов через дерево не проверялись.
+- ElasticSearch: поле `URL` в форме включает порт, отдельное поле `port` для ES
+  игнорируется — это устройство коннектора, не баг.
+- MongoDB: у узла коллекции намеренно нет детей (`MongoTableNode.getChildren()` возвращает
+  пустой список), документы открываются в панели. Поэтому «раскрытие на два уровня»
+  останавливается на списке коллекций.
+- ClickHouse: `CREATE TABLE ...; INSERT ...` в одном вызове не пройдёт — сервер запрещает
+  мультизапросы по HTTP. Через редактор запросов statements выполняются по одному.
