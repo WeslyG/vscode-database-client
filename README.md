@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="resources/logo.png" width="120" alt="DB Client">
+</p>
+
 # Database Client for Visual Studio Code
 
 A local-only database client for VS Code. Connections, queries and credentials stay on

@@ -2,7 +2,7 @@
   "name": "dbclient",
   "displayName": "Database Client",
   "description": "Local-only database client for VS Code: SQL, NoSQL, brokers, SSH. No cloud, no account.",
-  "version": "2.0.6",
+  "version": "3.0.0",
   "publisher": "jry",
   "icon": "resources/logo.png",
   "engines": {
