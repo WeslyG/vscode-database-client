@@ -13,8 +13,8 @@ assert.match(pkg, /viewItem == rabbitmqQueue/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /RabbitMQQueueNode/);
-assert.match(extension, /"dbclient\.rabbitmq\.queue\.view"/);
-assert.match(extension, /"dbclient\.rabbitmq\.queue\.send"/);
+assert.match(extension, /['"]dbclient\.rabbitmq\.queue\.view['"]/);
+assert.match(extension, /['"]dbclient\.rabbitmq\.queue\.send['"]/);
 assert.match(extension, /queueNode\.viewMessages\(\)/);
 assert.match(extension, /queueNode\.sendMessage\(\)/);
 

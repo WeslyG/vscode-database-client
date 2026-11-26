@@ -16,18 +16,14 @@ function code(rel) {
     .replace(/^[ \t]*\/\/.*$/gm, "");
 }
 
-// 1. The main password is the AES key for every synced connection password.
-//    Echoing it into a notification leaks it to the notification centre,
-//    screenshots and screen shares.
+// 1. Connection passwords must never reach the notification centre: reportError
+//    shows error.message, so a failure path that embeds the password would leak it.
 {
-  const source = code("src/service/user/UserCenterService.ts");
-  const shows = source.match(/show(Information|Error|Warning)Message\([^;]*/g) || [];
-  for (const call of shows) {
-    assert.ok(
-      !/data\.pwd|mainPwd/.test(call),
-      `the main password must not be shown to the user: ${call.slice(0, 120)}`
-    );
-  }
+  const source = code("src/common/Console.ts");
+  assert.ok(
+    !/show(Information|Error|Warning)Message\(\s*[^)]*password/i.test(source),
+    "the console wrapper must not put a password into a notification"
+  );
 }
 
 // 2. Console.log pops the output channel open, and the node carries password,

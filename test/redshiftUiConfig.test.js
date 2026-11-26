@@ -9,7 +9,7 @@ function read(relativePath) {
 const connect = read("src/vue/connect/index.vue");
 
 assert.match(connect, /Redshift:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/redshift\.svg"\)/);
-assert.match(connect, /supportDatabases:\s*\[[\s\S]*"PostgreSQL",\s*"Redshift"/);
+assert.match(connect, /databaseGroups:[\s\S]*?items:\s*\[[\s\S]*?"PostgreSQL"[\s\S]*?"Redshift"[\s\S]*?\]/);
 assert.match(connect, /\[[^\]]*'PostgreSQL'[^\]]*'Redshift'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
 // Redshift must reach the SSL panel. Asserted by membership rather than by pinning
 // the whole list: the previous exact-list match broke every time a database type

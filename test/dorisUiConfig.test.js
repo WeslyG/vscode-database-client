@@ -9,9 +9,9 @@ function read(relativePath) {
 const connect = read("src/vue/connect/index.vue");
 
 assert.match(connect, /Doris:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/doris\.svg"\)/);
-const supportDatabasesBlock = connect.match(/supportDatabases:\s*\[([\s\S]*?)\]/);
-assert(supportDatabasesBlock, "supportDatabases list should exist");
-const supportDatabases = Array.from(supportDatabasesBlock[1].matchAll(/"([^"]+)"/g)).map((match) => match[1]);
+// the rebuilt form groups every type into databaseGroups[].items
+const supportDatabases = Array.from(connect.matchAll(/items:\s*\[([^\]]*)\]/g))
+  .flatMap((block) => Array.from(block[1].matchAll(/["']([^"']+)["']/g)).map((match) => match[1]));
 assert(supportDatabases.includes("Doris"));
 assert(
   supportDatabases.indexOf("ClickHouse") < supportDatabases.indexOf("Doris"),

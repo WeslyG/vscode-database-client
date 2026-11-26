@@ -1,18 +1,31 @@
-"user strict";
+"use strict";
 import * as vscode from "vscode";
 import format = require('date-format');
 
 export class Console {
+    /**
+     * Appends to the output channel without revealing it: log() is called on
+     * ordinary operations (connect, query, errors), and showing the channel there
+     * pulled focus away from the editor on every action. Use show() when the user
+     * explicitly asks to see the log.
+     */
     public static log(value: any) {
         if (this.outputChannel == null) {
-            this.outputChannel = vscode.window.createOutputChannel("MySQL");
+            this.outputChannel = vscode.window.createOutputChannel("Database Client");
         }
-        if(value instanceof Error){
-            console.trace(value)
+        if (value instanceof Error) {
+            console.trace(value);
         }
-        this.outputChannel.show(true);
         const begin = format('yyyy-MM-dd hh:mm:ss', new Date());
         this.outputChannel.appendLine(`${begin} ${value}`);
+    }
+
+    /** Reveals the output channel. Only for an explicit "show log" request. */
+    public static show() {
+        if (this.outputChannel == null) {
+            this.outputChannel = vscode.window.createOutputChannel("Database Client");
+        }
+        this.outputChannel.show(true);
     }
 
     /**
@@ -45,7 +58,7 @@ export class Console {
 
     public static ling(){
         if (this.outputChannel == null) {
-            this.outputChannel = vscode.window.createOutputChannel("MySQL");
+            this.outputChannel = vscode.window.createOutputChannel("Database Client");
         }
         this.outputChannel.appendLine("-----------------------------------------------------------------------------------------");
     }

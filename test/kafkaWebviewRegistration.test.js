@@ -13,8 +13,8 @@ assert.match(pkg, /viewItem == kafkaTopic/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /KafkaTopicNode/);
-assert.match(extension, /"dbclient\.kafka\.topic\.view"/);
-assert.match(extension, /"dbclient\.kafka\.topic\.send"/);
+assert.match(extension, /['"]dbclient\.kafka\.topic\.view['"]/);
+assert.match(extension, /['"]dbclient\.kafka\.topic\.send['"]/);
 assert.match(extension, /topicNode\.viewMessages\(\)/);
 assert.match(extension, /topicNode\.sendMessage\(\)/);
 

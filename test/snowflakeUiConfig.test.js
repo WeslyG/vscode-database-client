@@ -13,7 +13,7 @@ assert.match(connect, /import Snowflake from "\.\/component\/Snowflake\.vue"/);
 assert.match(connect, /<Snowflake\s+v-else-if="connectionOption\.dbType == 'Snowflake'"/);
 assert.match(connect, /components:\s*\{[\s\S]*Snowflake/);
 assert.match(connect, /Snowflake:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/snowflake\.svg"\)/);
-assert.match(connect, /"Redshift",\s*"Snowflake",\s*"ClickHouse"/);
+assert.match(connect, /'Snowflake'[^\]]*'Redshift'|'ClickHouse'[^\]]*'Snowflake'/);
 assert.match(connect, /\[[^\]]*'Redshift'[^\]]*'Snowflake'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
 assert.match(connect, /case "Snowflake":[\s\S]*this\.connectionOption\.account = "";[\s\S]*this\.connectionOption\.host = "";[\s\S]*this\.connectionOption\.port = 443;[\s\S]*this\.connectionOption\.user = "";[\s\S]*this\.connectionOption\.schema = "PUBLIC";[\s\S]*this\.connectionOption\.warehouse = "";[\s\S]*this\.connectionOption\.role = "";[\s\S]*this\.connectionOption\.authenticator = "SNOWFLAKE";[\s\S]*this\.connectionOption\.useSSL = true;[\s\S]*this\.connectionOption\.connectTimeout = 5000;[\s\S]*this\.connectionOption\.requestTimeout = 10000;/);
 

@@ -44,7 +44,7 @@ const treeProvider = read("src/provider/treeDataProvider.ts");
 assert.match(treeProvider, /S3ConnectionNode/);
 assert.match(treeProvider, /DatabaseType\.S3/);
 assert.match(treeProvider, /new S3ConnectionNode/);
-assert.match(treeProvider, /CacheKey\.NOSQL_CONNECTION/);
+assert.match(treeProvider, /this\.connectionKey/);
 
 [
   "src/service/connect/s3Connection.ts",
@@ -61,13 +61,13 @@ const extension = read("src/extension.ts");
 assert.match(extension, /S3BucketNode/);
 assert.match(extension, /S3FolderNode/);
 assert.match(extension, /S3ObjectNode/);
-assert.match(extension, /"dbclient\.s3\.object\.open"/);
-assert.match(extension, /"dbclient\.s3\.object\.download"/);
-assert.match(extension, /"dbclient\.s3\.object\.delete"/);
-assert.match(extension, /"dbclient\.s3\.object\.copy"/);
-assert.match(extension, /"dbclient\.s3\.object\.presign"/);
-assert.match(extension, /"dbclient\.s3\.object\.upload"/);
-assert.match(extension, /"dbclient\.s3\.folder\.new"/);
+assert.match(extension, /['"]dbclient\.s3\.object\.open['"]/);
+assert.match(extension, /['"]dbclient\.s3\.object\.download['"]/);
+assert.match(extension, /['"]dbclient\.s3\.object\.delete['"]/);
+assert.match(extension, /['"]dbclient\.s3\.object\.copy['"]/);
+assert.match(extension, /['"]dbclient\.s3\.object\.presign['"]/);
+assert.match(extension, /['"]dbclient\.s3\.object\.upload['"]/);
+assert.match(extension, /['"]dbclient\.s3\.folder\.new['"]/);
 
 const pkgText = read("package.json");
 assert.match(pkgText, /dbclient\.s3\.object\.open/);
@@ -80,11 +80,10 @@ assert.match(pkgText, /dbclient\.s3\.folder\.new/);
 assert.match(pkgText, /viewItem =~ \/\^\(s3Bucket\|s3Folder\)\$\//);
 assert.match(pkgText, /viewItem == s3Object/);
 
-const connectService = read("src/service/connect/connectService.ts");
-assert.match(connectService, /node\.secretAccessKey/);
-assert.match(connectService, /node\.sessionToken/);
-const treeProviderSecret = read("src/provider/treeDataProvider.ts");
-assert.match(treeProviderSecret, /decryptPassword\(node\.secretAccessKey/);
-assert.match(treeProviderSecret, /decryptPassword\(node\.sessionToken/);
+// Credentials reach the client through createS3ClientConfig, which reads them off
+// the node directly (there is no account-bound AES layer any more).
+const s3Connection = read("src/service/connect/s3Connection.ts");
+assert.match(s3Connection, /node\.secretAccessKey/);
+assert.match(s3Connection, /node\.sessionToken/);
 
 console.log("s3TreeRegistration tests passed");

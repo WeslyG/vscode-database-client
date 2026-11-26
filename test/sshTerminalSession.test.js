@@ -224,7 +224,7 @@ function pathEmits(entry) {
     created.length = 0;
     clients.length = 0;
     const keyed = new XtermTerminal();
-    const keyHost = { username: "root", host: "10.0.0.5", port: 22, privateKeyPath: keyPath };
+    const keyHost = { username: "root", host: "10.0.0.5", port: 22, type: "privateKey", privateKeyPath: keyPath };
 
     const open = keyed.openMethod(keyHost);
     created[0].emitter.emit("initTerminal", { cols: 80, rows: 24 });

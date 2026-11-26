@@ -81,5 +81,6 @@
 	"config.title": "DB Client設定",
 	"config.preferConnectionName": "接続名を使用して接続の表示名を設定",
 	"config.defaultSelectLimit": "デフォルトのページングサイズ。",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
+	"command.log.show": "ログを表示"
 }

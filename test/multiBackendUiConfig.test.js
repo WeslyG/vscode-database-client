@@ -15,7 +15,7 @@ assert.match(connect, /components: \{[\s\S]*DuckDB[\s\S]*RabbitMQ/);
 assert.match(connect, /ClickHouse:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/clickhouse\.svg"\)/);
 assert.match(connect, /DuckDB:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/duckdb\.svg"\)/);
 assert.match(connect, /RabbitMQ:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/rabbitmq\.svg"\)/);
-assert.match(connect, /supportDatabases:\s*\[[\s\S]*"ClickHouse"[\s\S]*"DuckDB"[\s\S]*"RabbitMQ"/);
+assert.match(connect, /databaseGroups:[\s\S]*?items:\s*\[[\s\S]*?"ClickHouse"[\s\S]*?"DuckDB"[\s\S]*?"RabbitMQ"[\s\S]*?\]/);
 
 assert.match(connect, /<RabbitMQ\s+v-else-if="connectionOption\.dbType == 'RabbitMQ'"/);
 assert.match(connect, /<DuckDB[\s\S]*v-else-if="connectionOption\.dbType == 'DuckDB'"[\s\S]*@choose="choose\('duckdb'\)"/);

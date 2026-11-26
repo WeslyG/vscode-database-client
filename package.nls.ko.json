@@ -81,5 +81,6 @@
 	"config.title": "DB Client 설정",
 	"config.preferConnectionName": "연결 이름을 연결의 표시 이름으로 사용",
 	"config.defaultSelectLimit": "기본 페이징 크기.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
+	"command.log.show": "로그 표시"
 }

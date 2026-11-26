@@ -30,7 +30,7 @@ assert.match(tree, /new ZooKeeperConnectionNode\(key, connectInfo\)/);
 
 const extension = read("src/extension.ts");
 assert.match(extension, /ZooKeeperZnodeNode/);
-assert.match(extension, /"dbclient\.zookeeper\.znode\.open": \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
+assert.match(extension, /['"]dbclient\.zookeeper\.znode\.open['"]: \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
 
 assert.ok(pkg.contributes.commands.some((command) => command.command === "dbclient.zookeeper.znode.open"));
 assert.ok(

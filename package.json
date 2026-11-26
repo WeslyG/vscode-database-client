@@ -535,6 +535,12 @@
         "command": "dbclient.ssh.file.upload",
         "title": "%command.ssh.file.upload%",
         "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "dbclient.log.show",
+        "title": "%command.log.show%",
+        "category": "DB Client",
+        "icon": "$(output)"
       }
     ],
     "keybindings": [
@@ -1171,7 +1177,8 @@
     "publish": "npx vsce publish",
     "lint": "oxlint src",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "test": "node test/run.js"
   },
   "devDependencies": {
     "@antv/g2": "^4.0.9",

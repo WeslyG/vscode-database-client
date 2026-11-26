@@ -10,7 +10,7 @@ const connect = read("src/vue/connect/index.vue");
 assert.match(connect, /import S3 from "\.\/component\/S3\.vue"/);
 assert.match(connect, /components: \{[\s\S]*S3/);
 assert.match(connect, /S3:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/s3\.svg"\)/);
-assert.match(connect, /supportDatabases:\s*\[[\s\S]*"S3"/);
+assert.match(connect, /databaseGroups:[\s\S]*?items:\s*\[[\s\S]*?"S3"[\s\S]*?\]/);
 assert.match(connect, /<S3\s+v-else-if="connectionOption\.dbType == 'S3'"/);
 assert.match(connect, /connectionOption\.dbType == 'S3'/);
 assert.match(connect, /case "S3":[\s\S]*this\.connectionOption\.region = "us-east-1";[\s\S]*this\.connectionOption\.forcePathStyle = false;[\s\S]*this\.connectionOption\.requestTimeout = 30000;/);

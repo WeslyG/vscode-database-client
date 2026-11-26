@@ -10,7 +10,7 @@ const constants = read("src/common/constants.ts");
 assert.match(constants, /SNOWFLAKE\s*=\s*"Snowflake"/);
 
 const pkg = JSON.parse(read("package.json"));
-assert.strictEqual(pkg.dependencies["snowflake-sdk"], "^1.15.0");
+assert.strictEqual(pkg.dependencies["snowflake-sdk"], "^3.4.1");
 
 const webpackConfig = read("webpack.config.js");
 assert.match(webpackConfig, /'snowflake-sdk':\s*'commonjs snowflake-sdk'/);

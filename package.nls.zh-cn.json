@@ -102,5 +102,6 @@
 	"config.showFunction": "显示数据库函数",
 	"config.showTrigger": "显示数据库触发器",
 	"config.showLeftTables": "显示数据库筛选条件外的其它表",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
+	"command.log.show": "显示日志"
 }

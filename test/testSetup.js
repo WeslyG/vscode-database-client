@@ -89,7 +89,20 @@ require.cache.vscode = {
   exports: vscodeStub,
 };
 
-require("ts-node/register/transpile-only");
+// TypeScript is transpiled with esbuild instead of ts-node: ts-node drives the
+// TypeScript compiler API, which the native TypeScript 7 build does not expose.
+const esbuild = require("esbuild");
+
+require.extensions[".ts"] = function transpileWithEsbuild(module, filename) {
+  const source = require("fs").readFileSync(filename, "utf8");
+  const { code } = esbuild.transformSync(source, {
+    loader: "ts",
+    target: "node18",
+    format: "cjs",
+    sourcefile: filename,
+  });
+  module._compile(code, filename);
+};
 
 function requireTs(relativePath) {
   return require(path.resolve(root, relativePath));

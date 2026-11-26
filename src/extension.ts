@@ -150,6 +150,7 @@ export function activate(context: vscode.ExtensionContext) {
 		'dbclient.ssh.folder.open': (parentNode: SSHConnectionNode) => parentNode.openInTeriminal(),
 		'dbclient.ssh.path.copy': (node: Node) => node.copyName(),
 		'dbclient.ssh.socks.port': (parentNode: SSHConnectionNode) => parentNode.startSocksProxy(),
+		'dbclient.log.show': () => Console.show(),
 		'dbclient.ssh.file.delete': (fileNode: FileNode | SSHConnectionNode) => fileNode.delete(),
 		'dbclient.ssh.file.open': (fileNode: FileNode | FTPFileNode) => fileNode.open(),
 		'dbclient.ssh.file.download': (fileNode: FileNode) => fileNode.download()

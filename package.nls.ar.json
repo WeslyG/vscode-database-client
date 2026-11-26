@@ -81,5 +81,6 @@
 	"config.title": "تكوين DB Client",
 	"config.preferConnectionName": "استخدام اسم الاتصال كاسم عرضي للاتصال",
 	"config.defaultSelectLimit": "حجم صفحة افتراضي.",
-	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)"
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
+	"command.log.show": "إظهار السجل"
 }

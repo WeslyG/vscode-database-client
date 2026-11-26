@@ -14,8 +14,8 @@ try {
   // No key configured -> password auth, nothing to resolve.
   assert.strictEqual(resolvePrivateKey({ host: "h", port: 22, username: "u" }), undefined);
 
-  // Configured and readable -> contents returned.
-  const resolved = resolvePrivateKey({ host: "h", port: 22, username: "u", privateKeyPath: keyPath });
+  // Configured, readable and explicitly key auth -> contents returned.
+  const resolved = resolvePrivateKey({ host: "h", port: 22, username: "u", type: "privateKey", privateKeyPath: keyPath });
   assert.ok(Buffer.isBuffer(resolved), "a readable key should come back as a Buffer");
   assert.strictEqual(resolved.toString(), "PRIVATE-KEY-BODY");
 
@@ -45,7 +45,7 @@ try {
   // Configured but missing -> explicit error naming the path, instead of silently
   // falling through to password auth and failing later with an opaque message.
   assert.throws(
-    () => resolvePrivateKey({ host: "h", port: 22, username: "u", privateKeyPath: path.join(tmpDir, "nope") }),
+    () => resolvePrivateKey({ host: "h", port: 22, username: "u", type: "privateKey", privateKeyPath: path.join(tmpDir, "nope") }),
     /Private key file not found/,
     "a missing key file must be reported, not ignored"
   );
@@ -60,7 +60,7 @@ try {
 
   // buildConnectConfig bounds the handshake so a black-holed host cannot hang
   // with no feedback (ssh2 otherwise waits out its 20s default).
-  const withKey = buildConnectConfig({ host: "h", port: 22, username: "u", privateKeyPath: keyPath });
+  const withKey = buildConnectConfig({ host: "h", port: 22, username: "u", type: "privateKey", privateKeyPath: keyPath });
   assert.strictEqual(withKey.readyTimeout, 10000, "handshake must have a bounded timeout");
   assert.strictEqual(withKey.privateKey.toString(), "PRIVATE-KEY-BODY");
   assert.strictEqual(withKey.host, "h", "the rest of the config must be preserved");
@@ -74,7 +74,7 @@ try {
   // The shared SSHConfig object must not be mutated: it is held by reference across
   // tree nodes, so caching the key onto it made one code path depend on another
   // having run first.
-  const shared = { host: "h", port: 22, username: "u", privateKeyPath: keyPath };
+  const shared = { host: "h", port: 22, username: "u", type: "privateKey", privateKeyPath: keyPath };
   buildConnectConfig(shared);
   assert.ok(!("privateKey" in shared), "resolving a key must not mutate the shared config");
 
