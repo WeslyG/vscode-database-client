@@ -2,7 +2,10 @@ import * as vscode from "vscode";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { DbTreeDataProvider } from "./treeDataProvider";
-import { Node } from "@/model/interface/node";
+// type only: importing the node model at runtime would close a cycle through
+// serviceManager and break module initialisation
+import type { Node } from "@/model/interface/node";
+import { ModelType, isConnectionContext } from "@/common/constants";
 import { TagStore } from "@/service/tag/tagStore";
 import { evaluateWhen } from "@/common/whenClause";
 import MENU from "@/common/connectionMenu.json";
@@ -21,6 +24,8 @@ export interface ListRow {
     tags?: { name: string; color?: string }[];
     collapsible: boolean;
     expanded: boolean;
+    /** what a click on the row runs; absent means "just expand" */
+    clickCommand?: string;
     disabled?: boolean;
     dbType?: string;
 }
@@ -194,11 +199,13 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             contextValue: node.contextValue,
             icon,
             iconSrc,
-            tags: node.tags?.length
+            // child nodes copy the connection's tags, but only the connection shows them
+            tags: node.tags?.length && isConnectionContext(node.contextValue)
                 ? TagStore.resolve(node.tags).map((tag) => ({ name: tag.name, color: tag.color }))
                 : undefined,
             collapsible,
             expanded: this.expanded.has(node.uid),
+            clickCommand: this.clickCommandOf(node),
             disabled: node.disable === true,
             dbType: node.dbType,
         };
@@ -230,6 +237,22 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
      * A tree item had one line and the label usually took it, so the endpoint was only
      * visible after opening the connection. A row can afford a second column.
      */
+    /**
+     * A database is where a query starts, so clicking one opens a query page bound to it
+     * instead of just unfolding it. Everything else keeps the node's own command, and a
+     * plain group has none: clicking it toggles.
+     */
+    private clickCommandOf(node: Node): string | undefined {
+        if (node.command?.command) {
+            return node.command.command;
+        }
+        const contextValue = node.contextValue;
+        if (contextValue === ModelType.SCHEMA || contextValue === ModelType.CATALOG || contextValue === ModelType.ES_INDEX) {
+            return "dbclient.query.switch";
+        }
+        return undefined;
+    }
+
     private describe(node: Node): string | undefined {
         const label = ConnectionListView.labelOf(node);
         const dbPath = (node as unknown as { dbPath?: string }).dbPath;

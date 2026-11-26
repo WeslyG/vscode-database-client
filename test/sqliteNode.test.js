@@ -41,6 +41,8 @@ assert.deepStrictEqual(splitStatements(trigger).length, 1);
 // --- a real database round trip
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-sqlite-"));
 const file = path.join(dir, "test.db");
+const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-sqlite-dialect-"));
+const file2 = path.join(dir2, "dialect.db");
 const db = new SQLite(file);
 
 (async () => {
@@ -107,6 +109,26 @@ const db = new SQLite(file);
 
     db.close();
     fs.rmSync(dir, { recursive: true, force: true });
+
+    // --- the dialect SQL has to survive node:sqlite, which does not accept "string"
+    // literals the way the old CLI did
+    const { SqliTeDialect } = setup.requireTs("src/service/dialect/sqliteDialect.ts");
+    const dialect = new SqliTeDialect();
+    const listing = new SQLite(file2);
+    await listing.query("create table t (id integer primary key, name text)");
+    await listing.query("create view v as select id from t");
+    let out = await listing.query(dialect.showTables(""));
+    assert.deepStrictEqual(out.rows.map((row) => row.name), ["t"], "tables are listed");
+    out = await listing.query(dialect.showViews(""));
+    assert.deepStrictEqual(out.rows.map((row) => row.name), ["v"], "views are listed");
+    out = await listing.query(dialect.showColumns("", "t"));
+    assert.deepStrictEqual(out.rows.map((row) => row.name), ["id", "name"], "columns come from pragma");
+    out = await listing.query(dialect.showTableSource("", "t"));
+    assert.match(out.rows[0]["Create Table"], /create table t/i, "the ddl comes back");
+    out = await listing.query(dialect.showIndex("", "t"));
+    assert.deepStrictEqual(out.rows, [], "no index is an empty list, not an error");
+    listing.close();
+    fs.rmSync(dir2, { recursive: true, force: true });
 
     // --- the extension must not mention a CLI anywhere
     const source = fs.readFileSync(path.join(root, "src/service/connect/sqlite/index.ts"), "utf8");

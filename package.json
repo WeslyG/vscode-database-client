@@ -595,27 +595,27 @@
 			"view/title": [
 				{
 					"command": "dbclient.tree.sort",
-					"when": "view =~ /activitybar.dbclient.+?ql/",
+					"when": "view == dbclient.connections",
 					"group": "navigation@-8"
 				},
 				{
 					"command": "dbclient.connection.add",
-					"when": "view =~ /activitybar.dbclient.+?ql/",
-					"group": "navigation@3"
+					"when": "view == dbclient.connections",
+					"group": "navigation@1"
 				},
 				{
 					"command": "dbclient.refresh",
-					"when": "view =~ /activitybar.dbclient.+?ql/",
+					"when": "view == dbclient.connections",
 					"group": "navigation@2"
 				},
 				{
 					"command": "dbclient.history.open",
-					"when": "view == activitybar.dbclient.sql",
+					"when": "view == dbclient.connections",
 					"group": "navigation@0"
 				},
 				{
 					"command": "dbclient.connection.config",
-					"when": "view =~ /activitybar.dbclient.+?ql/",
+					"when": "view == dbclient.connections",
 					"group": "navigation@-3"
 				}
 			]

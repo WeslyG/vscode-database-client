@@ -1,6 +1,6 @@
 import { Console } from "@/common/Console"
 
-import { DatabaseType, ModelType } from "@/common/constants"
+import { DatabaseType, ModelType, isConnectionContext } from "@/common/constants"
 import { getKey, GlobalState } from "@/common/state"
 import { Util } from "@/common/util"
 import { DbTreeDataProvider } from "@/provider/treeDataProvider"
@@ -233,15 +233,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     /** Tree items that stand for a connection, as opposed to its children. */
     public static isConnectionContext(contextValue?: string): boolean {
-        return (Node.CONNECTION_CONTEXTS as string[]).indexOf(contextValue) != -1
+        return isConnectionContext(contextValue)
     }
-
-    private static readonly CONNECTION_CONTEXTS = [
-        ModelType.CONNECTION, ModelType.ES_CONNECTION, ModelType.REDIS_CONNECTION,
-        ModelType.KAFKA_CONNECTION, ModelType.RABBITMQ_CONNECTION, ModelType.S3_CONNECTION,
-        ModelType.NEO4J_CONNECTION, ModelType.ZOOKEEPER_CONNECTION, ModelType.FTP_CONNECTION,
-        ModelType.SSH_CONNECTION,
-    ]
 
     public initKey() {
         if (this.key) return this.key;

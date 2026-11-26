@@ -33,7 +33,9 @@
           type="button"
           :title="mode.title"
           @click="setSort(mode.id)"
-        >{{ mode.label }}</button>
+        >
+          <i class="codicon" :class="'codicon-' + mode.icon"></i>
+        </button>
       </div>
     </div>
 
@@ -56,7 +58,11 @@
           @dblclick="onRowDoubleClick(row)"
           @contextmenu.prevent.stop="openMenu(row, $event)"
         >
-          <span class="row__twisty" :class="{ 'row__twisty--hidden': !row.collapsible }">
+          <span
+            class="row__twisty"
+            :class="{ 'row__twisty--hidden': !row.collapsible }"
+            @click.stop="toggle(row)"
+          >
             <i
               class="codicon"
               :class="row.expanded ? 'codicon-chevron-down' : 'codicon-chevron-right'"
@@ -112,9 +118,9 @@ export default {
       sort: "name",
       labels: { filter: "Filter connections", empty: "No connections yet", noMatch: "Nothing matches" },
       sortModes: [
-        { id: "name", label: "A-Z", title: "Sort by name" },
-        { id: "type", label: "Type", title: "Sort by type" },
-        { id: "recent", label: "Recent", title: "Sort by last use" },
+        { id: "name", icon: "sort-precedence", title: "Sort by name" },
+        { id: "type", icon: "symbol-namespace", title: "Sort by type" },
+        { id: "recent", icon: "history", title: "Sort by last use" },
       ],
       /** root rows, each with a children array filled on expand */
       rows: [],
@@ -245,16 +251,18 @@ export default {
     },
     onRowClick(row) {
       this.activeUid = row.uid;
+      if (row.clickCommand) {
+        this.post({ type: "run", command: row.clickCommand, uid: row.uid });
+        return;
+      }
       if (row.collapsible) {
         this.toggle(row);
         return;
       }
       this.post({ type: "open", uid: row.uid });
     },
-    onRowDoubleClick(row) {
-      if (row.collapsible) {
-        this.post({ type: "open", uid: row.uid });
-      }
+    onRowDoubleClick() {
+      // a single click already does the useful thing; a double click must not repeat it
     },
     toggle(row) {
       if (this.expanded[row.uid]) {

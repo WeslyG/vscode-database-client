@@ -72,6 +72,8 @@ async function run() {
         a: { name: "shop-mongo", host: "10.0.0.5", port: "27017", dbType: "MongoDB", tags: [prod.id], disable: false },
         b: { name: "shop-mysql", host: "127.0.0.1", port: "3306", dbType: "MySQL", disable: false },
         c: { name: "analytics", host: "db.internal", port: "5432", dbType: "PostgreSQL", disable: false },
+        // never opened: not expandable, so a click has to open it
+        d: { name: "warehouse", host: "db.internal", port: "3307", dbType: "MySQL" },
     });
 
     // the provider reads the tree through DbTreeDataProvider.instances
@@ -96,8 +98,13 @@ async function run() {
     assert.ok(Array.isArray(state.tags) && state.tags.length === 2, "tags are sent once for the whole list");
 
     const rows = last(view, "rows").rows;
-    assert.strictEqual(rows.length, 3);
-    assert.deepStrictEqual(rows.map((row) => row.label), ["analytics", "shop-mongo", "shop-mysql"], "sorted by name");
+    assert.strictEqual(rows.length, 4);
+    assert.deepStrictEqual(rows.map((row) => row.label), ["analytics", "shop-mongo", "shop-mysql", "warehouse"], "sorted by name");
+    const closed = rows.find((row) => row.label === "warehouse");
+    assert.strictEqual(closed.clickCommand, "dbclient.connection.open", "a closed connection opens on click");
+    assert.strictEqual(closed.collapsible, false);
+    // tags are a property of the connection, not of everything under it
+    assert.deepStrictEqual(rows.filter((row) => row.tags).map((row) => row.label), ["shop-mongo"]);
     const mongo = rows.find((row) => row.label === "shop-mongo");
     assert.strictEqual(mongo.collapsible, true, "a connection expands");
     assert.strictEqual(mongo.expanded, false);
@@ -108,17 +115,18 @@ async function run() {
     // --- filter
     await send(view, { type: "filter", text: "shop" });
     assert.strictEqual(last(view, "rows").rows.length, 2, "typing filters the list");
+    await send(view, { type: "filter", text: "" });
     await send(view, { type: "filter", text: "nothing-like-this" });
     const empty = last(view, "rows").rows;
     assert.strictEqual(empty.length, 1, "an empty result is one info row");
     assert.match(empty[0].label, /Nothing matches/, "and it says why");
     await send(view, { type: "filter", text: "" });
-    assert.strictEqual(last(view, "rows").rows.length, 3);
+    assert.strictEqual(last(view, "rows").rows.length, 4);
 
     // --- sort
     await send(view, { type: "sort", mode: "type" });
     const byType = last(view, "rows").rows.map((row) => row.label);
-    assert.notDeepStrictEqual(byType, ["analytics", "shop-mongo", "shop-mysql"], "type order differs from name order");
+    assert.notDeepStrictEqual(byType, ["analytics", "shop-mongo", "shop-mysql", "warehouse"], "type order differs from name order");
     await send(view, { type: "sort", mode: "name" });
 
     // --- expand: an unknown uid posts nothing, a known one asks the node

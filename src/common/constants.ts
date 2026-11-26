@@ -48,6 +48,23 @@ export enum Confirm {
     YES = "YES", NO = "NO"
 }
 
+/**
+ * Tree items that stand for a connection itself, as opposed to its children.
+ *
+ * It lives here rather than on Node so that modules which only need to know "is this a
+ * connection" (the connection list, for instance) do not have to import the whole node
+ * model and create an import cycle.
+ */
+export function isConnectionContext(contextValue?: string): boolean {
+    return CONNECTION_CONTEXTS.indexOf(contextValue) !== -1;
+}
+
+const CONNECTION_CONTEXTS: string[] = [
+    "connection", "esConnection", "redisConnection", "kafkaConnection",
+    "rabbitmqConnection", "s3Connection", "neo4jConnection", "zookeeperConnection",
+    "ftpConnection", "sshConnection",
+];
+
 export enum DatabaseType {
     MYSQL = "MySQL", PG = "PostgreSQL", REDSHIFT = "Redshift", SNOWFLAKE = "Snowflake", KINGBASE = "KingbaseES", DAMENG = "Dameng", SQLITE = "SQLite",
     MSSQL = "SqlServer", ORACLE = "Oracle", MONGO_DB="MongoDB",

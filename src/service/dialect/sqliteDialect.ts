@@ -15,7 +15,7 @@ export class SqliTeDialect extends SqlDialect{
         throw new Error("Method not implemented.");
     }
     showTables(database: string): string {
-        return `SELECT name, type FROM sqlite_master WHERE type="table" AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
+        return `SELECT name, type FROM sqlite_master WHERE type='table' AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
     }
     addColumn(table: string): string {
         throw new Error("Method not implemented.");
@@ -24,7 +24,7 @@ export class SqliTeDialect extends SqlDialect{
         return `PRAGMA table_info(${table})`;
     }
     showViews(database: string): string {
-        return `SELECT name, type FROM sqlite_master WHERE type="view" AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
+        return `SELECT name, type FROM sqlite_master WHERE type='view' AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
     }
     showUsers(): string {
         throw new Error("Method not implemented.");
@@ -57,10 +57,10 @@ export class SqliTeDialect extends SqlDialect{
         throw new Error("Method not implemented.");
     }
     showTableSource(database: string, table: string): string {
-        return `SELECT sql "Create Table" FROM sqlite_master where name='${table}' and type='table';`
+        return `SELECT sql AS "Create Table" FROM sqlite_master where name='${table}' and type='table';`
     }
     showViewSource(database: string, table: string): string {
-        return `SELECT sql "Create View" FROM sqlite_master where name='${table}' and type='view';`
+        return `SELECT sql AS "Create View" FROM sqlite_master where name='${table}' and type='view';`
     }
     showProcedureSource(database: string, name: string): string {
         throw new Error("Method not implemented.");
