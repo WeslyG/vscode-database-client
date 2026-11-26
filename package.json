@@ -96,6 +96,18 @@
         "icon": "$(eye-closed)"
       },
       {
+        "command": "dbclient.tree.search",
+        "title": "%command.tree.search%",
+        "category": "DB Client",
+        "icon": "$(search)"
+      },
+      {
+        "command": "dbclient.tree.clearSearch",
+        "title": "%command.tree.clearSearch%",
+        "category": "DB Client",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "dbclient.connection.showName",
         "title": "%command.connection.showName%",
         "category": "DB Client",
@@ -607,6 +619,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "dbclient.tree.search",
+          "when": "view =~ /activitybar.dbclient.+?ql/",
+          "group": "navigation@-10"
+        },
+        {
+          "command": "dbclient.tree.clearSearch",
+          "when": "view =~ /activitybar.dbclient.+?ql/ && dbclient.filterActive",
+          "group": "navigation@-9"
+        },
         {
           "command": "dbclient.connection.add",
           "when": "view =~ /activitybar.dbclient.+?ql/",

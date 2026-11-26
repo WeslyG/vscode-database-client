@@ -48,7 +48,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             if (!element) {
                 // every connection is stored locally, so the tree starts with the
                 // connection list itself - no intermediate "Local" group
-                res(await this.getConnectionNodes());
+                const nodes = await this.getConnectionNodes();
+                res(this.filter ? nodes.filter((node) => this.matches(node)) : nodes);
                 return;
             }
             try {
@@ -120,6 +121,40 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     private getKeyByNode(connectionNode: Node): string {
         // every database type is stored in the same place now
         return CacheKey.DATBASE_CONECTIONS;
+    }
+
+    /** Text the connection list is filtered by; empty means everything shows. */
+    private filter = "";
+
+    private treeView?: vscode.TreeView<Node>;
+
+    public get currentFilter(): string {
+        return this.filter;
+    }
+
+    public attachTreeView(treeView: vscode.TreeView<Node>): void {
+        this.treeView = treeView;
+    }
+
+    /**
+     * Filters the top level by connection name, host or tag name. Only the connection
+     * list is filtered: expanding a match still shows its databases and tables.
+     */
+    public async applyFilter(text: string): Promise<void> {
+        this.filter = (text || "").trim();
+        await vscode.commands.executeCommand("setContext", "dbclient.filterActive", !!this.filter);
+        if (this.treeView) {
+            this.treeView.description = this.filter ? `filter: ${this.filter}` : undefined;
+        }
+        this.reload();
+    }
+
+    private matches(node: Node): boolean {
+        const needle = this.filter.toLowerCase();
+        const tagNames = TagStore.resolve(node.tags).map((tag) => tag.name).join(" ");
+        return [node.label, node.name, node.host, node.port, node.dbType, node.dbPath, tagNames]
+            .filter((value) => typeof value === "string")
+            .some((value) => (value as string).toLowerCase().includes(needle));
     }
 
     public reload(element?: Node) {

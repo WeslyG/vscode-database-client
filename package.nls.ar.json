@@ -83,5 +83,7 @@
 	"config.defaultSelectLimit": "حجم صفحة افتراضي.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "إظهار السجل",
-	"command.connection.showName": "إظهار الاسم"
+	"command.connection.showName": "إظهار الاسم",
+	"command.tree.search": "بحث",
+	"command.tree.clearSearch": "مسح الفلتر"
 }

@@ -83,5 +83,7 @@
 	"config.defaultSelectLimit": "Taille de pagination par défaut.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Afficher le journal",
-	"command.connection.showName": "Afficher le nom"
+	"command.connection.showName": "Afficher le nom",
+	"command.tree.search": "Rechercher",
+	"command.tree.clearSearch": "Effacer le filtre"
 }

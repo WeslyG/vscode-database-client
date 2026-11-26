@@ -168,6 +168,7 @@ export class ServiceManager {
             DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Expanded);
         });
         TagDecorationProvider.register();
+        this.provider.attachTreeView(treeview);
         return treeview;
     }
 

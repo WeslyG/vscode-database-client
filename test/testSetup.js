@@ -38,6 +38,36 @@ const vscodeStub = {
     showInformationMessage() {},
   },
   env: { remoteName: undefined },
+  EventEmitter: class EventEmitter {
+    constructor() {
+      this.listeners = [];
+      this.event = (listener) => {
+        this.listeners.push(listener);
+        return { dispose: () => {} };
+      };
+    }
+    fire(value) {
+      for (const listener of this.listeners) listener(value);
+    }
+    dispose() {
+      this.listeners = [];
+    }
+  },
+  commands: {
+    executeCommand() {
+      return Promise.resolve();
+    },
+    registerCommand() {
+      return { dispose() {} };
+    },
+  },
+  Uri: {
+    parse(value) {
+      const scheme = String(value).split(":")[0];
+      const rest = String(value).slice(scheme.length + 1);
+      return { scheme, path: rest, toString: () => value };
+    },
+  },
   StatusBarAlignment: { Left: 1 },
   TreeItem: class TreeItem {
     constructor(label) {

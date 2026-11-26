@@ -83,5 +83,7 @@
 	"config.defaultSelectLimit": "기본 페이징 크기.",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "로그 표시",
-	"command.connection.showName": "이름 표시"
+	"command.connection.showName": "이름 표시",
+	"command.tree.search": "검색",
+	"command.tree.clearSearch": "필터 지우기"
 }

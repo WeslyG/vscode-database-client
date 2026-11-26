@@ -83,5 +83,7 @@
 	"config.defaultSelectLimit": "デフォルトのページングサイズ。",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "ログを表示",
-	"command.connection.showName": "名前を表示"
+	"command.connection.showName": "名前を表示",
+	"command.tree.search": "検索",
+	"command.tree.clearSearch": "フィルターを解除"
 }

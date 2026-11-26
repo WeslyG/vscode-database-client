@@ -104,5 +104,7 @@
 	"config.showLeftTables": "显示数据库筛选条件外的其它表",
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "显示日志",
-	"command.connection.showName": "显示名称"
+	"command.connection.showName": "显示名称",
+	"command.tree.search": "搜索",
+	"command.tree.clearSearch": "清除筛选"
 }
