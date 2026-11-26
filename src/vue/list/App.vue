@@ -95,7 +95,7 @@
       :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
       @click.stop
     >
-      <template v-for="(item, index) in menu.items" :key="item.command + index">
+      <template v-for="(item, index) in menu.items" :key="index">
         <div v-if="item.separator" class="menu__separator"></div>
         <div v-else class="menu__item" @click="runMenu(item)">
           <span class="menu__icon">

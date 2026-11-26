@@ -1,0 +1,200 @@
+import { Node } from "@/model/interface/node";
+import { auth, Client, ClientOptions, types } from "cassandra-driver";
+import { EventEmitter } from "events";
+import * as fs from "fs";
+import * as tls from "tls";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, queryCallback } from "./connection";
+
+export type CassandraClientFactory = (options: ClientOptions) => Client;
+
+const DEFAULT_PORT = 9042;
+const DEFAULT_LOCAL_DATA_CENTER = "datacenter1";
+
+function createDefaultClient(options: ClientOptions): Client {
+    return new Client(options);
+}
+
+function parseContactPoints(host: string): string[] {
+    const points = String(host || "")
+        .split(/[,;\s]+/)
+        .map((point) => point.trim())
+        .filter((point) => point.length > 0);
+    return points.length > 0 ? points : ["127.0.0.1"];
+}
+
+function parseNumber(value: number | string | undefined, fallback: number): number {
+    const parsed = parseInt(String(value), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function buildSslOptions(node: Node): tls.ConnectionOptions {
+    const sslOptions: tls.ConnectionOptions = { rejectUnauthorized: false };
+    if (node.caPath) sslOptions.ca = fs.readFileSync(node.caPath);
+    if (node.clientCertPath) sslOptions.cert = fs.readFileSync(node.clientCertPath);
+    if (node.clientKeyPath) sslOptions.key = fs.readFileSync(node.clientKeyPath);
+    return sslOptions;
+}
+
+export function createCassandraClientOptions(node: Node): ClientOptions {
+    const options: ClientOptions = {
+        contactPoints: parseContactPoints(node.host),
+        localDataCenter: node.localDataCenter || DEFAULT_LOCAL_DATA_CENTER,
+        protocolOptions: { port: parseNumber(node.port, DEFAULT_PORT) },
+        socketOptions: { connectTimeout: parseNumber(node.connectTimeout, 5000) },
+    };
+    if (node.database) {
+        options.keyspace = node.database;
+    }
+    if (node.user) {
+        options.authProvider = new auth.PlainTextAuthProvider(node.user, node.password || "");
+    }
+    if (node.useSSL) {
+        options.sslOptions = buildSslOptions(node);
+    }
+    return options;
+}
+
+function normalizeValue(value: unknown): unknown {
+    if (value === null || value === undefined) return value;
+    if (Buffer.isBuffer(value)) return value.toString("hex");
+    if (value instanceof Date) return value;
+    if (Array.isArray(value)) return value.map(normalizeValue);
+    if (value instanceof Set) return Array.from(value, normalizeValue);
+    if (value instanceof Map) {
+        const mapped: Record<string, unknown> = {};
+        value.forEach((entryValue, entryKey) => {
+            mapped[String(entryKey)] = normalizeValue(entryValue);
+        });
+        return mapped;
+    }
+    if (typeof value === "object") {
+        // Driver values (Long, Uuid, BigDecimal, LocalDate, Duration, ...) are
+        // objects whose text form is the value a user expects to see.
+        const constructor = (value as { constructor?: { name?: string } }).constructor;
+        if (constructor && constructor !== Object) {
+            const toString = (value as { toString?: () => string }).toString;
+            if (typeof toString === "function") return toString.call(value);
+        }
+        return normalizeRow(value as Record<string, unknown>);
+    }
+    return value;
+}
+
+function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
+    const plain: Record<string, unknown> = {};
+    for (const key of Object.keys(row)) {
+        plain[key] = normalizeValue(row[key]);
+    }
+    return plain;
+}
+
+export class CassandraConnection extends IConnection {
+    public client: Client | null = null;
+    private connected = false;
+    private requestTimeout: number;
+
+    constructor(private node: Node, private clientFactory: CassandraClientFactory = createDefaultClient) {
+        super();
+        this.requestTimeout = parseNumber(node.requestTimeout, 10000);
+    }
+
+    query(sql: string, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback): void | EventEmitter {
+        if (!callback && values instanceof Function) {
+            callback = values;
+            values = undefined;
+        }
+
+        const event = new EventEmitter();
+        const params = Array.isArray(values) && values.length > 0 ? values : null;
+        const handler = (err: Error | null, result?: types.ResultSet) => {
+            if (err) {
+                if (callback) {
+                    callback(err);
+                    return;
+                }
+                event.emit("error", err.message || String(err));
+                return;
+            }
+            const rows = (result?.rows || []).map((row) => normalizeRow(row as unknown as Record<string, unknown>));
+            const fields = (result?.columns || []).map((column) => ({ name: column.name })) as unknown as FieldInfo[];
+            if (!callback) {
+                if (rows.length === 0) {
+                    event.emit("end");
+                    return;
+                }
+                rows.forEach((row, index) => event.emit("result", this.convertToDump(row), rows.length === index + 1));
+                return;
+            }
+            callback(null, rows, fields);
+        };
+
+        const client = this.client;
+        if (!client) {
+            handler(new Error("Cassandra connection is not open."));
+            return callback ? undefined : event;
+        }
+
+        const options = { readTimeout: this.requestTimeout, prepare: params != null };
+        client.execute(sql, params, options, handler);
+        return callback ? undefined : event;
+    }
+
+    connect(callback: (err: Error) => void): void {
+        try {
+            this.client = this.clientFactory(createCassandraClientOptions(this.node));
+        } catch (error) {
+            this.dead = true;
+            callback(error);
+            return;
+        }
+        this.client.on("error", () => {
+            this.dead = true;
+            this.connected = false;
+        });
+        this.client.connect((err) => {
+            if (err) {
+                this.dead = true;
+                this.connected = false;
+                callback(err);
+                return;
+            }
+            this.dead = false;
+            this.connected = true;
+            callback(null);
+        });
+    }
+
+    beginTransaction(callback: (err: Error) => void): void {
+        // Cassandra has no multi-statement transactions; batches are not a
+        // replacement, so callers get a successful no-op and individual
+        // statements stay independent.
+        callback(null);
+    }
+
+    rollback(): void {
+        // no-op, see beginTransaction
+    }
+
+    commit(): void {
+        // no-op, see beginTransaction
+    }
+
+    end(): void {
+        this.dead = true;
+        this.connected = false;
+        const client = this.client;
+        this.client = null;
+        if (client) {
+            client.shutdown().catch(() => {
+                // the connection is already unusable, nothing to report
+            });
+        }
+    }
+
+    isAlive(): boolean {
+        return !this.dead && this.connected;
+    }
+}

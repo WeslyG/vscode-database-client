@@ -188,11 +188,12 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
     }
 
     private toRow(node: Node): ListRow {
-        this.nodes.set(node.uid, node);
+        const uid = ConnectionListView.idOf(node);
+        this.nodes.set(uid, node);
         const collapsible = node.collapsibleState !== vscode.TreeItemCollapsibleState.None;
         const { icon, iconSrc } = this.iconOf(node);
         return {
-            uid: node.uid,
+            uid,
             label: ConnectionListView.labelOf(node),
             description: this.describe(node),
             tooltip: typeof node.tooltip === "string" ? node.tooltip : undefined,
@@ -204,7 +205,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                 ? TagStore.resolve(node.tags).map((tag) => ({ name: tag.name, color: tag.color }))
                 : undefined,
             collapsible,
-            expanded: this.expanded.has(node.uid),
+            expanded: this.expanded.has(uid),
             clickCommand: this.clickCommandOf(node),
             disabled: node.disable === true,
             dbType: node.dbType,
@@ -231,6 +232,24 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             return { iconSrc: this.view.webview.asWebviewUri(vscode.Uri.file(file)).toString() };
         }
         return {};
+    }
+
+    /**
+     * The id of a row in the panel.
+     *
+     * The tree's own uid is not usable as an identity here: a group's filter row has no
+     * uid at all, and columns of different tables share one (`<connection>#id`), which
+     * made the panel highlight several rows at once and run commands on the wrong node.
+     * The path from the connection is unique, stable across refreshes, and never empty.
+     */
+    private static idOf(node: Node): string {
+        const labels: string[] = [];
+        let current: Node | undefined = node;
+        while (current) {
+            labels.unshift(ConnectionListView.labelOf(current));
+            current = current.parent;
+        }
+        return `${node.getConnectId()}#${labels.join("/")}`;
     }
 
     /**

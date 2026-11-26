@@ -157,7 +157,7 @@ async function run() {
     await send(view, { type: "run", command: "dbclient.connection.edit", uid: mongo.uid });
     assert.strictEqual(executed.length, 1);
     assert.strictEqual(executed[0].command, "dbclient.connection.edit");
-    assert.strictEqual(executed[0].node.uid, mongo.uid, "the existing command handlers take the node");
+    assert.strictEqual(executed[0].node.name, "shop-mongo", "the existing command handlers take the node itself");
     vscode.commands.executeCommand = original;
 
     // --- expansion state is ours, not the tree's
