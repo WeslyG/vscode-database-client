@@ -16,6 +16,7 @@ import { ClientManager } from "../ssh/clientManager"
 import { ConnnetionConfig } from "./config/connnetionConfig"
 import { readFileSync, writeFileSync } from "fs"
 import { GlobalState, WorkState } from "@/common/state"
+import { SecretStore } from "@/service/secretStore"
 
 var commandExistsSync = require('command-exists').sync;
 
@@ -214,6 +215,10 @@ export class ConnectService {
             const raw = JSON.parse(configContent)
             const global = raw?.global || {}
             const workspace = raw?.workspace || {}
+            // config.json carries passwords in the clear: move them into the keychain
+            // before the state is written back
+            await SecretStore.migrate(global, true);
+            await SecretStore.migrate(workspace, false);
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, global);
             await WorkState.update(CacheKey.DATBASE_CONECTIONS, workspace);
             DbTreeDataProvider.refresh();

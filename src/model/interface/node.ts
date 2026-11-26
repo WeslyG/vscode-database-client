@@ -6,6 +6,7 @@ import { Util } from "@/common/util"
 import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { getSqliteBinariesPath } from "@/service/connect/sqlite/sqliteCommandValidation"
 import { ConnectionManager } from "@/service/connectionManager"
+import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
 import { QueryUnit } from "@/service/queryUnit"
 import { ServiceManager } from "@/service/serviceManager"
@@ -238,15 +239,25 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
             switch (command.command) {
                 case CommandKey.add:
-                    connections[key] = NodeUtil.removeParent(this);
+                case CommandKey.update: {
+                    // credentials go to the keychain; the memento keeps only the rest.
+                    // If the keychain refuses the write the plaintext stays, because
+                    // losing a password is worse than storing it the old way.
+                    const stored = await SecretStore.save(this);
+                    const serialized = NodeUtil.removeParent(this);
+                    if (stored) {
+                        SecretStore.strip(serialized);
+                    }
+                    connections[key] = serialized;
+                    if (command.command === CommandKey.update) {
+                        ConnectionManager.removeConnection(key)
+                    }
                     break;
-                case CommandKey.update:
-                    connections[key] = NodeUtil.removeParent(this);
-                    ConnectionManager.removeConnection(key)
-                    break;
+                }
                 case CommandKey.delete:
                     ConnectionManager.removeConnection(key)
                     delete connections[key]
+                    await SecretStore.forget(key, !!this.global)
                 default:
                     break;
             }

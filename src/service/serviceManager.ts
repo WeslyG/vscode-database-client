@@ -9,6 +9,9 @@ import { SqlFormattingProvider } from "../provider/sqlFormattingProvider";
 import { TableInfoHoverProvider } from "../provider/tableInfoHoverProvider";
 import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { ConnectService } from "./connect/connectService";
+import { SecretStore } from "./secretStore";
+import { GlobalState, WorkState } from "@/common/state";
+import { Console } from "@/common/Console";
 import { MysqlStatusService } from "./status/mysqlStatusService";
 import { StatusService } from "./status/statusService";
 import { ViewManager } from "../common/viewManager";
@@ -71,6 +74,7 @@ export class ServiceManager {
 
     constructor(private readonly context: ExtensionContext) {
         Global.context = context;
+        SecretStore.init(context.secrets);
         this.mockRunner = new MockRunner();
         DatabaseCache.initCache();
         ViewManager.initExtesnsionPath(context.extensionPath);
@@ -96,9 +100,33 @@ export class ServiceManager {
         // res.push(vscode.window.createTreeView("github.cweijan.history",{treeDataProvider:new HistoryProvider(this.context)}))
         ServiceManager.instance = this;
         this.isInit = true
+        void this.migrateSecrets()
         return res
     }
 
+
+    /**
+     * Moves credentials that older versions left in plain text into the keychain and
+     * drops keychain entries whose connection is gone. Runs once per activation; a
+     * failure here must not stop the extension from starting.
+     */
+    private async migrateSecrets() {
+        try {
+            for (const isGlobal of [true, false]) {
+                const state = isGlobal ? GlobalState : WorkState;
+                const connections = state.get<{ [key: string]: any }>(CacheKey.DATBASE_CONECTIONS, {});
+                const changed = await SecretStore.migrate(connections, isGlobal);
+                if (changed) {
+                    await state.update(CacheKey.DATBASE_CONECTIONS, connections);
+                }
+            }
+            const live = (await this.provider.getConnectionNodes())
+                .map((node) => SecretStore.id(node.key, !!node.global));
+            await SecretStore.prune(live);
+        } catch (error) {
+            Console.log(`secret migration failed: ${error?.message || error}`);
+        }
+    }
 
     private initTreeView() {
         this.provider = new DbTreeDataProvider(this.context, CacheKey.DATBASE_CONECTIONS);

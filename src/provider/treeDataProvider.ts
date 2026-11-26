@@ -22,6 +22,7 @@ import { ConnectionManager } from "../service/connectionManager"
 import * as vscode from "vscode";
 
 import { ClientManager } from "@/service/ssh/clientManager"
+import { SecretStore } from "@/service/secretStore"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public _onDidChangeTreeData: vscode.EventEmitter<Node> = new vscode.EventEmitter<Node>();
@@ -147,6 +148,13 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         const nodes: Node[] = [];
         nodes.push(...Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)));
         nodes.push(...Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey)));
+        // the memento holds no credentials any more: they come back from the keychain
+        await Promise.all(nodes.map(async (node) => {
+            const secret = await SecretStore.load(node.key, !!node.global);
+            if (secret) {
+                SecretStore.apply(node, secret);
+            }
+        }));
         return nodes;
     }
 

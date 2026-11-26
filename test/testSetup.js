@@ -31,9 +31,13 @@ const vscodeStub = {
     createStatusBarItem() {
       return { show() {}, hide() {}, dispose() {} };
     },
+    createOutputChannel() {
+      return { appendLine() {}, append() {}, show() {}, dispose() {} };
+    },
     showErrorMessage() {},
     showInformationMessage() {},
   },
+  env: { remoteName: undefined },
   StatusBarAlignment: { Left: 1 },
   TreeItem: class TreeItem {
     constructor(label) {
@@ -92,6 +96,27 @@ require.cache.vscode = {
 // TypeScript is transpiled with esbuild instead of ts-node: ts-node drives the
 // TypeScript compiler API, which the native TypeScript 7 build does not expose.
 const esbuild = require("esbuild");
+
+// A few files under src/ are plain .js written as ES modules. Node would detect
+// the import syntax and hand them to its ESM loader, which refuses the extensionless
+// specifiers the project uses, so compile them to CommonJS the same way.
+const originalJsHandler = require.extensions[".js"];
+require.extensions[".js"] = function transpileJsIfEsm(module, filename) {
+  if (!filename.includes(path.sep + "src" + path.sep)) {
+    return originalJsHandler(module, filename);
+  }
+  const source = require("fs").readFileSync(filename, "utf8");
+  if (!/^\s*(import|export)\s/m.test(source)) {
+    return originalJsHandler(module, filename);
+  }
+  const { code } = esbuild.transformSync(source, {
+    loader: "js",
+    target: "node18",
+    format: "cjs",
+    sourcefile: filename,
+  });
+  module._compile(code, filename);
+};
 
 require.extensions[".ts"] = function transpileWithEsbuild(module, filename) {
   const source = require("fs").readFileSync(filename, "utf8");
