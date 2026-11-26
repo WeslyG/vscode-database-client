@@ -2,7 +2,7 @@
   <div class="mt-5">
     <section class="sqlite-row" v-if="!sqliteState">
       <el-alert :title="$t('SQLite is not installed')" type="warning" show-icon />
-      <button class="inline button button--primary" type="button" @click="install">
+      <button class="button button--primary" type="button" @click="install">
         {{ $t('Install') }} SQLite
       </button>
     </section>
@@ -11,10 +11,10 @@
         SQLite {{ $t('File Path') }}
       </label>
       <input class="sqlite-row__input field__input" placeholder="SQLite File Path" v-model="connectionOption.dbPath" />
-      <button class="inline button button--secondary" type="button" @click="() => $emit('choose')">
+      <button class="button button--secondary sqlite-row__action" type="button" @click="() => $emit('choose')">
         {{ $t('Choose Database File') }}
       </button>
-      <button class="inline button button--primary" type="button" @click="() => $emit('create')">
+      <button class="button button--primary sqlite-row__action" type="button" @click="() => $emit('create')">
         {{ $t('Create Database File') }}
       </button>
     </section>
@@ -47,6 +47,13 @@ export default {
 }
 
 .sqlite-row__input {
-  width: 320px;
+  flex: 1 1 320px;
+  min-width: 220px;
+}
+
+/* the two file actions have to read as buttons, not as stray words next to the field */
+.sqlite-row__action {
+  flex: 0 0 auto;
+  min-width: 190px;
 }
 </style>
