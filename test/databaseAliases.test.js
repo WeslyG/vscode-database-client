@@ -38,5 +38,8 @@ assert.ok(tree.includes("aliasesOf(node.dbType)"), "the tree filter must conside
 const form = fs.readFileSync(path.join(root, "src/vue/connect/index.vue"), "utf8");
 assert.ok(form.includes("typeMatches(item, needle)"), "the type picker must filter through typeMatches");
 assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the aliases");
+// and keeps them visible once the type is selected, not only inside the open list
+assert.ok(form.includes("db-trigger__aliases"), "the selected type must keep its aliases in view");
+assert.ok(/db-trigger__aliases[\s\S]{0,200}aliasesOf\(connectionOption\.dbType\)/.test(form), "the trigger reads the aliases of the selected type");
 
 console.log("databaseAliases: Redis answers to KeyDB, Dragonfly and Valkey");

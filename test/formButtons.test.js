@@ -48,4 +48,10 @@ const sqlite = fs.readFileSync(path.join(root, "src/vue/connect/component/SQLite
 assert.ok(sqlite.includes("button--secondary"), "the choose action should be a secondary button");
 assert.ok(sqlite.includes("button--primary"), "the create action should be a primary button");
 
+// the result line sits in the button row, so it has to line up with the buttons
+assert.ok(/\.form-actions \.status-line\s*\{/.test(form), "the status line needs its in-row override");
+const statusOverride = form.slice(form.indexOf(".form-actions .status-line {"));
+assert.ok(/min-height:\s*32px/.test(statusOverride.slice(0, 200)), "the in-row status line should match the 32px buttons");
+assert.ok(/margin-top:\s*0/.test(statusOverride.slice(0, 200)), "the in-row status line must not hang below the buttons");
+
 console.log("formButtons: shared button styles are global and reach the child components");

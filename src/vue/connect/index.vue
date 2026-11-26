@@ -89,6 +89,9 @@
             @click="toggleDbMenu"
           >
             <span class="db-trigger__label">{{ connectionOption.dbType }}</span>
+            <span class="db-trigger__aliases" v-if="aliasesOf(connectionOption.dbType).length">
+              {{ aliasesOf(connectionOption.dbType).join(' / ') }}
+            </span>
             <span class="db-trigger__caret"></span>
           </button>
 
@@ -1143,8 +1146,21 @@ export default {
 }
 
 .db-trigger__label {
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+/* the selected type keeps its other names in view: KeyDB, Dragonfly and Valkey are the
+   same connector, and hiding that once the list is closed makes the choice look narrower
+   than it is */
+.db-trigger__aliases {
   flex: 1 1 auto;
   line-height: 1;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .db-trigger__caret {
@@ -1359,6 +1375,20 @@ input::-webkit-inner-spin-button {
 .status-line--success {
   border-left-color: var(--vscode-testing-iconPassed, #2ea043);
   background: rgba(46, 160, 67, 0.12);
+}
+
+/* inside the button row the result has to line up with the buttons instead of hanging
+   below them: same height, no top margin, text centred */
+.form-actions .status-line {
+  margin-top: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.form-actions .status-line__text {
+  align-self: center;
 }
 
 .status-line__title {
