@@ -100,6 +100,13 @@ async function run() {
   assert.strictEqual(JSON.parse(secrets.map.get("dbclient.secret.g.a")).password, "p-a");
   assert.ok(!secrets.map.has("dbclient.secret.g.b"), "a connection without secrets gets no entry");
 
+  // --- an empty password is not a secret, but the field still gets cleaned up
+  const empties = { d: { key: "d", password: "", ssh: { password: "" } } };
+  assert.strictEqual(await SecretStore.migrate(empties, true), true);
+  assert.strictEqual(empties.d.password, undefined);
+  assert.strictEqual(empties.d.ssh.password, undefined);
+  assert.ok(!secrets.map.has("dbclient.secret.g.d"));
+
   // --- a locked keychain must not destroy the only copy of a password
   const locked = new FakeSecrets();
   locked.failOnStore = true;

@@ -47,6 +47,16 @@ export class SecretStore {
         };
     }
 
+    /** True when the object carries credential fields at all, empty or not. */
+    public static hasSecretFields(node: any): boolean {
+        if (!node) return false;
+        if (node.password !== undefined || node.secretAccessKey !== undefined
+            || node.sessionToken !== undefined || node.connectionUrl !== undefined) {
+            return true;
+        }
+        return !!node.ssh && (node.ssh.password !== undefined || node.ssh.passphrase !== undefined);
+    }
+
     public static isEmpty(secret: ConnectionSecret): boolean {
         return !secret || !Object.keys(secret).some((key) => secret[key] !== undefined);
     }
@@ -130,7 +140,15 @@ export class SecretStore {
             const stored = connections[key];
             if (!stored) continue;
             const secret = this.extract(stored as Node);
-            if (this.isEmpty(secret)) continue;
+            if (this.isEmpty(secret)) {
+                // an empty password still leaves "password": "" behind; drop it so
+                // the state file does not look like it holds a credential
+                if (this.hasSecretFields(stored)) {
+                    this.strip(stored);
+                    changed = true;
+                }
+                continue;
+            }
             try {
                 await this.secrets.store(this.id(key, global), JSON.stringify(secret));
             } catch (error) {
