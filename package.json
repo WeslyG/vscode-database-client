@@ -86,7 +86,8 @@
 					"id": "dbclient.filter",
 					"name": "%view.filter.name%",
 					"type": "webview",
-					"visibility": "visible"
+					"visibility": "visible",
+					"initialSize": 44
 				},
 				{
 					"id": "activitybar.dbclient.sql",

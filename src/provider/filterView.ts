@@ -44,7 +44,8 @@ export class FilterViewProvider implements vscode.WebviewViewProvider {
     background: transparent;
   }
   body {
-    padding: 4px 8px 6px;
+    /* the view header already separates it from the tree: keep the box tight against it */
+    padding: 0 6px 4px;
   }
   .box {
     position: relative;
@@ -53,7 +54,7 @@ export class FilterViewProvider implements vscode.WebviewViewProvider {
   }
   input {
     width: 100%;
-    height: 24px;
+    height: 22px;
     box-sizing: border-box;
     padding: 0 22px 0 6px;
     font-family: var(--vscode-font-family);
