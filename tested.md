@@ -15,6 +15,7 @@
 | DuckDB | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
 | PostgreSQL | `postgres:16-alpine` | ✅ | connect, ping, DDL+INSERT, SELECT, список баз, список таблиц в `public` |
 | Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи видны в дереве |
+| SSH | `linuxserver/openssh-server` | ✅ | connect через ClientManager, листинг `/` (28 записей), вход в каталог. Починено: сохранённое SSH-подключение роняло всё дерево (`connectInfo.ssh` у него нет) |
 | TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц. Починено: алиасы `comment`/`rows` — зарезервированные слова, TDengine 3.3.6 отвергал `showTables`. На 3.3.0 коннектор сам отказывается работать (требует ≥3.3.2) |
 | FTP | `stilliard/pure-ftpd` (amd64) | ✅ | connect, ping, листинг папки, файл `hello.txt` виден. По дороге починено два бага: падение на `getConnectId` при раскрытии и вечное ожидание при обрыве соединения |
 | ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево: Index / Query, индексы видны. Поле URL в форме включает порт — отдельный port игнорируется |

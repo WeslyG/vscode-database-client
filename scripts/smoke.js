@@ -112,26 +112,32 @@ async function main() {
     });
     if (!node) return finish();
 
+    // SSH is a file browser, not a database: it has no ConnectionManager entry and
+    // talks to the server through ClientManager, which the tree expansion exercises
+    const isFileBrowser = dbType == "SSH";
+
     let alive;
-    await step("connect", async () => {
-        alive = await ConnectionManager.getConnection(node);
-        return `${dbType} ${node.host || node.dbPath || ""}${node.port ? ":" + node.port : ""}`;
-    });
-    if (!alive) return finish();
+    if (!isFileBrowser) {
+        await step("connect", async () => {
+            alive = await ConnectionManager.getConnection(node);
+            return `${dbType} ${node.host || node.dbPath || ""}${node.port ? ":" + node.port : ""}`;
+        });
+        if (!alive) return finish();
 
-    await step("ping", async () => {
-        if (!(await alive.isAlive())) throw new Error("isAlive() returned false");
-        return "alive";
-    });
+        await step("ping", async () => {
+            if (!(await alive.isAlive())) throw new Error("isAlive() returned false");
+            return "alive";
+        });
+    }
 
-    if (process.env.SMOKE_SQL2) {
+    if (process.env.SMOKE_SQL2 && !isFileBrowser) {
         await step("write", async () => {
             await QueryUnit.queryPromise(alive, process.env.SMOKE_SQL2, false);
             return "ok";
         });
     }
 
-    if (process.env.SMOKE_SQL) {
+    if (process.env.SMOKE_SQL && !isFileBrowser) {
         await step("read", async () => {
             return firstCell(await QueryUnit.queryPromise(alive, process.env.SMOKE_SQL, false)) || "(empty)";
         });
@@ -171,7 +177,7 @@ async function main() {
     }
 
     try {
-        alive.end && alive.end();
+        alive && alive.end && alive.end();
     } catch (ignored) {
         // a driver without end() is fine
     }

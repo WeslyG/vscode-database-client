@@ -16,6 +16,7 @@ import { ConnectionNode } from "../model/database/connectionNode"
 
 import { UserGroup } from "../model/database/userGroup"
 import { CommandKey, Node } from "../model/interface/node"
+import { SSHConfig } from "../model/interface/sshConfig"
 import type { SortMode } from "./sortMode"
 import { DatabaseCache } from "../service/common/databaseCache"
 import { ConnectionManager } from "../service/connectionManager"
@@ -276,8 +277,17 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         } else if (connectInfo.dbType == DatabaseType.ZOOKEEPER) {
             node = new ZooKeeperConnectionNode(key, connectInfo)
         } else if (connectInfo.dbType == DatabaseType.SSH) {
-            connectInfo.ssh.key = connectInfo.key
-            node = new SSHConnectionNode(key, connectInfo, connectInfo.ssh, connectInfo.name)
+            // a plain SSH connection keeps its host, port and user at the top level and
+            // has no nested ssh config: reading connectInfo.ssh here crashed the whole
+            // tree as soon as one was saved
+            const sshConfig: SSHConfig = connectInfo.ssh || {
+                host: connectInfo.host,
+                port: connectInfo.port,
+                username: connectInfo.user,
+                password: connectInfo.password,
+            } as SSHConfig
+            sshConfig.key = connectInfo.key
+            node = new SSHConnectionNode(key, connectInfo, sshConfig, connectInfo.name)
         } else if (connectInfo.dbType == DatabaseType.FTP) {
             node = new FTPConnectionNode(key, connectInfo)
         } else {
