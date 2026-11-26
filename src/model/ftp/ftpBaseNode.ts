@@ -10,8 +10,22 @@ export class FtpBaseNode extends Node {
     }
 
     public async getClient(): Promise<Client> {
-        const ftpConnection = await ConnectionManager.getConnection(this.parent) as FTPConnection
+        const ftpConnection = await ConnectionManager.getConnection(this.connectionNode()) as FTPConnection
         return ftpConnection.getClient()
+    }
+
+    /**
+     * The node the connection is opened from. A top level FTP item is built with the
+     * stored connection descriptor as its parent, and that descriptor is not a Node:
+     * passing it to ConnectionManager threw "getConnectId is not a function" as soon
+     * as the tree expanded an FTP connection.
+     */
+    private connectionNode(): Node {
+        let node: Node = this
+        while (node.parent instanceof Node) {
+            node = node.parent
+        }
+        return node
     }
 
 }

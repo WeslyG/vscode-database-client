@@ -8,22 +8,26 @@
 //   node scripts/smoke.js SQLite '{"dbPath":"/tmp/x.db"}'
 //   node scripts/smoke.js PostgreSQL '{"host":"127.0.0.1","port":5432,"user":"u","password":"p"}'
 //
+// Environment:
+//   SMOKE_SQL2  statement(s) that create data, run before SMOKE_SQL
+//   SMOKE_SQL   statement that reads it back
+//
 // Exits 0 when every step passed, 1 otherwise, and prints one line per step so the
 // output can be pasted into tested.md.
 
 const path = require("path");
 process.chdir(path.resolve(__dirname, ".."));
 
-const { requireTs } = require("../test/testSetup");
-// require order matters: node.ts and treeDataProvider.ts form a cycle, and loading a
-// node subclass first is what breaks it cleanly under CommonJS
-const { Global } = requireTs("src/common/global.ts");
-requireTs("src/model/database/connectionNode.ts");
-const { NodeUtil } = requireTs("src/model/nodeUtil.ts");
-const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
-const { QueryUnit } = requireTs("src/service/queryUnit.ts");
-const { DatabaseCache } = requireTs("src/service/common/databaseCache.ts");
-const { ServiceManager } = requireTs("src/service/serviceManager.ts");
+// Plain relative requires: this file is either bundled with esbuild (which resolves
+// the TypeScript and the @/ aliases) or run with the .ts require hook from
+// test/testSetup.js. Require order matters: node.ts and treeDataProvider.ts form a
+// cycle, and loading a node subclass first is what breaks it cleanly under CommonJS.
+const { Global } = require("../src/common/global.ts");
+require("../src/model/database/connectionNode.ts");
+const { DbTreeDataProvider } = require("../src/provider/treeDataProvider.ts");
+const { ConnectionManager } = require("../src/service/connectionManager.ts");
+const { QueryUnit } = require("../src/service/queryUnit.ts");
+const { DatabaseCache } = require("../src/service/common/databaseCache.ts");
 
 const dbType = process.argv[2];
 const options = process.argv[3] ? JSON.parse(process.argv[3]) : {};
@@ -59,11 +63,11 @@ function step(name, fn) {
         const startedAt = Date.now();
         try {
             const detail = await fn();
-            results.push({ name, ok: true, ms: Date.now() - startedAt, detail });
+            results.push({ name, ok: true, ms: Date.now() - startedAt });
             console.log(`ok    ${name}${detail ? " — " + detail : ""} (${Date.now() - startedAt}ms)`);
         } catch (error) {
             const message = error && error.message ? error.message : String(error);
-            results.push({ name, ok: false, ms: Date.now() - startedAt, detail: message });
+            results.push({ name, ok: false, ms: Date.now() - startedAt });
             console.log(`FAIL  ${name} — ${message}`);
         }
     })();
@@ -75,83 +79,99 @@ function namesOf(result) {
     return rows.map((row) => (Array.isArray(row) ? row[0] : Object.values(row)[0]));
 }
 
-/** Rows come back in driver specific shapes; keep only the first cell for display. */
 function firstCell(result) {
-    const row = Array.isArray(result) ? result[0] : (result && result.rows ? result.rows[0] : result);
-    if (!row) return "";
-    if (Array.isArray(row)) return String(row[0]);
-    const values = Object.values(row);
-    return values.length ? String(values[0]) : "";
+    const names = namesOf(result);
+    return names.length ? String(names[0]) : "";
 }
 
 async function main() {
-    Global.context = fakeContext();
+    const context = fakeContext();
+    Global.context = context;
     DatabaseCache.initCache();
 
-    const node = NodeUtil.of({
+    const key = `smoke-${Date.now()}`;
+    const connection = {
         host: "127.0.0.1",
-        port: 0,
         user: "",
         password: "",
         dbType,
         name: `smoke-${dbType}`,
-        key: "smoke",
-        connectionKey: "dbclient.connections",
         connectTimeout: 15000,
         ...options,
-    });
-    node.context = Global.context.globalState;
-    node.dialect = ServiceManager.getDialect(node.dbType);
+    };
+    await context.globalState.update("dbclient.connections", { [key]: connection });
 
-    let connection;
+    // the provider builds the same node subclass the tree would
+    const provider = new DbTreeDataProvider(context, "dbclient.connections");
+    let node;
+    await step("build node", async () => {
+        const nodes = await provider.getChildren();
+        node = nodes.find((candidate) => candidate.key == key);
+        if (!node) throw new Error("connection did not show up in the tree");
+        return `${node.constructor.name}`;
+    });
+    if (!node) return finish();
+
+    let alive;
     await step("connect", async () => {
-        connection = await ConnectionManager.getConnection(node);
-        return `${dbType} ${node.host || node.dbPath || ""}`;
+        alive = await ConnectionManager.getConnection(node);
+        return `${dbType} ${node.host || node.dbPath || ""}${node.port ? ":" + node.port : ""}`;
     });
-
-    if (!connection) {
-        finish();
-        return;
-    }
+    if (!alive) return finish();
 
     await step("ping", async () => {
-        const alive = await connection.isAlive();
-        if (!alive) throw new Error("isAlive() returned false");
+        if (!(await alive.isAlive())) throw new Error("isAlive() returned false");
         return "alive";
     });
 
     if (process.env.SMOKE_SQL2) {
         await step("write", async () => {
-            await QueryUnit.queryPromise(connection, process.env.SMOKE_SQL2, false);
+            await QueryUnit.queryPromise(alive, process.env.SMOKE_SQL2, false);
             return "ok";
         });
     }
 
     if (process.env.SMOKE_SQL) {
-        await step("query", async () => {
-            const result = await QueryUnit.queryPromise(connection, process.env.SMOKE_SQL, false);
-            return firstCell(result);
+        await step("read", async () => {
+            return firstCell(await QueryUnit.queryPromise(alive, process.env.SMOKE_SQL, false)) || "(empty)";
         });
     }
 
-    // the dialect returns SQL, so running it exercises the real path the tree uses
-    await step("list databases", async () => {
-        const sql = node.dialect.showDatabases();
-        if (!sql) return "not supported by this dialect";
-        const names = namesOf(await QueryUnit.queryPromise(connection, sql, false));
-        return `${names.length}: ${names.slice(0, 6).join(", ")}`;
+    // what the user sees when expanding the connection in the tree
+    await step("expand in tree", async () => {
+        const children = await node.getChildren();
+        const labels = children.slice(0, 6).map((child) => child.label || child.name || "?");
+        return `${children.length}: ${labels.join(", ")}`;
     });
 
-    await step("list tables", async () => {
-        // most dialects want the schema here, a few want the database name
-        const sql = node.dialect.showTables(options.schema || options.database || node.schema || "");
-        if (!sql) return "not supported by this dialect";
-        const names = namesOf(await QueryUnit.queryPromise(connection, sql, false));
-        return `${names.length}: ${names.slice(0, 6).join(", ")}`;
+    // one level deeper: collections, keys, topics, queues, indices
+    await step("expand one level deeper", async () => {
+        const children = await node.getChildren();
+        if (!children.length) return "nothing to expand";
+        const grandchildren = await children[0].getChildren();
+        const labels = grandchildren.slice(0, 6).map((child) => child.label || child.name || "?");
+        return `${children[0].label || "?"} → ${grandchildren.length}: ${labels.join(", ")}`;
     });
+
+    if (process.env.SMOKE_SQL) {
+        await step("list databases", async () => {
+            const sql = node.dialect && node.dialect.showDatabases();
+            if (!sql) return "not supported by this dialect";
+            const names = namesOf(await QueryUnit.queryPromise(alive, sql, false));
+            return `${names.length}: ${names.slice(0, 6).join(", ")}`;
+        });
+
+        await step("list tables", async () => {
+            if (!node.dialect) return "not supported by this dialect";
+            const sql = node.dialect.showTables(options.schema || options.database || node.schema || "");
+            if (!sql) return "not supported by this dialect";
+            const names = namesOf(await QueryUnit.queryPromise(alive, sql, false));
+            return `${names.length}: ${names.slice(0, 6).join(", ")}`;
+        });
+    }
 
     try {
-        connection.end?.();
+        alive.end && alive.end();
     } catch (ignored) {
         // a driver without end() is fine
     }

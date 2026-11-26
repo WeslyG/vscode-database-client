@@ -22,14 +22,19 @@ export class FTPConnection extends IConnection {
     }
     connect(callback: (err: Error) => void): void {
         const client = this.client;
-        client.on('ready', function () {
-            callback(null)
-        });
-        client.on('error', (err: Error) => {
-            callback(err)
-        })
+        // the server can drop the socket before the handshake finishes, and a close
+        // without a callback left the caller waiting forever
+        let settled = false;
+        const settle = (err?: Error) => {
+            if (settled) return;
+            settled = true;
+            callback(err || null);
+        };
+        client.on('ready', () => settle());
+        client.on('error', (err: Error) => settle(err));
         client.on('close', () => {
             this.dead = true;
+            settle(new Error("FTP server closed the connection."))
         })
         client.connect({
             host: this.node.host,
