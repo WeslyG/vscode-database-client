@@ -1,110 +1,115 @@
 # Backlog
 
-## Done (2026-11-26)
+Проверено 2026-11-27 по коду, а не по памяти: цифры ниже пересчитаны в этой сессии.
 
-- ~~Connection target (global/workspace)~~ — removed: everything is local, one store.
-- ~~Colored tags per connection~~ — done: `TagStore`, tags next to the connection name in
-  the form, colour + badge in the tree.
-- ~~Filter the connection list~~ — done: search button in the view title, matches name,
-  host, port, type and tag names.
-- ~~Sort the connection list~~ — done: by name, by type, by last use; remembered.
-- ~~Hide names~~ — removed: the feature was not needed.
-- ~~Migrations~~ — removed: the 3.x line starts clean, nothing to carry.
-- ~~Opt-in logging~~ — done: `dbclient-config.logLevel`, off by default.
-- ~~Docker round over the connectors~~ — done, see `tested.md`. Six bugs fixed.
+## Сделано
 
-## Open
+- **Цель подключения (global/workspace)** — убрана, всё локально, одно хранилище.
+- **Цветные теги** — `TagStore`, теги рядом с именем в форме, цвет и бейдж в дереве.
+- **Фильтр списка подключений** — постоянная строка над деревом (`dbclient.filter`),
+  фильтрует на лету по имени, хосту, порту, типу (включая KeyDB/Dragonfly/Valkey и
+  OpenSearch) и тегам. Диалог и иконки в заголовке убраны.
+- **Сортировка** — по имени, типу, последнему использованию; выбор запоминается.
+- **Скрыть имена** — удалено.
+- **Миграции** — удалены, линия 3.x стартует с чистого листа.
+- **Логирование** — `dbclient-config.logLevel`, по умолчанию `off`.
+- **Docker-прогон коннекторов** — см. `tested.md`, найдено и исправлено шесть дефектов.
+- **S3 целиком** — проверено на живом MinIO: создание бакета, upload, листинг, download
+  с побайтовой сверкой, чтение в память, copy, delete. Раньше был проверен только листинг.
+- **Пароли в keychain** — `vscode.SecretStorage` вместо открытого текста в memento
+  (`src/service/secretStore.ts`). Старая заметка про plaintext больше не актуальна.
+- **Мёртвый код** — `src/service/connect/config/connnetionConfig.ts` удалён;
+  `dbclient.changeTableName`, `dbclient.ssh.terminal.hear`, `dbclient.table.show` удалены
+  из манифеста и обработчиков.
 
-- Microsoft SQL Server, Oracle, Snowflake, Redshift, KingbaseES, Dameng and Doris are
-  untested: no reachable image or no account. Run `scripts/smoke.sh` for each on a machine
-  that can (see `tested.md`).
-- S3 upload and download through the tree are untested (only listing was checked).
+## Открыто
 
-Left over from that work, needs a decision (each is a deletion, so it waits for two
-confirmations):
+### Тестирование коннекторов
 
-- `src/service/connect/config/connnetionConfig.ts` — the class described the old
-  global/workspace export shape and is now unused.
-- `dbclient.changeTableName`, `dbclient.ssh.terminal.hear` — palette entries declared
-  years ago with no handler behind them.
-- `dbclient.table.show` — registered duplicate of `dbclient.table.find`.
+Не проверены: Microsoft SQL Server, Oracle, Snowflake, Redshift, KingbaseES, Dameng,
+Doris. Причины и что нужно, чтобы прогнать — в `tested.md`. На машине с amd64 или с
+доступом к реестрам это делается тем же `scripts/smoke.sh`.
 
-## Refactoring plan (2026-11-26)
+### Решения, которые ждут владельца
 
-Items 1-4 are done, see the commits from that day. What is left, in the order it was
-agreed:
+- **Фильтр как отдельное представление.** API расширений не умеет прятать заголовок
+  представления (в схеме VS Code есть только `type/id/name/when/icon/contextualTitle/
+  visibility/initialSize/accessibilityHelpContent`). Сейчас это компактная секция над
+  деревом. Чтобы получить ровно вид вкладки «Поиск», дерево надо переписать на webview —
+  ценой 94 пунктов контекстных меню, декораций тегов, клавиатурной навигации и состояния
+  раскрытия.
+- **Встроенные бинарники SQLite.** В репозитории лежит только
+  `sqlite/sqlite-v3.26.0-win32-x86.exe`, а `.vscodeignore` исключает `sqlite/**` из пакета;
+  бинарников под linux и darwin нет вовсе. Fallback-код в `sqliteCommandValidation.ts`
+  работает вхолостую. Либо выпилить fallback, либо начать класть бинарники в пакет.
 
-1. ~~Tests~~ — done: esbuild instead of ts-node, `npm test`, `npm run check`.
-2. ~~`Console.log` stole focus~~ — done: it only appends now, `dbclient.log.show`
-   reveals the channel.
-3. ~~Dead modules~~ — done: `connection-pool.js`, `mongoImportService`,
-   `historyProvider`, `classicTerminalService`, the ES spec type stub.
-4. ~~15.6 MB bundle~~ — done: heavy drivers are dynamic imports, main bundle 5.9 MB.
+### Строгий режим: 689 замечаний
 
-Still open:
+`strict: false` и `noImplicitAny: false` закреплены в tsconfig. Пересчёт 2026-11-27:
 
-### 5. Strict mode: 733 findings
+| Код | Было | Стало |
+|---|---|---|
+| всего | 733 | **689** |
+| TS2345 (аргумент не того типа) | 169 | 125 |
+| TS2564 (свойство без инициализатора) | 93 | 91 |
+| TS7053 (индекс по объекту) | — | 78 |
+| TS2532 (возможно undefined) | 82 | 77 |
+| TS7006 (неявный any в параметре) | — | 73 |
+| TS2322 (присваивание не того типа) | 63 | 65 |
 
-`strict: false` and `noImplicitAny: false` are pinned in tsconfig because the native
-TypeScript 7 compiler defaults to strict and the codebase does not pass it. Breakdown
-when strict was enabled: 169×TS2345, 93×TS2564 (properties without an initializer),
-82×TS2532 (possibly undefined), 63×TS2322, 49×TS18048.
+Резать по каталогам, а не по кодам ошибок: `service/dialect` → `service/connect` →
+`model` → `vue`. Каждый шаг заканчивается с выключенным `strict`, но с меньшим числом
+`any`.
 
-Cut it by directory, not by error code: `service/dialect` → `service/connect` →
-`model` → `vue`. Each step ends with `strict: true` still off but fewer `any`.
+### God-компоненты
 
-### 6. God components
+| Файл | Строк |
+|---|---|
+| `src/vue/connect/index.vue` | **1683** (было 1443 — вырос) |
+| `src/vue/result/App.vue` | 859 |
+| `src/vue/design/ColumnPanel.vue` | 437 |
 
-- `src/vue/connect/index.vue` — 1443 lines: three tabs, the database menu, the SSH
-  section and validation in one `setup`.
-- `src/vue/result/App.vue` — 859 lines.
-- `src/vue/design/ColumnPanel.vue` — 437 lines.
+Форма подключения выросла, а не уменьшилась: именно её и надо делить первой — по вкладкам.
 
-Split the connect form by tab first; it is the file that changes most often.
+### `any`, логи, мёртвые комментарии
 
-### 7. `any`, logging and dead comments
+- `any` (аннотации, `as any`, `<any>`): **404** (было 303 — выросло).
+- `console.log` в webview-коде: **8** (было 21).
+- закомментированные куски кода: ~80 (было 29 по другой методике подсчёта).
+- `TODO`/`FIXME`: **4** (было 6).
 
-- 303 `: any` / `as any` / `<any>`.
-- 21 `console.log` in production webview code (`result/App.vue`, `redis/keyView.vue`,
-  `design/ColumnPanel.vue` and others).
-- 29 commented-out code blocks, 6 TODO/FIXME.
+### i18n
 
-### 8. i18n
+Ключей в словарях: en 17, ar 70, fr 71, ja 70, ko 71, zh 83, ru 87. Используется в
+разметке ~99 ключей. То есть английский словарь покрывает меньшинство ключей и работает
+только потому, что ключи — английские фразы, а остальные локали переведены частично.
+Решение: либо дочинить словари, либо объявить английские ключи единственным источником и
+выкинуть частичные.
 
-`src/vue/i18n/lang/en.js` holds 13 keys while 109 are used — it works only because the
-keys are English sentences. ar/fr/ja/ko carry 68 keys each, ru 85, so a part of the UI
-is untranslated in every locale. Either finish the dictionaries or declare English keys
-the single source and drop the partial ones.
+### Дублирование коннекторов и диалектов
 
-### 9. Connector and dialect duplication
+22 класса `*Connection.ts` (3213 строк) и 15 диалектов (2127 строк) повторяют один и тот
+же набор методов. Общий родитель «для симметрии» не нужен: сначала выписать, что реально
+различается по бэкендам (обычно 3-5 строк), и шарить только это.
 
-20 classes in `src/service/connect/*Connection.ts` (3202 lines) and 11 dialects
-(2348 lines) repeat the same method sets. Do not extract a common parent for symmetry:
-first write down what actually differs per backend (usually 3-5 lines), then share only
-that.
+### Хлам в репозитории
 
-### 10. Repository leftovers
-
-- `standalone/` — a separate Tauri application inside the repo, not part of this build.
-- `docs/superpowers/plans/` — 8 plans from earlier iterations.
-- `src/bin/` — 2.9 MB of vendored JS. `tedious.js` could be replaced with the npm
-  package, `node-xlsx.js` with `exceljs`; both are already lazily loaded, so this is
-  about size on disk rather than startup.
-
-### Security note
-
-Connection passwords are stored in plain text in the VS Code memento. The AES layer was
-removed together with the account that supplied its key, so this is not a regression
-against the fork's goal, but `vscode.SecretStorage` (OS keychain, still local-only)
-would be the right replacement.
+- `standalone/` — отдельное Tauri-приложение внутри репозитория, 1.3 МБ, в этой сборке не
+  участвует.
+- `docs/superpowers/plans/` — **34** файла планов прошлых итераций (было 8).
+- `src/bin/` — 2.9 МБ вендоренного JS: `tedious.js`, `node-xlsx.js`, `mockjs.js`. Все три
+  используются (`mssqlConnection`, `exportService`, `mockRunner`), так что это про размер
+  на диске, а не про старт. `tedious` и `node-xlsx` можно заменить на npm-пакеты.
 
 ---
 
-# Dialect or differenct database
+# Диалект или отдельная база
 
-1. `export interface SqlDialect`
-2. `export interface IConnection`
-3. `export abstract class AbstractDumpService`
-4. `export interface ImportService`
-5. `PageService`(mysql、postgresql)
-6. `export interface StatusService` (mysql only now)
+Что уже есть как точка расширения:
+
+1. `SqlDialect` (`src/service/dialect/sqlDialect.ts`, абстрактный класс)
+2. `IConnection` (`src/service/connect/connection.ts`, абстрактный класс)
+3. `DumpService` (`src/service/dump/dumpService.ts`)
+4. `ImportService` (`src/service/import/importService.ts`, абстрактный класс)
+5. `PageService` + `AbstractPageSerivce` (`src/service/page/pageService.ts`)
+6. `StatusService` (`src/service/status/statusService.ts`, реализован только для MySQL)
