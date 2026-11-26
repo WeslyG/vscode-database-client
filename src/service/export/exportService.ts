@@ -73,7 +73,10 @@ export class ExportService {
         const filePath = context.exportPath;
         switch (context.type) {
             case ExportType.excel:
-                this.exportByNodeXlsx(filePath, fields, rows);
+                // the xlsx writer is a lazily loaded chunk now, so a failure
+                // arrives as a rejection instead of a synchronous throw
+                this.exportByNodeXlsx(filePath, fields, rows)
+                    .catch((error) => Console.reportError(error, 'Export failed'));
                 break;
             case ExportType.csv:
                 this.exportToCsv(filePath, fields, rows);
@@ -126,8 +129,8 @@ export class ExportService {
 
     }
 
-    private exportByNodeXlsx(filePath: string, fields: FieldInfo[], rows: any) {
-        const nodeXlsx = require('@/bin/node-xlsx');
+    private async exportByNodeXlsx(filePath: string, fields: FieldInfo[], rows: any) {
+        const nodeXlsx = await import('@/bin/node-xlsx');
         fs.writeFileSync(filePath, nodeXlsx.build([{
             name: "sheet1",
             data: [

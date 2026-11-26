@@ -1,4 +1,4 @@
-import { MongoConnection } from "@/service/connect/mongoConnection";
+import type { MongoConnection } from "@/service/connect/mongoConnection";
 import { ConnectionManager } from "@/service/connectionManager";
 import { MongoClient } from "mongodb";
 import { Node } from "../interface/node";

@@ -1,5 +1,5 @@
 import { Node } from "@/model/interface/node";
-import { KafkaConnection } from "@/service/connect/kafkaConnection";
+import type { KafkaConnection } from "@/service/connect/kafkaConnection";
 import { ConnectionManager } from "@/service/connectionManager";
 
 export abstract class KafkaBaseNode extends Node {

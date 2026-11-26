@@ -101,7 +101,10 @@ export class DumpService {
         vscode.window.showSaveDialog({ saveLabel: vscode.l10n.t("Select export file path"), defaultUri: vscode.Uri.file(exportSqlName), filters: { 'docx': ['docx'] } }).then(async (generatePath) => {
             if (generatePath) {
                 const nodes = await new TableGroup(node).getChildren();
-                const officegen = require('officegen')
+                // officegen is CommonJS: webpack gives it a default wrapper, but fall
+                // back to the namespace itself if the interop shape ever changes
+                const officegenModule: any = await import('officegen')
+                const officegen = officegenModule.default ?? officegenModule
                 var docx = officegen('docx')
                 docx.on('finalize', (written) => {
                     console.log(

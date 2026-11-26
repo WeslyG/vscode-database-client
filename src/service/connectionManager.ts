@@ -11,7 +11,6 @@ import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { IConnection } from "./connect/connection";
 import { DatabaseType } from "@/common/constants";
 import { EsConnection } from "./connect/esConnection";
-import { MSSqlConnnection } from "./connect/mssqlConnection";
 import { MysqlConnection } from "./connect/mysqlConnection";
 import { OracleConnection } from "./connect/oracleConnection";
 import { PostgreSqlConnection } from "./connect/postgreSqlConnection";
@@ -21,10 +20,7 @@ import { RedisConnection } from "./connect/redisConnection";
 import { FTPConnection } from "./connect/ftpConnection";
 import { SqliteConnection } from "./connect/sqliteConnection";
 import { Console } from "@/common/Console";
-import { MongoConnection } from "./connect/mongoConnection";
 import { KingbaseConnection } from "./connect/kingbaseConnection";
-import { DamengConnection } from "./connect/damengConnection";
-import { KafkaConnection } from "./connect/kafkaConnection";
 import { ClickHouseConnection } from "./connect/clickHouseConnection";
 import { DorisConnection } from "./connect/dorisConnection";
 import { TDengineConnection } from "./connect/tdengineConnection";
@@ -130,7 +126,7 @@ export class ConnectionManager {
                     return;
                 }
             }
-            const newConnection = this.create(connectOption);
+            const newConnection = await this.create(connectOption);
 
             this.alivedConnection[key] = { connection: newConnection, ssh };
             newConnection.connect(async (err: Error) => {
@@ -158,13 +154,15 @@ export class ConnectionManager {
 
     }
 
-    private static create(opt: Node) {
+    private static async create(opt: Node): Promise<IConnection> {
         // if (!opt.dbType) opt.dbType = DatabaseType.MYSQL
         switch (opt.dbType) {
             case DatabaseType.MYSQL:
                 return new MysqlConnection(opt)
-            case DatabaseType.MSSQL:
+            case DatabaseType.MSSQL: {
+                const { MSSqlConnnection } = await import("./connect/mssqlConnection");
                 return new MSSqlConnnection(opt)
+            }
             case DatabaseType.PG:
                 return new PostgreSqlConnection(opt)
             case DatabaseType.REDSHIFT:
@@ -173,8 +171,10 @@ export class ConnectionManager {
                 return new SnowflakeConnection(opt)
             case DatabaseType.KINGBASE:
                 return new KingbaseConnection(opt)
-            case DatabaseType.DAMENG:
+            case DatabaseType.DAMENG: {
+                const { DamengConnection } = await import("./connect/damengConnection");
                 return new DamengConnection(opt)
+            }
             case DatabaseType.ORACLE:
                 return new OracleConnection(opt);
             case DatabaseType.SQLITE:
@@ -189,13 +189,17 @@ export class ConnectionManager {
                 return new DuckDBConnection(opt);
             case DatabaseType.ES:
                 return new EsConnection(opt);
-            case DatabaseType.MONGO_DB:
+            case DatabaseType.MONGO_DB: {
+                const { MongoConnection } = await import("./connect/mongoConnection");
                 return new MongoConnection(opt);
+            }
             case DatabaseType.REDIS:
                 // Console.log('redisredis')
                 return new RedisConnection(opt);
-            case DatabaseType.KAFKA:
+            case DatabaseType.KAFKA: {
+                const { KafkaConnection } = await import("./connect/kafkaConnection");
                 return new KafkaConnection(opt);
+            }
             case DatabaseType.RABBITMQ:
                 return new RabbitMQConnection(opt);
             case DatabaseType.S3:
