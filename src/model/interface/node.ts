@@ -1,7 +1,7 @@
 import { Console } from "@/common/Console"
 
 import { DatabaseType, ModelType } from "@/common/constants"
-import { getKey } from "@/common/state"
+import { getKey, GlobalState } from "@/common/state"
 import { Util } from "@/common/util"
 import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { getSqliteBinariesPath } from "@/service/connect/sqlite/sqliteCommandValidation"
@@ -20,7 +20,6 @@ import { CopyAble } from "./copyAble"
 import { SSHConfig } from "./sshConfig"
 
 export interface SwitchOpt {
-    isGlobal?: boolean;
     withSchema?: boolean;
     schema?: string;
 }
@@ -54,7 +53,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      */
     public connectionKey: string;
     public description: string;
-    public global?: boolean;
     public disable?: boolean;
 
     /**
@@ -185,7 +183,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.encoding = source.encoding
         this.showHidden = source.showHidden
         this.connectionKey = source.connectionKey
-        this.global = source.global
         this.dbType = source.dbType
         this.connectionUrl = source.connectionUrl
         if (source.connectTimeout) {
@@ -230,11 +227,25 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.provider.reload(this)
     }
 
+    /**
+     * The one way a connection may be written to the state: credentials go to the
+     * keychain and the returned copy carries only the rest. Any other write path
+     * would put passwords back into the state file.
+     */
+    public static async serializeConnection(node: Node): Promise<any> {
+        const stored = await SecretStore.save(node);
+        const serialized = NodeUtil.removeParent(node);
+        if (stored) {
+            SecretStore.strip(serialized);
+        }
+        return serialized;
+    }
+
     public async indent(command: IndentCommand) {
 
         try {
             const connectionKey = getKey(command.connectionKey || this.connectionKey);
-            const connections = this.context.get<{ [key: string]: Node }>(connectionKey, {});
+            const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
             const key = this.key
 
             switch (command.command) {
@@ -243,12 +254,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                     // credentials go to the keychain; the memento keeps only the rest.
                     // If the keychain refuses the write the plaintext stays, because
                     // losing a password is worse than storing it the old way.
-                    const stored = await SecretStore.save(this);
-                    const serialized = NodeUtil.removeParent(this);
-                    if (stored) {
-                        SecretStore.strip(serialized);
-                    }
-                    connections[key] = serialized;
+                    connections[key] = await Node.serializeConnection(this);
                     if (command.command === CommandKey.update) {
                         ConnectionManager.removeConnection(key)
                     }
@@ -257,12 +263,12 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                 case CommandKey.delete:
                     ConnectionManager.removeConnection(key)
                     delete connections[key]
-                    await SecretStore.forget(key, !!this.global)
+                    await SecretStore.forget(key)
                 default:
                     break;
             }
 
-            await this.context.update(connectionKey, connections);
+            await GlobalState.update(connectionKey, connections);
 
             if (command.refresh !== false) {
                 DbTreeDataProvider.refresh();

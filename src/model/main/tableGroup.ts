@@ -8,7 +8,6 @@ import { TableNode } from "./tableNode";
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console";
 import { GlobalState } from "@/common/state";
-import { NodeUtil } from "../nodeUtil";
 import { FilterNode } from "../other/FilterNode";
 import { Global } from "@/common/global";
 
@@ -52,7 +51,7 @@ export class TableGroup extends Node {
         {
             const connectionKey = this.connectionKey;
             const key = this.key
-            const connections = this.context.get<{ [key: string]: Node }>(connectionKey, {});
+            const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
             if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE) {
                 Console.log(this.pinedTables)
                 // @ts-ignore
@@ -64,7 +63,7 @@ export class TableGroup extends Node {
                     }
                     this.parent.parent.pinedTablesMap['default-' + this.parent.label] = this.pinedTables;
                 }
-                connections[key] = NodeUtil.removeParent(this.parent.parent);
+                connections[key] = await Node.serializeConnection(this.parent.parent);
             } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG || this.parent.dbType == DatabaseType.REDSHIFT || this.parent.dbType == DatabaseType.SNOWFLAKE || this.parent.dbType == DatabaseType.KINGBASE) {
                 // @ts-ignore
                 if (this.pinedTables != null) {
@@ -75,11 +74,11 @@ export class TableGroup extends Node {
                     }
                     this.parent.parent.parent.pinedTablesMap[this.parent.parent.label + '-' + this.parent.label] = this.pinedTables;
                 }
-                connections[key] = NodeUtil.removeParent(this.parent.parent.parent);
+                connections[key] = await Node.serializeConnection(this.parent.parent.parent);
             } else {
                 return;
             }
-            await this.context.update(connectionKey, connections);
+            await GlobalState.update(connectionKey, connections);
         }
     }
 

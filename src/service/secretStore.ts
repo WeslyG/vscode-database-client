@@ -30,9 +30,9 @@ export class SecretStore {
         return !!this.secrets;
     }
 
-    /** Stable keychain id for one connection, scoped like the memento it came from. */
-    public static id(key: string, global: boolean): string {
-        return `${SECRET_PREFIX}.${global ? "g" : "w"}.${key}`;
+    /** Stable keychain id for one connection. */
+    public static id(key: string): string {
+        return `${SECRET_PREFIX}.${key}`;
     }
 
     /** Reads the credential fields off a node. */
@@ -95,11 +95,11 @@ export class SecretStore {
         if (!this.secrets || !node || !node.key) return false;
         const secret = this.extract(node);
         if (this.isEmpty(secret)) {
-            await this.forget(node.key, !!node.global);
+            await this.forget(node.key);
             return true;
         }
         try {
-            await this.secrets.store(this.id(node.key, !!node.global), JSON.stringify(secret));
+            await this.secrets.store(this.id(node.key), JSON.stringify(secret));
             return true;
         } catch (error) {
             Console.log(`secret storage rejected the write: ${error?.message || error}`);
@@ -107,10 +107,10 @@ export class SecretStore {
         }
     }
 
-    public static async load(key: string, global: boolean): Promise<ConnectionSecret | undefined> {
+    public static async load(key: string): Promise<ConnectionSecret | undefined> {
         if (!this.secrets || !key) return undefined;
         try {
-            const raw = await this.secrets.get(this.id(key, global));
+            const raw = await this.secrets.get(this.id(key));
             if (!raw) return undefined;
             return JSON.parse(raw) as ConnectionSecret;
         } catch (error) {
@@ -119,10 +119,10 @@ export class SecretStore {
         }
     }
 
-    public static async forget(key: string, global: boolean): Promise<void> {
+    public static async forget(key: string): Promise<void> {
         if (!this.secrets || !key) return;
         try {
-            await this.secrets.delete(this.id(key, global));
+            await this.secrets.delete(this.id(key));
         } catch (error) {
             Console.log(`secret storage delete failed: ${error?.message || error}`);
         }
@@ -133,7 +133,7 @@ export class SecretStore {
      * map into the keychain. Returns true when the map had to be rewritten, so the
      * caller can persist it.
      */
-    public static async migrate(connections: { [key: string]: any }, global: boolean): Promise<boolean> {
+    public static async migrate(connections: { [key: string]: any }): Promise<boolean> {
         if (!this.secrets || !connections) return false;
         let changed = false;
         for (const key of Object.keys(connections)) {
@@ -150,7 +150,7 @@ export class SecretStore {
                 continue;
             }
             try {
-                await this.secrets.store(this.id(key, global), JSON.stringify(secret));
+                await this.secrets.store(this.id(key), JSON.stringify(secret));
             } catch (error) {
                 // keep the plaintext: losing a password is worse than leaving it be
                 Console.log(`secret storage rejected the migration of ${key}: ${error?.message || error}`);
@@ -163,9 +163,30 @@ export class SecretStore {
     }
 
     /**
+     * Secrets used to be scoped per connection target (dbclient.secret.g.<key> /
+     * .w.<key>). There is one local store now, so fold those into the flat id.
+     */
+    public static async migrateLegacyScope(): Promise<void> {
+        if (!this.secrets) return;
+        try {
+            for (const id of await this.secrets.keys()) {
+                const legacy = /^dbclient\.secret\.[gw]\.(.+)$/.exec(id);
+                if (!legacy) continue;
+                const flat = this.id(legacy[1]);
+                const value = await this.secrets.get(id);
+                if (value && !(await this.secrets.get(flat))) {
+                    await this.secrets.store(flat, value);
+                }
+                await this.secrets.delete(id);
+            }
+        } catch (error) {
+            Console.log(`secret scope migration failed: ${error?.message || error}`);
+        }
+    }
+
+    /**
      * Drops keychain entries for connections that no longer exist. Takes full ids
-     * (see id()) so that moving a connection between global and workspace does not
-     * leave the old scoped entry behind.
+     * (see id()).
      */
     public static async prune(liveIds: string[]): Promise<void> {
         if (!this.secrets) return;

@@ -13,9 +13,8 @@ import { Node } from "../../model/interface/node"
 import { NodeUtil } from "../../model/nodeUtil"
 import { DbTreeDataProvider } from "../../provider/treeDataProvider"
 import { ClientManager } from "../ssh/clientManager"
-import { ConnnetionConfig } from "./config/connnetionConfig"
 import { readFileSync, writeFileSync } from "fs"
-import { GlobalState, WorkState } from "@/common/state"
+import { GlobalState } from "@/common/state"
 import { SecretStore } from "@/service/secretStore"
 
 var commandExistsSync = require('command-exists').sync;
@@ -25,7 +24,7 @@ export class ConnectService {
     public async openConnect(provider: DbTreeDataProvider, connectionNode?: ConnectionNode) {
         let node: any;
         if (connectionNode) {
-            node = { ...NodeUtil.removeParent(connectionNode), isGlobal: connectionNode.global }
+            node = { ...NodeUtil.removeParent(connectionNode) }
             if (node.ssh) {
                 node.ssh.tunnelPort = null
                 if (!node.ssh.algorithms) {
@@ -213,14 +212,13 @@ export class ConnectService {
         const configContent = readFileSync(path, { encoding: 'utf8' })
         try {
             const raw = JSON.parse(configContent)
-            const global = raw?.global || {}
-            const workspace = raw?.workspace || {}
+            // older exports split connections into global and workspace blocks; there
+            // is one local store now, so both blocks are merged into it
+            const connections = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
             // config.json carries passwords in the clear: move them into the keychain
             // before the state is written back
-            await SecretStore.migrate(global, true);
-            await SecretStore.migrate(workspace, false);
-            await GlobalState.update(CacheKey.DATBASE_CONECTIONS, global);
-            await WorkState.update(CacheKey.DATBASE_CONECTIONS, workspace);
+            await SecretStore.migrate(connections);
+            await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
             DbTreeDataProvider.refresh();
         } catch (error) {
             window.showErrorMessage(vscode.l10n.t("Parse connect config fail!"))
@@ -229,10 +227,9 @@ export class ConnectService {
 
     public openConfig() {
 
-        const connectonConfig: ConnnetionConfig = {
-            global: GlobalState.get(CacheKey.DATBASE_CONECTIONS),
-            workspace: WorkState.get(CacheKey.DATBASE_CONECTIONS),
-        };
+        // one flat block: the export no longer carries credentials, and there is no
+        // workspace scope to keep apart
+        const connectonConfig = GlobalState.get(CacheKey.DATBASE_CONECTIONS, {});
 
         FileManager.record("config.json", JSON.stringify(connectonConfig, this.trim, 2), FileModel.WRITE).then(filePath => {
             FileManager.show(filePath)
@@ -266,7 +263,6 @@ export class ConnectService {
             case "dialect":
             case "provider":
             case "context":
-            case "isGlobal":
                 return undefined;
         }
         return value;

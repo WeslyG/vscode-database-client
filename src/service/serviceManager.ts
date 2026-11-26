@@ -112,20 +112,47 @@ export class ServiceManager {
      */
     private async migrateSecrets() {
         try {
-            for (const isGlobal of [true, false]) {
-                const state = isGlobal ? GlobalState : WorkState;
-                const connections = state.get<{ [key: string]: any }>(CacheKey.DATBASE_CONECTIONS, {});
-                const changed = await SecretStore.migrate(connections, isGlobal);
-                if (changed) {
-                    await state.update(CacheKey.DATBASE_CONECTIONS, connections);
+            await SecretStore.migrateLegacyScope();
+            await this.mergeWorkspaceConnections();
+            const connections = GlobalState.get<{ [key: string]: any }>(CacheKey.DATBASE_CONECTIONS, {});
+            let changed = await SecretStore.migrate(connections);
+            // the connection target is gone: drop the fields that used to record it
+            for (const connection of Object.values(connections)) {
+                for (const field of ["global", "isGlobal"]) {
+                    if (field in (connection as any)) {
+                        delete (connection as any)[field];
+                        changed = true;
+                    }
                 }
             }
+            if (changed) {
+                await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
+            }
             const live = (await this.provider.getConnectionNodes())
-                .map((node) => SecretStore.id(node.key, !!node.global));
+                .map((node) => SecretStore.id(node.key));
             await SecretStore.prune(live);
         } catch (error) {
             Console.log(`secret migration failed: ${error?.message || error}`);
         }
+    }
+
+    /**
+     * Connections used to be storable per workspace. Everything is local and single
+     * user now, so anything left in the workspace scope is folded into the one store
+     * once, then the workspace key is dropped.
+     */
+    private async mergeWorkspaceConnections() {
+        const workspace = WorkState.get<{ [key: string]: any }>(CacheKey.DATBASE_CONECTIONS, {});
+        const keys = Object.keys(workspace);
+        if (!keys.length) return;
+        const global = GlobalState.get<{ [key: string]: any }>(CacheKey.DATBASE_CONECTIONS, {});
+        for (const key of keys) {
+            if (!global[key]) {
+                global[key] = workspace[key];
+            }
+        }
+        await GlobalState.update(CacheKey.DATBASE_CONECTIONS, global);
+        await WorkState.update(CacheKey.DATBASE_CONECTIONS, {});
     }
 
     private initTreeView() {

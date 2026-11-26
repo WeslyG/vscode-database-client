@@ -14,17 +14,6 @@
           v-model="connectionOption.name"
         />
       </div>
-      <div class="inline-block mb-2 mr-10">
-        <label class="inline-block mr-5 font-bold">{{$t('Connection Target')}}</label>
-        <div class="inline-flex items-center">
-          <el-radio v-model="connectionOption.global" :label="true">
-            {{$t('Global')}}
-          </el-radio>
-          <el-radio v-model="connectionOption.global" :label="false">
-            {{$t('Current Workspace')}}
-          </el-radio>
-        </div>
-      </div>
     </section>
 
     <section class="mt-4">
@@ -626,7 +615,6 @@ export default {
         this.connect.successMessage = res.message;
         this.connectionOption.connectionKey = res.connectionKey;
         this.connectionOption.key = res.key;
-        this.connectionOption.isGlobal = this.connectionOption.global;
       });
     vscodeEvent.emit("route-" + this.$route.name);
   },

@@ -38,16 +38,17 @@ class FakeMemento {
 }
 
 async function run() {
-  // the cache reads its collapsed/expanded state out of the extension context
+  const memento = new FakeMemento();
+  // connections live in the global memento, and the cache reads its collapsed state
+  // out of the same context
   Global.context = {
-    globalState: { get: (_k, d) => d, update: async () => {} },
-    workspaceState: { get: (_k, d) => d, update: async () => {} },
+    globalState: memento,
+    workspaceState: new FakeMemento(),
   };
   DatabaseCache.initCache();
   const secrets = new FakeSecrets();
   SecretStore.init(secrets);
 
-  const memento = new FakeMemento();
   const node = new ConnectionNode("1700000000000", {
     host: "localhost",
     port: 3306,
@@ -56,7 +57,6 @@ async function run() {
     dbType: "MySQL",
   });
   node.key = "1700000000000";
-  node.global = true;
   node.context = memento;
   node.connectionKey = "dbclient.connections";
 
@@ -67,7 +67,7 @@ async function run() {
   assert.strictEqual(stored["1700000000000"].password, undefined, "the memento must not hold the password");
   assert.strictEqual(stored["1700000000000"].host, "localhost", "the rest of the connection must be persisted");
   assert.strictEqual(
-    JSON.parse(secrets.map.get("dbclient.secret.g.1700000000000")).password,
+    JSON.parse(secrets.map.get("dbclient.secret.1700000000000")).password,
     "top-secret",
     "the password must be in the keychain"
   );
@@ -76,7 +76,7 @@ async function run() {
   node.password = "rotated";
   await node.indent({ command: CommandKey.update, refresh: false });
   assert.strictEqual(
-    JSON.parse(secrets.map.get("dbclient.secret.g.1700000000000")).password,
+    JSON.parse(secrets.map.get("dbclient.secret.1700000000000")).password,
     "rotated"
   );
   assert.strictEqual(memento.data["dbclient.connections"]["1700000000000"].password, undefined);
@@ -84,14 +84,14 @@ async function run() {
   // --- removing the password removes the entry instead of leaving a stale secret
   node.password = undefined;
   await node.indent({ command: CommandKey.update, refresh: false });
-  assert.ok(!secrets.map.has("dbclient.secret.g.1700000000000"));
+  assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
 
   // --- deleting the connection drops both the record and the entry
   node.password = "again";
   await node.indent({ command: CommandKey.update, refresh: false });
   await node.indent({ command: CommandKey.delete, refresh: false });
   assert.strictEqual(memento.data["dbclient.connections"]["1700000000000"], undefined);
-  assert.ok(!secrets.map.has("dbclient.secret.g.1700000000000"));
+  assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
 
   console.log("secretPersistence: all assertions passed");
 }

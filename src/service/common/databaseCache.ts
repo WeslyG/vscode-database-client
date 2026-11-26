@@ -1,4 +1,4 @@
-import { GlobalState, WorkState } from "@/common/state"
+import { GlobalState } from "@/common/state"
 import { TreeItemCollapsibleState } from "vscode"
 import { CacheKey, ModelType } from "../../common/constants"
 import { SchemaNode } from "../../model/database/schemaNode"
@@ -8,7 +8,6 @@ export class DatabaseCache {
     private static cache = { database: {} };
     private static childCache = {};
     private static globalCollpaseState: { key?: TreeItemCollapsibleState };
-    private static workspaceCollpaseState: { key?: TreeItemCollapsibleState };
 
     /**
      * get element current collapseState or default collapseState
@@ -24,7 +23,7 @@ export class DatabaseCache {
             return TreeItemCollapsibleState.None;
         }
 
-        const collpaseState = element.global === false ? this.workspaceCollpaseState : this.globalCollpaseState;
+        const collpaseState = this.globalCollpaseState;
 
         if (element.uid && collpaseState[element.uid]) {
             return collpaseState[element.uid];
@@ -47,13 +46,8 @@ export class DatabaseCache {
             return;
         }
 
-        if (element.global === false) {
-            this.workspaceCollpaseState[element.uid] = collapseState;
-            WorkState.update(CacheKey.DATABASE_SATE, this.globalCollpaseState);
-        } else {
-            this.globalCollpaseState[element.uid] = collapseState;
-            GlobalState.update(CacheKey.DATABASE_SATE, this.globalCollpaseState);
-        }
+        this.globalCollpaseState[element.uid] = collapseState;
+        GlobalState.update(CacheKey.DATABASE_SATE, this.globalCollpaseState);
 
     }
 
@@ -62,7 +56,6 @@ export class DatabaseCache {
      */
     public static initCache() {
         this.globalCollpaseState = GlobalState.get(CacheKey.DATABASE_SATE, {});
-        this.workspaceCollpaseState = WorkState.get(CacheKey.DATABASE_SATE, {});
     }
 
     public static clearCache() {

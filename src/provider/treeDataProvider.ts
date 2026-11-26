@@ -1,5 +1,5 @@
 import { Console } from "@/common/Console"
-import { GlobalState, WorkState } from "@/common/state"
+import { GlobalState } from "@/common/state"
 import { CatalogNode } from "@/model/database/catalogNode"
 import { EsConnectionNode } from "@/model/es/model/esConnectionNode"
 import { FTPConnectionNode } from "@/model/ftp/ftpConnectionNode"
@@ -97,21 +97,17 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     public async addConnection(node: Node) {
 
         const newKey = this.getKeyByNode(node)
+        node.context = this.context.globalState
 
-        node.context = node.global ? this.context.globalState : this.context.workspaceState
-
-        const isGlobal = (node as any).isGlobal;
-        const configNotChange = newKey == node.connectionKey && isGlobal == node.global
-        if (configNotChange) {
-            await node.indent({ command: CommandKey.update })
+        // editing an existing connection: same key, same store
+        if (node.connectionKey && node.connectionKey == newKey) {
+            await node.indent({ command: CommandKey.update, connectionKey: newKey })
             return;
         }
 
-        // config has change, remove old connection.
-        if (isGlobal != null) {
-            node.context = isGlobal ? this.context.globalState : this.context.workspaceState
+        // a new connection, or one whose key changed: drop the old record first
+        if (node.connectionKey) {
             await node.indent({ command: CommandKey.delete, connectionKey: node.connectionKey, refresh: false })
-            node.context = node.global ? this.context.globalState : this.context.workspaceState
         }
 
         node.connectionKey = newKey
@@ -143,14 +139,12 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public async getConnectionNodes(): Promise<Node[]> {
         const connetKey = this.connectionKey;
-        const globalConnections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
-        const workspaceConnections = WorkState.get<{ [key: string]: Node }>(connetKey, {});
-        const nodes: Node[] = [];
-        nodes.push(...Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)));
-        nodes.push(...Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey)));
+        const connections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
+        const nodes: Node[] = Object.keys(connections)
+            .map(key => this.getNode(connections[key], key, connetKey));
         // the memento holds no credentials any more: they come back from the keychain
         await Promise.all(nodes.map(async (node) => {
-            const secret = await SecretStore.load(node.key, !!node.global);
+            const secret = await SecretStore.load(node.key);
             if (secret) {
                 SecretStore.apply(node, secret);
             }
@@ -188,7 +182,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         }
     }
 
-    private getNode(connectInfo: Node, key: string, global: boolean, connectionKey: string) {
+    private getNode(connectInfo: Node, key: string, connectionKey: string) {
         if (!connectInfo.dbType) connectInfo.dbType = DatabaseType.MYSQL
         let node: Node;
         if (connectInfo.dbType == DatabaseType.ES) {
@@ -226,11 +220,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         }
         node.connectionKey = connectionKey;
         node.provider = this
-        node.global = global;
-        node.context = node.global ? this.context.globalState : this.context.workspaceState;
-        if (!node.global) {
-            node.description = `${node.description || ''} workspace`
-        }
+        node.context = this.context.globalState
         // Console.log(node.name + '&&&&&&'+ node.context)
         return node;
     }
