@@ -1,5 +1,23 @@
 # Backlog
 
+## Feature work (2026-11-26)
+
+- ~~Connection target (global/workspace)~~ — removed: everything is local, one store,
+  workspace entries merged once on activation.
+- ~~Colored tags per connection~~ — done: `TagStore`, tag row in the connect form,
+  color + badge in the tree.
+- ~~Filter the connection list~~ — done: search button in the view title, matches name,
+  host, port, type and tag names.
+
+Left over from that work, needs a decision (each is a deletion, so it waits for two
+confirmations):
+
+- `src/service/connect/config/connnetionConfig.ts` — the class described the old
+  global/workspace export shape and is now unused.
+- `dbclient.changeTableName`, `dbclient.ssh.terminal.hear` — palette entries declared
+  years ago with no handler behind them.
+- `dbclient.table.show` — registered duplicate of `dbclient.table.find`.
+
 ## Refactoring plan (2026-11-26)
 
 Items 1-4 are done, see the commits from that day. What is left, in the order it was
