@@ -30,7 +30,13 @@ export class SqliteConnection extends IConnection {
                 }
             }
         }).catch(err => {
-            if (callback) callback(err)
+            // An "error" event with no listener throws ERR_UNHANDLED_ERROR and takes
+            // the whole extension host down, so only emit it on the streaming path,
+            // where the caller has subscribed.
+            if (callback) {
+                callback(err)
+                return
+            }
             event.emit("error", err.message)
         })
         return event;
