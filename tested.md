@@ -24,7 +24,7 @@
 | Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве |
 | MongoDB | `mongo:8` | ✅ | connect, ping, список БД, раскрытие БД, коллекция `items` в дереве |
 | RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево Queues/Exchanges, объявленная очередь видна |
-| S3 | `localstack/localstack:3` | ✅ | connect, ping, бакет `smoke-bucket` и объект `hello.txt` в дереве |
+| S3 | `bitnamilegacy/minio` (настоящий MinIO) | ✅ | connect, ping, дерево бакетов и объектов, **полный оборот файла**: создание бакета, upload, листинг, download с побайтовым совпадением, чтение в память, copy, delete |
 | ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный znode виден |
 | Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
 | Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
@@ -68,7 +68,7 @@
 | Oracle | образ `container-registry.oracle.com` требует логина в реестр; под arm64 недоступен |
 | Snowflake, Redshift | только облако, нужен аккаунт и сеть до провайдера |
 | KingbaseES, Dameng, Doris | публичных образов нет (проприетарные/закрытые реестры), локально поднять нечем |
-| MinIO | `docker pull minio/minio` отклонён реестром (`pull access denied`); S3 проверяли на LocalStack |
+
 
 Эти коннекторы не сломаны — они просто не проверены в этом окружении. Первое, что стоит
 сделать на машине с amd64 или с доступом к реестрам: прогнать MSSQL и Oracle тем же
@@ -76,8 +76,10 @@
 
 ## Оговорки
 
-- S3: MinIO недоступен в реестре, поэтому S3-совместимый сервер — LocalStack. Проверены
-  листинг бакетов и объектов; загрузка/скачивание файлов через дерево не проверялись.
+- S3: официальный образ `minio/minio` реестр отдаёт только с логином, `quay.io/minio/minio`
+  отвечает 401, поэтому MinIO поднимали из `bitnamilegacy/minio` — это тот же сервер MinIO,
+  а не эмулятор. Проверен полный оборот файла через код коннектора (см. таблицу выше);
+  отдельно, до этого, листинг проверялся на LocalStack.
 - ElasticSearch: поле `URL` в форме включает порт, отдельное поле `port` для ES
   игнорируется — это устройство коннектора, не баг.
 - MongoDB: у узла коллекции намеренно нет детей (`MongoTableNode.getChildren()` возвращает
