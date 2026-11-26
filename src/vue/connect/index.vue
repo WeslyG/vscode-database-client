@@ -130,6 +130,9 @@
                   <span v-else class="tab__logo-text">{{ getDbLogo(dbType).text }}</span>
                 </span>
                 <span class="db-menu__label">{{ dbType }}</span>
+                <span class="db-menu__aliases" v-if="aliasesOf(dbType).length">
+                  {{ aliasesOf(dbType).join(' / ') }}
+                </span>
               </button>
             </div>
             <div class="db-menu__empty" v-if="!filteredDatabaseGroups.length">
@@ -353,6 +356,7 @@
 
 <script>
 import ElasticSearch from "./component/ElasticSearch.vue";
+import { aliasesOf, typeMatches } from "@/common/databaseAliases";
 import Kafka from "./component/Kafka.vue";
 import DuckDB from "./component/DuckDB.vue";
 import RabbitMQ from "./component/RabbitMQ.vue";
@@ -699,7 +703,7 @@ export default {
       return this.databaseGroups
         .map((group) => ({
           title: group.title,
-          items: group.items.filter((item) => item.toLowerCase().includes(needle)),
+          items: group.items.filter((item) => typeMatches(item, needle)),
         }))
         .filter((group) => group.items.length > 0);
     },
@@ -713,6 +717,7 @@ export default {
     },
   },
   methods: {
+    aliasesOf,
     isTagSelected(id) {
       return (this.connectionOption.tags || []).includes(id);
     },
@@ -1245,6 +1250,15 @@ export default {
 .db-menu__label {
   line-height: 1;
   white-space: nowrap;
+}
+
+/* names the same connector answers to: KeyDB, Dragonfly and Valkey all speak Redis */
+.db-menu__aliases {
+  line-height: 1;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.7;
+  margin-left: 6px;
 }
 
 .tab {

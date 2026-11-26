@@ -18,6 +18,7 @@ import { UserGroup } from "../model/database/userGroup"
 import { CommandKey, Node } from "../model/interface/node"
 import { SSHConfig } from "../model/interface/sshConfig"
 import type { SortMode } from "./sortMode"
+import { aliasesOf } from "../common/databaseAliases"
 import { DatabaseCache } from "../service/common/databaseCache"
 import { ConnectionManager } from "../service/connectionManager"
 
@@ -221,7 +222,9 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     private matches(node: Node): boolean {
         const needle = this.filter.toLowerCase();
         const tagNames = TagStore.resolve(node.tags).map((tag) => tag.name).join(" ");
-        return [node.label, node.name, node.host, node.port, node.dbType, node.dbPath, tagNames]
+        // a Redis connection also answers to KeyDB, Dragonfly and Valkey
+        const typeNames = [node.dbType, ...aliasesOf(node.dbType)].join(" ");
+        return [node.label, node.name, node.host, node.port, node.dbPath, tagNames, typeNames]
             .filter((value) => typeof value === "string")
             .some((value) => (value as string).toLowerCase().includes(needle));
     }

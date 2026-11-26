@@ -1,0 +1,42 @@
+// Redis, KeyDB, Dragonfly and Valkey share one protocol and one connector, so they are
+// aliases of a single database type rather than four entries. Search has to find a Redis
+// connection under any of those names, in the type picker and in the tree filter alike.
+const assert = require("assert");
+const { aliasesOf, typeMatches, displayTypeName, DB_TYPE_ALIASES } = require("../src/common/databaseAliases.js");
+
+assert.deepStrictEqual(aliasesOf("Redis"), ["KeyDB", "Dragonfly", "Valkey"]);
+assert.deepStrictEqual(aliasesOf("MySQL"), [], "a type without aliases must return an empty list");
+assert.deepStrictEqual(aliasesOf(undefined), []);
+assert.strictEqual(displayTypeName("Redis"), "Redis / KeyDB / Dragonfly / Valkey");
+assert.strictEqual(displayTypeName("MySQL"), "MySQL");
+
+// every alias finds Redis, in any case and as a fragment
+for (const needle of ["redis", "keydb", "KeyDB", "dragonfly", "DRAGON", "valkey", "val"]) {
+  assert.ok(typeMatches("Redis", needle), `"${needle}" should find Redis`);
+}
+// and does not drag in other types
+for (const needle of ["mysql", "postgres", "mongo", "oracle"]) {
+  assert.ok(!typeMatches("Redis", needle), `"${needle}" must not match Redis`);
+}
+for (const needle of ["redis", "keydb", "dragonfly", "valkey"]) {
+  assert.ok(!typeMatches("MySQL", needle), `"${needle}" must not match MySQL`);
+}
+// no query means no filtering
+assert.ok(typeMatches("MySQL", ""), "an empty query matches everything");
+assert.ok(typeMatches("MySQL", "   "));
+assert.ok(!typeMatches(undefined, "redis"), "a node without a type never matches");
+
+// the aliases live on the Redis entry only
+assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES), ["Redis"]);
+
+// the tree filter and the picker both go through the shared helpers
+const fs = require("fs");
+const path = require("path");
+const root = path.resolve(__dirname, "..");
+const tree = fs.readFileSync(path.join(root, "src/provider/treeDataProvider.ts"), "utf8");
+assert.ok(tree.includes("aliasesOf(node.dbType)"), "the tree filter must consider the aliases");
+const form = fs.readFileSync(path.join(root, "src/vue/connect/index.vue"), "utf8");
+assert.ok(form.includes("typeMatches(item, needle)"), "the type picker must filter through typeMatches");
+assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the aliases");
+
+console.log("databaseAliases: Redis answers to KeyDB, Dragonfly and Valkey");
