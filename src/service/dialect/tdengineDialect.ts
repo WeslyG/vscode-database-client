@@ -29,14 +29,14 @@ ORDER BY table_name;`;
     }
 
     showTables(database: string): string {
-        return `SELECT table_name AS name, table_comment AS comment, NULL AS rows
+        return `SELECT table_name AS name, table_comment AS \`comment\`, NULL AS \`rows\`
 FROM information_schema.ins_tables
 WHERE db_name = '${this.quoteLiteral(database)}'
 ORDER BY table_name;`;
     }
 
     showColumns(database: string, table: string): string {
-        return `SELECT col_name AS name, col_type AS simpleType, col_type AS type, NULL AS comment, '' AS \`key\`,
+        return `SELECT col_name AS name, col_type AS simpleType, col_type AS type, NULL AS \`comment\`, '' AS \`key\`,
 CASE WHEN col_nullable = 1 THEN 'YES' ELSE 'NO' END AS nullable,
 col_length AS maxLength, NULL AS defaultValue, '' AS extra
 FROM information_schema.ins_columns
