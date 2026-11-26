@@ -28,10 +28,6 @@
     <div class="right" style="display: flex;">
       <el-input class="left-search-input" v-model="searchInput" size="small" style="width:200px;margin-right: 10px;" 
           :placeholder="$t('Input To Search Data')" :clearable="true" />
-       <el-button size="small" :title="$t('Star the project to represent support.')"
-          @click='()=>$emit("sendToVscode", "openGithub")'>
-          <i class="icon-github"></i>
-       </el-button>
     </div>
   </div>
 </template>

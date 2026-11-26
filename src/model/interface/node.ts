@@ -27,12 +27,8 @@ export interface SwitchOpt {
 
 export abstract class Node extends vscode.TreeItem implements CopyAble {
 
-    public isCloud:number;
-    public cloudId?:string;
     public pinedTablesMap?:Object = {};
     public pinedTables?: string[] = [];
-    public cryptoVersion :number = 1;
-    public cryptoIv :string = '';
     public host: string;
     public port: number;
     public user: string;
@@ -152,13 +148,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     }
 
     protected init(source: Node) {
-        this.isCloud = source?.isCloud ? 1 : 0
-        // 上下文关键字，这会决定表上按钮的选项显隐。
-        vscode.commands.executeCommand('setContext', 'airdb.isCloud', this.isCloud);
-        this.cloudId = source?.cloudId ? source?.cloudId : ''
         this.pinedTablesMap = source?.pinedTablesMap ? source?.pinedTablesMap : null
         this.pinedTables = source?.pinedTables ? source?.pinedTables : []
-        this.cryptoIv = source?.cryptoIv ? source?.cryptoIv : ''
         this.host = source.host
         this.port = source.port
         this.user = source.user
@@ -254,29 +245,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                     break;
                 // 关闭连接
                 case CommandKey.update:
-                    if (this.isCloud) {
-                        // 设置请求头       
-                        let userStateExist = GlobalState.get<any>('userState') || '';
-                        const headers = {
-                            'Content-Type': 'application/json',
-                            'Authorization': userStateExist ? userStateExist.token: ''
-                        };
-                        let url = `https://airdb.lingyun.net/api/v1/airdb/conns/edit`;
-                        let response = await axios.post(url, {
-                            id: this.cloudId,
-                            node: {
-                                disable: this.disable
-                            }
-                        }, { headers: headers });
-                        let res = response.data
-                        // 登录失效充值用户状态
-                        if (response.data.code == 401 || response.data.code == 402) {
-                            vscode.window.showErrorMessage('AirDb登录失效')
-                            GlobalState.update('userState', '');
-                        }
-                    } else {
-                        connections[key] = NodeUtil.removeParent(this);
-                    }
+                    connections[key] = NodeUtil.removeParent(this);
                     ConnectionManager.removeConnection(key)
                     break;
                 // 删除连接
@@ -287,9 +256,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                     break;
             }
 
-            if (!this.isCloud) {
-                await this.context.update(connectionKey, connections);
-            }
+            await this.context.update(connectionKey, connections);
 
             if (command.refresh !== false) {
                 DbTreeDataProvider.refresh();

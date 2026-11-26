@@ -2,40 +2,11 @@
   <form @submit.prevent="tryConnect" class="flex flex-col mx-auto connect-container px-4">
     <h1 class="py-4 text-2xl">{{$t('Connect to Database Server')}}</h1>
 
-    <blockquote class="p-3 mb-2 panel error" v-if="connect.error">
-      <section class="panel__text">
-        <div class="w-50 mr-5 font-bold">{{$t('Connection error!')}}</div>
-        <span>{{ connect.errorMessage }}</span>
-      </section>
-    </blockquote>
-
-    <blockquote class="p-3 mb-2 panel success" v-if="connect.success">
-      <section class="panel__text">
-        <div class="mr-5 font-bold w-36">{{$t('Success!')}}</div>
-        <span>
-          {{ connect.successMessage }}
-        </span>
-      </section>
-    </blockquote>
-
-    <section class="flex flex-wrap items-center">
-      <div class="mb-2 mr-10">
-        <label class="inline-block mr-5 font-bold">{{$t('Connection Storge')}}</label>
-        <div class="inline-flex items-center">
-          <el-radio v-model="connectionOption.isCloud" :label="0" :disabled="editModel">
-            {{$t('Local')}}
-          </el-radio>
-          <el-radio v-model="connectionOption.isCloud" :label="1" :disabled="editModel">
-            {{$t('Cloud')}}
-          </el-radio>
-        </div>
-      </div>
-    </section>
-
     <section class="flex flex-wrap items-center">
       <div class="inline-block mb-2 mr-10">
-        <label class="inline-block mr-5 font-bold"
-          @click="dialogVisible = true">{{$t('Connection Name')}}</label>
+        <label class="inline-block mr-5 font-bold">
+          {{$t('Connection Name')}}<span class="required-mark">*</span>
+        </label>
         <input
           class="field__input"
           style="min-width: 400px"
@@ -43,7 +14,7 @@
           v-model="connectionOption.name"
         />
       </div>
-      <div class="inline-block mb-2 mr-10" v-if="connectionOption.isCloud == 0">
+      <div class="inline-block mb-2 mr-10">
         <label class="inline-block mr-5 font-bold">{{$t('Connection Target')}}</label>
         <div class="inline-flex items-center">
           <el-radio v-model="connectionOption.global" :label="true">
@@ -56,36 +27,81 @@
       </div>
     </section>
 
-    <section class="mt-5">
-      <label class="block font-bold">{{$t('Database Type')}}</label>
-      <ul class="flex-wrap tab">
-        <li
-          class="tab__item"
-          :class="{ 'tab__item--active': supportDatabase == connectionOption.dbType }"
-          v-for="supportDatabase in supportDatabases"
-          :key="supportDatabase"
-          role="button"
-          tabindex="0"
-          @click="selectDatabaseType(supportDatabase)"
-          @keydown.enter.prevent="selectDatabaseType(supportDatabase)"
-          @keydown.space.prevent="selectDatabaseType(supportDatabase)"
+    <section class="mt-4">
+      <label class="block font-bold mb-1">{{$t('Database Type')}}</label>
+      <div class="db-picker">
+        <span
+          class="tab__logo"
+          :style="{ background: getDbLogo(connectionOption.dbType).bg, color: getDbLogo(connectionOption.dbType).color }"
+          aria-hidden="true"
         >
-          <span
-            class="tab__logo"
-            :style="{ background: getDbLogo(supportDatabase).bg, color: getDbLogo(supportDatabase).color }"
-            aria-hidden="true"
+          <img
+            v-if="getDbLogo(connectionOption.dbType).icon"
+            class="tab__logo-image"
+            :src="getDbLogo(connectionOption.dbType).icon"
+            alt=""
+          />
+          <span v-else class="tab__logo-text">{{ getDbLogo(connectionOption.dbType).text }}</span>
+        </span>
+
+        <div class="db-select">
+          <button
+            type="button"
+            class="db-trigger"
+            :class="{ 'db-trigger--open': dbMenuOpen }"
+            :aria-expanded="dbMenuOpen"
+            @click="toggleDbMenu"
           >
-            <img
-              v-if="getDbLogo(supportDatabase).icon"
-              class="tab__logo-image"
-              :src="getDbLogo(supportDatabase).icon"
-              alt=""
+            <span class="db-trigger__label">{{ connectionOption.dbType }}</span>
+            <span class="db-trigger__caret"></span>
+          </button>
+
+          <div class="db-menu" v-if="dbMenuOpen">
+            <input
+              ref="dbSearch"
+              v-model="dbFilter"
+              class="db-menu__search"
+              type="text"
+              :placeholder="$t('Search')"
+              @keydown.esc.prevent="closeDbMenu"
+              @keydown.enter.prevent="pickFirstMatch"
             />
-            <span v-else class="tab__logo-text">{{ getDbLogo(supportDatabase).text }}</span>
-          </span>
-          <span class="tab__label">{{ supportDatabase }}</span>
-        </li>
-      </ul>
+            <div
+              class="db-menu__group"
+              v-for="group in filteredDatabaseGroups"
+              :key="group.title"
+            >
+              <div class="db-menu__title">{{ $t(group.title) }}</div>
+              <button
+                type="button"
+                class="db-menu__item"
+                :class="{ 'db-menu__item--active': dbType == connectionOption.dbType }"
+                v-for="dbType in group.items"
+                :key="dbType"
+                @click="pickDbType(dbType)"
+              >
+                <span
+                  class="tab__logo db-menu__logo"
+                  :style="{ background: getDbLogo(dbType).bg, color: getDbLogo(dbType).color }"
+                  aria-hidden="true"
+                >
+                  <img
+                    v-if="getDbLogo(dbType).icon"
+                    class="tab__logo-image"
+                    :src="getDbLogo(dbType).icon"
+                    alt=""
+                  />
+                  <span v-else class="tab__logo-text">{{ getDbLogo(dbType).text }}</span>
+                </span>
+                <span class="db-menu__label">{{ dbType }}</span>
+              </button>
+            </div>
+            <div class="db-menu__empty" v-if="!filteredDatabaseGroups.length">
+              {{ $t('Nothing found') }}
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <ElasticSearch v-if="connectionOption.dbType == 'ElasticSearch'" :connectionOption="connectionOption" />
@@ -103,7 +119,8 @@
       :connectionOption="connectionOption"
       :sqliteState="sqliteState"
       @choose="choose('sqlite')"
-      @install="installSqlite"
+      @installSqlite="installSqlite"
+      @create="createSqlite"
     />
     <SSH
       v-else-if="connectionOption.dbType == 'SSH'"
@@ -267,26 +284,38 @@
     <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && connectionOption.dbType != 'SSH'" />
 
     <div class="mt-2">
-      <button class="inline mr-4 button button--primary w-28" type="submit" v-loading="connect.loading">
-        {{$t('Connect')}}
+      <button
+        class="inline mr-4 button button--primary button--with-spinner"
+        type="submit"
+        :disabled="connect.loading"
+      >
+        <span class="spinner" :class="{ 'spinner--idle': !connect.loading }" aria-hidden="true"></span>
+        <span>{{ connect.loading ? $t('Connecting') : $t('Connect') }}</span>
       </button>
-      <button class="inline button button--primary w-28" @click="close">{{$t('Close')}}</button>
+      <button class="inline button button--secondary w-28" type="button" @click="tryClose">{{$t('Close')}}</button>
+
+      <div class="status-line" v-if="connect.error">
+        <span class="status-line__title">{{$t('Connection error!')}}</span>
+        <span class="status-line__text">{{ connect.errorMessage }}</span>
+      </div>
+
+      <div class="status-line status-line--success" v-if="connect.success">
+        <span class="status-line__title">{{$t('Success!')}}</span>
+        <span class="status-line__text">{{ connect.successMessage }}</span>
+      </div>
+
+      <div class="confirm-close" v-if="confirmClose">
+        <span class="confirm-close__text">{{ $t('The connection form has unsaved changes. Close anyway?') }}</span>
+        <button class="button button--danger" type="button" @click="close">{{ $t('Close without saving') }}</button>
+        <button class="button button--secondary" type="button" @click="confirmClose = false">{{ $t('Cancel') }}</button>
+      </div>
     </div>
 
-    <el-dialog
-      title="User"
-      v-model="dialogVisible"
-      width="700px">
-      <lingyun-user baseUrl="https://airdb.lingyun.net"
-        @reg-success="userSuccess"
-        @login-success="userSuccess"></lingyun-user>
-    </el-dialog>
     
   </form>
 </template>
 
 <script>
-import LingyunUser from './lingyun-user/LingyunUser.vue';
 import ElasticSearch from "./component/ElasticSearch.vue";
 import Kafka from "./component/Kafka.vue";
 import DuckDB from "./component/DuckDB.vue";
@@ -450,13 +479,10 @@ const dbLogoMap = {
 
 export default {
   name: "Connect",
-  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, Snowflake, SQLite, SQLServer, SSH, SSL, FTP, LingyunUser },
+  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, Snowflake, SQLite, SQLServer, SSH, SSL, FTP },
   data() {
     return {
-      dialogVisible: false,
       connectionOption: {
-        isCloud: 0, // 是否存储云端
-        cloudId: '', // 云端ID
         host: "127.0.0.1",
         dbPath: "",
         port: "3306",
@@ -502,30 +528,36 @@ export default {
       },
       sqliteState: false,
       type: "password",
-      supportDatabases: [
-        "MySQL",
-        "PostgreSQL",
-        "Redshift",
-        "Snowflake",
-        "ClickHouse",
-        "Doris",
-        "TDengine",
-        "DuckDB",
-        "KingbaseES",
-        "Dameng",
-        "Oracle",
-        "SqlServer",
-        "SQLite",
-        "MongoDB",
-        "Neo4j",
-        "ZooKeeper",
-        "Redis",
-        "ElasticSearch",
-        "Kafka",
-        "RabbitMQ",
-        "S3",
-        "SSH",
-        "FTP",
+      dbMenuOpen: false,
+      confirmClose: false,
+      connectWatchdog: null,
+      dbFilter: '',
+      initialSnapshot: '',
+      databaseGroups: [
+        {
+          title: 'SQL',
+          items: ['MySQL', 'PostgreSQL', 'SqlServer', 'Oracle', 'SQLite', 'KingbaseES', 'Dameng'],
+        },
+        {
+          title: 'Analytics / OLAP',
+          items: ['ClickHouse', 'Doris', 'TDengine', 'Snowflake', 'Redshift', 'DuckDB'],
+        },
+        {
+          title: 'NoSQL',
+          items: ['MongoDB', 'Redis', 'ElasticSearch', 'Neo4j', 'ZooKeeper'],
+        },
+        {
+          title: 'Message brokers',
+          items: ['Kafka', 'RabbitMQ'],
+        },
+        {
+          title: 'Object storage',
+          items: ['S3'],
+        },
+        {
+          title: 'Remote access & files',
+          items: ['SSH', 'FTP'],
+        },
       ],
       connect: {
         loading: false,
@@ -538,12 +570,29 @@ export default {
     };
   },
   mounted() {
+    this.takeSnapshot();
+    this._onDocumentClick = (event) => {
+      if (!this.dbMenuOpen) return;
+      const picker = this.$el && this.$el.querySelector ? this.$el.querySelector('.db-select') : null;
+      if (picker && !picker.contains(event.target)) {
+        this.dbMenuOpen = false;
+      }
+    };
+    this._onDocumentKeydown = (event) => {
+      if (event.key === 'Escape' && this.dbMenuOpen) {
+        this.dbMenuOpen = false;
+      }
+    };
+    document.addEventListener('click', this._onDocumentClick);
+    document.addEventListener('keydown', this._onDocumentKeydown);
+
     vscodeEvent
       .on("edit", (node) => {
         this.editModel = true;
         // Not logged: node carries the plaintext password, ssh.password and
         // ssh.passphrase, which would land in the webview devtools console.
         this.connectionOption = node;
+        this.takeSnapshot();
       })
       .on("connect", (node) => {
         this.editModel = false;
@@ -563,12 +612,14 @@ export default {
         this.sqliteState = sqliteState;
       })
       .on("error", (err) => {
+        if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
         this.connect.loading = false;
         this.connect.success = false;
         this.connect.error = true;
         this.connect.errorMessage = err;
       })
       .on("success", (res) => {
+        if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
         this.connect.loading = false;
         this.connect.error = false;
         this.connect.success = true;
@@ -581,26 +632,98 @@ export default {
     // vscodeEvent.emit("loginSuccess", {token: '12'});
   },
   unmounted() {
+    if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
+    document.removeEventListener('click', this._onDocumentClick);
+    document.removeEventListener('keydown', this._onDocumentKeydown);
     vscodeEvent.destroy();
+  },
+  computed: {
+    filteredDatabaseGroups() {
+      const needle = (this.dbFilter || '').trim().toLowerCase();
+      if (!needle) return this.databaseGroups;
+      return this.databaseGroups
+        .map((group) => ({
+          title: group.title,
+          items: group.items.filter((item) => item.toLowerCase().includes(needle)),
+        }))
+        .filter((group) => group.items.length > 0);
+    },
+    isDirty() {
+      if (!this.initialSnapshot) return false;
+      try {
+        return JSON.stringify(this.connectionOption) !== this.initialSnapshot;
+      } catch (e) {
+        return false;
+      }
+    },
   },
   methods: {
     getDbLogo(type) {
       return dbLogoMap[type] || fallbackDbLogo;
     },
     selectDatabaseType(type) {
+      if (!type) return;
       this.connectionOption.dbType = type;
     },
-    userSuccess(userState) {
-      // console.log('#####%*&^**^*^*&',userState)
-      vscodeEvent.emit("loginSuccess", userState);
+    toggleDbMenu() {
+      this.dbMenuOpen = !this.dbMenuOpen;
+      if (this.dbMenuOpen) {
+        this.dbFilter = '';
+        this.$nextTick(() => {
+          const search = this.$refs.dbSearch;
+          if (search && search.focus) search.focus();
+        });
+      }
+    },
+    closeDbMenu() {
+      this.dbMenuOpen = false;
+    },
+    pickDbType(type) {
+      this.selectDatabaseType(type);
+      this.dbMenuOpen = false;
+      this.dbFilter = '';
+    },
+    pickFirstMatch() {
+      const groups = this.filteredDatabaseGroups;
+      if (groups.length && groups[0].items.length) {
+        this.pickDbType(groups[0].items[0]);
+      }
+    },
+    takeSnapshot() {
+      try {
+        this.initialSnapshot = JSON.stringify(this.connectionOption);
+      } catch (e) {
+        this.initialSnapshot = '';
+      }
     },
     installSqlite() {
       vscodeEvent.emit("installSqlite");
-      this.sqliteState = true;
+    },
+    createSqlite() {
+      vscodeEvent.emit("createSqlite");
     },
     tryConnect() {
-      if (!this.checkLogin()) return;
+      if (!(this.connectionOption.name || '').trim()) {
+        this.connect.loading = false;
+        this.connect.success = false;
+        this.connect.error = true;
+        this.connect.errorMessage = this.$t('Connection name is required');
+        return;
+      }
       this.connect.loading = true;
+      this.connect.error = false;
+      this.connect.success = false;
+      if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
+      // the extension reports back within its own deadline; this is a safety net
+      // so a lost message can never leave the button spinning forever
+      this.connectWatchdog = setTimeout(() => {
+        if (!this.connect.loading) return;
+        this.connect.loading = false;
+        this.connect.error = true;
+        this.connect.errorMessage = this.$t(
+          'No response from the connection attempt. Check the host and port.'
+        );
+      }, 12000);
       vscodeEvent.emit("connecting", {
         connectionOption: this.connectionOption,
       });
@@ -627,25 +750,15 @@ export default {
     close() {
       vscodeEvent.emit("close");
     },
-    checkLogin() {
-      // 检测是否已经登录
-      let userState = localStorage.getItem('userState');
-      if (userState && 'undefined' !== userState) {
-        userState = JSON.parse(userState);
-        if (userState.token) {
-          return true;
-        }
+    tryClose() {
+      if (!this.isDirty) {
+        this.close();
+        return;
       }
-      this.dialogVisible = true;
-      return false;
-    }
+      this.confirmClose = true;
+    },
   },
   watch: {
-    "connectionOption.isCloud"(value) {
-      if (value == 1) {
-        this.checkLogin()
-      }
-    },
     "connectionOption.dbType"(value) {
       if (this.editModel) {
         return;
@@ -871,6 +984,162 @@ export default {
 .connect-container {
   width: 100%;
   max-width: 1300px;
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+.db-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db-picker > .tab__logo {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 6px;
+  align-self: center;
+}
+
+.db-picker > .tab__logo .tab__logo-image {
+  max-width: 20px;
+  max-height: 20px;
+}
+
+.db-select {
+  position: relative;
+}
+
+.db-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 230px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border));
+  border-radius: 2px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.db-trigger:hover {
+  border-color: var(--vscode-focusBorder);
+}
+
+.db-trigger__label {
+  flex: 1 1 auto;
+  line-height: 1;
+}
+
+.db-trigger__caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.8;
+  transition: transform 0.15s ease;
+}
+
+.db-trigger--open .db-trigger__caret {
+  transform: rotate(180deg);
+}
+
+.db-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 280px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 4px 0;
+  background: var(--vscode-dropdown-background, var(--vscode-editorWidget-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.db-menu__search {
+  width: calc(100% - 16px);
+  margin: 2px 8px 6px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-dropdown-border));
+  border-radius: 2px;
+  outline: none;
+}
+
+.db-menu__search:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+.db-menu__empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.db-menu__group + .db-menu__group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border));
+}
+
+.db-menu__title {
+  padding: 4px 10px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.db-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-menu__item:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.db-menu__item--active {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.db-menu__logo {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border-radius: 4px;
+}
+
+.db-menu__label {
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .tab {
@@ -948,9 +1217,15 @@ input::-webkit-inner-spin-button {
 }
 
 .button {
-  padding: 4px 14px;
+  padding: 0 14px;
+  height: 28px;
+  box-sizing: border-box;
   border: 0;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
   outline: none;
   @apply font-bold;
   cursor: pointer;
@@ -963,6 +1238,158 @@ input::-webkit-inner-spin-button {
 
 .button--primary:hover {
   background-color: var(--vscode-button-hoverBackground);
+}
+
+.button--secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background-color: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, var(--vscode-dropdown-border)));
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.button--with-spinner {
+  gap: 7px;
+  /* fixed box: the label changes length while connecting, the button must not */
+  width: 160px;
+  padding: 0;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: db-spin 0.7s linear infinite;
+}
+
+.status-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-left: 3px solid var(--vscode-inputValidation-errorBorder, #a1260d);
+  background: var(--vscode-inputValidation-errorBackground, rgba(161, 38, 13, 0.12));
+}
+
+.status-line--success {
+  border-left-color: var(--vscode-testing-iconPassed, #2ea043);
+  background: rgba(46, 160, 67, 0.12);
+}
+
+.status-line__title {
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+
+.status-line__text {
+  flex: 1 1 auto;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.spinner--idle {
+  visibility: hidden;
+}
+
+@keyframes db-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* auto.css hardcodes element-ui blue, so the on/off colours have to be set
+   with a more specific selector than ".el-switch.is-checked .el-switch__core" */
+.connect-container :deep(.el-switch .el-switch__core) {
+  background-color: #5c5c5c;
+  border-color: var(--vscode-dropdown-border);
+}
+
+.connect-container :deep(.el-switch.is-checked .el-switch__core) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-switch .el-switch__core::after) {
+  background-color: #ffffff;
+}
+
+.connect-container :deep(.el-radio.is-checked .el-radio__inner) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-radio.is-checked .el-radio__inner::after) {
+  background-color: #ffffff;
+}
+
+.connect-container :deep(.el-radio__input.is-checked + .el-radio__label) {
+  color: var(--vscode-foreground);
+}
+
+.required-mark {
+  color: var(--vscode-errorForeground, #f48771);
+  margin-left: 3px;
+}
+
+/* checkboxes: checked has to be obvious, unchecked has to be visible */
+.connect-container :deep(.el-checkbox) {
+  --el-checkbox-checked-bg-color: #2ea043;
+  --el-checkbox-checked-input-border-color: #2ea043;
+  --el-checkbox-checked-icon-color: #ffffff;
+  --el-checkbox-input-border-color-hover: #2ea043;
+  --el-checkbox-bg-color: transparent;
+  --el-checkbox-input-border: 1px solid var(--vscode-checkbox-border, var(--vscode-dropdown-border));
+}
+
+.connect-container :deep(.el-checkbox__inner) {
+  background-color: var(--vscode-checkbox-background, var(--vscode-input-background));
+  border-color: var(--vscode-checkbox-border, var(--vscode-dropdown-border));
+}
+
+.connect-container :deep(.el-checkbox.is-checked .el-checkbox__inner) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-checkbox__inner::after) {
+  border-color: #ffffff;
+}
+
+.button--secondary:hover {
+  background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button--danger {
+  color: var(--vscode-button-foreground);
+  background-color: var(--vscode-inputValidation-errorBorder, #a1260d);
+}
+
+.button--danger:hover {
+  opacity: 0.85;
+}
+
+.confirm-close {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-left: 3px solid var(--vscode-inputValidation-warningBorder, #cca700);
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12));
+}
+
+.confirm-close__text {
+  flex: 1 1 auto;
+  line-height: 1.35;
 }
 
 .panel {

@@ -7,7 +7,6 @@ import { InfoNode } from "../other/infoNode";
 import { TableNode } from "./tableNode";
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console";
-import axios, { AxiosRequestConfig } from "axios";
 import { GlobalState } from "@/common/state";
 import { NodeUtil } from "../nodeUtil";
 import { FilterNode } from "../other/FilterNode";
@@ -52,43 +51,7 @@ export class TableGroup extends Node {
     }
 
     public async updatePinedTables() {
-        if (this.isCloud) {
-            // 本地缓存更新
-
-            // 远程更新
-            // 设置请求头
-            let userStateExist = GlobalState.get<any>('userState') || '';
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': userStateExist ? userStateExist.token: ''
-            };
-            let url = `https://airdb.lingyun.net/api/v1/airdb/conns/updatePinedTables`;
-            let pinedTablesMap = {}
-            if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE) {
-                // @ts-ignore
-                pinedTablesMap['default-' + this.parent.label] = this.pinedTables
-            } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG || this.parent.dbType == DatabaseType.REDSHIFT || this.parent.dbType == DatabaseType.SNOWFLAKE || this.parent.dbType == DatabaseType.KINGBASE) {
-                // @ts-ignore
-                pinedTablesMap[this.parent.parent.label + '-' + this.parent.label] = this.pinedTables
-            } else {
-                return;
-            }
-            const response = await axios.post(url, {
-                id: this.cloudId,
-                pinedTablesMap
-            }, {
-                headers: headers
-            });
-            // 登录失效重置用户状态
-            if (response.data.code == 401 || response.data.code == 402) {
-                vscode.window.showErrorMessage('AirDb ' + vscode.l10n.t('login expired'))
-                GlobalState.update('userState', '');
-            }
-            if (response.data.code != 200) {
-                vscode.window.showErrorMessage('pin failed')
-                return;
-            }
-        } else {
+        {
             // 本地更新
             const connectionKey = this.connectionKey;
             const key = this.key

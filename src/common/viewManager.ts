@@ -54,7 +54,7 @@ export class ViewManager {
      * Panel-scoped events owned by ViewManager itself. They are registered once per
      * panel and must not be dropped when a panel is reused by a new caller.
      */
-    private static readonly PANEL_EVENTS = ['loginSuccess', 'logout'];
+    private static readonly PANEL_EVENTS: string[] = [];
 
     private static viewStatu: { [key: string]: ViewState } = {};
     private static webviewPath: string;
@@ -108,8 +108,8 @@ export class ViewManager {
                         currentStatus.disposed = true
                     }
                     if (revealed) {
-                        // Only the previous caller's business listeners go; the panel-level
-                        // ones registered below (loginSuccess/logout) must survive reuse.
+                        // Only the previous caller's business listeners go; the
+                        // panel-level ones must survive reuse.
                         this.removeBusinessListeners(currentStatus.eventEmitter)
                         if (viewOption.eventHandler) {
                             viewOption.eventHandler(new Hanlder(currentStatus.instance, currentStatus.eventEmitter))
@@ -154,30 +154,6 @@ export class ViewManager {
             if (viewOption.eventHandler) {
                 viewOption.eventHandler(new Hanlder(webviewPanel, newStatus.eventEmitter))
             }
-            newStatus.eventEmitter.on('loginSuccess', (userState) => {
-                // 存储状态
-                // vscode.window.showErrorMessage(userState.token)
-                GlobalState.update('userState', userState);
-
-                // 刷新左侧目录树
-                vscode.commands.executeCommand(CodeCommand.Refresh)
-            })
-            // 注销登录
-            newStatus.eventEmitter.on('logout', () => {
-                // 存储状态
-                GlobalState.update('userState', '');
-
-                webviewPanel.webview.postMessage({ type: 'syncState',
-                    content: {
-                        lang : vscode.env.language,
-                        userState: '' // 用户登录数据{token, userInfo}
-                    }
-                })
-
-                // 刷新左侧目录树
-                vscode.commands.executeCommand(CodeCommand.Refresh)
-            })
-            let userStateExist = GlobalState.get<any>('userState') || '';
             webviewPanel.webview.onDidReceiveMessage((message) => {
                 if (message.type == 'init') {
                     // console.log('初始化')
@@ -189,8 +165,7 @@ export class ViewManager {
                     // 发送同步数据
                     webviewPanel.webview.postMessage({ type: 'syncState',
                         content: {
-                            lang : vscode.env.language,
-                            userState: userStateExist // 用户登录数据{token, userInfo}
+                            lang : vscode.env.language
                         }
                     })
                 } else {

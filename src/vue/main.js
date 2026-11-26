@@ -20,7 +20,6 @@ import rabbitmqMessageViewer from './rabbitmq/messageViewer.vue';
 import rabbitmqMessageProducer from './rabbitmq/messageProducer.vue';
 import forward from './forward';
 import sshTerminal from './xterm';
-import userCenter from './user/userCenter.vue';
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -38,7 +37,6 @@ const router = createRouter({
     { path: '/rabbitmqMessageProducer', component: rabbitmqMessageProducer, name: 'rabbitmqMessageProducer' },
     { path: '/forward', component: forward, name: 'forward' },
     { path: '/sshTerminal', component: sshTerminal, name: 'sshTerminal' },
-    { path: '/userCenter', component: userCenter, name: 'userCenter' }
   ]
 });
 

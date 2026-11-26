@@ -54,7 +54,6 @@ import { MongoPageService } from "./page/mongoPageService";
 import { HighlightCreator } from "@/provider/codelen/highlightCreator";
 import { SQLSymbolProvide } from "@/provider/sqlSymbolProvide";
 import { MysqlDumpService } from "./dump/mysqlDumpService";
-import { UserCenterService } from "./user/UserCenterService"
 import { Console } from "@/common/Console";
 
 class GenericImportService extends ImportService { }
@@ -66,10 +65,8 @@ export class ServiceManager {
     public historyService = new HistoryRecorder();
     public mockRunner: MockRunner;
     public provider: DbTreeDataProvider;
-    public nosqlProvider: DbTreeDataProvider;
     public settingService: SettingService;
     public statusService: StatusService;
-    public userCenterService = new UserCenterService();
     public codeLenProvider: SqlCodeLensProvider;
     private isInit = false;
 
@@ -97,7 +94,6 @@ export class ServiceManager {
 
         this.initMysqlService();
         res.push(this.initTreeView())
-        res.push(this.initTreeProvider())
         // res.push(vscode.window.createTreeView("github.cweijan.history",{treeDataProvider:new HistoryProvider(this.context)}))
         ServiceManager.instance = this;
         this.isInit = true
@@ -119,21 +115,6 @@ export class ServiceManager {
         });
         return treeview;
     }
-
-    private initTreeProvider() {
-        this.nosqlProvider = new DbTreeDataProvider(this.context, CacheKey.NOSQL_CONNECTION);
-        const treeview = vscode.window.createTreeView("activitybar.airdb.nosql", {
-            treeDataProvider: this.nosqlProvider,
-        });
-        treeview.onDidCollapseElement((event) => {
-            DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Collapsed);
-        });
-        treeview.onDidExpandElement((event) => {
-            DatabaseCache.storeElementState(event.element, vscode.TreeItemCollapsibleState.Expanded);
-        });
-        return treeview;
-    }
-
 
     private initMysqlService() {
         this.settingService = new MysqlSettingService();

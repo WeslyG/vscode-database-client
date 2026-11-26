@@ -183,32 +183,8 @@ Console.log('asdasd')
     // 删除连接
     public async deleteConnection(context: vscode.ExtensionContext) {
         Util.confirm(vscode.l10n.t(`Are you sure you want to delete Connection {0} ? `, this.label), async () => {
-            if (this.isCloud) {
-                // 云端删除
-                // 设置请求头
-                let userStateExist = GlobalState.get<any>('userState') || '';
-                const headers = {
-                    'Content-Type': 'application/json',
-                    'Authorization': userStateExist ? userStateExist.token: ''
-                };
-                let url = `https://airdb.lingyun.net/api/v1/airdb/conns/delete/` + this.cloudId;
-                axios.delete(url, {
-                    headers: headers
-                }).then((response) => {
-                    // 登录失效重置用户状态
-                    if (response.data.code == 401 || response.data.code == 402) {
-                        vscode.window.showErrorMessage('AirDb登录失效')
-                        GlobalState.update('userState', '');
-                    }
-                    if (response.data.code != 200) {
-                        vscode.window.showErrorMessage('fail ' + response.data.msg)
-                    }
-                    // 刷新左侧目录树
-                    vscode.commands.executeCommand(CodeCommand.Refresh)
-                });
-            } else {
-                this.indent({ command: CommandKey.delete })
-            }
+            this.indent({ command: CommandKey.delete })
+
         })
     }
 

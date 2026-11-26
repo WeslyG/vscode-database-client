@@ -18,6 +18,8 @@ import { ViewGroup } from "./model/main/viewGroup";
 import { ViewNode } from "./model/main/viewNode";
 import { ColumnNode } from "./model/other/columnNode";
 import { Console } from "./common/Console";
+import { GlobalState } from "./common/state";
+import { installLocalOnlyGuard } from "./common/localOnly";
 // Don't change last order, it will occur circular reference
 import { ServiceManager } from "./service/serviceManager";
 import { QueryUnit } from "./service/queryUnit";
@@ -48,6 +50,9 @@ import { HistoryNode } from "./provider/history/historyNode";
 import { ConnectService } from "./service/connect/connectService";
 
 export function activate(context: vscode.ExtensionContext) {
+
+    // Local-only build: no connection data ever leaves this machine.
+    installLocalOnlyGuard()
 
     const serviceManager = new ServiceManager(context)
 
@@ -83,15 +88,13 @@ export function activate(context: vscode.ExtensionContext) {
                     copyAble.copyName();
                 },
             },
-            ...{
-                "airdb.user.center": () => {
-                    serviceManager.userCenterService.openPage(serviceManager.provider)
-                },
-            },
             // connection
             ...{
                 "airdb.connection.hideName": () => {
-                    serviceManager.userCenterService.hideName(serviceManager.provider)
+                    // local-only: toggle hiding connection names in the tree
+                    const hideName = GlobalState.get<number>('hideName', 0);
+                    GlobalState.update('hideName', hideName == 1 ? 0 : 1);
+                    serviceManager.provider.reload()
                 },
                 "airdb.connection.add": () => {
                     serviceManager.connectService.openConnect(serviceManager.provider)
@@ -117,9 +120,6 @@ export function activate(context: vscode.ExtensionContext) {
             },
             // externel data
             ...{
-                "airdb.util.github": () => {
-                    vscode.env.openExternal(vscode.Uri.parse('https://github.com/ijry/airdb'));
-                },
                 "airdb.struct.diff": () => {
                     new DiffService().startDiff(serviceManager.provider);
                 },

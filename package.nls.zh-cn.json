@@ -12,7 +12,6 @@
 	"command.ssh.file.download": "下载文件",
 	"command.ssh.file.upload": "上传文件",
 	"command.ssh.terminal.hear": "在 hear 中打开终端",
-	"command.user.center": "用户中心",
 	"command.view.database": "数据库",
 	"command.view.nosql": "NoSQL",
 	"command.history.open": "打开查询历史",
@@ -38,7 +37,6 @@
 	"command.db.drop": "删除数据库",
 	"command.runQuery": "执行选中的SQL",
 	"command.runAllQuery": "执行全部SQL",
-	"command.util.github": "关注项目以表支持",
 	"command.query.switch": "打开查询",
 	"command.data.import": "导入SQL文件",
 	"command.data.export": "导出数据",
@@ -78,7 +76,7 @@
 	"command.delete.trigger": "删除触发器",
 	"command.connection.terminal": "打开终端",
 	"command.redis.connection.status": "服务状态",
-    "command.redis.key.del": "删除键",
+	"command.redis.key.del": "删除键",
 	"command.redis.key.detail": "查看键详情",
 	"command.kafka.topic.view": "查看 Kafka 消息",
 	"command.kafka.topic.send": "发送 Kafka 消息",
@@ -103,5 +101,6 @@
 	"config.showProcedure": "显示数据库事务",
 	"config.showFunction": "显示数据库函数",
 	"config.showTrigger": "显示数据库触发器",
-	"config.showLeftTables": "显示数据库筛选条件外的其它表"
+	"config.showLeftTables": "显示数据库筛选条件外的其它表",
+	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:airdb.connection.add)"
 }

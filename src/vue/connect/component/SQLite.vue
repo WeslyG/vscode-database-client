@@ -1,25 +1,22 @@
 <template>
   <div class="mt-5">
-    <section class="mb-2" v-if="!sqliteState">
-      <div class="inline-block w-1/4 mr-5 font-bold">
-        <el-alert :title="'sqlite' + $t('not installed')" type="warning" show-icon />
-      </div>
-      <div class="inline-block mr-5 font-bold w-36">
-        <button class="inline button button--primary w-128" @click="install">
-          {{ $t('Install') }} Sqlite
-        </button>
-      </div>
+    <section class="sqlite-row" v-if="!sqliteState">
+      <el-alert :title="$t('SQLite is not installed')" type="warning" show-icon />
+      <button class="inline button button--primary" type="button" @click="install">
+        {{ $t('Install') }} SQLite
+      </button>
     </section>
-    <section class="mb-2">
-      <div class="inline-block mr-10">
-        <label class="inline-block mr-5 font-bold w-28">
-          SQLite {{ $t('File Path') }}
-        </label>
-        <input class="w-80 field__input" placeholder="SQLite File Path" v-model="connectionOption.dbPath" />
-        <button class="inline button button--primary w-128" type="button" @click="() => $emit('choose')">
-          {{ $t('Choose Database File') }}
-        </button>
-      </div>
+    <section class="sqlite-row">
+      <label class="sqlite-row__label">
+        SQLite {{ $t('File Path') }}
+      </label>
+      <input class="sqlite-row__input field__input" placeholder="SQLite File Path" v-model="connectionOption.dbPath" />
+      <button class="inline button button--secondary" type="button" @click="() => $emit('choose')">
+        {{ $t('Choose Database File') }}
+      </button>
+      <button class="inline button button--primary" type="button" @click="() => $emit('create')">
+        {{ $t('Create Database File') }}
+      </button>
     </section>
   </div>
 </template>
@@ -35,4 +32,21 @@ export default {
 };
 </script>
 
-<style></style>
+<style scoped>
+.sqlite-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.sqlite-row__label {
+  font-weight: 700;
+  min-width: 130px;
+}
+
+.sqlite-row__input {
+  width: 320px;
+}
+</style>

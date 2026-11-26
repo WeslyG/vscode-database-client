@@ -14,7 +14,7 @@ import { NodeUtil } from "../../model/nodeUtil";
 import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { ClientManager } from "../ssh/clientManager";
 import { ConnnetionConfig } from "./config/connnetionConfig";
-import { readFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
 import { GlobalState, WorkState } from "@/common/state";
 import axios, { AxiosRequestConfig } from "axios";
 import crypto from 'crypto';
@@ -48,12 +48,16 @@ export class ConnectService {
                     } else {
                         handler.emit("connect")
                     }
-                    const exists = plat == 'win32' ? true : commandExistsSync("sqlite");
+                    const exists = plat == 'win32' ? true : (commandExistsSync("sqlite3") || commandExistsSync("sqlite"));
                     handler.emit("sqliteState", exists)
                 }).on("installSqlite", () => {
                     let command: string;
                     switch (plat) {
                         case 'darwin':
+                            if (!commandExistsSync("brew")) {
+                                window.showErrorMessage('Homebrew is required to install sqlite3')
+                                return
+                            }
                             command = `brew install sqlite3`
                             break;
                         case 'linux':
@@ -72,88 +76,94 @@ export class ConnectService {
                     const terminal = window.createTerminal("installSqlite")
                     terminal.sendText(command)
                     terminal.show()
+                }).on("createSqlite", async () => {
+                    const uri = await window.showSaveDialog({
+                        title: 'Create SQLite database',
+                        saveLabel: 'Create',
+                        filters: { SQLite: ['db', 'sqlite', 'sqlite3'] },
+                        defaultUri: vscode.Uri.file(resolve(require('os').homedir(), 'database.db')),
+                    })
+                    if (!uri) {
+                        return
+                    }
+                    try {
+                        // an empty file is a valid starting point: sqlite initialises it on open
+                        writeFileSync(uri.fsPath, '')
+                        handler.emit("choose", { event: 'sqlite', path: uri.fsPath })
+                        window.showInformationMessage(`Created ${uri.fsPath}`)
+                    } catch (err) {
+                        window.showErrorMessage(`Create database fail: ${err?.message || err}`)
+                    }
                 }).on("connecting", async (data) => {
                     const connectionOption = data.connectionOption
                     const node:Node = Util.trim(NodeUtil.of(connectionOption))
+                    const connectId = node.getConnectId()
+
+                    let disposed = false
+                    let timedOut = false
+                    let timer: NodeJS.Timeout
+
+                    const dropConnection = () => {
+                        try {
+                            ConnectionManager.removeConnection(connectId)
+                        } catch (e) {
+                            // nothing to clean up
+                        }
+                    }
+
+                    // The panel can be closed while we are still dialling: abort the
+                    // attempt instead of leaving a half-open connection behind.
+                    const disposeListener = handler.panel.onDidDispose(() => {
+                        disposed = true
+                        clearTimeout(timer)
+                        dropConnection()
+                    })
+
+                    // An unreachable host otherwise keeps the spinner for a minute or
+                    // more (TCP retries), so give every attempt a hard deadline.
+                    const timeoutMs = Number(connectionOption.connectTimeout) > 0
+                        ? Number(connectionOption.connectTimeout)
+                        : 8000
+                    const deadline = new Promise<never>((_, reject) => {
+                        timer = setTimeout(() => {
+                            timedOut = true
+                            dropConnection()
+                            reject(new Error(`Connection timed out after ${Math.round(timeoutMs / 1000)}s`))
+                        }, timeoutMs)
+                    })
+
                     try {
                         node.initKey();
 
                         // 连接数据库
-                        await this.connect(node)
+                        await Promise.race([this.connect(node), deadline])
+
+                        if (disposed) {
+                            dropConnection()
+                            return
+                        }
 
                         // 连接成功自动保存
                         await provider.addConnection(node)
 
-                        // 云端存储请求服务器
-                        if(node.isCloud == 1)  {
-                            // 设置请求头
-                            let userStateExist = GlobalState.get<any>('userState') || '';
-                            const headers = {
-                                'Content-Type': 'application/json',
-                                'Authorization': userStateExist ? userStateExist.token: ''
-                            };
+                        if (disposed) return
 
-                            let iv = crypto.randomBytes(16).toString('hex');
-                            // iv = 'b6caf215d36a96a1710e3e25c2dae22d'
-                            node.cryptoIv = iv;
-                            node.global = true;
-                            node.disable = false; // 默认连接
-
-                            // 密码加密存储云端
-                            if (node.password != null) {
-                                let cryRes = Util.encryptPassword(node.password, iv);
-                                // @ts-ignore
-                                node.password = cryRes.password;
-                            }
-                            if (node.secretAccessKey) {
-                                const cryResS3Secret = Util.encryptPassword(node.secretAccessKey, iv);
-                                // @ts-ignore
-                                node.secretAccessKey = cryResS3Secret.password;
-                            }
-                            if (node.sessionToken) {
-                                const cryResS3Token = Util.encryptPassword(node.sessionToken, iv);
-                                // @ts-ignore
-                                node.sessionToken = cryResS3Token.password;
-                            }
-                            if (node.ssh && node.ssh.password) {
-                                let cryResSSH = Util.encryptPassword(node.ssh.password, iv);
-                                // @ts-ignore
-                                node.ssh.password = cryResSSH.password;
-                            }
-                            // @ts-ignore
-                            if (node.sshConfig && node.sshConfig.password) {
-                                // @ts-ignore
-                                let cryResSSHConfig = Util.encryptPassword(node.sshConfig.password, iv);
-                                // @ts-ignore
-                                node.sshConfig.password = cryResSSHConfig.password;
-                            }
-                            let url = `https://airdb.lingyun.net/api/v1/airdb/conns/add`;
-                            const response = await axios.post(url, {
-                                type: node.connectionKey == CacheKey.DATBASE_CONECTIONS ? 'sql' : 'nosql',
-                                node: node
-                            }, {
-                                headers: headers
-                            });
-                            // 登录失效重置用户状态
-                            if (response.data.code == 401 || response.data.code == 402) {
-                                vscode.window.showErrorMessage('AirDb' + vscode.l10n.t('login expired'))
-                                GlobalState.update('userState', '');
-                            }
-                            if (response.data.code != 200) {
-                                handler.emit("error", vscode.l10n.t('save to cloud fail ') + response.data.msg)
-                                return;
-                            }
-                            // 刷新左侧目录树
-                            vscode.commands.executeCommand(CodeCommand.Refresh)
-                        }
                         const { key, connectionKey } = node
                         handler.emit("success", { message: 'connect success!', key, connectionKey })
                     } catch (err) {
+                        if (disposed) return
+                        if (timedOut) {
+                            handler.emit("error", `Connection timed out after ${Math.round(timeoutMs / 1000)}s, host is not responding`)
+                            return
+                        }
                         if (err?.message) {
                             handler.emit("error", err.message)
                         } else {
                             handler.emit("error", err)
                         }
+                    } finally {
+                        clearTimeout(timer)
+                        disposeListener.dispose()
                     }
                 }).on("close", () => {
                     handler.panel.dispose()

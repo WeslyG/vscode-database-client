@@ -20,15 +20,6 @@
 		"Postgresql",
 		"Redis"
 	],
-	"bugs": {
-		"url": "https://github.com/ijry/airdb/issues",
-		"email": "ijry@qq.om"
-	},
-	"homepage": "https://github.com/ijry/airdb/blob/master/README.md",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/ijry/airdb.git"
-	},
 	"activationEvents": [
 		"*"
 	],
@@ -83,12 +74,7 @@
 				{
 					"id": "activitybar-airdb-sql",
 					"title": "%command.airdb.app.name%",
-					"icon": "resources/icon/database-container.png"
-				},
-				{
-					"id": "activitybar-airdb-nosql",
-					"title": "NoSQL",
-					"icon": "resources/image/other-container.png"
+					"icon": "resources/icon/database-container.svg"
 				}
 			]
 		},
@@ -97,12 +83,6 @@
 				{
 					"id": "activitybar.airdb.sql",
 					"name": "%command.view.database%"
-				}
-			],
-			"activitybar-airdb-nosql": [
-				{
-					"id": "activitybar.airdb.nosql",
-					"name": "%command.view.nosql%"
 				}
 			]
 		},
@@ -114,16 +94,10 @@
 				"icon": "$(eye)"
 			},
 			{
-				"command": "airdb.user.center",
-				"title": "%command.user.center%",
-				"category": "AirDB",
-				"icon": "$(account)"
-			},
-			{
 				"command": "airdb.struct.diff",
 				"title": "%command.struct.diff%",
 				"category": "AirDB",
-				"icon": "$(sync)"
+				"icon": "$(diff)"
 			},
 			{
 				"command": "airdb.history.open",
@@ -174,12 +148,6 @@
 				"command": "airdb.connection.add",
 				"title": "%command.connection.add%",
 				"icon": "$(add)",
-				"category": "MySQL"
-			},
-			{
-				"command": "airdb.util.github",
-				"title": "%command.util.github%",
-				"icon": "$(github)",
 				"category": "MySQL"
 			},
 			{
@@ -641,24 +609,9 @@
 					"group": "navigation@0"
 				},
 				{
-					"command": "airdb.struct.diff",
-					"when": "view == activitybar.airdb.sql",
-					"group": "navigation@-2"
-				},
-				{
 					"command": "airdb.connection.config",
 					"when": "view =~ /activitybar.airdb.+?ql/",
 					"group": "navigation@-3"
-				},
-				{
-					"command": "airdb.util.github",
-					"when": "view == activitybar.airdb.nosql",
-					"group": "navigation@-3"
-				},
-				{
-					"command": "airdb.user.center",
-					"when": "view =~ /activitybar.airdb.+?ql/",
-					"group": "navigation@-4"
 				},
 				{
 					"command": "airdb.connection.hideName",
@@ -994,72 +947,72 @@
 				},
 				{
 					"command": "airdb.kafka.topic.view",
-					"when": "view == activitybar.airdb.nosql && viewItem == kafkaTopic",
+					"when": "view == activitybar.airdb.sql && viewItem == kafkaTopic",
 					"group": "inline@0"
 				},
 				{
 					"command": "airdb.kafka.topic.send",
-					"when": "view == activitybar.airdb.nosql && viewItem == kafkaTopic",
+					"when": "view == activitybar.airdb.sql && viewItem == kafkaTopic",
 					"group": "inline@1"
 				},
 				{
 					"command": "airdb.rabbitmq.queue.view",
-					"when": "view == activitybar.airdb.nosql && viewItem == rabbitmqQueue",
+					"when": "view == activitybar.airdb.sql && viewItem == rabbitmqQueue",
 					"group": "inline@0"
 				},
 				{
 					"command": "airdb.rabbitmq.queue.send",
-					"when": "view == activitybar.airdb.nosql && viewItem == rabbitmqQueue",
+					"when": "view == activitybar.airdb.sql && viewItem == rabbitmqQueue",
 					"group": "inline@1"
 				},
 				{
 					"command": "airdb.refresh",
-					"when": "view == activitybar.airdb.nosql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/",
+					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/",
 					"group": "inline@-2"
 				},
 				{
 					"command": "airdb.s3.object.upload",
-					"when": "view == activitybar.airdb.nosql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
 					"group": "inline@0"
 				},
 				{
 					"command": "airdb.s3.folder.new",
-					"when": "view == activitybar.airdb.nosql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+					"when": "view == activitybar.airdb.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
 					"group": "s3@1"
 				},
 				{
 					"command": "airdb.s3.object.open",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Object",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
 					"group": "inline@0"
 				},
 				{
 					"command": "airdb.s3.object.download",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Object",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
 					"group": "inline@1"
 				},
 				{
 					"command": "airdb.s3.object.copy",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Object",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
 					"group": "s3@2"
 				},
 				{
 					"command": "airdb.s3.object.presign",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Object",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
 					"group": "s3@3"
 				},
 				{
 					"command": "airdb.s3.object.delete",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Object",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Object",
 					"group": "s3@4"
 				},
 				{
 					"command": "airdb.s3.object.delete",
-					"when": "view == activitybar.airdb.nosql && viewItem == s3Folder",
+					"when": "view == activitybar.airdb.sql && viewItem == s3Folder",
 					"group": "s3@4"
 				},
 				{
 					"command": "airdb.zookeeper.znode.open",
-					"when": "view == activitybar.airdb.nosql && viewItem == zookeeperZnode",
+					"when": "view == activitybar.airdb.sql && viewItem == zookeeperZnode",
 					"group": "inline@0"
 				},
 				{
@@ -1199,7 +1152,13 @@
 					"description": "%config.showLeftTables%"
 				}
 			}
-		}
+		},
+		"viewsWelcome": [
+			{
+				"view": "activitybar.airdb.sql",
+				"contents": "%view.welcome.noConnections%"
+			}
+		]
 	},
 	"scripts": {
 		"dev": "webpack --progress",

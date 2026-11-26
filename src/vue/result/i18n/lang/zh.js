@@ -28,7 +28,6 @@ export default {
     'not installed': '你还没安装啊',
     'Choose Database File': '选择文件',
     'Input To Search Data': '输入关键字搜索',
-    'Star the project to represent support.': 'Star支持下',
     'Insert': '插入',
     'delete': '删除',
     'Execute Sql': '执行Sql',

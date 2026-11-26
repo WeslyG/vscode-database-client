@@ -13,13 +13,11 @@ import { S3ConnectionNode } from "@/model/s3/s3ConnectionNode";
 import { ZooKeeperConnectionNode } from "@/model/zookeeper/zookeeperConnectionNode";
 import { CacheKey, DatabaseType } from "../common/constants";
 import { ConnectionNode } from "../model/database/connectionNode";
-import { RootNode } from "../model/database/rootNode";
 import { SchemaNode } from "../model/database/schemaNode";
 import { UserGroup } from "../model/database/userGroup";
 import { CommandKey, Node } from "../model/interface/node";
 import { DatabaseCache } from "../service/common/databaseCache";
 import { ConnectionManager } from "../service/connectionManager";
-import axios, { AxiosRequestConfig } from "axios";
 import { Util } from "../common/util";
 import * as vscode from "vscode";
 import { QueryUnit } from "@/service/queryUnit";
@@ -46,13 +44,9 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     public async getChildren(element?: Node): Promise<Node[]> {
         return new Promise(async (res, rej) => {
             if (!element) {
-                // 左侧树根节点
-                let local = new RootNode(vscode.env.language.startsWith('zh-') ? '本地' : 'Local', 'local', this);
-                let local2 = new RootNode(vscode.env.language.startsWith('zh-') ? '云端' : 'Cloud', 'cloud', this);
-                res([
-                    local,local2
-                ])
-                // res(this.getConnectionNodes())
+                // every connection is stored locally, so the tree starts with the
+                // connection list itself - no intermediate "Local" group
+                res(await this.getConnectionNodes());
                 return;
             }
             try {
@@ -107,11 +101,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
         const newKey = this.getKeyByNode(node)
 
-        if (node.isCloud) {
-            node.connectionKey = newKey
-            return;
-        }
-
         node.context = node.global ? this.context.globalState : this.context.workspaceState
 
         const isGlobal = (node as any).isGlobal;
@@ -137,10 +126,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     private getKeyByNode(connectionNode: Node): string {
-        const dbType = connectionNode.dbType;
-        if (dbType == DatabaseType.ES || dbType == DatabaseType.REDIS || dbType == DatabaseType.KAFKA || dbType == DatabaseType.RABBITMQ || dbType == DatabaseType.S3 || dbType == DatabaseType.NEO4J || dbType == DatabaseType.ZOOKEEPER || dbType == DatabaseType.SSH || dbType == DatabaseType.FTP || dbType == DatabaseType.MONGO_DB) {
-            return CacheKey.NOSQL_CONNECTION;
-        }
+        // every database type is stored in the same place now
         return CacheKey.DATBASE_CONECTIONS;
     }
 
@@ -163,14 +149,21 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async getConnectionNodes(): Promise<Node[]> {
+        // one tree for every database: read the current key plus the legacy
+        // "nosql" key so connections saved by older versions are not lost
+        const keys = [this.connectionKey];
+        if (!keys.includes(CacheKey.NOSQL_CONNECTION)) {
+            keys.push(CacheKey.NOSQL_CONNECTION);
+        }
 
-        const connetKey = this.connectionKey;
-        let globalConnections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
-        let workspaceConnections = WorkState.get<{ [key: string]: Node }>(connetKey, {});
-
-        return Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)).concat(
-            Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey))
-        )
+        const nodes: Node[] = [];
+        for (const connetKey of keys) {
+            const globalConnections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
+            const workspaceConnections = WorkState.get<{ [key: string]: Node }>(connetKey, {});
+            nodes.push(...Object.keys(workspaceConnections).map(key => this.getNode(workspaceConnections[key], key, false, connetKey)));
+            nodes.push(...Object.keys(globalConnections).map(key => this.getNode(globalConnections[key], key, true, connetKey)));
+        }
+        return nodes;
     }
 
     // 替换喂*号
@@ -193,87 +186,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return firstThreeChars + stars;
     }
 
-    // 获取云端连接
-    public async getCloudConnectionNodes(): Promise<Node[]> {
-        const connetKey = this.connectionKey;
-        const type = connetKey == CacheKey.DATBASE_CONECTIONS ? 'sql' : 'nosql'
-        let url = `https://airdb.lingyun.net/api/v1/airdb/conns/my?type=${type}`;
-        try {
-            // 设置请求头
-            let userStateExist = GlobalState.get<any>('userState') || '';
-            if (!userStateExist?.token) {
-                return [new InfoNode(vscode.l10n.t('sign in to sync'))];
-            }
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': userStateExist ? userStateExist.token: ''
-            };
-            let response = await axios.get(url, { headers: headers });
-            let res = response.data
-            // 登录失效充值用户状态
-            if (response.data.code == 401 || response.data.code == 402) {
-                vscode.window.showErrorMessage('AirDb' + vscode.l10n.t('login expired'))
-                GlobalState.update('userState', '');
-            }
-            let list = res.data.dataList;
-            let list2: Node[] = []; 
-            list.forEach(element => {
-                let node:Node = element.node as Node;
-                node.cloudId = element.id; // 云端记录ID便于修改
-                 // 防窥模式
-                let hideName = GlobalState.get('hideName', 0);
-                if (hideName == 1) {
-                    node.name = this.replaceFromFourthChar(node.name);
-                }
-                try {
-                    // 云端密码应该加密后解密
-                    if (node.cryptoIv && node.password) {
-                        node.password = Util.decryptPassword(node.password, node.cryptoIv);
-                    }
-                    if (node.cryptoIv && node.secretAccessKey) {
-                        node.secretAccessKey = Util.decryptPassword(node.secretAccessKey, node.cryptoIv);
-                    }
-                    if (node.cryptoIv && node.sessionToken) {
-                        node.sessionToken = Util.decryptPassword(node.sessionToken, node.cryptoIv);
-                    }
-                    // ssh解密
-                    if (node.ssh && node.ssh.password) {
-                        // @ts-ignore
-                        if (node.ssh.cryptoIv) {
-                            // @ts-ignore
-                            node.ssh.password = Util.decryptPassword(node.ssh.password, node.ssh.cryptoIv);
-                        } else if (node.cryptoIv) {
-                            node.ssh.password = Util.decryptPassword(node.ssh.password, node.cryptoIv);
-                        }
-                    }
-                    // ssh解密
-                    // @ts-ignore
-                    if (node.sshConfig && node.sshConfig.password) {
-                        // @ts-ignore
-                        if (node.sshConfig.cryptoIv) {
-                            // @ts-ignore
-                            node.sshConfig.password = Util.decryptPassword(node.sshConfig.password, node.sshConfig.cryptoIv);
-                        } else if (node.cryptoIv) {
-                            // @ts-ignore
-                            node.sshConfig.password = Util.decryptPassword(node.sshConfig.password, node.cryptoIv);
-                        }
-                    }
-                    list2.push(this.getNode(node, element.key, false, connetKey));
-                } catch (error) {
-                    list2.push(this.getNode(node, element.key, false, connetKey));
-                    vscode.window.showErrorMessage(error.message)
-                }
-            });
-            return list2;
-        } catch (err) {
-            console.log(err)
-            if (err?.message) {
-                vscode.window.showInformationMessage(err.message)
-            } else {
-                err.message(JSON.stringify(err))
-            }
-        }
-    }
 
     private getNode(connectInfo: Node, key: string, global: boolean, connectionKey: string) {
         // 兼容老版本的连接信息
@@ -310,8 +222,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         node.provider = this
         node.global = global;
         // 这里context存在才能支持关闭连接等功能
-        node.context = node.global || node.isCloud ? this.context.globalState : this.context.workspaceState;
-        if (!node.global && !node.isCloud) {
+        node.context = node.global ? this.context.globalState : this.context.workspaceState;
+        if (!node.global) {
             node.description = `${node.description || ''} workspace`
         }
         // Console.log(node.name + '&&&&&&'+ node.context)
