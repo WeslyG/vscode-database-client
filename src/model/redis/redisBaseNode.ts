@@ -21,7 +21,7 @@ export default abstract class RedisBaseNode extends Node {
             const redis = (await ConnectionManager.getConnection(this)) as RedisConnection
             return new Promise(res => { redis.run(res) })
         } catch (error) {
-            Console.log('getClient出错' + JSON.stringify(error))
+            Console.log('getClient failed: ' + JSON.stringify(error))
         }
     }
 

@@ -71,7 +71,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async openConnection(connectionNode: ConnectionNode) {
-        Console.log('开启连接')
+        Console.log('Opening connection')
         // 如果是 SSH 连接，需要实际建立连接
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
@@ -88,7 +88,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async disableConnection(connectionNode: ConnectionNode) {
-        Console.log('关闭连接')
+        Console.log('Closing connection')
         if (connectionNode.dbType == DatabaseType.SSH) {
             ClientManager.closeSSH(connectionNode.ssh);
         }
