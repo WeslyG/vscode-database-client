@@ -2,37 +2,45 @@
   <form @submit.prevent="tryConnect" class="flex flex-col mx-auto connect-container px-4">
     <h1 class="py-4 text-2xl">{{$t('Connect to Database Server')}}</h1>
 
-    <section class="flex flex-wrap items-center">
-      <div class="inline-block mb-2 mr-10">
-        <label class="inline-block mr-5 font-bold">
+    <section class="name-row">
+      <div class="name-field">
+        <label class="font-bold">
           {{$t('Connection Name')}}<span class="required-mark">*</span>
         </label>
         <input
           class="field__input"
-          style="min-width: 400px"
+          style="min-width: 360px"
           :placeholder="$t('Connection Name')"
           v-model="connectionOption.name"
         />
       </div>
-    </section>
 
-    <section class="mt-4">
-      <label class="block font-bold mb-1">{{$t('Tags')}}</label>
-      <div class="tag-row">
-        <button
-          v-for="tag in tags"
-          :key="tag.id"
-          type="button"
-          class="tag-chip"
-          :class="{ 'tag-chip--on': isTagSelected(tag.id) }"
-          :style="{ '--tag-color': 'var(--vscode-' + tag.color.replace('.', '-') + ')' }"
-          @click="toggleTag(tag.id)"
-        >
-          <span class="tag-dot"></span>{{ tag.name }}
-        </button>
-        <span v-if="!tags.length" class="tag-empty">{{ $t('No tags yet') }}</span>
+      <!-- tags live next to the name: they are part of how a connection is labelled -->
+      <div class="tag-block">
+        <label class="font-bold">{{$t('Tags')}}</label>
+        <div class="tag-row">
+          <button
+            v-for="tag in tags"
+            :key="tag.id"
+            type="button"
+            class="tag-chip"
+            :class="{ 'tag-chip--on': isTagSelected(tag.id) }"
+            :style="{ '--tag-color': 'var(--vscode-' + tag.color.replace('.', '-') + ')' }"
+            :title="tag.name"
+            @click="toggleTag(tag.id)"
+          >
+            <span class="tag-dot"></span>{{ tag.name }}
+          </button>
+          <button
+            type="button"
+            class="tag-new"
+            :title="$t('New tag name')"
+            @click="showTagCreator = !showTagCreator"
+          >+</button>
+        </div>
       </div>
-      <div class="tag-create">
+
+      <div v-if="showTagCreator" class="tag-create">
         <input
           class="field__input tag-create__name"
           :placeholder="$t('New tag name')"
@@ -558,6 +566,7 @@ export default {
       tags: [],
       tagColors: [],
       newTag: { name: "", color: "" },
+      showTagCreator: false,
       type: "password",
       dbMenuOpen: false,
       confirmClose: false,
@@ -635,6 +644,7 @@ export default {
           this.newTag.color = this.tagColors[0];
         }
         if (created) {
+          this.showTagCreator = false;
           this.newTag = { name: "", color: this.newTag.color || this.tagColors[0] };
           if (!this.isTagSelected(created)) {
             this.connectionOption.tags = [...(this.connectionOption.tags || []), created];
@@ -1497,6 +1507,42 @@ input::-webkit-inner-spin-button {
 .panel__text {
   line-height: 2;
 }
+/* name and tags share one row: the tag list is how the connection is labelled */
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+}
+
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tag-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tag-new {
+  width: 22px;
+  height: 22px;
+  border: 1px dashed var(--vscode-panel-border, #555);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tag-new:hover {
+  border-style: solid;
+}
+
 /* tags: one row of chips, one row to create a new tag */
 .tag-row {
   display: flex;
@@ -1547,7 +1593,7 @@ input::-webkit-inner-spin-button {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  flex-basis: 100%;
 }
 
 .tag-create__name {
