@@ -14,7 +14,9 @@ assert.match(dialect.showDatabases(), /name AS `Database`/);
 assert.match(dialect.showTables("meters"), /information_schema\.ins_tables/i);
 assert.match(dialect.showTables("meters"), /db_name = 'meters'/);
 assert.match(dialect.showTables("meters"), /table_name AS name/);
-assert.match(dialect.showTables("meters"), /table_comment AS comment/);
+// comment and rows are reserved in TDengine, so the aliases have to be backticked
+assert.match(dialect.showTables("meters"), /table_comment AS `comment`/);
+assert.match(dialect.showTables("meters"), /NULL AS `rows`/);
 assert.match(dialect.showColumns("meters", "d1001"), /information_schema\.ins_columns/i);
 assert.match(dialect.showColumns("meters", "d1001"), /col_name AS name/);
 assert.match(dialect.showColumns("meters", "d1001"), /table_name = 'd1001'/);
