@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { GlobalState, WorkState } from "@/common/state";
 import axios, { AxiosRequestConfig } from "axios";
 import crypto from 'crypto';
+
 var commandExistsSync = require('command-exists').sync;
 
 export class ConnectService {

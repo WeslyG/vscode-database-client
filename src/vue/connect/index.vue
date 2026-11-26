@@ -629,7 +629,6 @@ export default {
         this.connectionOption.isGlobal = this.connectionOption.global;
       });
     vscodeEvent.emit("route-" + this.$route.name);
-    // vscodeEvent.emit("loginSuccess", {token: '12'});
   },
   unmounted() {
     if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
@@ -733,7 +732,7 @@ export default {
         this.connect.errorMessage = this.$t(
           'No response from the connection attempt. Check the host and port.'
         );
-      }, 12000);
+      }, 9000);
       vscodeEvent.emit("connecting", {
         connectionOption: this.connectionOption,
       });
