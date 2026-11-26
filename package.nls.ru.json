@@ -83,5 +83,6 @@
 	"command.tree.search": "Поиск",
 	"command.tree.clearSearch": "Сбросить фильтр",
 	"command.tree.sort": "Сортировка подключений",
-	"config.logLevel": "Сколько AirDB пишет в канал вывода «Database Client». По умолчанию выключено; включай debug, когда что-то не работает."
+	"config.logLevel": "Сколько AirDB пишет в канал вывода «Database Client». По умолчанию выключено; включай debug, когда что-то не работает.",
+	"config.sqlite3Path": "Путь к исполняемому файлу sqlite3, который запускают подключения SQLite. Оставь пустым, чтобы брать sqlite3 из PATH."
 }

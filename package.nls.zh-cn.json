@@ -104,5 +104,6 @@
 	"command.tree.search": "搜索",
 	"command.tree.clearSearch": "清除筛选",
 	"command.tree.sort": "排序连接",
-	"config.logLevel": "AirDB 写入 “Database Client” 输出通道的详细程度，默认关闭。"
+	"config.logLevel": "AirDB 写入 “Database Client” 输出通道的详细程度，默认关闭。",
+	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH."
 }

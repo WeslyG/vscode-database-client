@@ -5,15 +5,30 @@ import { EOL } from 'os';
 import { Result, ResultNew, ResultSet } from "./common";
 import { validateSqliteCommand } from "./sqliteCommandValidation";
 import { FieldInfo } from "../../../common/typeDef";
+import { missingSqliteMessage } from "@/common/sqliteInstall";
+import { platform } from "os";
+import { Global } from "@/common/global";
+import { ConfigKey } from "@/common/constants";
+
+/** The binary the user pointed at, when the setting is set and usable. */
+function configuredSqliteCommand(): string {
+    try {
+        const configured = Global.getConfig<string>(ConfigKey.SQLITE3_PATH);
+        return configured && configured.trim() ? configured.trim() : null;
+    } catch (error) {
+        // no configuration service (tests, early activation): fall back to PATH
+        return null;
+    }
+}
 
 class SQLite {
 
     public readonly dbPath: string;
     private sqliteCommand!: string;
 
-    constructor(dbPath: string) {
+    constructor(dbPath: string, sqliteCommand?: string) {
         this.dbPath = dbPath;
-        this.setSqliteCommand(null);
+        this.setSqliteCommand(sqliteCommand || configuredSqliteCommand());
     }
 
     query(query: string): Promise<ResultNew | ResultNew[]> {
@@ -22,7 +37,7 @@ class SQLite {
         // error instead of being told which setting to fill in. Reject rather than
         // resolve: the caller reads res.rows on success and has a catch for failure.
         if (!this.sqliteCommand) {
-            return Promise.reject(new Error("Unable to execute query: provide a valid sqlite3 executable in the setting sqlite.sqlite3."));
+            return Promise.reject(new Error(missingSqliteMessage(platform())));
         }
         return new Promise((res, rej) => {
 

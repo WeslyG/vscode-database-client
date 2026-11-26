@@ -1172,6 +1172,12 @@
           "default": false,
           "description": "%config.showLeftTables%"
         },
+        "dbclient-config.sqlite3Path": {
+          "type": "string",
+          "default": "",
+          "description": "%config.sqlite3Path%",
+          "scope": "machine-overridable"
+        },
         "dbclient-config.logLevel": {
           "type": "string",
           "enum": [

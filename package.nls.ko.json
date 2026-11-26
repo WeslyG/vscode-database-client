@@ -83,5 +83,6 @@
 	"command.tree.search": "검색",
 	"command.tree.clearSearch": "필터 지우기",
 	"command.tree.sort": "연결 정렬",
-	"config.logLevel": "AirDB가 “Database Client” 출력 채널에 기록하는 양. 기본값은 꺼짐."
+	"config.logLevel": "AirDB가 “Database Client” 출력 채널에 기록하는 양. 기본값은 꺼짐.",
+	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH."
 }
