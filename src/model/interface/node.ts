@@ -4,7 +4,6 @@ import { DatabaseType, ModelType } from "@/common/constants"
 import { getKey, GlobalState } from "@/common/state"
 import { Util } from "@/common/util"
 import { DbTreeDataProvider } from "@/provider/treeDataProvider"
-import { getSqliteBinariesPath } from "@/service/connect/sqlite/sqliteCommandValidation"
 import { ConnectionManager } from "@/service/connectionManager"
 import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
@@ -411,7 +410,9 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             this.checkCommand('mongo');
             command = `mongo --host ${this.host} --port ${this.port} ${this.user && this.password ? ` -u ${this.user} -p ${this.password}` : ''} \n`;
         } else if (this.dbType == DatabaseType.SQLITE) {
-            command = `${getSqliteBinariesPath()} ${this.dbPath} \n`;
+            // the connector itself needs no binary, but the terminal action opens the CLI
+            this.checkCommand('sqlite3');
+            command = `sqlite3 ${this.dbPath} \n`;
         } else {
             vscode.window.showErrorMessage(vscode.l10n.t(`Database type {0} not support open terminal.`, this.dbType))
             return;

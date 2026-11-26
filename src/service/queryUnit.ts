@@ -139,9 +139,8 @@ export class QueryUnit {
                         // query result
                         if (Array.isArray(fields)) {
                             const isQuery = fields[0] != null && fields[0].name != undefined;
-                            const isSqliteEmptyQuery = fields.length == 0 && sql.match(/\bselect\b/i);
                             const isMongoEmptyQuery = fields.length == 0 && sql.match(/\.collection\b/i);
-                            if (isQuery || isSqliteEmptyQuery || isMongoEmptyQuery) {
+                            if (isQuery || isMongoEmptyQuery) {
                                 QueryPage.send({ connection: connectionNode, type: MessageType.DATA, queryOption: queryOptionCrt,
                                     res: { sql, costTime, data, fields, total } as DataResponse });
                                 return;

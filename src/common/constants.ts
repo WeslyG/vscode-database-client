@@ -30,7 +30,6 @@ export enum ConfigKey {
     PREFER_CONNECTION_NAME = "preferConnectionName",
     DISABLE_SQL_CODELEN = "disableSqlCodeLen",
     LOG_LEVEL = "logLevel",
-    SQLITE3_PATH = "sqlite3Path",
 }
 
 export enum CodeCommand {

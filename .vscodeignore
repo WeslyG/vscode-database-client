@@ -242,7 +242,6 @@ logs/**
 *.vsix
 .superpowers/**
 dbclient/**
-sqlite/**
 
 # Bundled into out/webview/js/*.js by webpack. Keep them out of the VSIX
 # node_modules payload to avoid shipping duplicate frontend source packages.

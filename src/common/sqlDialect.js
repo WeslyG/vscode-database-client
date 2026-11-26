@@ -27,14 +27,13 @@ const DIALECTS = {
     KingbaseES: ORDINAL,
     Oracle: COLON,
 
+    SQLite: QUESTION,
+
     // Deliberately unbindable:
-    //  - SQLite runs through the sqlite3 CLI (src/service/connect/sqlite/index.ts),
-    //    writing statement text to stdin; there is no bind protocol to reach.
     //  - TDengine's query API takes (sql, reqId) only.
     //  - ClickHouse supports named {n:Type} parameters, a different syntax, and its
     //    DML is ALTER TABLE ... UPDATE rather than plain UPDATE.
     //  - SqlServer needs an explicit tedious type per parameter; not wired yet.
-    SQLite: NONE,
     TDengine: NONE,
     ClickHouse: NONE,
     SqlServer: NONE,

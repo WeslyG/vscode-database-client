@@ -50,7 +50,7 @@ src/
   service/
     connect/                one IConnection per database type
     dialect/                one SqlDialect per SQL database (SQL text, not results)
-    connect/sqlite/         the sqlite3 CLI wrapper and its parsers
+    connect/sqlite/         SQLite in-process through node:sqlite, plus its statement splitter
     secretStore.ts          OS keychain access via vscode.SecretStorage
     tag/tagStore.ts         tag definitions, colours and per-connection assignment
     connectionManager.ts    connection pool, dialect and node wiring

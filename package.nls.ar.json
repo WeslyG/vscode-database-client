@@ -82,6 +82,5 @@
 	"command.log.show": "إظهار السجل",
 	"command.tree.sort": "ترتيب الاتصالات",
 	"config.logLevel": "مقدار ما يكتبه AirDB في قناة الإخراج. معطّل افتراضيًا.",
-	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH.",
 	"view.filter.name": "Filter"
 }

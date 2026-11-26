@@ -6,7 +6,7 @@
 	"publisher": "jry",
 	"icon": "resources/logo.png",
 	"engines": {
-		"vscode": "^1.95.0"
+		"vscode": "^1.148.0"
 	},
 	"l10n": "./l10n",
 	"categories": [
@@ -1156,12 +1156,6 @@
 					"type": "boolean",
 					"default": false,
 					"description": "%config.showLeftTables%"
-				},
-				"dbclient-config.sqlite3Path": {
-					"type": "string",
-					"default": "",
-					"description": "%config.sqlite3Path%",
-					"scope": "machine-overridable"
 				},
 				"dbclient-config.logLevel": {
 					"type": "string",

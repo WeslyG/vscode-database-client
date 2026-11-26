@@ -82,6 +82,5 @@
 	"command.log.show": "Afficher le journal",
 	"command.tree.sort": "Trier les connexions",
 	"config.logLevel": "Quantité de messages écrits par AirDB dans le canal « Database Client ». Désactivé par défaut.",
-	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH.",
 	"view.filter.name": "Filter"
 }

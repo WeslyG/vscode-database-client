@@ -18,7 +18,7 @@
 
 | База | Образ | Статус | Что проверено |
 |---|---|---|---|
-| SQLite | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
+| SQLite | — (файл) | ✅ | движок в процессе (`node:sqlite`), ничего ставить не нужно: connect, ping, create+insert, select, список таблиц |
 | DuckDB | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
 | PostgreSQL | `postgres:16-alpine` | ✅ | connect, ping, DDL+INSERT, SELECT, список баз, таблицы в `public` |
 | Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве |

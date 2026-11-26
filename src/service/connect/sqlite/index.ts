@@ -1,116 +1,212 @@
-import * as child_process from 'child_process';
-import { StreamParser } from './streamParser';
-import { ResultSetParser } from './resultSetParser';
-import { EOL } from 'os';
-import { Result, ResultNew, ResultSet } from "./common";
-import { validateSqliteCommand } from "./sqliteCommandValidation";
-import { FieldInfo } from "../../../common/typeDef";
-import { missingSqliteMessage } from "@/common/sqliteInstall";
-import { platform } from "os";
-import { Global } from "@/common/global";
-import { ConfigKey } from "@/common/constants";
+import { DatabaseSync, StatementSync } from "node:sqlite";
+import { FieldInfo } from "@/common/typeDef";
+import { ResultNew } from "./common";
 
-/** The binary the user pointed at, when the setting is set and usable. */
-function configuredSqliteCommand(): string {
-    try {
-        const configured = Global.getConfig<string>(ConfigKey.SQLITE3_PATH);
-        return configured && configured.trim() ? configured.trim() : null;
-    } catch (error) {
-        // no configuration service (tests, early activation): fall back to PATH
-        return null;
+/** Values SQLite hands back: numbers stay numbers, blobs become buffers. */
+type Row = Record<string, unknown>;
+
+/**
+ * Splits a script into single statements, ignoring semicolons inside strings, quoted
+ * identifiers, bracket identifiers and comments. `prepare()` accepts exactly one
+ * statement, so the split has to happen here.
+ */
+export function splitStatements(sql: string): string[] {
+    const statements: string[] = [];
+    let current = "";
+    let index = 0;
+
+    const push = () => {
+        const statement = current.trim();
+        current = "";
+        if (statement && !isOnlyComments(statement)) {
+            statements.push(statement);
+        }
+    };
+
+    while (index < sql.length) {
+        const char = sql[index];
+        const next = sql[index + 1];
+
+        if (char === "-" && next === "-") {
+            while (index < sql.length && sql[index] !== "\n") current += sql[index++];
+            continue;
+        }
+
+        if (char === "/" && next === "*") {
+            current += char + next;
+            index += 2;
+            while (index < sql.length && !(sql[index] === "*" && sql[index + 1] === "/")) {
+                current += sql[index++];
+            }
+            if (index < sql.length) {
+                current += "*/";
+                index += 2;
+            }
+            continue;
+        }
+
+        if (char === "'" || char === '"' || char === "`") {
+            const quote = char;
+            current += char;
+            index++;
+            while (index < sql.length) {
+                const inner = sql[index];
+                current += inner;
+                if (inner === quote) {
+                    // a doubled quote is an escaped quote, not the end of the literal
+                    if (sql[index + 1] === quote) {
+                        current += sql[index + 1];
+                        index += 2;
+                        continue;
+                    }
+                    index++;
+                    break;
+                }
+                index++;
+            }
+            continue;
+        }
+
+        if (char === "[") {
+            current += char;
+            index++;
+            while (index < sql.length) {
+                current += sql[index];
+                if (sql[index] === "]") {
+                    index++;
+                    break;
+                }
+                index++;
+            }
+            continue;
+        }
+
+        if (char === ";") {
+            // a trigger body holds statements of its own: it ends only after END
+            if (isTrigger(current) && !/\bend\s*$/i.test(current)) {
+                current += char;
+                index++;
+                continue;
+            }
+            push();
+            index++;
+            continue;
+        }
+
+        current += char;
+        index++;
     }
+
+    push();
+    return statements;
 }
 
-class SQLite {
+/** True when the statement is a CREATE TRIGGER, whose body may contain semicolons. */
+function isTrigger(text: string): boolean {
+    return /^\s*create\s+(?:temp\s+|temporary\s+)?trigger\b/i.test(text);
+}
+
+/** True when the text holds nothing but whitespace and comments. */
+function isOnlyComments(text: string): boolean {
+    const stripped = text
+        .replace(/--[^\n]*/g, " ")
+        .replace(/\/\*[\s\S]*?\*\//g, " ");
+    return stripped.trim().length === 0;
+}
+
+/**
+ * A SQLite database opened in this process through the module Node ships.
+ *
+ * There is no server to talk to: the file is the database and this is the engine, so
+ * nothing has to be installed on any platform.
+ */
+export class SQLite {
 
     public readonly dbPath: string;
-    private sqliteCommand!: string;
+    private db?: DatabaseSync;
 
-    constructor(dbPath: string, sqliteCommand?: string) {
+    constructor(dbPath: string) {
         this.dbPath = dbPath;
-        this.setSqliteCommand(sqliteCommand || configuredSqliteCommand());
     }
 
-    query(query: string): Promise<ResultNew | ResultNew[]> {
-        // This used to build a resolved value and drop it (no return), so execution
-        // continued into spawn(undefined, ...) and the user got a low-level spawn
-        // error instead of being told which setting to fill in. Reject rather than
-        // resolve: the caller reads res.rows on success and has a catch for failure.
-        if (!this.sqliteCommand) {
-            return Promise.reject(new Error(missingSqliteMessage(platform())));
+    private open(): DatabaseSync {
+        if (!this.db) {
+            this.db = new DatabaseSync(this.dbPath, { enableForeignKeyConstraints: true });
         }
-        return new Promise((res, rej) => {
-
-
-            let resultSet: Array<Result>;
-            let errorMessage = "";
-            let streamParser = new StreamParser(new ResultSetParser());
-
-            let args = [
-                //dbPath,
-                `-header`, // print the headers before the result rows
-                `-nullvalue`, `NULL`, // print NULL for null values
-                //`-echo`, // print the statement before the result
-                `-cmd`, `.mode tcl`
-            ];
-
-            let proc = child_process.spawn(this.sqliteCommand, args, { stdio: ['pipe', "pipe", "pipe"] });
-            // these next lines are written in the stdin to avoid errors when using unicode characters (see issues #32, #37)
-            proc.stdin.write(`.open '${this.dbPath}'${EOL}`);
-            // recent sqlite3 versions reset the header flag when the output mode is
-            // switched, so "-header" alone no longer prints the header line
-            proc.stdin.write(`.headers on${EOL}`);
-            proc.stdin.write(`.echo on${EOL}`);
-            proc.stdin.end(query);
-
-            proc.stdout.pipe(streamParser).once('done', (data: ResultSet) => {
-                resultSet = data;
-            });
-
-            proc.stderr.on('data', (data) => {
-                errorMessage += data.toString().trim();
-            });
-
-            proc.once('error', (data) => {
-                errorMessage += data;
-            });
-
-            proc.once('close', () => {
-                if (errorMessage) {
-                    rej(new Error(errorMessage))
-                    return;
-                }
-                if (!resultSet) resultSet = [{
-                    stmt: query, rows: [], header: []
-                }];
-                const newResult = resultSet.map(result => {
-                    return {
-                        sql: result.stmt,
-                        fields: result.header.map(head => ({ name: head })) as FieldInfo[],
-                        rows: result.rows.map((row) => {
-                            const obj = {};
-                            for (let i = 0; i < result.header.length; i++) {
-                                const head = result.header[i];
-                                obj[head] = row[i];
-                            }
-                            return obj;
-                        })
-                    }
-                })
-                if (newResult.length == 1) {
-                    res(newResult[0])
-                } else {
-                    res(newResult);
-                }
-            });
-        })
+        return this.db;
     }
 
-    setSqliteCommand(sqliteCommand: string) {
-        this.sqliteCommand = validateSqliteCommand(sqliteCommand);
+    public async query(sql: string, values?: unknown[]): Promise<ResultNew | ResultNew[]> {
+        const db = this.open();
+        // a bind list belongs to one statement, so there is nothing to split
+        const statements = values && values.length ? [sql] : splitStatements(sql);
+        const results = statements.map((statement) => this.run(db, statement, values));
+        if (results.length === 1) {
+            return results[0];
+        }
+        return results.length ? results : [{ sql, fields: [], rows: [] }];
+    }
+
+    private run(db: DatabaseSync, sql: string, values?: unknown[]): ResultNew {
+        const statement: StatementSync = db.prepare(sql);
+        const columns = statement.columns();
+        const params = (values || []) as never[];
+        if (columns.length) {
+            const rows = statement.all(...params).map(toPlainRow);
+            return {
+                sql,
+                fields: columns.map((column) => ({ name: column.name }) as FieldInfo),
+                rows,
+            };
+        }
+        const info = statement.run(...params);
+        return {
+            sql,
+            fields: [],
+            rows: [],
+            affectedRows: Number(info.changes),
+            lastInsertRowid: Number(info.lastInsertRowid),
+        };
+    }
+
+    public begin(): void {
+        this.open().exec("BEGIN");
+    }
+
+    public commit(): void {
+        this.open().exec("COMMIT");
+    }
+
+    public rollback(): void {
+        this.open().exec("ROLLBACK");
+    }
+
+    public close(): void {
+        if (this.db) {
+            this.db.close();
+            this.db = undefined;
+        }
     }
 }
 
-export interface QueryResult { resultSet?: ResultSet; error?: Error; }
+/**
+ * JSON has no bigint and no typed arrays, and the rows travel to the webview as JSON:
+ * convert blobs to buffers (which the dump path already knows how to escape) and
+ * bigints to numbers.
+ */
+function toPlainRow(row: Row): Row {
+    const plain: Row = {};
+    for (const key of Object.keys(row)) {
+        const value = row[key];
+        if (value instanceof Uint8Array) {
+            plain[key] = Buffer.from(value);
+        } else if (typeof value === "bigint") {
+            plain[key] = Number(value);
+        } else {
+            plain[key] = value;
+        }
+    }
+    return plain;
+}
 
 export default SQLite;

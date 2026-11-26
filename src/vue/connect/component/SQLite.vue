@@ -1,11 +1,5 @@
 <template>
   <div class="mt-5">
-    <section class="sqlite-row" v-if="!sqliteState">
-      <el-alert :title="$t('SQLite is not installed')" type="warning" show-icon />
-      <button class="button button--primary" type="button" @click="install">
-        {{ $t('Install') }} SQLite
-      </button>
-    </section>
     <section class="sqlite-row">
       <label class="sqlite-row__label">
         SQLite {{ $t('File Path') }}
@@ -23,12 +17,7 @@
 
 <script>
 export default {
-  props: ["connectionOption", "sqliteState"],
-  methods: {
-    install() {
-      this.$emit("installSqlite");
-    },
-  },
+  props: ["connectionOption"],
 };
 </script>
 

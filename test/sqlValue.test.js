@@ -112,14 +112,14 @@ assert.strictEqual(placeholder("MySQL", 0), "?");
 assert.strictEqual(placeholder("PostgreSQL", 0), "$1");
 assert.strictEqual(placeholder("PostgreSQL", 2), "$3");
 assert.strictEqual(placeholder("Oracle", 1), ":2");
-assert.strictEqual(placeholder("SQLite", 0), null);
+assert.strictEqual(placeholder("SQLite", 0), "?");
 
 assert.strictEqual(supportsBindParameters("MySQL"), true);
 assert.strictEqual(supportsBindParameters("PostgreSQL"), true);
 assert.strictEqual(supportsBindParameters("Redshift"), true);
 assert.strictEqual(supportsBindParameters("DuckDB"), true);
-// SQLite talks to the sqlite3 CLI over stdin, so there is no bind protocol.
-assert.strictEqual(supportsBindParameters("SQLite"), false);
+// node:sqlite binds ? like mysql does
+assert.strictEqual(supportsBindParameters("SQLite"), true);
 assert.strictEqual(supportsBindParameters("TDengine"), false);
 assert.strictEqual(supportsBindParameters("ClickHouse"), false);
 assert.strictEqual(supportsBindParameters("SqlServer"), false);

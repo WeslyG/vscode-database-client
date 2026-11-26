@@ -3,7 +3,6 @@ import { FileManager, FileModel } from "@/common/filesManager"
 import * as vscode from "vscode";
 import { ConnectionManager } from "@/service/connectionManager"
 import { resolve } from "path"
-import { platform } from "os"
 import { Disposable, window, workspace } from "vscode"
 import { Global } from "../../common/global"
 import { Util } from "../../common/util"
@@ -16,10 +15,8 @@ import { ClientManager } from "../ssh/clientManager"
 import { readFileSync, writeFileSync } from "fs"
 import { GlobalState } from "@/common/state"
 import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
-import { missingSqliteMessage, sqliteInstallPlan } from "@/common/sqliteInstall"
 import { TagDecorationProvider } from "@/provider/tagDecorationProvider"
 
-var commandExistsSync = require('command-exists').sync;
 
 export class ConnectService {
 
@@ -34,7 +31,6 @@ export class ConnectService {
                 }
             }
         }
-        let plat: string = platform();
         ViewManager.createWebviewPanel({
             path: "app", title: connectionNode
                 ? vscode.l10n.t("edit")
@@ -49,10 +45,6 @@ export class ConnectService {
                     } else {
                         handler.emit("connect")
                     }
-                    // Windows used to be assumed to have sqlite3, which hid the warning and left the
-                    // user with a query that failed on a missing binary
-                    const exists = commandExistsSync("sqlite3") || commandExistsSync("sqlite");
-                    handler.emit("sqliteState", exists)
                     handler.emit("tags", { tags: TagStore.all(), colors: TAG_COLORS })
                 }).on("tagCreate", async (payload: { name: string; color?: string }) => {
                     try {
@@ -62,15 +54,6 @@ export class ConnectService {
                     } catch (error) {
                         window.showErrorMessage(error?.message || `${error}`)
                     }
-                }).on("installSqlite", () => {
-                    const plan = sqliteInstallPlan(plat, commandExistsSync)
-                    if (!plan.command) {
-                        window.showErrorMessage(plan.error || missingSqliteMessage(plat))
-                        return
-                    }
-                    const terminal = window.createTerminal("installSqlite")
-                    terminal.sendText(plan.command)
-                    terminal.show()
                 }).on("createSqlite", async () => {
                     const uri = await window.showSaveDialog({
                         title: 'Create SQLite database',

@@ -103,6 +103,5 @@
 	"command.log.show": "Show Log",
 	"command.tree.sort": "Sort connections",
 	"config.logLevel": "How much AirDB writes to the Database Client output channel. Off by default; set debug when something is not working.",
-	"config.sqlite3Path": "Path to the sqlite3 executable that SQLite connections run. Leave empty to use sqlite3 from PATH.",
 	"view.filter.name": "Filter"
 }

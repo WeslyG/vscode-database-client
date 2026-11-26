@@ -66,15 +66,17 @@ for (const rel of [
 }
 
 // ---------------------------------------------------------------------------
-// 3. The sqlite driver must not fall through to spawn() without a command.
+// 3. The sqlite driver must not shell out to anything.
 // ---------------------------------------------------------------------------
 {
   const source = code("src/service/connect/sqlite/index.ts");
-  const guard = source.match(/if \(!this\.sqliteCommand\)[\s\S]{0,320}?\n\s*\}/);
-  assert.ok(guard, "the missing-sqlite3 guard should still be present");
-  assert.match(
-    guard[0], /return\s+Promise\.(reject|resolve)/,
-    "the guard must return, otherwise execution reaches spawn(undefined, ...)"
+  assert.ok(
+    source.includes('from "node:sqlite"'),
+    "the connector runs the engine in-process through node:sqlite"
+  );
+  assert.ok(
+    !/child_process|spawn\(/.test(source),
+    "there is no CLI to spawn and no text to parse any more"
   );
 }
 

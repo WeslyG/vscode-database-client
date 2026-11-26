@@ -6,8 +6,8 @@
  *   - `toBindValue` converts a cell's text into the value handed to a driver as a
  *     bind parameter. Preferred: no quoting or escaping is involved at all.
  *   - `quoteLiteral` inlines a value into SQL for the drivers that cannot bind
- *     (sqlite runs through the sqlite3 CLI, TDengine and ClickHouse take no
- *     positional parameters). This is the fallback, not the default.
+ *     (TDengine and ClickHouse take no positional parameters). This is the
+ *     fallback, not the default.
  */
 
 /** Types whose values are written as quoted text. */

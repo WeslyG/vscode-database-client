@@ -16,11 +16,15 @@ export class SqliteConnection extends IConnection {
     query(sql: any, values?: any, callback?: any) {
         if (!callback && values instanceof Function) {
             callback = values;
+            values = undefined;
         }
         const event = new EventEmitter()
-        this.sqlite.query(sql + ";").then(res => {
+        this.sqlite.query(sql, values).then(res => {
             if (Array.isArray(res)) {
                 callback(null, res)
+            } else if (res.affectedRows != null && res.fields.length === 0) {
+                // a statement that changed rows: the query page reports the count
+                callback(null, { affectedRows: res.affectedRows, lastInsertRowid: res.lastInsertRowid }, res.fields)
             } else if (callback) {
                 callback(null, res.rows, res.fields)
             } else {
@@ -50,14 +54,22 @@ export class SqliteConnection extends IConnection {
         this.conneted = true;
     }
     beginTransaction(callback: (err: Error) => void): void {
-        callback(null)
+        try {
+            this.sqlite.begin()
+            callback(null)
+        } catch (error) {
+            callback(error)
+        }
     }
     rollback(): void {
+        this.sqlite.rollback()
     }
     commit(): void {
+        this.sqlite.commit()
     }
     end(): void {
-        // the process is short lived: closing the handle here would race the next command
+        this.conneted = false;
+        this.sqlite.close()
     }
     isAlive(): boolean {
         return this.conneted;

@@ -159,9 +159,7 @@
     <SQLite
       v-else-if="connectionOption.dbType == 'SQLite'"
       :connectionOption="connectionOption"
-      :sqliteState="sqliteState"
       @choose="choose('sqlite')"
-      @installSqlite="installSqlite"
       @create="createSqlite"
     />
     <SSH
@@ -569,7 +567,6 @@ export default {
           },
         },
       },
-      sqliteState: false,
       tags: [],
       tagColors: [],
       newTag: { name: "", color: "" },
@@ -668,9 +665,6 @@ export default {
             break;
         }
         this.$forceUpdate();
-      })
-      .on("sqliteState", (sqliteState) => {
-        this.sqliteState = sqliteState;
       })
       .on("error", (err) => {
         if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
@@ -772,9 +766,6 @@ export default {
       } catch (e) {
         this.initialSnapshot = '';
       }
-    },
-    installSqlite() {
-      vscodeEvent.emit("installSqlite");
     },
     createSqlite() {
       vscodeEvent.emit("createSqlite");
