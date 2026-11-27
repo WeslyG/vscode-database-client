@@ -5,11 +5,11 @@ import IoRedis from "ioredis";
 import { Console } from "../../common/Console";
 
 /**
- * @types/ioredis declares only the promise form of send_command, while the driver
- * also accepts a trailing callback.
+ * The part of ioredis this connector uses for arbitrary commands: `call` takes the
+ * command name and then one argument per parameter.
  */
 interface RedisCommandSender {
-    send_command(command: string, args: string[], callback?: queryCallback): unknown;
+    call(command: string, ...args: string[]): Promise<unknown>;
 }
 
 export class RedisConnection extends IConnection {
@@ -39,10 +39,25 @@ export class RedisConnection extends IConnection {
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
     query(sql: string, values?: unknown, callback?: queryCallback) {
-        const param: string[] = sql.replace(/ +/g, " ").split(' ')
+        if (!callback && typeof values === "function") {
+            callback = values as queryCallback;
+        }
+        const param = sql.trim().replace(/\s+/g, " ").split(" ")
         const command = param.shift() ?? ""
         const sender = this.client as unknown as RedisCommandSender
-        sender.send_command(command, param, callback)
+        // ioredis takes the arguments spread, not as an array: passing an array sent
+        // one stringified argument per command, so SET key value reached the server
+        // as SET key value "" and failed with a syntax error.
+        sender.call(command, ...param).then(
+            (result) => callback?.(null, RedisConnection.asRows(result)),
+            (error: Error) => {
+                if (callback) {
+                    callback(error);
+                } else {
+                    Console.log(`Redis command failed: ${command} ${error.message}`);
+                }
+            }
+        )
     }
     run(callback: (client: IoRedis.Redis) => void) {
 
@@ -72,7 +87,28 @@ export class RedisConnection extends IConnection {
     }
     commit(): void {
     }
+    /**
+     * The result grid draws rows of named cells, while Redis answers with whatever the
+     * command returns: a scalar (GET), an object (HGETALL) or a list (KEYS, LRANGE).
+     */
+    private static asRows(result: unknown): Array<Record<string, unknown>> {
+        if (Array.isArray(result)) {
+            return result.map((item) => (item && typeof item === "object" && !Array.isArray(item)
+                ? item as Record<string, unknown>
+                : { value: item }));
+        }
+        if (result && typeof result === "object") {
+            return [result as Record<string, unknown>];
+        }
+        return [{ value: result }];
+    }
+
     end(): void {
+        // the driver holds the socket open, so a closed connection has to say so
+        this.conneted = false;
+        this.client?.quit().catch(() => {
+            // already gone; nothing to report
+        });
     }
     isAlive(): boolean {
         return this.conneted;

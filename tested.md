@@ -21,7 +21,7 @@
 | SQLite | — (файл) | ✅ | движок в процессе (`node:sqlite`), ничего ставить не нужно: connect, ping, create+insert, select, список таблиц |
 | DuckDB | — (файл) | ✅ | connect, ping, create+insert, select, список таблиц |
 | PostgreSQL | `postgres:16-alpine` | ✅ | connect, ping, DDL+INSERT, SELECT, список баз, таблицы в `public` |
-| Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве |
+| Redis | `redis:7-alpine` | ✅ | connect, ping, список БД, раскрытие `db0`, SCAN ключей, ключи в дереве; `SET`/`GET` через коннектор (было сломано: аргументы уезжали одним массивом, см. «Что починили») |
 | MongoDB | `mongo:8` | ✅ | connect, ping, список БД, раскрытие БД, коллекция `items` в дереве |
 | RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево Queues/Exchanges, объявленная очередь видна |
 | S3 | `bitnamilegacy/minio:latest` — MinIO DEVELOPMENT.2025-05-24T17-08-30Z, arm64 | ✅ | connect, ping, дерево бакетов и объектов, **полный оборот файла**: создание бакета, upload, листинг, download с побайтовым совпадением, чтение в память, copy, delete |
@@ -39,6 +39,14 @@
 
 | База | Образ | Статус | Что проверено |
 |---|---|---|---|
+
+## Повторная проверка после типизации
+
+Проход по `strict` затронул 161 файл, поэтому коннекторы прогнаны заново, тем же
+`scripts/smoke.sh`: SQLite, PostgreSQL, Redis, MongoDB, Cassandra — по 9/9 шагов.
+Нашлось два дефекта, к типам отношения не имеющих: `SET` в Redis не работал никогда
+(аргументы передавались одним массивом), и `end()` не закрывал сокет; в Mongo оставался
+`console.log`. Плюс сам smoke-скрипт считал провал `list tables` ошибкой для баз без таблиц.
 
 ## Что починили по дороге
 

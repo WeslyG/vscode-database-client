@@ -166,7 +166,7 @@ export class QueryUnit {
 
                     });
                 } catch (error) {
-                    console.log(error)
+                    Console.reportError(error)
                 }
             }
         });

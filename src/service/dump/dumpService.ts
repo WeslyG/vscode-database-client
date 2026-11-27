@@ -108,12 +108,10 @@ export class DumpService {
                 const officegen = officegenModule.default
                 var docx = officegen('docx')
                 docx.on('finalize', (written) => {
-                    console.log(
-                        'Finish to create Word file.\nTotal bytes created: ' + written + '\n'
-                    )
+                    Console.debug(`Word file created: ${written} bytes`)
                 })
                 docx.on('error', (err) => {
-                    console.log(err)
+                    Console.reportError(err, 'Word export')
                 })
                 let data = []
                 for (const tableNode of nodes) {
@@ -144,7 +142,7 @@ export class DumpService {
                 docx.createByJson(data)
                 var out = createWriteStream(generatePath.fsPath)
                 out.on('error', function (err) {
-                    console.log(err)
+                    Console.reportError(err, 'Word export')
                 })
                 out.on("close", () => {
                     vscode.window.showInformationMessage(vscode.l10n.t(`Generate {0} document success!`, node.schema), 'open').then(action => {

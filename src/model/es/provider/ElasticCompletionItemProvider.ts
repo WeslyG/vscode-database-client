@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { ElasticMatch } from './ElasticMatch';
 import { ElasticMatches } from './ElasticMatches';
+import { Console } from "@/common/Console";
 
 interface RestEndpointDescription {
     url: {
@@ -87,7 +88,7 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
         else if (this.isPathParamCompletion(esMatch, position))
             return this.providePathParamCompletionItem(esMatch, restSpec);
 
-        console.log(esMatch.Body.Text);
+        Console.debug(`no completion for ${esMatch.Body.Text}`);
         return [];
     }
 

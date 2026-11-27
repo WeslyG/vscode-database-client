@@ -169,7 +169,13 @@ async function main() {
 
         await step("list tables", async () => {
             if (!node.dialect) return "not supported by this dialect";
-            const sql = node.dialect.showTables(options.schema || options.database || node.schema || "");
+            let sql;
+            try {
+                sql = node.dialect.showTables(options.schema || options.database || node.schema || "");
+            } catch (error) {
+                // a dialect without tables (MongoDB) says so by throwing
+                return `not supported by this dialect (${error.message})`;
+            }
             if (!sql) return "not supported by this dialect";
             const names = namesOf(await QueryUnit.queryPromise(alive, sql, false));
             return `${names.length}: ${names.slice(0, 6).join(", ")}`;

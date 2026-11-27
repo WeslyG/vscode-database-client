@@ -12,6 +12,7 @@ import { CommandKey, Node } from "../../interface/node";
 import { EsIndexGroup } from "./esIndexGroupNode";
 import { EsTemplate } from "./esTemplate";
 import * as vscode from "vscode";
+import { Console } from "@/common/Console";
 const extPackage=require("@/../package.json")
 
 /**
@@ -54,7 +55,7 @@ export class EsConnectionNode extends Node {
                 EsConnectionNode.versionMap[this.label]=this.description
                 DbTreeDataProvider.refresh(this)
             }).catch(err=>{
-                console.log(err)
+                Console.log(err)
             })
         }
 

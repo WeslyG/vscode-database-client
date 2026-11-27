@@ -70,7 +70,6 @@ export class MongoConnection extends IConnection {
         if (sql == 'show dbs') {
             this.client.db().admin().listDatabases().then((res) => {
                 callback(null, res.databases.map((db: { name: string }) => ({ Database: db.name })))
-                console.log(res)
             })
         } else {
             try {

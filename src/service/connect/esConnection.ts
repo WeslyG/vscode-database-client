@@ -3,6 +3,7 @@ import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, Row, queryCallback } from "./connection";
 import { EsIndexGroup } from "@/model/es/model/esIndexGroupNode";
+import { Console } from "@/common/Console";
 
 interface EsHit {
     _index?: string;
@@ -82,7 +83,7 @@ export class EsConnection extends IConnection {
                 callback(new Error(reason))
                 return;
             }
-            console.log(err)
+            Console.log(err)
             callback(err)
         })
     }
