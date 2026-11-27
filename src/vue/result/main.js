@@ -1,5 +1,5 @@
 import { createApp } from 'vue';
-import App from './App';
+import App from './App.vue';
 import Contextmenu from './component/Contextmenu';
 import { i18n } from './i18n/index';
 import { installUi } from '../bootstrap/installUi';

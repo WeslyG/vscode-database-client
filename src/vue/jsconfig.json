@@ -1,0 +1,19 @@
+{
+    "//": "The webview is plain JavaScript that the extension's tsconfig never looked at: a typo in a message name or a missing global only showed up when the panel opened. checkJs catches those without demanding types everywhere, so strict stays off here while the extension side keeps it on.",
+    "compilerOptions": {
+        "target": "es2020",
+        "module": "commonjs",
+        "lib": ["es2021", "dom"],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": false,
+        "noImplicitAny": false,
+        "skipLibCheck": true,
+        "moduleResolution": "bundler",
+        "paths": {
+            "@/*": ["../../src/*"]
+        }
+    },
+    "include": ["**/*.js", "**/*.d.ts"]
+}

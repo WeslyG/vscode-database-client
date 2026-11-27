@@ -1,6 +1,6 @@
 import { createApp, h } from 'vue';
-import Contextmenu from './components/Contextmenu';
-import Submenu from './components/Submenu';
+import Contextmenu from './components/Contextmenu.vue';
+import Submenu from './components/Submenu.vue';
 import { COMPONENT_NAME } from './constant';
 
 function mountContextmenu(options, onUnmount) {

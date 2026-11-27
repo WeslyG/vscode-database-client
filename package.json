@@ -705,14 +705,15 @@
     "scripts": {
         "dev": "webpack --progress",
         "clean": "rimraf out",
-        "build": "npm run clean && npm run typecheck && webpack --progress --mode=production",
+        "build": "npm run clean && npm run typecheck && npm run typecheck:webview && webpack --progress --mode=production",
         "lib": "webpack --config webpack.config.lib.js --progress --mode=production",
         "package": "npx vsce package",
         "publish": "npx vsce publish",
         "lint": "oxlint --deny-warnings src",
         "typecheck": "tsc --noEmit",
-        "check": "npm run lint && npm run typecheck && npm test",
-        "test": "node test/run.js"
+        "check": "npm run lint && npm run typecheck && npm run typecheck:webview && npm test",
+        "test": "node test/run.js",
+        "typecheck:webview": "tsc -p src/vue/jsconfig.json"
     },
     "devDependencies": {
         "@antv/g2": "^5.4.8",

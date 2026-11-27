@@ -1,25 +1,25 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
-import App from './App';
+import App from './App.vue';
 import { i18n } from './i18n/index';
 import { installUi } from './bootstrap/installUi';
 
 import '@/../public/theme/auto.css';
 import './tailwind.css';
 
-import connect from './connect';
-import status from './status';
-import design from './design';
-import structDiff from './structDiff';
-import keyView from './redis/keyView';
-import terminal from './redis/terminal';
-import redisStatus from './redis/redisStatus';
+import connect from './connect/index.vue';
+import status from './status/index.vue';
+import design from './design/index.vue';
+import structDiff from './structDiff/index.vue';
+import keyView from './redis/keyView.vue';
+import terminal from './redis/terminal.vue';
+import redisStatus from './redis/redisStatus.vue';
 import kafkaMessageViewer from './kafka/messageViewer.vue';
 import kafkaMessageProducer from './kafka/messageProducer.vue';
 import rabbitmqMessageViewer from './rabbitmq/messageViewer.vue';
 import rabbitmqMessageProducer from './rabbitmq/messageProducer.vue';
-import forward from './forward';
-import sshTerminal from './xterm';
+import forward from './forward/index.vue';
+import sshTerminal from './xterm/index.vue';
 
 const router = createRouter({
   history: createWebHashHistory(),

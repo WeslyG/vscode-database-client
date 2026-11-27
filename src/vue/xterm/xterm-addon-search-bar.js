@@ -11,7 +11,7 @@ function styleInject(css, ref) {
 
   var head = document.head || document.getElementsByTagName('head')[0];
   var style = document.createElement('style');
-  style.type = 'text/css';
+  style.setAttribute('type', 'text/css');
 
   if (insertAt === 'top') {
     if (head.firstChild) {
@@ -23,8 +23,10 @@ function styleInject(css, ref) {
     head.appendChild(style);
   }
 
-  if (style.styleSheet) {
-    style.styleSheet.cssText = css;
+  // styleSheet is the old IE way of filling a <style>; it is not in the DOM typings
+  var legacySheet = /** @type {any} */ (style).styleSheet;
+  if (legacySheet) {
+    legacySheet.cssText = css;
   } else {
     style.appendChild(document.createTextNode(css));
   }
@@ -121,7 +123,8 @@ class SearchBarAddon {
         let styleElement = document.getElementById(ADDON_MARKER_NAME);
         if (!styleElement) {
             styleElement = document.createElement('style');
-            styleElement.type = 'text/css';
+            // the type attribute is not in the DOM typings and is not needed by any browser
+            styleElement.setAttribute('type', 'text/css');
             styleElement.id = ADDON_MARKER_NAME;
             document.getElementsByTagName('head')[0].appendChild(styleElement);
         }
