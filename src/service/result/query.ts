@@ -3,6 +3,7 @@ import { Util } from "@/common/util"
 import { ConnectionManager } from "@/service/connectionManager"
 import { EsQuery, EsRequest } from "@/model/es/esRequest"
 import { ServiceManager } from "@/service/serviceManager"
+import { queryTitle } from "./queryTitle"
 import { basename, extname } from "path"
 import { ViewColumn, window } from "vscode"
 import { Trans } from "@/common/trans"
@@ -14,7 +15,7 @@ import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
 import { ExportContext } from "../export/exportContext"
 import { QueryOption, QueryUnit } from "../queryUnit"
-import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult } from "./queryResponse"
+import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult, RunResponse } from "./queryResponse"
 import { TableNode } from "../../model/main/tableNode"
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
@@ -75,18 +76,20 @@ export class QueryPage {
         }
         await QueryPage.adaptData(queryParam);
         const type = this.keepSingle(queryParam);
+        // the tab says what it holds: a table, a collection, an index, or the statement's
+        // own target. "Query" for all of them made the tabs indistinguishable.
+        const title = (queryParam.res as DataResponse).table
+            || queryTitle((queryParam.res as RunResponse).sql)
+            || vscode.l10n.t('Query');
 
         ViewManager.createWebviewPanel({
             singlePage: true,
             splitView: this.isActiveSql(queryParam.queryOption),
-            path: 'result', title: vscode.l10n.t('Query'), type,
+            path: 'result', title, type,
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: async (handler) => {
                 handler.on("init", () => {
-                    const table = (queryParam.res as DataResponse).table;
-                    if (table) {
-                        handler.panel.title = table;
-                    }
+                    handler.panel.title = title;
                     queryParam.res.transId = Trans.transId;
                     queryParam.res.viewId = queryParam.queryOption?.viewId;
                     handler.emit(queryParam.type, {
