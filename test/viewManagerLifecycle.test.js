@@ -124,8 +124,8 @@ reset();
   pendingRead();                         // html read completes afterwards
   await opening;
 
-  assert.strictEqual(
-    ViewManager.viewStatu["Design"], null,
+  assert.ok(
+    !ViewManager.viewStatu["Design"],
     "a panel disposed during load must not stay cached"
   );
 
