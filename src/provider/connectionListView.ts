@@ -41,6 +41,22 @@ interface MenuEntry {
 const EXPANDED_KEY = "dbclient.list.expanded";
 
 /**
+ * Which open branches have to be fetched again.
+ *
+ * A refresh caused by one node - a table whose columns were reloaded, a folder that just got
+ * a file - only concerns that node and what is under it. Rebuilding every branch made the
+ * whole tree blink whenever something under a single table changed, so with a changed node
+ * the rest is left to the panel, which keeps what it already has.
+ */
+export function branchesToRefresh(expanded: Iterable<string>, changed?: string): string[] {
+    const all = [...expanded];
+    if (!changed) {
+        return all;
+    }
+    return all.filter((uid) => uid === changed || uid.startsWith(`${changed}/`));
+}
+
+/**
  * The connection list, drawn by a webview instead of a TreeView.
  *
  * A TreeView cannot be styled, cannot hold a search box and cannot show tags the way we
@@ -88,8 +104,8 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
 
         // the node tree is the data source: when it changes, the visible rows follow
         const provider = DbTreeDataProvider.instances[0];
-        provider?.onDidChangeTreeData(() => {
-            void this.refreshRows();
+        provider?.onDidChangeTreeData((element?: Node) => {
+            void this.refreshRows(element);
         });
     }
 
@@ -183,14 +199,26 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
      * Re-pushes the visible rows and every open branch.
      *
      * A branch can only be filled once its parent's rows have arrived: the webview attaches
-     * children by looking the uid up in the rows it already has. Pushing them all at once -
-     * and in no particular order - left the deeper branches empty, which read as the tree
-     * collapsing after every action. So: parents first, one at a time.
+     * children by looking the uid up in the rows it already has, so the waves go shallowest
+     * first.
+     *
+     * When the tree reports a single changed node, only its branch is re-pushed. A refresh
+     * caused by something under one table used to rebuild every open branch, which the eye
+     * reads as the whole tree collapsing and coming back.
      */
-    private async refreshRows(): Promise<void> {
+    private async refreshRows(element?: Node): Promise<void> {
         await this.pushRoot();
-        for (const uid of this.orderedExpanded()) {
-            await this.pushChildren(uid);
+        const changed = element ? ConnectionListView.idOf(element) : undefined;
+        const uids = branchesToRefresh(this.orderedExpanded(), changed);
+        // siblings in one wave, parents before children: a serial round-trip per branch made
+        // a table with many columns visibly rebuild itself one level at a time
+        const waves = new Map<number, string[]>();
+        for (const uid of uids) {
+            const depth = uid.split("/").length;
+            waves.set(depth, [...(waves.get(depth) || []), uid]);
+        }
+        for (const depth of [...waves.keys()].sort((left, right) => left - right)) {
+            await Promise.all((waves.get(depth) || []).map((uid) => this.pushChildren(uid)));
         }
     }
 

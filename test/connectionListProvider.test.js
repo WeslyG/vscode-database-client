@@ -8,7 +8,7 @@ const { Global } = requireTs("src/common/global.ts");
 const { DbTreeDataProvider } = requireTs("src/provider/treeDataProvider.ts");
 const { TagStore } = requireTs("src/service/tag/tagStore.ts");
 const { DatabaseCache } = requireTs("src/service/common/databaseCache.ts");
-const { ConnectionListView } = requireTs("src/provider/connectionListView.ts");
+const { ConnectionListView, branchesToRefresh } = requireTs("src/provider/connectionListView.ts");
 const vscode = require("vscode");
 
 function fakeContext() {
@@ -138,6 +138,23 @@ async function run() {
     const before = view.posted.length;
     await send(view, { type: "expand", uid: "no-such-node" });
     assert.strictEqual(view.posted.length, before, "an unknown node is ignored instead of crashing");
+
+    // --- a refresh caused by one node only re-pushes that node's branch
+    // rebuilding every branch made the whole tree blink whenever something under a single
+    // table changed, so only the changed branch is fetched again
+    const connection = "key@@host@9042#docker-cassandra";
+    const keyspace = `${connection}/demo`;
+    const table = `${keyspace}/Table`;
+    const column = `${table}/customers`;
+    const other = "key@@host@9200#docker-elasticsearch";
+    const openBranches = [connection, keyspace, table, column, other];
+
+    assert.deepStrictEqual(branchesToRefresh(openBranches, table), [table, column], "the changed node and what is under it");
+    assert.deepStrictEqual(branchesToRefresh(openBranches, column), [column], "a leaf refreshes alone");
+    assert.deepStrictEqual(branchesToRefresh(openBranches), openBranches, "a refresh with no node covers every open branch");
+    assert.deepStrictEqual(branchesToRefresh(openBranches, "elsewhere"), [], "a branch that is not open is not pushed");
+    // a uid that merely shares a prefix is a different branch
+    assert.deepStrictEqual(branchesToRefresh([`${table}x/columns`], table), [], "prefix matching stops at a separator");
 
     // --- the context menu comes from the menu file, with readable titles
     await send(view, { type: "menu", uid: mongo.uid, x: 10, y: 20 });
