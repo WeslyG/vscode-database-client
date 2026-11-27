@@ -3,6 +3,15 @@ import { AddColumnParam } from "./param/addColumnParam";
 import { UpdateColumnParam } from "./param/updateColumnParam";
 import { UpdateTableParam } from "./param/updateTableParam";
 
+/**
+ * Dialects return `null` when the backend has no equivalent statement.
+ * The declared return type stays `string` because callers pass the result
+ * straight into execute(), while the `null` value itself is asserted by tests.
+ */
+export function noStatement(): string {
+    return null as unknown as string;
+}
+
 export abstract class SqlDialect {
     dropIndex(table: string, indexName: string): string {
         throw new Error("Method not implemented.");
@@ -13,9 +22,9 @@ export abstract class SqlDialect {
     updateColumnSql(updateColumnParam: UpdateColumnParam): string {
         throw new Error("Method not implemented.");
     }
-    showIndex(database: string, table: string): string { return null; }
-    createIndex(createIndexParam: CreateIndexParam): string { return null };
-    showDatabases(): string { return null; }
+    showIndex(database: string, table: string): string { return noStatement(); }
+    createIndex(createIndexParam: CreateIndexParam): string { return noStatement() };
+    showDatabases(): string { return noStatement(); }
     abstract updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string;
     abstract showSchemas(): string;
     abstract showTables(database: string): string;
@@ -46,7 +55,7 @@ export abstract class SqlDialect {
     abstract variableList(): string;
     abstract statusList(): string;
     pingDataBase(database: string): string {
-        return null;
+        return noStatement();
     }
     dropTriggerTemplate(name: string): string {
         return `DROP TRIGGER IF EXISTS ${name}`

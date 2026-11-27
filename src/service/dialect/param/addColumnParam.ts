@@ -4,5 +4,5 @@ export interface AddColumnParam {
     columnName: string;
     columnType: string;
     nullable: boolean;
-    defaultValue: any;
+    defaultValue: string | number | boolean | null;
 }

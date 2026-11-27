@@ -11,7 +11,7 @@ import { DelimiterHolder } from "./common/delimiterHolder"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
-import { IConnection } from "./connect/connection"
+import { IConnection, queryCallback } from "./connect/connection"
 import { FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { SQLParser } from "@/provider/parser/sqlParser"
@@ -23,11 +23,11 @@ export class QueryUnit {
         return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
     }
 
-    public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: any[]): Promise<QueryResult<T>> {
+    public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: unknown[]): Promise<QueryResult<T>> {
         const startedAt = Date.now();
         Console.debug(`sql: ${QueryUnit.preview(sql)}${values && values.length ? ` [${values.length} binds]` : ""}`);
         return new Promise((resolve, reject) => {
-            const handler = (err: Error, rows, fields, total) => {
+            const handler: queryCallback = (err, rows, fields, total) => {
                 if (err) {
                     if (showError) {
                         Console.log(`Execute sql fail : ${sql}`);
@@ -37,7 +37,8 @@ export class QueryUnit {
                     reject(err);
                 } else {
                     Console.debug(`sql ok in ${Date.now() - startedAt}ms, ${Array.isArray(rows) ? rows.length : 0} row(s)`);
-                    resolve(({ rows, fields, total }));
+                    // the caller's T describes the row shape it asked for
+                    resolve(({ rows: rows as T, fields, total }));
                 }
             };
             // Only take the bind path when there is something to bind: several drivers
@@ -107,7 +108,7 @@ export class QueryUnit {
                     ) {
                         queryOptionCrt.viewId = 'Query'
                     } else {
-                        queryOptionCrt.viewId = viewId + sqlIndex;
+                        queryOptionCrt.viewId = String(viewId + sqlIndex);
                     }
                 }
                 QueryPage.send({connection: connectionNode, type: MessageType.RUN, queryOption: queryOptionCrt, res: { sql } as RunResponse });
@@ -130,9 +131,10 @@ export class QueryUnit {
                             vscode.commands.executeCommand(CodeCommand.Refresh);
                         }
 
-                        if (data.affectedRows) {
+                        const affectedRows = (data as { affectedRows?: number } | undefined)?.affectedRows;
+                        if (affectedRows) {
                             QueryPage.send({ connection: connectionNode, type: MessageType.DML, queryOption: queryOptionCrt,
-                                    res: { sql, costTime, affectedRows: data.affectedRows } as DMLResponse });
+                                    res: { sql, costTime, affectedRows } as DMLResponse });
                             return;
                         }
 
@@ -152,7 +154,7 @@ export class QueryUnit {
                             const lastEle = data[data.length - 1]
                             if (data.length > 2 && Util.is(lastEle, 'ResultSetHeader') && Util.is(data[0], 'TextRow')) {
                                 data = data[data.length - 2]
-                                fields = fields[fields.length - 2] as any as FieldInfo[]
+                                fields = fields![fields!.length - 2] as unknown as FieldInfo[]
                                 QueryPage.send({ connection: connectionNode, type: MessageType.DATA, queryOption: queryOptionCrt,
                                     res: { sql, costTime, data, fields, total } as DataResponse });
                                 return;
@@ -178,7 +180,7 @@ export class QueryUnit {
      * Rolls back and rejects on the first failure, so a batch cannot leave half of
      * the user's edits applied.
      */
-    public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: any[] }>) {
+    public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: unknown[] }>) {
         return new Promise((resolve, reject) => {
             // A failed BEGIN used to be ignored, which ran the batch unwrapped.
             connection.beginTransaction(async (err) => {
@@ -203,7 +205,7 @@ export class QueryUnit {
 
     }
 
-    private static getSqlFromEditor(connectionNode: Node, runAll: boolean): string {
+    private static getSqlFromEditor(connectionNode: Node, runAll?: boolean): string {
         if (!vscode.window.activeTextEditor) {
             throw new Error(vscode.l10n.t("No SQL file selected!"));
 
@@ -230,12 +232,14 @@ export class QueryUnit {
 }
 
 export interface QueryResult<T> {
-    rows: T; fields: FieldInfo[];
+    rows: T;
+    /** undefined for statements that do not return a result set */
+    fields?: FieldInfo[];
     total?: number;
 }
 
 export interface QueryOption {
-    viewId?: any;
+    viewId?: string;
     split?: boolean;
     recordHistory?: boolean;
     viewMode?: 'result' | 'workspace';

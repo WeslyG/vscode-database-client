@@ -30,7 +30,7 @@ export function resolvePrivateKey(sshConfig: SSHConfig): Buffer | undefined {
     try {
         return readFileSync(keyPath);
     } catch (err) {
-        throw new Error(vscode.l10n.t(`Cannot read private key {0}: {1}`, keyPath, err?.message || err));
+        throw new Error(vscode.l10n.t(`Cannot read private key {0}: {1}`, keyPath, err instanceof Error ? err.message : String(err)));
     }
 }
 

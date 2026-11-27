@@ -9,7 +9,7 @@ import { ComplectionChain, ComplectionContext } from "../complectionContext";
 
 export class TableChain implements ComplectionChain {
 
-    public async getComplection(context: ComplectionContext): Promise<vscode.CompletionItem[]> {
+    public async getComplection(context: ComplectionContext): Promise<vscode.CompletionItem[] | null> {
         
         const current=context.currentToken?.content
         if (current == ".") {
@@ -50,7 +50,7 @@ export class TableChain implements ComplectionChain {
         });
     }
 
-    private async getNodeList(inputWord: string) {
+    private async getNodeList(inputWord?: string): Promise<TableNode[]> {
 
         let lcp = ConnectionManager.tryGetConnection();
         if (!lcp) return [];
@@ -64,10 +64,11 @@ export class TableChain implements ComplectionChain {
 
         // Get current schema view and table childrens.
         const groupNodes = await lcp.getChildren();
-        let nodeList = []
+        const nodeList: TableNode[] = []
         for (const groupNode of groupNodes) {
             if (groupNode instanceof TableGroup || groupNode instanceof ViewGroup) {
-                nodeList.push(...await groupNode.getChildren());
+                const children = await groupNode.getChildren() as TableNode[];
+                nodeList.push(...children);
             }
         }
         return nodeList;

@@ -5,6 +5,7 @@ import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
 import { CopyAble } from "../interface/copyAble";
 import { Node } from "../interface/node";
+import { NodeUtil } from "../nodeUtil";
 
 export class UserNode extends Node implements CopyAble {
 
@@ -39,7 +40,7 @@ export class UserNode extends Node implements CopyAble {
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop user {0} ?`, this.username), async () => {
             this.execute(`DROP user ${this.username}`).then(() => {
                 vscode.window.showInformationMessage(vscode.l10n.t(`Drop user {0} success!`, this.username));
-                this.parent.setChildCache(null)
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent);
             });
         })

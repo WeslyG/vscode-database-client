@@ -2,7 +2,7 @@ import { Global } from "./global";
 import * as vscode from "vscode";
 
 export class GlobalState {
-    public static update(key: string, value: any): Thenable<void> {
+    public static update(key: string, value: unknown): Thenable<void> {
         key = getKey(key)
         return Global.context.globalState.update(key, value)
     }

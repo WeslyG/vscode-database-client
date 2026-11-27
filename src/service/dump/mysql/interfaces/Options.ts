@@ -126,7 +126,7 @@ interface DumpOptions {
      * Explicitly set to false to not include function in the dump.
      * Defaults to including the function.
      */
-    function?: null | FunctionDumpOptions;
+    function?: false | FunctionDumpOptions;
 }
 
 interface Options {

@@ -10,7 +10,7 @@ export class ElasticCodeLensProvider implements vscode.CodeLensProvider {
 
         var esMatches = new ElasticMatches(vscode.window.activeTextEditor)
 
-        var ret = [];
+        const ret: vscode.CodeLens[] = [];
 
         esMatches.Matches.forEach(em => {
             if (em.Error.Text == null) {

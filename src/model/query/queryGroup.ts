@@ -25,7 +25,7 @@ export class QueryGroup extends Node {
         return queries
     }
 
-    readdir(path: string): string[] {
+    readdir(path: string): string[] | null {
         try {
             return readdirSync(path)
         } catch (error) {

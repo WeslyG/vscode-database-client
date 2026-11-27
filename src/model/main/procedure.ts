@@ -4,6 +4,7 @@ import { Util } from "../../common/util";
 import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
 import { Node } from "../interface/node";
+import { NodeUtil } from "../nodeUtil";
 
 
 export class ProcedureNode extends Node {
@@ -21,7 +22,7 @@ export class ProcedureNode extends Node {
     }
 
     public async showSource() {
-        this.execute<any[]>(this.dialect.showProcedureSource(this.schema, this.name))
+        this.execute<Record<string, string>[]>(this.dialect!.showProcedureSource(this.schema, this.name))
             .then((procedDtails) => {
                 const procedDtail = procedDtails[0];
                 const source = procedDtail?.['Create Procedure'] || procedDtail?.CREATE_SQL;
@@ -42,7 +43,7 @@ export class ProcedureNode extends Node {
 
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop procedure {0} ? `, this.name), async () => {
             this.execute(`DROP procedure ${this.wrap(this.name)}`).then(() => {
-                this.parent.setChildCache(null)
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent)
                 vscode.window.showInformationMessage(`Drop procedure ${this.name} success!`)
             })

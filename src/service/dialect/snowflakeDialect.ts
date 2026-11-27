@@ -230,14 +230,14 @@ $$
 $$;`;
     }
 
-    private defaultSql(defaultValue: string): string {
+    private defaultSql(defaultValue: string | number | boolean | null): string {
         if (!defaultValue || defaultValue == "null") {
             return "";
         }
         if (defaultValue == "''" || defaultValue == "CURRENT_TIMESTAMP") {
             return ` DEFAULT ${defaultValue}`;
         }
-        return ` DEFAULT '${this.quoteLiteral(defaultValue)}'`;
+        return ` DEFAULT '${this.quoteLiteral(String(defaultValue))}'`;
     }
 
     private objectName(schema: string, object: string): string {

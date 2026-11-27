@@ -7,10 +7,27 @@ import { Node } from "@/model/interface/node";
 import { ExportService } from "@/service/export/exportService";
 import { QueryUnit } from "@/service/queryUnit";
 import { ServiceManager } from "@/service/serviceManager";
+import { ExportContext } from "@/service/export/exportContext";
+
+/** Payload of the "execute" message sent by the workspace webview. */
+interface SqlMessage {
+    sql: string;
+}
+
+/** Payload of the "next" message: the SQL to page plus the target page. */
+interface NextPageMessage extends SqlMessage {
+    pageNum: number;
+    pageSize: number;
+}
+
+/** Payload of the "export" message: the export options chosen in the webview. */
+interface ExportMessage {
+    option: ExportContext;
+}
 
 export interface QueryWorkspaceMessage {
     type: MessageType | string;
-    content: any;
+    content: object;
 }
 
 export class QueryWorkspacePage {
@@ -48,27 +65,27 @@ export class QueryWorkspacePage {
                             viewId,
                         });
                     }
-                }).on("execute", (params) => {
+                }).on<SqlMessage>("execute", (params) => {
                     QueryUnit.runQuery(params.sql, connection, {
                         viewId,
                         split: false,
                         recordHistory: true,
                         viewMode: "workspace",
                     });
-                }).on("next", async (params) => {
+                }).on<NextPageMessage>("next", async (params) => {
                     const executeTime = new Date().getTime();
                     const sql = ServiceManager.getPageService(connection.dbType).build(params.sql, params.pageNum, params.pageSize);
                     connection.execute(sql).then((rows) => {
                         const costTime = new Date().getTime() - executeTime;
                         handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
                     });
-                }).on("export", (params) => {
+                }).on<ExportMessage>("export", (params) => {
                     this.getExportService().export({ ...params.option, dbOption: connection }).then(() => {
                         handler.emit("EXPORT_DONE");
                     });
-                }).on("changePageSize", (pageSize) => {
+                }).on<number>("changePageSize", (pageSize) => {
                     Global.updateConfig(ConfigKey.DEFAULT_LIMIT, pageSize);
-                }).on("copy", value => {
+                }).on<string>("copy", value => {
                     Util.copyToBoard(value);
                 });
             },

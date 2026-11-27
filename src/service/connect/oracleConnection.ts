@@ -1,11 +1,27 @@
 import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { IConnection, queryCallback } from "./connection";
-import { adaptOracleResult } from "./oracleResultAdapter";
+import { adaptOracleResult, OracleExecuteResult } from "./oracleResultAdapter";
+
+interface OracleConnectionLike {
+    callTimeout?: number;
+    execute(sql: string, binds: unknown, options: { outFormat: unknown; autoCommit: boolean }): Promise<OracleExecuteResult>;
+    rollback(): Promise<unknown>;
+    commit(): Promise<unknown>;
+    close(): Promise<unknown>;
+}
+
+interface OracleConnectionConfig {
+    user: string;
+    password?: string;
+    connectString: string;
+    connectTimeout?: number;
+    transportConnectTimeout?: number;
+}
 
 type OracleDbModule = {
-    OUT_FORMAT_OBJECT: any;
-    getConnection(config: any): Promise<any>;
+    OUT_FORMAT_OBJECT: unknown;
+    getConnection(config: OracleConnectionConfig): Promise<OracleConnectionLike>;
 };
 
 function loadOracleDb(): OracleDbModule {
@@ -13,11 +29,11 @@ function loadOracleDb(): OracleDbModule {
 }
 
 export class OracleConnection extends IConnection {
-    private connection: any;
+    private connection: OracleConnectionLike | null = null;
     private inTransaction = false;
-    private readonly connectionConfig: any;
+    private readonly connectionConfig: OracleConnectionConfig;
     private readonly requestTimeout: number;
-    private oracleDb: OracleDbModule;
+    private oracleDb!: OracleDbModule;
 
     constructor(node: Node, private readonly oracleDbLoader: () => OracleDbModule = loadOracleDb) {
         super();
@@ -43,7 +59,7 @@ export class OracleConnection extends IConnection {
         return !this.dead && !!this.connection;
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         const oracledb = this.getOracleDb();
         oracledb.getConnection(this.connectionConfig)
             .then((connection) => {
@@ -55,15 +71,15 @@ export class OracleConnection extends IConnection {
             })
             .catch((err) => {
                 this.dead = true;
-                callback(err);
+                callback(err instanceof Error ? err : new Error(String(err)));
             });
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = {};
         }
 
@@ -100,19 +116,20 @@ export class OracleConnection extends IConnection {
 
             callback(null, adapted.results, adapted.fields);
         }).catch((err) => {
-            if (this.isFatalError(err)) {
+            const error = err instanceof Error ? err : new Error(String(err));
+            if (this.isFatalError(error)) {
                 this.dead = true;
             }
             if (callback) {
-                callback(err);
+                callback(error);
             }
-            event.emit("error", err.message || err);
+            event.emit("error", error.message || error);
         });
 
         return event;
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         this.inTransaction = true;
         callback(null);
     }
@@ -154,8 +171,8 @@ export class OracleConnection extends IConnection {
         this.connection = null;
     }
 
-    private isFatalError(err: any): boolean {
-        const errorNum = err?.errorNum;
+    private isFatalError(err: unknown): boolean {
+        const errorNum = (err as { errorNum?: number })?.errorNum;
         return errorNum == 28 || errorNum == 3113 || errorNum == 3114 || errorNum == 3135 || errorNum == 1012;
     }
 

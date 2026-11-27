@@ -19,16 +19,16 @@ const extPackage=require("@/../package.json")
  */
 export class EsConnectionNode extends Node {
 
-    private static versionMap = {}
+    private static versionMap: Record<string, string> = {}
     public iconPath: string|ThemeIcon = path.join(Constants.RES_PATH, "icon/elasticsearch.svg");
     public contextValue: string = ModelType.ES_CONNECTION;
     constructor(readonly key: string, readonly parent: Node) {
         super(key)
         this.init(parent)
         if(compareVersions(extPackage.version,'3.6.6')===1){
-            this.label = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}`;
+            this.label = (this.usingSSH) ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}`;
         }else{
-            this.label = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.port}`;
+            this.label = (this.usingSSH) ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}@${this.port}`;
         }
 
         if (parent.name) {
@@ -49,7 +49,7 @@ export class EsConnectionNode extends Node {
         if (EsConnectionNode.versionMap[this.label]) {
             this.description = EsConnectionNode.versionMap[this.label]
         } else {
-            this.execute<any>('get /').then(res => {
+            this.execute<{ version: { number: string } }>('get /').then(res => {
                 this.description=`version: ${res.version.number}`
                 EsConnectionNode.versionMap[this.label]=this.description
                 DbTreeDataProvider.refresh(this)

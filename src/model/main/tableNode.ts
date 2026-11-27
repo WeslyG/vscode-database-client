@@ -12,7 +12,15 @@ import { CopyAble } from "../interface/copyAble"
 import { Node } from "../interface/node"
 import { ColumnNode } from "../other/columnNode"
 import { InfoNode } from "../other/infoNode"
+import { NodeUtil } from "../nodeUtil"
 import { TableGroup } from "./tableGroup"
+import { AddColumnParam } from "../../service/dialect/param/addColumnParam"
+import { UpdateColumnParam } from "../../service/dialect/param/updateColumnParam"
+
+type DesignChange =
+    | (AddColumnParam & { actionType: "addColumnSql" })
+    | (UpdateColumnParam & { actionType: "updateColumnSql" })
+    | { actionType: "execute"; sql: string }
 
 export class TableNode extends Node implements CopyAble {
 
@@ -24,7 +32,7 @@ export class TableNode extends Node implements CopyAble {
     constructor(readonly meta: TableMeta, readonly parent: TableGroup) {
         super(`${meta.name}`)
         this.table = meta.name
-        this.pined = meta.pined
+        this.pined = meta.pined ?? false
         if (!this.pined) {
             this.iconPath=new vscode.ThemeIcon("split-horizontal");
         } else {
@@ -61,7 +69,7 @@ export class TableNode extends Node implements CopyAble {
         if (columnNodes && !isRresh) {
             return columnNodes;
         }
-        return this.execute<ColumnMeta[]>(this.dialect.showColumns(this.schema, this.table))
+        return this.execute<ColumnMeta[]>(this.dialect!.showColumns(this.schema, this.table))
             .then((columns) => {
                 columnNodes = columns.map<ColumnNode>((column, index) => {
                     return new ColumnNode(this.table, column, this, index);
@@ -75,14 +83,14 @@ export class TableNode extends Node implements CopyAble {
     }
 
     public addColumnTemplate() {
-        QueryUnit.showSQLTextDocument(this, this.dialect.addColumn(this.wrap(this.table)), Template.alter);
+        QueryUnit.showSQLTextDocument(this, this.dialect!.addColumn(this.wrap(this.table)), Template.alter);
     }
 
-    public async showSource(open = true) {
+    public async showSource(open = true): Promise<string | null> {
         let sql: string;
         if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.SQLITE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE) {
-            const sourceResule = await this.execute<any[]>(this.dialect.showTableSource(this.schema, this.table))
-            const sourceRow = sourceResule[0] || {};
+            const sourceResule = await this.execute<Record<string, unknown>[]>(this.dialect!.showTableSource(this.schema, this.table))
+            const sourceRow: Record<string, unknown> = sourceResule[0] || {};
             const sourceKey = Object.keys(sourceRow).find((key) => /create.*table/i.test(key));
             const sourceKeyValue = sourceKey ? sourceRow[sourceKey] : null;
             sql = (sourceRow['Create Table'] || sourceRow['create_table'] || sourceKeyValue || Object.values(sourceRow)[0] || "") as string;
@@ -128,7 +136,7 @@ export class TableNode extends Node implements CopyAble {
 
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop table {0} ? `, this.table), async () => {
             this.execute(`DROP TABLE ${this.wrap(this.table)}`).then(() => {
-                this.parent.setChildCache(null)
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent);
                 vscode.window.showInformationMessage(`Drop table ${this.table} success!`);
             });
@@ -154,7 +162,7 @@ export class TableNode extends Node implements CopyAble {
                 await this.execute(sql)
                 handler.emit("success")
             } catch (error) {
-                handler.emit("error", vscode.l10n.t(error.message))
+                handler.emit("error", vscode.l10n.t(error instanceof Error ? error.message : String(error)))
             }
         }
         let type = this.key + this.schema + '-design-' + this.table;
@@ -165,9 +173,10 @@ export class TableNode extends Node implements CopyAble {
                 handler.on("init", () => {
                     handler.emit('route', 'design')
                 }).on("route-design", async () => {
-                    const result = await this.execute(this.dialect.showIndex(this.schema, this.table))
-                    let primaryKey: string;
-                    const columnList = (await this.getChildren()).map((columnNode: ColumnNode) => {
+                    const result = await this.execute(this.dialect!.showIndex(this.schema, this.table))
+                    let primaryKey: string | undefined;
+                    const columnList = (await this.getChildren()).map((child) => {
+                        const columnNode = child as ColumnNode;
                         if (columnNode.isPrimaryKey) {
                             primaryKey = columnNode.column.name;
                         }
@@ -176,46 +185,43 @@ export class TableNode extends Node implements CopyAble {
                         return columnNode.column;
                     });
                     handler.emit('design-data', { indexs: result, table: this.table, comment: this.meta.comment, columnList, primaryKey, dbType: this.dbType })
-                }).on("updateTable", async ({ newTableName, newComment }) => {
-                    const sql = this.dialect.updateTable({ table: this.table, newTableName, comment: this.meta.comment, newComment });
+                }).on<{ newTableName: string; newComment: string }>("updateTable", async ({ newTableName, newComment }) => {
+                    const sql = this.dialect!.updateTable({ table: this.table, newTableName, comment: this.meta.comment, newComment });
                     await executeAndRefresh(sql, handler)
-                    this.parent.setChildCache(null)
+                    NodeUtil.clearChildCache(this.parent)
                     this.table = newTableName;
                     this.meta.comment = newComment;
-                    this.provider.reload(this.parent)
-                }).on("addColumnSql", async (addColumnParam) => {
-                    const sql = this.dialect.addColumnSql(addColumnParam);
+                    this.provider?.reload(this.parent)
+                }).on<AddColumnParam>("addColumnSql", async (addColumnParam) => {
+                    const sql = this.dialect!.addColumnSql(addColumnParam);
                     await executeAndRefresh(sql, handler)
-                    this.setChildCache(null)
-                    this.provider.reload(this.parent)
-                }).on("updateColumnSql", async (updateColumnParam) => {
-                    const sql = this.dialect.updateColumnSql(updateColumnParam);
+                    NodeUtil.clearChildCache(this)
+                    this.provider?.reload(this.parent)
+                }).on<UpdateColumnParam>("updateColumnSql", async (updateColumnParam) => {
+                    const sql = this.dialect!.updateColumnSql(updateColumnParam);
                     await executeAndRefresh(sql, handler)
-                    this.setChildCache(null)
-                    this.provider.reload(this.parent)
-                }).on("dropIndex", async indexName => {
-                    const sql = this.dialect.dropIndex(this.table, indexName);
+                    NodeUtil.clearChildCache(this)
+                    this.provider?.reload(this.parent)
+                }).on<string>("dropIndex", async indexName => {
+                    const sql = this.dialect!.dropIndex(this.table, indexName);
                     await executeAndRefresh(sql, handler)
-                }).on("execute", async sql => {
+                }).on<string>("execute", async sql => {
                     await executeAndRefresh(sql, handler)
-                    this.setChildCache(null)
-                    this.parent.setChildCache(null)
-                    this.provider.reload(this.parent)
-                }).on("createIndex", async ({ column, type, indexType }) => {
-                    const sql = this.dialect.createIndex({ column, type, indexType, table: this.wrap(this.table) });
+                    NodeUtil.clearChildCache(this)
+                    NodeUtil.clearChildCache(this.parent)
+                    this.provider?.reload(this.parent)
+                }).on<{ column: string; type: string; indexType: string }>("createIndex", async ({ column, type, indexType }) => {
+                    const sql = this.dialect!.createIndex({ column, type, indexType, table: this.wrap(this.table) });
                     await executeAndRefresh(sql, handler)
-                }).on("saveDesign", async (changeList) => {
+                }).on<DesignChange[]>("saveDesign", async (changeList) => {
                     let sql = '';
-                    // @ts-ignore
                     changeList.forEach(element => {
                         switch (element.actionType) {
                             case 'addColumnSql':
-                                // @ts-ignore
-                                sql = sql + this.dialect.addColumnSql(element);
+                                sql = sql + this.dialect!.addColumnSql(element);
                                 break;
                             case 'updateColumnSql':
-                                // @ts-ignore
-                                sql = sql + this.dialect.updateColumnSql(element);
+                                sql = sql + this.dialect!.updateColumnSql(element);
                                 break;
                             case 'execute':
                                 sql = sql + element.sql;
@@ -225,8 +231,8 @@ export class TableNode extends Node implements CopyAble {
                         }
                     });
                     await executeAndRefresh(sql, handler)
-                    this.setChildCache(null)
-                    this.provider.reload(this.parent)
+                    NodeUtil.clearChildCache(this)
+                    this.provider?.reload(this.parent)
                 })
             })
         })
@@ -235,14 +241,14 @@ export class TableNode extends Node implements CopyAble {
 
     public async openInNew() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
-        const sql = this.dialect.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
-        QueryUnit.runQuery(sql, this, { viewId: new Date().getTime() });
+        const sql = this.dialect!.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
+        QueryUnit.runQuery(sql, this, { viewId: String(new Date().getTime()) });
         ConnectionManager.changeActive(this)
     }
 
     public async openTable() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
-        const sql = this.dialect.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
+        const sql = this.dialect!.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
         QueryUnit.runQuery(sql, this);
         ConnectionManager.changeActive(this)
     }
@@ -262,8 +268,8 @@ ROW_FORMAT : ${meta.row_format}
             this
                 .getChildren()
                 .then((children: Node[]) => {
-                    const childrenNames = children.map((child: any) => "\n    " + this.wrap(child.column.name));
-                    const childrenValues = children.map((child: any) => "\n    $" + child.column.name);
+                    const childrenNames = children.map((child) => "\n    " + this.wrap((child as ColumnNode).column.name));
+                    const childrenValues = children.map((child) => "\n    $" + (child as ColumnNode).column.name);
                     let sql = `insert into \n  ${this.wrap(this.table)} `;
                     sql += `(${childrenNames.toString().replace(/,/g, ", ")}\n  )\n`;
                     sql += "values\n  ";
@@ -282,11 +288,11 @@ ROW_FORMAT : ${meta.row_format}
 
     }
 
-    public deleteSqlTemplate(): any {
+    public deleteSqlTemplate(): void {
         this
             .getChildren()
             .then((children: Node[]) => {
-                const keysNames = children.filter((child: any) => child.column.key).map((child: any) => child.column.name);
+                const keysNames = children.filter((child) => (child as ColumnNode).column.key).map((child) => (child as ColumnNode).column.name);
 
                 const where = keysNames.map((name: string) => `${this.wrap(name)} = \$${name}`);
 
@@ -300,8 +306,8 @@ ROW_FORMAT : ${meta.row_format}
         this
             .getChildren()
             .then((children: Node[]) => {
-                const keysNames = children.filter((child: any) => child.column.key).map((child: any) => child.column.name);
-                const childrenNames = children.filter((child: any) => !child.column.key).map((child: any) => child.column.name);
+                const keysNames = children.filter((child) => (child as ColumnNode).column.key).map((child) => (child as ColumnNode).column.name);
+                const childrenNames = children.filter((child) => !(child as ColumnNode).column.key).map((child) => (child as ColumnNode).column.name);
 
                 const sets = childrenNames.map((name: string) => `${name} = ${name}`);
                 const where = keysNames.map((name: string) => `${name} = '${name}'`);
@@ -316,10 +322,10 @@ ROW_FORMAT : ${meta.row_format}
 
         const primaryKey = MockRunner.primaryKeyMap[this.uid];
         if (primaryKey != null) {
-            const count = await this.execute(`select max(${primaryKey}) max from ${this.wrap(this.table)}`);
+            const count = await this.execute<Record<string, unknown>[]>(`select max(${primaryKey}) max from ${this.wrap(this.table)}`);
             if (count && count[0]?.max) {
                 const max = count[0].max;
-                return Number.isInteger(max) || max.match(/^\d+$/) ? max : 0;
+                return (Number.isInteger(max) || String(max).match(/^\d+$/) ? max : 0) as number;
             }
         }
 

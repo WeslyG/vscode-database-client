@@ -11,7 +11,7 @@ import { ConnectionManager } from "@/service/connectionManager";
 
 export class NodeFinder {
 
-    public static async findNodes(schema: string, table: string, ...types: ModelType[]): Promise<Node[]> {
+    public static async findNodes(schema: string | null, table: string | null, ...types: ModelType[]): Promise<Node[]> {
 
         let lcp = ConnectionManager.tryGetConnection();
         if (!lcp) return [];
@@ -27,7 +27,7 @@ export class NodeFinder {
         for (const type of types) {
             switch (type) {
                 case ModelType.COLUMN:
-                    nodeList.push(...(await lcp.getByRegion(table)?.getChildren()))
+                    nodeList.push(...(await lcp.getByRegion(table ?? undefined)?.getChildren())!)
                     break;
                 case ModelType.SCHEMA:
                     if (!lcp || !lcp?.parent?.getChildren) { break; }
@@ -36,23 +36,23 @@ export class NodeFinder {
                     break;
                 case ModelType.TABLE:
                     if(lcp instanceof ConnectionNode) break;
-                    nodeList.push(...await groupNodes.find(n => n instanceof TableGroup).getChildren())
+                    nodeList.push(...await groupNodes.find(n => n instanceof TableGroup)!.getChildren())
                     break;
                 case ModelType.VIEW:
                     if(lcp instanceof ConnectionNode) break;
-                    nodeList.push(...await groupNodes.find(n => n instanceof ViewGroup).getChildren())
+                    nodeList.push(...await groupNodes.find(n => n instanceof ViewGroup)!.getChildren())
                     break;
                 case ModelType.PROCEDURE:
                     if(lcp instanceof ConnectionNode) break;
-                    nodeList.push(...await groupNodes.find(n => n instanceof ProcedureGroup).getChildren())
+                    nodeList.push(...await groupNodes.find(n => n instanceof ProcedureGroup)!.getChildren())
                     break;
                 case ModelType.TRIGGER:
                     if(lcp instanceof ConnectionNode) break;
-                    nodeList.push(...await groupNodes.find(n => n instanceof TriggerGroup).getChildren())
+                    nodeList.push(...await groupNodes.find(n => n instanceof TriggerGroup)!.getChildren())
                     break;
                 case ModelType.FUNCTION:
                     if(lcp instanceof ConnectionNode) break;
-                    nodeList.push(...await groupNodes.find(n => n instanceof FunctionGroup).getChildren())
+                    nodeList.push(...await groupNodes.find(n => n instanceof FunctionGroup)!.getChildren())
                     break;
             }
         }

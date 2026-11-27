@@ -13,9 +13,30 @@ export interface ZooKeeperConfig {
     requestTimeout: number;
 }
 
-export type ZooKeeperClientFactory = (connectionString: string, options: any) => any;
+export interface ZooKeeperClientOptions {
+    sessionTimeout: number;
+    spinDelay: number;
+    retries: number;
+}
 
-function parseNumber(value: any, defaultValue: number): number {
+/**
+ * The client object as used here; node-zookeeper-client ships without declarations.
+ */
+export interface ZooKeeperClientLike {
+    addAuthInfo(scheme: string, auth: Buffer): void;
+    on(event: string, listener: () => void): void;
+    once(event: string, listener: () => void): void;
+    removeListener(event: string, listener: () => void): void;
+    connect(): void;
+    close(): void;
+    getChildren(path: string, callback: (error: Error | null, children: string[]) => void): void;
+    getData(path: string, callback: (error: Error | null, data: Buffer | string) => void): void;
+    exists(path: string, callback: (error: Error | null, stat: unknown) => void): void;
+}
+
+export type ZooKeeperClientFactory = (connectionString: string, options: ZooKeeperClientOptions) => ZooKeeperClientLike;
+
+function parseNumber(value: unknown, defaultValue: number): number {
     const parsed = parseInt(String(value == null || value === "" ? defaultValue : value), 10);
     return Number.isFinite(parsed) ? parsed : defaultValue;
 }
@@ -35,7 +56,7 @@ export function joinZooKeeperPath(parentPath: string, childName: string): string
     return normalizeZooKeeperPath(`${normalizeZooKeeperPath(parentPath)}/${child}`);
 }
 
-function createConnectionString(node: Node | any, port: number): string {
+function createConnectionString(node: Node, port: number): string {
     const connectionUrl = String(node.connectionUrl || "").trim();
     if (connectionUrl) return connectionUrl;
 
@@ -48,7 +69,7 @@ function createConnectionString(node: Node | any, port: number): string {
         .join(",");
 }
 
-export function createZooKeeperConfig(node: Node | any): ZooKeeperConfig {
+export function createZooKeeperConfig(node: Node): ZooKeeperConfig {
     const port = parseNumber(node.port, 2181);
     const user = node.user || "";
     const password = node.password || "";
@@ -64,7 +85,7 @@ export function createZooKeeperConfig(node: Node | any): ZooKeeperConfig {
 
 export class ZooKeeperConnection extends IConnection {
     private readonly config: ZooKeeperConfig;
-    private readonly client: any;
+    private readonly client: ZooKeeperClientLike;
     private connected = false;
 
     constructor(
@@ -90,13 +111,13 @@ export class ZooKeeperConnection extends IConnection {
     }
 
     query(_sql: string, callback?: queryCallback): void | EventEmitter;
-    query(_sql: string, _values: any, callback?: queryCallback): void | EventEmitter;
-    query(_sql: any, values?: any, callback?: any): void | EventEmitter {
-        const cb = callback || (values instanceof Function ? values : null);
+    query(_sql: string, _values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(_sql: string, values?: unknown, callback?: queryCallback): void | EventEmitter {
+        const cb = callback || (values instanceof Function ? values as queryCallback : null);
         if (cb) cb(new Error("ZooKeeper connection does not support SQL query."));
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         let completed = false;
         let timer: NodeJS.Timeout;
 
@@ -136,7 +157,7 @@ export class ZooKeeperConnection extends IConnection {
         this.client.connect();
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(new Error("ZooKeeper connection does not support transactions."));
     }
 
@@ -183,8 +204,8 @@ export class ZooKeeperConnection extends IConnection {
         });
     }
 
-    getStat(path: string): Promise<any> {
-        return this.withRequestTimeout<any>((resolve, reject) => {
+    getStat(path: string): Promise<unknown> {
+        return this.withRequestTimeout<unknown>((resolve, reject) => {
             this.client.exists(normalizeZooKeeperPath(path), (error, stat) => {
                 if (error) {
                     reject(error);
@@ -195,7 +216,7 @@ export class ZooKeeperConnection extends IConnection {
         });
     }
 
-    private withRequestTimeout<T>(runner: (resolve: (value: T) => void, reject: (error: any) => void) => void): Promise<T> {
+    private withRequestTimeout<T>(runner: (resolve: (value: T) => void, reject: (error: unknown) => void) => void): Promise<T> {
         return new Promise<T>((resolve, reject) => {
             let completed = false;
             const timer = setTimeout(() => {
@@ -210,7 +231,7 @@ export class ZooKeeperConnection extends IConnection {
                 clearTimeout(timer);
                 resolve(value);
             };
-            const fail = (error: any) => {
+            const fail = (error: unknown) => {
                 if (completed) return;
                 completed = true;
                 clearTimeout(timer);

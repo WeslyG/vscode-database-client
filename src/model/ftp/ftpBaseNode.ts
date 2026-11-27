@@ -9,9 +9,9 @@ export class FtpBaseNode extends Node {
         super(label)
     }
 
-    public async getClient(): Promise<Client> {
+    public async getClient(): Promise<Client.FtpClient> {
         const ftpConnection = await ConnectionManager.getConnection(this.connectionNode()) as FTPConnection
-        return ftpConnection.getClient()
+        return ftpConnection.getClient() as Client.FtpClient
     }
 
     /**

@@ -3,14 +3,19 @@ import { ConnectionManager } from "@/service/connectionManager";
 import * as vscode from "vscode";
 import { HoverProvider } from "vscode";
 
+/** One row of the dialect's "show create table" result. */
+interface TableSourceRow {
+    "Create Table": string;
+}
+
 export class TableInfoHoverProvider implements HoverProvider {
 
-    public async provideHover(document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken): Promise<vscode.Hover> {
+    public async provideHover(document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken): Promise<vscode.Hover | null> {
 
         const tableName = document.getText(document.getWordRangeAtPosition(position));
         const tableNode = ConnectionManager.tryGetConnection()?.getByRegion(tableName) as TableNode
 
-        const sourceCode = await tableNode?.execute<any[]>(tableNode.dialect.showTableSource(tableNode.schema, tableNode.table))
+        const sourceCode = await tableNode?.execute<TableSourceRow[]>(tableNode.dialect!.showTableSource(tableNode.schema, tableNode.table))
         if (sourceCode) {
             const args = [{ sql: `SELECT * FROM ${tableNode.table}` }];
             const runCommandUri = vscode.Uri.parse(`command:dbclient.runQuery?${encodeURIComponent(JSON.stringify(args))}`);

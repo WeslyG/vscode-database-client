@@ -24,7 +24,7 @@ export class FTPConnectionNode extends FtpBaseNode {
             this.iconPath = new vscode.ThemeIcon("server");
         }
         if (this.contextValue == ModelType.FTP_CONNECTION) {
-            this.label = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.port}`;
+            this.label = (this.usingSSH) ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}@${this.port}`;
             if (parent.name) {
                 this.name = parent.name
                 const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true)
@@ -74,7 +74,7 @@ export class FTPConnectionNode extends FtpBaseNode {
         Util.copyToBoard(this.host)
     }
 
-    public newFile(): any {
+    public newFile(): void {
         vscode.window.showInputBox().then(async input => {
             if (input) {
                 const client = await this.getClient()
@@ -91,7 +91,7 @@ export class FTPConnectionNode extends FtpBaseNode {
         })
     }
 
-    public newFolder(): any {
+    public newFolder(): void {
         vscode.window.showInputBox().then(async input => {
             if (input) {
                 const client = await this.getClient()
@@ -106,7 +106,7 @@ export class FTPConnectionNode extends FtpBaseNode {
         })
     }
 
-    upload(): any {
+    upload(): void {
         vscode.window.showOpenDialog({ canSelectFiles: true, canSelectMany: false, canSelectFolders: false, openLabel: "Select Upload Path" })
             .then(async uri => {
                 if (uri) {
@@ -126,7 +126,7 @@ export class FTPConnectionNode extends FtpBaseNode {
             })
     }
 
-    delete(): any {
+    delete(): void {
         vscode.window.showQuickPick(["YES", "NO"], { canPickMany: false }).then(async str => {
             if (str == "YES") {
                 const client = await this.getClient()
@@ -157,7 +157,8 @@ export class FTPConnectionNode extends FtpBaseNode {
             }
         }
 
-        return [].concat(folderList.sort((a, b) => a.label.localeCompare(b.label)))
+        const result: Node[] = [];
+        return result.concat(folderList.sort((a, b) => a.label.localeCompare(b.label)))
             .concat(fileList.sort((a, b) => a.label.localeCompare(b.label)));
     }
 

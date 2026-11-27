@@ -48,11 +48,11 @@ export class RedisFolderNode extends RedisBaseNode {
 
     public async delete() {
         Util.confirm(vscode.l10n.t(`Are you sure you want to delete folder {0} ? `, this.label), async () => {
-            const client = await this.getClient();
+            const client = (await this.getClient())!;
             for (const child of this.childens) {
                 await client.del(child) 
             }
-            this.provider.reload()
+            this.provider?.reload()
         })
     }
 

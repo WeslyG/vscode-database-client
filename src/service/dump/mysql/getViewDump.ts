@@ -2,6 +2,10 @@ import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { SchemaDumpOptions } from './interfaces/Options';
 
+interface ShowCreateView {
+    'Create View': string;
+}
+
 
 export async function getViewDump(node: Node, sessionId: string, options: Required<SchemaDumpOptions>, views: Array<string>): Promise<string> {
 
@@ -10,7 +14,9 @@ export async function getViewDump(node: Node, sessionId: string, options: Requir
     }
     const output = views.map(async (view) => {
         try {
-            const r = await node.execute(node.dialect.showViewSource(node.schema, view), sessionId)
+            const dialect = node.dialect;
+            if (!dialect) { return false; }
+            const r = await node.execute<ShowCreateView[]>(dialect.showViewSource(node.schema, view), sessionId)
             const res = r[0]
             let schema = res['Create View']
             if (!options.engine) {

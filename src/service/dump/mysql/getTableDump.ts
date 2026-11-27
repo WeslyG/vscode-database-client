@@ -6,7 +6,7 @@ import { SchemaDumpOptions } from './interfaces/Options'
 export async function getTableDump(node: Node, sessionId: string, options: Required<SchemaDumpOptions>, tables: Array<string>): Promise<string> {
     if (tables.length == 0) return '';
     const createStatements = tables.map(async (table) => {
-        let schema = await node.getByRegion<TableNode>(table).showSource(false);
+        let schema = (await node.getByRegion<TableNode>(table)!.showSource(false)) ?? "";
         if (!options.engine) {
             schema = schema.replace(/ENGINE\s*=\s*\w+ /, '');
         }

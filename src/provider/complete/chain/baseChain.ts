@@ -1,13 +1,13 @@
 import { ModelType } from "@/common/constants";
 import { Node } from "@/model/interface/node";
 import { CompletionItem, CompletionItemKind, SnippetString } from "vscode";
-import { ComplectionChain, ComplectionContext } from "../complectionContext";
+import { ComplectionChain, ComplectionContext, ComplectionResult } from "../complectionContext";
 import { NodeFinder } from "../nodeFinder";
 
 export abstract class BaseChain implements ComplectionChain {
     protected needStop: boolean = false;
     protected functionList: CompletionItem[] = this.strToComplection(["CHAR_LENGTH", "CONCAT", "NOW", "DATE_ADD", "DATE_SUB", "MAX", "COUNT", "MIN", "SUM", "AVG", "LENGTH", "IF", "IFNULL", "MD5", "SHA", "CURRENT_DATE", "DATE_FORMAT", "CAST", "TRIM", "LAST_INSERT_ID", "MOD"], CompletionItemKind.Function, '($1)');
-    abstract getComplection(context: ComplectionContext): CompletionItem[] | Promise<CompletionItem[]>;
+    abstract getComplection(context: ComplectionContext): ComplectionResult;
     stop(): boolean {
         return this.needStop;
     }
@@ -22,7 +22,7 @@ export abstract class BaseChain implements ComplectionChain {
             return completionItem;
         })
     }
-    protected async findNodes(schema: string, table: string, kind: CompletionItemKind, ...types: ModelType[]): Promise<CompletionItem[]> {
+    protected async findNodes(schema: string | null, table: string | null, kind: CompletionItemKind, ...types: ModelType[]): Promise<CompletionItem[]> {
         const nodes = await NodeFinder.findNodes(schema, table, ...types)
         return this.nodeToComplection(nodes, kind)
     }

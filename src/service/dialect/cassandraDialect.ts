@@ -2,7 +2,7 @@ import { CreateIndexParam } from "./param/createIndexParam";
 import { AddColumnParam } from "./param/addColumnParam";
 import { UpdateColumnParam } from "./param/updateColumnParam";
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect } from "./sqlDialect";
+import { SqlDialect, noStatement } from "./sqlDialect";
 
 /**
  * CQL dialect. Cassandra is not SQL: statements that have no CQL equivalent
@@ -12,7 +12,7 @@ export class CassandraDialect extends SqlDialect {
     showDatabases(): string {
         // Cassandra has keyspaces, not databases; ConnectionNode asks for
         // schemas for this type.
-        return null;
+        return noStatement();
     }
 
     showSchemas(): string {
@@ -57,7 +57,7 @@ export class CassandraDialect extends SqlDialect {
     }
 
     pingDataBase(database: string): string {
-        if (!database) return null;
+        if (!database) return noStatement();
         return `USE ${this.identifier(database)}`;
     }
 

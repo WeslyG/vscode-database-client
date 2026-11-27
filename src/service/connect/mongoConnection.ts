@@ -1,31 +1,32 @@
 import * as fs from "fs";
 import { Node } from "@/model/interface/node";
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
-import { IConnection, queryCallback } from "./connection";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 
 export class MongoConnection extends IConnection {
-    private conneted: boolean;
-    private client: MongoClient;
+    private conneted!: boolean;
+    private client!: MongoClient;
     private option: MongoClientOptions;
     constructor(private node: Node) {
         super()
         this.option = {
             connectTimeoutMS: this.node.connectTimeout || 5000, waitQueueTimeoutMS: this.node.requestTimeout,
             ssl: this.node.useSSL, sslValidate: false,
-            sslCert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
-            sslKey: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
+            sslCert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : undefined,
+            sslKey: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : undefined,
         } as MongoClientOptions;
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         let url=this.node.connectionUrl;
         if (url) {
           this.option = { useNewUrlParser: true}
         } else {
           url = `mongodb://${this.node.host}:${this.node.port}`;
           if (this.node.user || this.node.password) {
-            const escapedUser = encodeURIComponent(this.node.user)
-            const escapedPassword = encodeURIComponent(this.node.password)
+            const escapedUser = encodeURIComponent(String(this.node.user))
+            const escapedPassword = encodeURIComponent(String(this.node.password))
             url = `mongodb://${escapedUser}:${escapedPassword}@${this.node.host}:${this.node.port}`;
           }
         }
@@ -44,7 +45,7 @@ export class MongoConnection extends IConnection {
     }
 
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
     }
     rollback(): void {
     }
@@ -57,14 +58,18 @@ export class MongoConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: any, callback?: queryCallback): void;
-    async query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void;
+    async query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
+        }
+        if (!callback) {
+            // results are only delivered through the callback
+            return;
         }
         if (sql == 'show dbs') {
             this.client.db().admin().listDatabases().then((res) => {
-                callback(null, res.databases.map((db: any) => ({ Database: db.name })))
+                callback(null, res.databases.map((db: { name: string }) => ({ Database: db.name })))
                 console.log(res)
             })
         } else {
@@ -84,24 +89,24 @@ export class MongoConnection extends IConnection {
                     this.handleSearch(sql, result, callback)
                 }
             } catch (error) {
-                callback(error)
+                callback(error instanceof Error ? error : new Error(String(error)))
             }
         }
     }
 
 
 
-    private async handleSearch(sql: any, data: any, callback: any) {
-        let fields = null;
+    private async handleSearch(sql: string, data: Record<string, unknown>[], callback: queryCallback) {
+        let fields: FieldInfo[] | null = null;
 
-        let rows = data.map((document: any) => {
+        let rows = data.map((document: Record<string, unknown>) => {
             if (!fields) {
                 fields = [];
                 for (const key in document) {
-                    fields.push({ name: key, type: 'text', nullable: 'YES' });
+                    fields.push({ name: key, type: 'text', nullable: 'YES' } as unknown as FieldInfo);
                 }
             }
-            let row = {};
+            let row: Row = {};
             for (const key in document) {
                 row[key] = document[key];
                 if (row[key] instanceof MObjectId) {

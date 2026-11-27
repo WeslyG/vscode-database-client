@@ -27,7 +27,7 @@ export class XtermTerminal implements TerminalService {
     /** sshUrl -> panelType that openPath should reuse (the most recently ready one) */
     private static activeByUrl = new Map<string, string>();
     /** sshUrl -> terminal currently being opened, so rapid clicks share one terminal */
-    private static opening = new Map<string, Promise<Hanlder>>();
+    private static opening = new Map<string, Promise<Hanlder | null>>();
     private static panelSeq = 0;
 
     private getSshUrl(sshConfig: SSHConfig): string {
@@ -37,7 +37,7 @@ export class XtermTerminal implements TerminalService {
     public async openPath(sshConfig: SSHConfig, fullPath: string) {
 
         const sshUrl = this.getSshUrl(sshConfig);
-        const cd = (handler: Hanlder) => { if (handler) { handler.emit('path', fullPath) } };
+        const cd = (handler: Hanlder | null) => { if (handler) { handler.emit('path', fullPath) } };
 
         const live = XtermTerminal.activeSession(sshUrl);
         if (live && this.reveal(live)) {
@@ -60,7 +60,7 @@ export class XtermTerminal implements TerminalService {
      * Opens a terminal and resolves once its shell is ready, or with null when the
      * panel is closed or the connection fails before that happens.
      */
-    public async openMethod(sshConfig: SSHConfig): Promise<Hanlder> {
+    public async openMethod(sshConfig: SSHConfig): Promise<Hanlder | null> {
 
         const sshUrl = this.getSshUrl(sshConfig);
         // Always a fresh type: deriving it from the session map raced with the SSH
@@ -68,10 +68,10 @@ export class XtermTerminal implements TerminalService {
         // single-page reuse branch and tore the listeners off the live terminal.
         const panelType = `${sshUrl}#${++XtermTerminal.panelSeq}`;
 
-        let settle: (handler: Hanlder) => void;
-        const ready = new Promise<Hanlder>(resolve => { settle = resolve });
+        let settle: (handler: Hanlder | null) => void;
+        const ready = new Promise<Hanlder | null>(resolve => { settle = resolve });
         XtermTerminal.opening.set(sshUrl, ready);
-        const done = (handler: Hanlder) => {
+        const done = (handler: Hanlder | null) => {
             if (XtermTerminal.opening.get(sshUrl) === ready) {
                 XtermTerminal.opening.delete(sshUrl);
             }
@@ -91,7 +91,7 @@ export class XtermTerminal implements TerminalService {
             })
         } catch (err) {
             vscode.window.showErrorMessage(
-                vscode.l10n.t(`Open terminal failed: {0}`, err?.message || err)
+                vscode.l10n.t(`Open terminal failed: {0}`, err instanceof Error ? err.message : String(err))
             );
             done(null);
         }
@@ -99,7 +99,7 @@ export class XtermTerminal implements TerminalService {
         return ready;
     }
 
-    private handlerEvent(panelType: string, sshUrl: string, handler: Hanlder, sshConfig: SSHConfig, done: (handler: Hanlder) => void) {
+    private handlerEvent(panelType: string, sshUrl: string, handler: Hanlder, sshConfig: SSHConfig, done: (handler: Hanlder | null) => void) {
 
         const fontSize = vscode.workspace.getConfiguration("terminal.integrated").get("fontSize", 16)
 
@@ -115,12 +115,12 @@ export class XtermTerminal implements TerminalService {
             done(null);
         })
 
-        let dataBuffer = [];
+        let dataBuffer: Buffer[] = [];
         handler.on("init", () => {
             handler.emit("route", 'sshTerminal')
         }).on("route-sshTerminal", () => {
             handler.emit("terminalConfig", { fontSize })
-        }).on("initTerminal", (content) => {
+        }).on<{ cols: number; rows: number }>("initTerminal", (content) => {
             handler.emit('connecting', `connecting ${sshConfig.username}@${sshConfig.host}...\n`);
             let termCols: number, termRows: number;
             if (content) {
@@ -130,7 +130,7 @@ export class XtermTerminal implements TerminalService {
             const client = new Client()
             session.client = client
             const end = () => { client.end(); XtermTerminal.drop(session); }
-            const SSHerror = (message: string, err: any) => {
+            const SSHerror = (message: string, err: Error | null) => {
                 handler.emit('ssherror', (err) ? `${message}: ${err.message}` : message);
                 end();
                 done(null);
@@ -145,20 +145,20 @@ export class XtermTerminal implements TerminalService {
                     }
                     handler.emit('header', '')
                     handler.emit('status', 'SSH CONNECTION ESTABLISHED')
-                    handler.on('data', (data: string) => {
+                    handler.on<string>('data', (data) => {
                         stream.write(data)
-                    }).on('resize', (data) => {
+                    }).on<{ rows: number; cols: number; height: number; width: number }>('resize', (data) => {
                         stream.setWindow(data.rows, data.cols, data.height, data.width)
-                    }).on('openLink', uri => {
+                    }).on<string>('openLink', uri => {
                         vscode.env.openExternal(vscode.Uri.parse(uri));
                     }).on('dispose', () => {
                         end()
                     })
-                    stream.on('data', (data) => {
+                    stream.on('data', (data: Buffer) => {
                         handler.emit('data', data.toString('utf-8'));
                         dataBuffer = dataBuffer.concat(data)
                     })
-                    stream.on('close', (code, signal) => {
+                    stream.on('close', (code: number | null, signal: string | null) => {
                         handler.emit('ssherror', 'ssh serssion is close.')
                         end()
                     })
@@ -178,7 +178,7 @@ export class XtermTerminal implements TerminalService {
             try {
                 client.connect(buildConnectConfig(sshConfig))
             } catch (err) {
-                SSHerror(err?.message || String(err), null)
+                SSHerror(err instanceof Error ? err.message : String(err), null)
             }
         }).on('openLog', async () => {
             const filePath = sshConfig.username + '@' + sshConfig.host
@@ -193,9 +193,10 @@ export class XtermTerminal implements TerminalService {
 
     }
 
-    private static activeSession(sshUrl: string): TerminalSession {
+    private static activeSession(sshUrl: string): TerminalSession | null {
         const panelType = this.activeByUrl.get(sshUrl);
-        return panelType ? this.sessions.get(panelType) : null;
+        if (!panelType) { return null; }
+        return this.sessions.get(panelType) ?? null;
     }
 
     private static drop(session: TerminalSession) {

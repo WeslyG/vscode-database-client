@@ -1,12 +1,29 @@
 import axios, { AxiosRequestConfig } from "axios";
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 import { EsIndexGroup } from "@/model/es/model/esIndexGroupNode";
+
+interface EsHit {
+    _index?: string;
+    _type?: string;
+    _id?: string;
+    _score?: number;
+    _source?: Record<string, unknown>;
+    highlight?: Record<string, unknown[]>;
+}
+
+interface EsSearchResponse {
+    hits: {
+        hits: EsHit[];
+        total: number | { value: number };
+    };
+}
 
 export class EsConnection extends IConnection {
 
     private url: string;
-    private conneted: boolean;
+    private conneted!: boolean;
     constructor(private opt: Node) {
         super()
         this.url = opt.esUrl || opt.host
@@ -16,10 +33,14 @@ export class EsConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: any, callback?: queryCallback): void;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
+        }
+        if (!callback) {
+            // results are only delivered through the callback, there is no streaming path
+            return;
         }
         const splitIndex = sql.indexOf('\n')
         let [type, path] = (splitIndex == -1 ? sql : sql.substring(0, splitIndex)).split(' ')
@@ -47,7 +68,7 @@ export class EsConnection extends IConnection {
                 return;
             }
             if (data.count) {
-                callback(null, [{ count: data.count }], [{ name: 'count', nullable: 'YES' }])
+                callback(null, [{ count: data.count }], [{ name: 'count', nullable: 'YES' } as unknown as FieldInfo])
             } else if (data.items || data?.result == 'created' || data?.result == 'updated' || data?.result == 'deleted') {
                 callback(null, { affectedRows: data.items ? data.items.length : 1 })
             } else if (data?.hits?.hits) {
@@ -81,17 +102,17 @@ export class EsConnection extends IConnection {
             }
         }
     }
-    private async handleSearch(path: any, data: any, callback: any) {
-        let fields = null;
+    private async handleSearch(path: string, data: EsSearchResponse, callback: queryCallback) {
+        let fields: FieldInfo[] | null = null;
 
-        let rows = data.hits.hits.map((hit: any) => {
+        let rows = data.hits.hits.map((hit: EsHit) => {
             if (!fields) {
                 fields = [];
                 for (const key in hit._source) {
-                    fields.push({ name: key, type: 'text', nullable: 'YES' });
+                    fields.push({ name: key, type: 'text', nullable: 'YES' } as unknown as FieldInfo);
                 }
             }
-            let row = { _index: hit._index, _type: hit._type, _id: hit._id, _score: hit._score };
+            let row: Row = { _index: hit._index, _type: hit._type, _id: hit._id, _score: hit._score };
             for (const key in hit._source) {
                 row[key] = hit._source[key];
                 if (row[key] instanceof Object) {
@@ -100,7 +121,11 @@ export class EsConnection extends IConnection {
             }
             if (hit.highlight) {
                 for (const key in hit.highlight) {
-                    row[key] = hit.highlight[key].map((hv: any) => (hv instanceof Object) ? JSON.stringify(hv) : hv).join(",")
+                    row[key] = hit.highlight[key].map((hv: unknown) => {
+                        if (hv instanceof Object) return JSON.stringify(hv);
+                        // join() renders null and undefined as an empty string
+                        return hv == null ? "" : String(hv);
+                    }).join(",")
                 }
             }
             return row;
@@ -108,13 +133,17 @@ export class EsConnection extends IConnection {
         if (!fields) {
             const indexName = path.split('/')[1];
             const indexNode = (await new EsIndexGroup(this.opt).getChildren()).filter(node => node.label == indexName)[0]
-            fields = (await indexNode?.getChildren())?.map((node: any) => { return { name: node.label, type: node.type, nullable: 'YES' }; }) as any;
+            fields = (await indexNode?.getChildren())?.map((node: { label?: unknown; type?: unknown }) => {
+                return { name: node.label, type: node.type, nullable: 'YES' };
+            }) as unknown as FieldInfo[];
         }
-        fields.unshift({ name: "_id" }, { name: "_score" });
-        callback(null, rows, fields, data.hits.total.value || data.hits.total);
+        fields = fields ?? [];
+        fields.unshift({ name: "_id" } as unknown as FieldInfo, { name: "_score" } as unknown as FieldInfo);
+        const total = typeof data.hits.total === "number" ? data.hits.total : data.hits.total.value;
+        callback(null, rows, fields, total);
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         const config = {};
         this.bindAuth(config)
         axios.get(`${this.url}/_cluster/health`, config).then(res => {
@@ -125,7 +154,7 @@ export class EsConnection extends IConnection {
         })
 
     }
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
     }
     rollback(): void {
     }

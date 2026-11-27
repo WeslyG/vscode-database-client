@@ -29,7 +29,9 @@ async function getTriggerDump(node: Node, sessionId: string, options: Required<T
     }
     const output = triggers.map(async trigger => {
         try {
-            const r = await node.execute(node.dialect.showTriggerSource(node.schema, trigger), sessionId)
+            const dialect = node.dialect;
+            if (!dialect) { return false; }
+            const r = await node.execute<ShowCreateTrigger[]>(dialect.showTriggerSource(node.schema, trigger), sessionId)
             const res = r[0]
             let sql = `${res['SQL Original Statement']}`;
             if (!options.definer) {
@@ -37,7 +39,7 @@ async function getTriggerDump(node: Node, sessionId: string, options: Required<T
             }
             if (options.dropIfExist) {
                 if (node.dbType == DatabaseType.PG) {
-                    sql = `DROP TRIGGER IF EXISTS ${res.Trigger} ${sql.match(/ON \S+/)[0]};\n${sql}`;
+                    sql = `DROP TRIGGER IF EXISTS ${res.Trigger} ${sql.match(/ON \S+/)![0]};\n${sql}`;
                 } else {
                     sql = `DROP TRIGGER IF EXISTS ${res.Trigger};\n${sql}`;
                 }

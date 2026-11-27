@@ -11,7 +11,18 @@ import { TreeItemCollapsibleState } from "vscode";
 import { Node } from '../interface/node';
 import { SSHConfig } from '../interface/sshConfig';
 import ConnectionProvider from './connectionProvider';
-var progressStream = require('progress-stream');
+interface ProgressData {
+    percentage: number;
+    runtime: string;
+    remaining: number;
+}
+
+interface ProgressStream extends NodeJS.ReadWriteStream {
+    on(event: "progress", listener: (data: ProgressData) => void): this;
+    on(event: "error", listener: (err: Error) => void): this;
+}
+
+const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
 const prettyBytes = require('pretty-bytes');
 
@@ -34,7 +45,7 @@ export class FileNode extends Node {
     public async getChildren(): Promise<Node[]> {
         return [];
     }
-    delete(): any {
+    delete(): void {
         Util.confirm(vscode.l10n.t("Are you wang to delete this file?"), async () => {
             const { sftp } = await ClientManager.getSSH(this.sshConfig)
             sftp.unlink(this.fullPath, (err) => {
@@ -57,7 +68,7 @@ export class FileNode extends Node {
             return;
         }
         const { sftp } = await ClientManager.getSSH(this.sshConfig)
-        const tempPath = await FileManager.record(`temp/${this.file.filename}`, null, FileModel.WRITE);
+        const tempPath = await FileManager.record(`temp/${this.file.filename}`, null as unknown as string, FileModel.WRITE);
         sftp.fastGet(this.fullPath, tempPath, async (err) => {
             if (err) {
                 vscode.window.showErrorMessage(err.message)
@@ -68,7 +79,7 @@ export class FileNode extends Node {
         })
     }
 
-    download(): any {
+    download(): void {
 
         const extName = extname(this.file.filename)?.replace(".", "");
         vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(this.file.filename), filters: { "Type": [extName] }, saveLabel: "Select Download Path" })
@@ -94,7 +105,7 @@ export class FileNode extends Node {
                     time: 100
                 });
                 let before = 0;
-                str.on("progress", (progressData: any) => {
+                str.on("progress", (progressData) => {
                     if (progressData.percentage == 100) {
                         resolve(null)
                         if(showDialog){

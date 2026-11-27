@@ -24,11 +24,11 @@ export class ConnectionNode extends Node implements CopyAble {
     constructor(readonly key: string, readonly parent: Node) {
         super(key)
         this.init(parent)
-        this.label = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
+        this.label = (this.usingSSH) ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
         if (this.dbType == DatabaseType.SQLITE) {
-            this.label = this.dbPath;
+            this.label = this.dbPath!;
         } else if (this.dbType == DatabaseType.DUCKDB) {
-            this.label = this.dbPath;
+            this.label = this.dbPath!;
         } else if (this.dbType == DatabaseType.SNOWFLAKE) {
             this.label = this.account || this.host;
         }
@@ -111,8 +111,8 @@ export class ConnectionNode extends Node implements CopyAble {
             && this.dbType != DatabaseType.TDENGINE
             && this.dbType != DatabaseType.CASSANDRA
             && this.contextValue == ModelType.CONNECTION;
-        const sql = hasCatalog ? this.dialect.showDatabases() : this.dialect.showSchemas();
-        return this.execute<any[]>(sql)
+        const sql = hasCatalog ? this.dialect!.showDatabases() : this.dialect!.showSchemas();
+        return this.execute<Record<string, string>[]>(sql)
             .then((databases) => {
                 const includeDatabaseArray = this.includeDatabases?.toLowerCase()?.split(",")
                 const usingInclude = this.includeDatabases && includeDatabaseArray && includeDatabaseArray.length >= 1;
@@ -144,14 +144,14 @@ export class ConnectionNode extends Node implements CopyAble {
 
         const { QueryWorkspacePage } = await import("../../service/result/queryWorkspace");
         await QueryWorkspacePage.open(this);
-        let childMap = {};
+        const childMap: Record<string, Node> = {};
         const dbNameList = (await this.getChildren()).filter((databaseNode) => (databaseNode instanceof SchemaNode || databaseNode instanceof CatalogNode)).map((databaseNode) => {
             childMap[databaseNode.uid] = databaseNode
             return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA)
                 ? databaseNode.schema
-                : databaseNode.database;
+                : databaseNode.database!;
         });
-        let dbName: string;
+        let dbName: string | undefined;
         if (dbNameList.length == 1) {
             dbName = dbNameList[0]
         }
@@ -166,7 +166,7 @@ export class ConnectionNode extends Node implements CopyAble {
         vscode.window.showInputBox({ placeHolder: vscode.l10n.t('Input you want to create new database name.') })
             .then(async (inputContent) => {
                 if (!inputContent) { return; }
-                this.execute(this.dialect.createDatabase(inputContent)).then(() => {
+                this.execute(this.dialect!.createDatabase(inputContent)).then(() => {
                     DatabaseCache.clearDatabaseCache(this.uid);
                     DbTreeDataProvider.refresh(this);
                     vscode.window.showInformationMessage(`create database ${inputContent} success!`);

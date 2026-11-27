@@ -125,7 +125,11 @@ function parseGeometryValue(buffer: Buffer): string {
     return `GeomFromText('${parseGeometry()}')`;
 }
 
-export function dumpTypeCast(field: TypecastField): string {
+/**
+ * `null` means "let mysql2 parse the value itself", which is what the dump mode
+ * expects when the column is not a geometry or a bit field.
+ */
+export function dumpTypeCast(field: TypecastField): string | null {
     if (geometryTypes.has(field.type)) {
         const buf = field.buffer();
         return buf ? parseGeometryValue(buf) : null;

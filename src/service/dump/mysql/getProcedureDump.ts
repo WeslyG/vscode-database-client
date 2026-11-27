@@ -24,7 +24,9 @@ async function getProcedureDump(node: Node, sessionId: string, options: Required
     }
     const output = procedures.map(async procedure => {
         try {
-            const r = await node.execute(node.dialect.showProcedureSource(node.schema, procedure), sessionId)
+            const dialect = node.dialect;
+            if (!dialect) { return false; }
+            const r = await node.execute<ShowCreateProcedure[]>(dialect.showProcedureSource(node.schema, procedure), sessionId)
             const res = r[0]
             let sql = `${res['Create Procedure']}`;
             if (!options || !options.definer) {

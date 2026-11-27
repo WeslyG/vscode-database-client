@@ -13,13 +13,13 @@ export class DbNode extends RedisBaseNode {
 
     readonly iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, `icon/database-container.svg`);
 
-    constructor(readonly info: any, readonly parent: RedisBaseNode) {
+    constructor(readonly info: { name: number | string; keys?: number | string }, readonly parent: RedisBaseNode) {
         super('db' + info.name)
         this.parent = parent;
         this.contextValue = ModelType.REDIS_DB;
         this.iconPath = new vscode.ThemeIcon("database", new vscode.ThemeColor("dropdown.foreground"));
         this.init(parent)
-        this.database = info.name;
+        this.database = info.name as unknown as string;
         this.description = info.keys ? `(${info.keys})` : "";
         this.level = parent.hasOwnProperty('level') ? parent.level + 1 : 0
     }
@@ -32,7 +32,7 @@ export class DbNode extends RedisBaseNode {
           this.keyList = await this.getKeyList();
       }  
 
-      let children = await RedisFolderNode.buildChilds(this, this.keyList);  
+      let children = await RedisFolderNode.buildChilds(this, this.keyList!);  
     
       return children;  
     }
@@ -65,8 +65,8 @@ export class DbNode extends RedisBaseNode {
 
     async getNextPage() {
       let list = await this.getKeyList();
-      this.keyList.push(...list);
-      this.provider.reload(this);
+      this.keyList!.push(...list);
+      this.provider?.reload(this);
     }
 
 }

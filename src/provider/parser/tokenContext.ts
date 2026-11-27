@@ -5,7 +5,7 @@ export class TokenContext {
     tokens: SQLToken[] = [];
     scopes: Range[] = [];
     word: string = '';
-    wordStart: Position;
+    wordStart: Position | null = null;
     bracketStart: SQLToken[] = [];
 
     public appendChar(i: number, j: number, char: string) {
@@ -52,9 +52,9 @@ export class TokenContext {
     public splitToken(i: number, j: number, divide: string): SQLToken {
         this.endToken(i, j)
         this.addChar(i, j, divide)
-        return this.endToken(i, j + 1)
+        return this.endToken(i, j + 1)!
     }
-    public endToken(i: number, j: number): SQLToken {
+    public endToken(i: number, j: number): SQLToken | undefined {
         if (!this.wordStart) return;
         const token: SQLToken = {
             content: this.word, type: this.getType(),

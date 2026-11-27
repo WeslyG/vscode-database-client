@@ -2,14 +2,14 @@ import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
 import * as fs from "fs";
 import { Console } from "../../common/Console";
-import { ExportContext, ExportType } from "./exportContext";
+import { ExportContext, ExportRows, ExportType } from "./exportContext";
 import { ProgressLocation } from "vscode";
 import { ConnectionManager } from "../connectionManager";
 import { DatabaseType } from "@/common/constants";
 
 export class ExportService {
 
-    public export(context: ExportContext): Thenable<any> {
+    public export(context: ExportContext): Thenable<unknown> {
         const randomFileName = `${new Date().getTime()}.${context.type}`
 
         return vscode.window.showSaveDialog({ saveLabel: "Select export file path", defaultUri: vscode.Uri.file(randomFileName), filters: { 'file': [context.type] } }).then((filePath) => {
@@ -54,7 +54,7 @@ export class ExportService {
                     return;
                 }
                 try {
-                    this.delegateExport(context, rows, fields)
+                    this.delegateExport(context, rows as ExportRows, fields ?? [])
                 } catch (error) {
                     Console.reportError(error, 'Export failed')
                     context.done?.()
@@ -67,7 +67,7 @@ export class ExportService {
 
     }
 
-    private delegateExport(context: ExportContext, rows: any, fields: FieldInfo[]) {
+    private delegateExport(context: ExportContext, rows: ExportRows, fields: FieldInfo[]) {
         context.fields = fields;
         context.rows = rows;
         const filePath = context.exportPath;
@@ -98,8 +98,8 @@ export class ExportService {
     }
 
     private exportToJson(context: ExportContext) {
-        fs.writeFileSync(context.exportPath, JSON.stringify(context.rows, (k, v:any) => {
-            if(context.dbOption.dbType==DatabaseType.MONGO_DB && v.indexOf && v.indexOf("ObjectID")!=-1){
+        fs.writeFileSync(context.exportPath, JSON.stringify(context.rows, (k, v: unknown) => {
+            if(context.dbOption.dbType==DatabaseType.MONGO_DB && typeof v === "string" && v.indexOf("ObjectID")!=-1){
                 return undefined;
             }
             return v === undefined ? null : v;
@@ -129,14 +129,14 @@ export class ExportService {
 
     }
 
-    private async exportByNodeXlsx(filePath: string, fields: FieldInfo[], rows: any) {
+    private async exportByNodeXlsx(filePath: string, fields: FieldInfo[], rows: ExportRows) {
         const nodeXlsx = await import('@/bin/node-xlsx');
         fs.writeFileSync(filePath, nodeXlsx.build([{
             name: "sheet1",
             data: [
                 fields.map((field) => field.name),
                 ...rows.map((row) => {
-                    const values = [];
+                    const values: unknown[] = [];
                     for (const key in row) {
                         values.push(row[key]);
                     }
@@ -146,7 +146,7 @@ export class ExportService {
         }]), "binary");
     }
 
-    private exportToCsv(filePath: string, fields: FieldInfo[], rows: any) {
+    private exportToCsv(filePath: string, fields: FieldInfo[], rows: ExportRows) {
         let csvContent = "";
         for (const row of rows) {
             for (const key in row) {

@@ -21,7 +21,7 @@ export class RedisConnectionNode extends RedisBaseNode {
     constructor(readonly key: string, readonly parent: Node) {
         super(key)
         this.init(parent)
-        this.label = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.port}`;
+        this.label = (this.usingSSH) ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}@${this.port}`;
         if ( parent.name) {
             this.name = parent.name
             const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true)
@@ -36,14 +36,14 @@ export class RedisConnectionNode extends RedisBaseNode {
 
     async getDbList() {  
         try {
-            const client = await this.getClient();
+            const client = (await this.getClient())!;
 
             const [keyspaceStr, dbs] = await Promise.all([
                 client.info('keyspace'),
                 client.config('GET', 'databases')
             ]);
             this.dbCount = parseInt(dbs[1]);
-            const listData = {};
+            const listData: Record<number, { name: number; keys: number }> = {};
             const keyspace = this.parseKeyspace(keyspaceStr);
             for (let i = 0; i < this.dbCount; i++) {
                 const dbNumber = i;
@@ -99,12 +99,12 @@ export class RedisConnectionNode extends RedisBaseNode {
         return databases.map(dbInfo => new DbNode(dbInfo, this));  
     }
 
-    async openTerminal(): Promise<any> {
+    async openTerminal(): Promise<void> {
         if (!this.password && commandExistsSync('redis-cli')) {
             super.openTerminal();
             return;
         }
-        const client = await this.getClient()
+        const client = (await this.getClient())!
         ViewManager.createWebviewPanel({
             splitView: true, title: `${this.host}@${this.port}`, preserveFocus: false,
             iconPath: {
@@ -116,12 +116,12 @@ export class RedisConnectionNode extends RedisBaseNode {
                     handler.emit("route", 'terminal')
                 }).on("route-terminal", async () => {
                     handler.emit("config", NodeUtil.removeParent(this))
-                }).on("exec", async (content) => {
+                }).on<string>("exec", async (content) => {
                     if (!content) {
                         return;
                     }
                     const splitCommand: string[] = content.replace(/ +/g, " ").split(' ')
-                    const command = splitCommand.shift()
+                    const command = splitCommand.shift()!
                     const reply = await client.send_command(command, splitCommand)
                     handler.emit("result", reply)
                 }).on("exit", () => {
@@ -131,8 +131,8 @@ export class RedisConnectionNode extends RedisBaseNode {
         })
     }
 
-    async showStatus(): Promise<any> {
-        const client = await this.getClient()
+    async showStatus(): Promise<void> {
+        const client = (await this.getClient())!
         client.info((err, reply) => {
             ViewManager.createWebviewPanel({
                 title: vscode.l10n.t("Redis Server Status"), splitView: false,

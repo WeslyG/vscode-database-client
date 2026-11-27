@@ -27,6 +27,7 @@ import * as vscode from "vscode";
 import { ClientManager } from "@/service/ssh/clientManager"
 import { SecretStore } from "@/service/secretStore"
 import { TagStore } from "@/service/tag/tagStore"
+import { errorText } from "./errorText"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public _onDidChangeTreeData: vscode.EventEmitter<Node> = new vscode.EventEmitter<Node>();
@@ -61,7 +62,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 return;
             }
             try {
-                let mark = setTimeout(() => {
+                let mark: NodeJS.Timeout | null = setTimeout(() => {
                     res([new InfoNode(`Connect time out!`)])
                     mark = null;
                 }, element.connectTimeout || 5000);
@@ -76,7 +77,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     this.reload(element)
                 }
             } catch (error) {
-                res([new InfoNode(error)])
+                // InfoNode unwraps an Error into its message; its constructor only declares string
+                res([new InfoNode(error as string)])
             }
         })
     }
@@ -85,8 +87,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         Console.log('Opening connection')
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
-                connectionNode.ssh.key = connectionNode.key;
-                await ClientManager.getSSH(connectionNode.ssh);
+                connectionNode.ssh!.key = connectionNode.key;
+                await ClientManager.getSSH(connectionNode.ssh!);
             } catch (error) {
                 connectionNode.disable = true;
                 throw error;
@@ -177,13 +179,13 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         if (node.lastUsedAt && now - node.lastUsedAt < 60000) return;
         node.lastUsedAt = now;
         try {
-            const connections = GlobalState.get<{ [key: string]: any }>(node.connectionKey, {});
+            const connections = GlobalState.get<Record<string, { lastUsedAt?: number }>>(node.connectionKey, {});
             const stored = connections[node.key];
             if (!stored) return;
             stored.lastUsedAt = now;
             await GlobalState.update(node.connectionKey, connections);
         } catch (error) {
-            Console.log(`failed to record connection use: ${error?.message || error}`);
+            Console.log(`failed to record connection use: ${errorText(error)}`);
         }
     }
 
@@ -232,7 +234,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public reload(element?: Node) {
-        this._onDidChangeTreeData.fire(element);
+        this._onDidChangeTreeData.fire(element!);
     }
 
     /**
@@ -240,7 +242,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
      */
     public static refresh(element?: Node): void {
         for (const instance of this.instances) {
-            instance._onDidChangeTreeData.fire(element);
+            instance._onDidChangeTreeData.fire(element!);
         }
     }
 
@@ -292,7 +294,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 password: connectInfo.password,
             } as SSHConfig
             sshConfig.key = connectInfo.key
-            node = new SSHConnectionNode(key, connectInfo, sshConfig, connectInfo.name)
+            node = new SSHConnectionNode(key, connectInfo, sshConfig, connectInfo.name!)
         } else if (connectInfo.dbType == DatabaseType.FTP) {
             node = new FTPConnectionNode(key, connectInfo)
         } else {
@@ -355,7 +357,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         vscode.window.showQuickPick(dbIdList).then(async (dbId) => {
             if (dbId) {
                 const dbNode = dbIdMap.get(dbId);
-                ConnectionManager.changeActive(dbNode)
+                ConnectionManager.changeActive(dbNode!)
             }
         })
 

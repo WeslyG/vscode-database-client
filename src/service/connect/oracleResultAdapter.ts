@@ -1,7 +1,8 @@
-import { FieldInfo } from "@/common/typeDef";
+import { FieldInfo, Types } from "@/common/typeDef";
+import { Row } from "./connection";
 
 export interface OracleExecuteResult {
-    rows?: any[];
+    rows?: Row[];
     metaData?: OracleColumnMetadata[];
     rowsAffected?: number;
 }
@@ -14,7 +15,7 @@ export interface OracleColumnMetadata {
 }
 
 export interface AdaptedOracleResult {
-    results: any;
+    results: Row[] | { affectedRows: number };
     fields: FieldInfo[];
 }
 
@@ -47,6 +48,6 @@ export function adaptOracleFields(metaData: OracleColumnMetadata[]): FieldInfo[]
         decimals: 0,
         zeroFill: false,
         protocol41: false,
-        type: 0 as any,
+        type: Types.DECIMAL,
     }));
 }

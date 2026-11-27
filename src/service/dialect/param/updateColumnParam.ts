@@ -5,5 +5,5 @@ export interface UpdateColumnParam {
     newColumnName: string;
     columnType: string;
     nullable: boolean;
-    defaultValue: any;
+    defaultValue: string | number | boolean | null;
 }

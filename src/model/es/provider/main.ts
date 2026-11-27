@@ -15,7 +15,7 @@ export async function activeEs(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('dbclient.elastic.execute', EsUtil.executeEsQueryFile),
         vscode.commands.registerCommand('dbclient.elastic.lint', (em: ElasticMatch) => {
             if (em && em.HasBody) {
-                vscode.window.activeTextEditor.edit(editBuilder => {
+                vscode.window.activeTextEditor?.edit(editBuilder => {
                     editBuilder.replace(em.Body.Range, stringify(em.Body.obj, null, 2))
                 });
             }

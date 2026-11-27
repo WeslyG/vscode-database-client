@@ -9,7 +9,7 @@ export class KafkaConsumerGroupItemNode extends KafkaBaseNode {
     public iconPath = new vscode.ThemeIcon("account");
     private groupId: string;
 
-    constructor(readonly group: any, readonly parent: Node) {
+    constructor(readonly group: { groupId: string; protocolType?: string }, readonly parent: Node) {
         super(group.groupId);
         this.groupId = group.groupId;
         this.init(parent);

@@ -34,7 +34,7 @@ export class DDLChain extends BaseChain {
                         "DEFAULT", "COMMENT", "UNIQUE", "KEY", "FOREIGN", "CASCADE", "RESTRICT", "UNSIGNED", "CURRENT_TIMESTAMP"]).concat(this.typeList)
             }
         } else {
-            let modelType: ModelType;
+            let modelType: ModelType | undefined;
             switch (secondToken) {
                 case 'table':
                     modelType = ModelType.TABLE;

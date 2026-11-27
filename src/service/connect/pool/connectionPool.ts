@@ -2,10 +2,22 @@ import { EventEmitter } from "events";
 import { IConnection } from "../connection";
 import { IpoolConnection, pcStatus } from "./poolConnection";
 
+/**
+ * The pooled drivers are torn down through `end`; it is not part of the abstract
+ * connection type, so it is narrowed here instead of being reached through `any`.
+ */
+interface IEndableConnection {
+    end(): void;
+}
+
+function closeActual(actual: unknown): void {
+    (actual as IEndableConnection).end();
+}
+
 export abstract class ConnectionPool<T> extends IConnection {
     private connections: IpoolConnection<T>[] = [];
-    private conneted: boolean;
-    private waitQueue: Function[] = [];
+    private conneted!: boolean;
+    private waitQueue: Array<((connection: IpoolConnection<T>) => void) | undefined> = [];
 
     constructor() {
         super()
@@ -23,6 +35,8 @@ export abstract class ConnectionPool<T> extends IConnection {
         }
         this.waitQueue.push(callback)
         this.fill()
+        // a queued caller is served by the callback once the pool has a connection
+        return undefined as unknown as IpoolConnection<T>
     }
 
 
@@ -80,7 +94,7 @@ export abstract class ConnectionPool<T> extends IConnection {
     }
     public endConnnection(poolConnection: IpoolConnection<T>): void {
         try {
-            (poolConnection.actual as any).end();
+            closeActual(poolConnection.actual);
         } catch (error) { }
         delete this.connections[poolConnection.id];
     }
@@ -88,7 +102,7 @@ export abstract class ConnectionPool<T> extends IConnection {
         for (let i = 0; i < this.connections.length; i++) {
             const con = this.connections[i];
             if (con?.actual) {
-                (con.actual as any).end()
+                closeActual(con.actual)
             }
         }
     }

@@ -10,11 +10,11 @@ import { getTriggerDump } from './getTriggerDump';
 import { getViewDump } from './getViewDump';
 import { HEADER_VARIABLES } from './sessionVariables';
 import type {
-    CompletedOptions, Options
+    CompletedOptions, DumpOptions, Options
 } from './interfaces/Options';
 
 export type {
-    Options
+    DumpOptions, Options
 };
 
 const defaultOptions: Options = {
@@ -54,17 +54,21 @@ function isMysql(node: Node) {
 export default async function main(inputOptions: Options, node: Node): Promise<void> {
 
     const options = merge([defaultOptions, inputOptions]) as CompletedOptions;
+    const dumpToFile = options.dumpToFile;
+    if (!dumpToFile) {
+        throw new Error("A destination file is required to dump to");
+    }
 
     // write to the destination file (clear it)
-    fs.writeFileSync(options.dumpToFile, '');
+    fs.writeFileSync(dumpToFile, '');
 
     // write the initial headers
     if (node.schema && isMysql(node)) {
-        fs.appendFileSync(options.dumpToFile, `${HEADER_VARIABLES}\n`);
+        fs.appendFileSync(dumpToFile, `${HEADER_VARIABLES}\n`);
     }
 
     if (node.schema && options.dump.withDatabase && isMysql(node)) {
-        fs.appendFileSync(options.dumpToFile, `CREATE DATABASE /*!32312 IF NOT EXISTS*/ ${node.schema} /*!40100 DEFAULT CHARACTER SET utf8mb4 */;
+        fs.appendFileSync(dumpToFile, `CREATE DATABASE /*!32312 IF NOT EXISTS*/ ${node.schema} /*!40100 DEFAULT CHARACTER SET utf8mb4 */;
 USE ${node.schema};\n\n`);
     }
 
@@ -73,35 +77,38 @@ USE ${node.schema};\n\n`);
     // dump the schema if requested
     if (options.dump.schema !== false) {
         const tableDatas = await getTableDump(node, sessionId, options.dump.schema, options.dump.tables)
-        if(tableDatas) fs.appendFileSync(options.dumpToFile, `${tableDatas}`);
+        if(tableDatas) fs.appendFileSync(dumpToFile, `${tableDatas}`);
     }
 
     if (options.dump.schema !== false) {
         const viewDatas = await getViewDump(node, sessionId, options.dump.schema, options.dump.viewList);
-        if(viewDatas) fs.appendFileSync(options.dumpToFile, `\n\n${viewDatas}`);
+        if(viewDatas) fs.appendFileSync(dumpToFile, `\n\n${viewDatas}`);
     }
 
     if (options.dump.data !== false) {
-        await getDataDump(node, sessionId, options.dump.data, options.dump.tables, options.dumpToFile,);
+        await getDataDump(node, sessionId, options.dump.data, options.dump.tables, dumpToFile,);
     }
 
     if (options.dump.procedure !== false) {
         const predecureDatas = await getProcedureDump(node, sessionId, options.dump.procedure, options.dump.procedureList);
-        if(predecureDatas) fs.appendFileSync(options.dumpToFile, `${predecureDatas}`);
+        if(predecureDatas) fs.appendFileSync(dumpToFile, `${predecureDatas}`);
     }
 
     if (options.dump.procedure !== false) {
-        const functionDatas = await getFunctionDump(node, sessionId, options.dump.function, options.dump.functionList);
-        if(functionDatas) fs.appendFileSync(options.dumpToFile, `\n\n${functionDatas}`);
+        const functionOptions = options.dump.function;
+        if (functionOptions !== false) {
+            const functionDatas = await getFunctionDump(node, sessionId, functionOptions, options.dump.functionList);
+            if(functionDatas) fs.appendFileSync(dumpToFile, `\n\n${functionDatas}`);
+        }
     }
 
     if (options.dump.trigger !== false) {
         const triggerDatas = await getTriggerDump(node, sessionId, options.dump.trigger, options.dump.triggerList);
-        if(triggerDatas) fs.appendFileSync(options.dumpToFile, `\n\n${triggerDatas}`);
+        if(triggerDatas) fs.appendFileSync(dumpToFile, `\n\n${triggerDatas}`);
     }
 
 }
 
 // a hacky way to make the package work with both require and ES modules
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-(main as any).default = main;
+const mainModule = main as typeof main & { default?: typeof main };
+mainModule.default = main;

@@ -20,10 +20,10 @@ export class MysqlSettingService implements SettingService {
         }
     }
 
-    private check(param): boolean {
+    private check(param: string): boolean {
         for (const fileName of fs.readdirSync(param)) {
             const serverPath = param + "\\" + fileName;
-            if (fs.statSync(serverPath).isDirectory) {
+            if (fs.statSync(serverPath).isDirectory()) {
                 vscode.workspace.openTextDocument(vscode.Uri.file(`${serverPath}\\my.ini`)).then((doc) => {
                     vscode.window.showTextDocument(doc);
                 });

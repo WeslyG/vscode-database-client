@@ -1,7 +1,7 @@
 import EventEmitter = require("events");
 import { FieldInfo } from "@/common/typeDef";
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { IConnection, Row, queryCallback } from "./connection";
 
 export interface Neo4jConfig {
     uri: string;
@@ -13,27 +13,84 @@ export interface Neo4jConfig {
     encrypted: boolean;
 }
 
-export type Neo4jDriverFactory = (uri: string, auth: any, options: any) => any;
+/** The integer-like driver value (neo4j.Integer) as used here. */
+interface Neo4jIntegerLike {
+    toNumber(): number;
+    inSafeRange?(): boolean;
+    toString(): string;
+}
+
+interface Neo4jNodeLike {
+    identity?: unknown;
+    labels?: unknown[];
+    properties?: Record<string, unknown>;
+    elementId?: string;
+}
+
+interface Neo4jRelationshipLike {
+    identity?: unknown;
+    type?: string;
+    start?: unknown;
+    end?: unknown;
+    properties?: Record<string, unknown>;
+    elementId?: string;
+    startNodeElementId?: string;
+    endNodeElementId?: string;
+}
+
+interface Neo4jPathLike {
+    start?: unknown;
+    end?: unknown;
+    segments?: unknown[];
+}
+
+interface Neo4jRecordLike {
+    toObject?(): unknown;
+    keys?: string[];
+    get?(key: string): unknown;
+}
+
+interface Neo4jSessionLike {
+    run(cypher: string, params: Record<string, unknown>): Promise<{ records?: Neo4jRecordLike[] }>;
+    close(): Promise<unknown>;
+}
+
+interface Neo4jDriverLike {
+    verifyConnectivity(): Promise<unknown>;
+    session(options: { database: string }): Neo4jSessionLike;
+    close(): Promise<unknown>;
+}
+
+interface Neo4jAuthProvider {
+    basic(user: string, password: string): unknown;
+}
+
+interface Neo4jDriverOptions {
+    connectionAcquisitionTimeout: number;
+    maxTransactionRetryTime: number;
+}
+
+export type Neo4jDriverFactory = (uri: string, auth: unknown, options: Neo4jDriverOptions) => Neo4jDriverLike;
 
 const DATABASE_CYPHER = "SHOW DATABASES YIELD name RETURN name ORDER BY name";
 const LABEL_CYPHER = "CALL db.labels() YIELD label RETURN label ORDER BY label";
 const RELATIONSHIP_CYPHER = "CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType ORDER BY relationshipType";
 
-function parseNumber(value: any, defaultValue: number): number {
+function parseNumber(value: unknown, defaultValue: number): number {
     const parsed = parseInt(String(value == null || value === "" ? defaultValue : value));
     return Number.isFinite(parsed) ? parsed : defaultValue;
 }
 
-function defaultDriverFactory(uri: string, auth: any, options: any): any {
+function defaultDriverFactory(uri: string, auth: unknown, options: Neo4jDriverOptions): Neo4jDriverLike {
     const neo4j = require("neo4j-driver");
     return neo4j.driver(uri, auth, options);
 }
 
-function defaultAuthProvider(): any {
+function defaultAuthProvider(): Neo4jAuthProvider {
     return require("neo4j-driver").auth;
 }
 
-export function createNeo4jConfig(node: Node | any): Neo4jConfig {
+export function createNeo4jConfig(node: Node): Neo4jConfig {
     const host = node.host || "127.0.0.1";
     const port = parseNumber(node.port, 7687);
     const encrypted = !!node.useSSL;
@@ -49,14 +106,14 @@ export function createNeo4jConfig(node: Node | any): Neo4jConfig {
     };
 }
 
-function isNeo4jInteger(value: any): boolean {
-    return value
-        && typeof value === "object"
-        && typeof value.toNumber === "function"
-        && (typeof value.inSafeRange === "function" || Object.prototype.hasOwnProperty.call(value, "low"));
+function isNeo4jInteger(value: unknown): value is Neo4jIntegerLike {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as { toNumber?: unknown; inSafeRange?: unknown };
+    return typeof candidate.toNumber === "function"
+        && (typeof candidate.inSafeRange === "function" || Object.prototype.hasOwnProperty.call(value, "low"));
 }
 
-function serializeInteger(value: any): number | string {
+function serializeInteger(value: Neo4jIntegerLike): number | string {
     if (typeof value.inSafeRange === "function" && !value.inSafeRange()) {
         return value.toString();
     }
@@ -67,45 +124,46 @@ function serializeInteger(value: any): number | string {
     return value.toString();
 }
 
-function isNeo4jNode(value: any): boolean {
-    return value
-        && typeof value === "object"
-        && Array.isArray(value.labels)
-        && value.properties
+function isNeo4jNode(value: unknown): value is Neo4jNodeLike {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as { labels?: unknown; properties?: unknown };
+    return Array.isArray(candidate.labels)
+        && !!candidate.properties
         && Object.prototype.hasOwnProperty.call(value, "identity");
 }
 
-function isNeo4jRelationship(value: any): boolean {
-    return value
-        && typeof value === "object"
-        && typeof value.type === "string"
-        && value.properties
+function isNeo4jRelationship(value: unknown): value is Neo4jRelationshipLike {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as { type?: unknown; properties?: unknown };
+    return typeof candidate.type === "string"
+        && !!candidate.properties
         && Object.prototype.hasOwnProperty.call(value, "identity")
         && Object.prototype.hasOwnProperty.call(value, "start")
         && Object.prototype.hasOwnProperty.call(value, "end");
 }
 
-function isNeo4jPath(value: any): boolean {
-    return value
-        && typeof value === "object"
-        && Array.isArray(value.segments)
+function isNeo4jPath(value: unknown): value is Neo4jPathLike {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as { segments?: unknown };
+    return Array.isArray(candidate.segments)
         && Object.prototype.hasOwnProperty.call(value, "start")
         && Object.prototype.hasOwnProperty.call(value, "end");
 }
 
-function isDriverObjectWithString(value: any): boolean {
-    if (!value || typeof value !== "object" || typeof value.toString !== "function") return false;
+function isDriverObjectWithString(value: unknown): boolean {
+    if (!value || typeof value !== "object" || typeof (value as { toString?: unknown }).toString !== "function") return false;
     if (Array.isArray(value) || value instanceof Date || value instanceof Map) return false;
-    return value.constructor && value.constructor !== Object && value.toString !== Object.prototype.toString;
+    const candidate = value as { constructor?: unknown; toString?: unknown };
+    return !!candidate.constructor && candidate.constructor !== Object && candidate.toString !== Object.prototype.toString;
 }
 
-export function serializeNeo4jValue(value: any): any {
+export function serializeNeo4jValue(value: unknown): unknown {
     if (value == null) return value;
     if (isNeo4jInteger(value)) return serializeInteger(value);
     if (Array.isArray(value)) return value.map((item) => serializeNeo4jValue(item));
     if (value instanceof Date) return value.toISOString();
     if (value instanceof Map) {
-        const result = {};
+        const result: Record<string, unknown> = {};
         value.forEach((item, key) => {
             result[String(key)] = serializeNeo4jValue(item);
         });
@@ -138,29 +196,30 @@ export function serializeNeo4jValue(value: any): any {
             elementId: value.elementId,
         };
     }
-    if (isDriverObjectWithString(value)) return value.toString();
+    if (isDriverObjectWithString(value)) return (value as { toString(): string }).toString();
     if (typeof value === "object") {
-        const result = {};
-        for (const key of Object.keys(value)) {
-            result[key] = serializeNeo4jValue(value[key]);
+        const result: Record<string, unknown> = {};
+        const source = value as Record<string, unknown>;
+        for (const key of Object.keys(source)) {
+            result[key] = serializeNeo4jValue(source[key]);
         }
         return result;
     }
     return value;
 }
 
-function recordToRow(record: any): any {
+function recordToRow(record: Neo4jRecordLike): Row {
     if (record && typeof record.toObject === "function") {
-        return serializeNeo4jValue(record.toObject());
+        return serializeNeo4jValue(record.toObject()) as Row;
     }
-    const row = {};
+    const row: Row = {};
     for (const key of record?.keys || []) {
-        row[key] = serializeNeo4jValue(record.get(key));
+        row[key] = serializeNeo4jValue(record.get ? record.get(key) : undefined);
     }
     return row;
 }
 
-function createFields(rows: any[]): FieldInfo[] {
+function createFields(rows: Row[]): FieldInfo[] {
     const names: string[] = [];
     for (const row of rows) {
         for (const key of Object.keys(row || {})) {
@@ -183,23 +242,23 @@ function createFields(rows: any[]): FieldInfo[] {
         protocol41: true,
         nullable: "YES",
         type: "text",
-    } as any));
+    } as unknown as FieldInfo));
 }
 
-function firstValue(row: any): any {
+function firstValue(row: Row): unknown {
     const key = Object.keys(row || {})[0];
     return key == null ? null : row[key];
 }
 
 export class Neo4jConnection extends IConnection {
     private config: Neo4jConfig;
-    private driver: any;
+    private driver: Neo4jDriverLike;
     private connected = false;
 
     constructor(
         private node: Node,
         private driverFactory: Neo4jDriverFactory = defaultDriverFactory,
-        private authProvider: any = defaultAuthProvider()
+        private authProvider: Neo4jAuthProvider = defaultAuthProvider()
     ) {
         super();
         this.config = createNeo4jConfig(node);
@@ -210,15 +269,15 @@ export class Neo4jConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: any, values?: any, callback?: any): void | EventEmitter {
-        const cb = callback || (values instanceof Function ? values : null);
-        const params = cb === values ? undefined : values;
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback): void | EventEmitter {
+        const cb = callback || (values instanceof Function ? values as queryCallback : null);
+        const params = cb === values ? undefined : values as Record<string, unknown> | undefined;
 
         if (cb) {
             this.executeRows(String(sql), params)
                 .then((rows) => cb(null, rows, createFields(rows), rows.length))
-                .catch((error) => cb(error));
+                .catch((error) => cb(error instanceof Error ? error : new Error(String(error))));
             return;
         }
 
@@ -232,16 +291,16 @@ export class Neo4jConnection extends IConnection {
         return emitter;
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.driver.verifyConnectivity()
             .then(() => {
                 this.connected = true;
                 callback(null);
             })
-            .catch((error) => callback(error));
+            .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(null);
     }
 
@@ -287,7 +346,7 @@ export class Neo4jConnection extends IConnection {
             .sort((a, b) => a.localeCompare(b));
     }
 
-    private async executeRows(cypher: string, params?: any, database?: string): Promise<any[]> {
+    private async executeRows(cypher: string, params?: Record<string, unknown>, database?: string): Promise<Row[]> {
         const session = this.driver.session({ database: database || this.config.database });
         try {
             const result = await session.run(cypher, params || {});

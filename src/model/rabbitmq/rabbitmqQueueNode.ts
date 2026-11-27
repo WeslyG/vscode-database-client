@@ -9,7 +9,7 @@ export class RabbitMQQueueNode extends RabbitMQBaseNode {
     public iconPath = new vscode.ThemeIcon("inbox");
     public queue: string;
 
-    constructor(public meta: any, readonly parent: Node) {
+    constructor(public meta: { name: string; messages?: number }, readonly parent: Node) {
         super(meta.name);
         this.queue = meta.name;
         this.description = `messages ${meta.messages || 0}`;
@@ -36,13 +36,13 @@ export class RabbitMQQueueNode extends RabbitMQBaseNode {
                     handler.emit("route", "rabbitmqMessageViewer");
                 }).on("route-rabbitmqMessageViewer", () => {
                     handler.emit("config", { queue: this.queue });
-                }).on("readRabbitMQMessages", async (options) => {
+                }).on<{ count?: number; requeue?: boolean }>("readRabbitMQMessages", async (options) => {
                     try {
                         const connection = await this.getRabbitMQConnection();
                         const rows = await connection.getMessages(this.queue, options.count || 20, options.requeue !== false);
                         handler.emit("messages", rows);
                     } catch (error) {
-                        handler.emit("error", error?.message || String(error));
+                        handler.emit("error", error instanceof Error ? error.message : String(error));
                     }
                 });
             },
@@ -64,7 +64,7 @@ export class RabbitMQQueueNode extends RabbitMQBaseNode {
                     handler.emit("route", "rabbitmqMessageProducer");
                 }).on("route-rabbitmqMessageProducer", () => {
                     handler.emit("config", { queue: this.queue });
-                }).on("sendRabbitMQMessage", async (payload) => {
+                }).on<{ payload?: string; persistent?: boolean; contentType?: string }>("sendRabbitMQMessage", async (payload) => {
                     try {
                         const connection = await this.getRabbitMQConnection();
                         const result = await connection.publishMessage({
@@ -75,7 +75,7 @@ export class RabbitMQQueueNode extends RabbitMQBaseNode {
                         });
                         handler.emit("sent", result);
                     } catch (error) {
-                        handler.emit("error", error?.message || String(error));
+                        handler.emit("error", error instanceof Error ? error.message : String(error));
                     }
                 });
             },

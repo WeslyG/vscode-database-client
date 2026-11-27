@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import { Node } from "@/model/interface/node";
-import { Client, ClientConfig, QueryArrayResult, types } from "pg";
-import { IConnection, queryCallback } from "./connection";
+import { Client, ClientConfig, QueryResult, types } from "pg";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 import { EventEmitter } from "events";
 
 /**
@@ -19,12 +20,14 @@ export class PostgreSqlConnection extends IConnection {
             statement_timeout: node.requestTimeout || 10000,
         } as ClientConfig;
         if (node.useSSL) {
+            // pg treats null as "not set" for the certificate fields, and the ssl
+            // options are passed through to tls as-is
             config.ssl = {
                 rejectUnauthorized: false,
                 ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
                 cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
                 key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
-            }
+            } as unknown as ClientConfig["ssl"]
         }
         this.client = this.createClient(config);
 
@@ -34,15 +37,16 @@ export class PostgreSqlConnection extends IConnection {
     }
 
     isAlive(): boolean {
-        const temp = this.client as any;
-        return !this.dead && temp._connected && !temp._ending && temp._queryable;
+        // pg keeps its connection state on private fields
+        const temp = this.client as unknown as { _connected?: boolean; _ending?: boolean; _queryable?: boolean };
+        return !this.dead && !!temp._connected && !temp._ending && !!temp._queryable;
     }
     query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: any, callback?: queryCallback): void;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
 
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
         const event = new EventEmitter()
@@ -51,24 +55,25 @@ export class PostgreSqlConnection extends IConnection {
         // the extended protocol, which allows only one statement per call -- callers
         // must send edit statements individually.
         const params = Array.isArray(values) ? values : undefined;
-        const handler = (err, res) => {
+        const handler = (err: Error | null, res: QueryResult<Row> | QueryResult<Row>[]) => {
             if (err) {
                 if(callback) callback(err)
                 this.end()
                 event.emit("error", err.message)
             } else if (!callback) {
-                if (res.rows.length == 0) {
+                const result = res as QueryResult<Row>;
+                if (result.rows.length == 0) {
                     event.emit("end")
                 }
-                for (let i = 1; i <= res.rows.length; i++) {
-                    const row = res.rows[i - 1];
-                    event.emit("result", this.convertToDump(row), res.rows.length == i)
+                for (let i = 1; i <= result.rows.length; i++) {
+                    const row = result.rows[i - 1];
+                    event.emit("result", this.convertToDump(row), result.rows.length == i)
                 }
             } else {
                 if (res instanceof Array) {
-                    callback(null, res.map(row => this.adaptResult(row)), res.map(row => row.fields))
+                    callback(null, res.map(row => this.adaptResult(row)), res.map(row => row.fields) as unknown as FieldInfo[])
                 } else {
-                    callback(null, this.adaptResult(res), res.fields)
+                    callback(null, this.adaptResult(res), res.fields as unknown as FieldInfo[])
                 }
             }
         };
@@ -80,14 +85,14 @@ export class PostgreSqlConnection extends IConnection {
         return event;
     }
     
-    adaptResult(res: QueryArrayResult<any>) {
+    adaptResult(res: QueryResult<Row>) {
         if (res.command != 'SELECT' && res.command != 'SHOW') {
             return { affectedRows: res.rowCount }
         }
         return res.rows;
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.client.connect(err => {
             callback(err)
             if (!err) {
@@ -96,7 +101,7 @@ export class PostgreSqlConnection extends IConnection {
             }
         })
     }
-    async beginTransaction(callback: (err: Error) => void) {
+    async beginTransaction(callback: (err: Error | null) => void) {
         this.client.query("BEGIN", callback)
     }
     async rollback() {

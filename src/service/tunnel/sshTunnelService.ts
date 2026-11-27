@@ -5,10 +5,26 @@ import * as portfinder from 'portfinder'
 import { DatabaseType } from '@/common/constants';
 import { spawn } from "child_process";
 import { resolvePrivateKey } from '../ssh/sshConfigResolver';
+import { Algorithms } from '@/model/interface/sshConfig';
+
+/** Options handed to the tunnel helper (and adjusted for ES hosts). */
+interface TunnelConfig {
+    username: string;
+    password?: string;
+    host: string;
+    port: number;
+    dstHost: string;
+    dstPort: number | string;
+    localHost: string;
+    localPort: number;
+    algorithms?: Algorithms;
+    passphrase?: string;
+    privateKey: Buffer | null;
+}
 
 export class SSHTunnelService {
 
-    private tunelMark: { [key: string]: { tunnel: any, tunnelPort: number } } = {};
+    private tunelMark: { [key: string]: { tunnel: tunnel.Server, tunnelPort: number } } = {};
 
     public closeTunnel(connectId: string) {
         if (this.tunelMark[connectId]) {
@@ -17,29 +33,29 @@ export class SSHTunnelService {
         }
     }
 
-    public createTunnel(node: Node, errorCallback: (error) => void): Promise<Node> {
+    public createTunnel(node: Node, errorCallback: (error: Error & { errno?: number | string }) => void): Promise<Node | null> {
         return new Promise(async (resolve, reject) => {
-            const ssh = node.ssh
+            const ssh = node.ssh!
             const key = node.getConnectId();
             if (this.tunelMark[key]) {
                 resolve({ ...node, host: "127.0.0.1", port: this.tunelMark[key].tunnelPort } as Node)
                 return;
             }
             const port = await portfinder.getPortPromise();
-            node.ssh.tunnelPort = port
+            ssh.tunnelPort = port
 
             let privateKey: Buffer | undefined;
             try {
-                privateKey = resolvePrivateKey(ssh as any)
+                privateKey = resolvePrivateKey(ssh)
             } catch (err) {
                 // Previously this silently fell through to password auth, which then
                 // failed with an unrelated-looking error.
-                errorCallback(err)
+                errorCallback(err instanceof Error ? err : new Error(String(err)))
                 resolve(null)
                 return;
             }
 
-            const config = {
+            const config: TunnelConfig = {
                 username: ssh.username,
                 password: ssh.password,
                 host: ssh.host,
@@ -66,7 +82,7 @@ export class SSHTunnelService {
                 // subprocess (bad key, unreachable host) left createTunnel pending
                 // forever and its caller hanging with it.
                 let settled = false;
-                const settle = (value: Node) => {
+                const settle = (value: Node | null) => {
                     if (settled) { return; }
                     settled = true;
                     resolve(value)
@@ -87,7 +103,7 @@ export class SSHTunnelService {
                     if (errorCallback) { errorCallback(err) }
                     settle(null)
                 });
-                bat.on('close', (code, signal) => {
+                bat.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
                     delete this.tunelMark[key]
                     if (!settled) {
                         clearTimeout(successHandler)
@@ -124,16 +140,16 @@ export class SSHTunnelService {
         })
     }
 
-    private adapterES(node: Node, config: any) {
+    private adapterES(node: Node, config: TunnelConfig) {
         if (node.dbType == DatabaseType.ES) {
             let url = node.host;
             url = url.replace(/^(http|https):\/\//i, '')
             if (url.includes(":")) {
                 const split = url.split(":");
                 config.dstHost = split[0]
-                const portStr = split[1]?.match(/^\d+/)[0]
+                const portStr = split[1]?.match(/^\d+/)![0]
                 config.dstPort = parseInt(portStr)
-                node.esUrl = node.host.replace(config.dstHost, '127.0.0.1').replace(config.dstPort, config.localPort)
+                node.esUrl = node.host.replace(config.dstHost, '127.0.0.1').replace(String(config.dstPort), String(config.localPort))
             } else {
                 config.dstHost = url.split("/")[0]
                 config.dstPort = '80'

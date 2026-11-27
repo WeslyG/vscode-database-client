@@ -17,7 +17,7 @@ export class RabbitMQQueueGroupNode extends RabbitMQBaseNode {
     async getChildren(): Promise<Node[]> {
         try {
             const connection = await this.getRabbitMQConnection();
-            const queues = await connection.listQueues();
+            const queues = await connection.listQueues() as { name: string; messages?: number }[];
             if (!queues.length) {
                 return [new InfoNode(vscode.l10n.t("This vhost has no queue."))];
             }

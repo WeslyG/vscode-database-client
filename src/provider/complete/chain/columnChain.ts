@@ -8,7 +8,7 @@ import { ComplectionChain, ComplectionContext } from "../complectionContext";
 export class ColumnChain implements ComplectionChain {
 
     private needStop = true;
-    public async getComplection(context: ComplectionContext): Promise<vscode.CompletionItem[]> {
+    public async getComplection(context: ComplectionContext): Promise<vscode.CompletionItem[] | null> {
 
         if (context.currentToken?.content === ".") {
             let subComplectionItems = await this.generateColumnComplectionItem(context.previousToken?.content);
@@ -47,7 +47,7 @@ export class ColumnChain implements ComplectionChain {
         return this.needStop;
     }
 
-    private async generateColumnComplectionItem(tableName: string): Promise<vscode.CompletionItem[]> {
+    private async generateColumnComplectionItem(tableName: string | null): Promise<vscode.CompletionItem[]> {
 
         if (!tableName) {
             return [];

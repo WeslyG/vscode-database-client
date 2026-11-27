@@ -31,14 +31,14 @@ export class HighlightCreator {
 
     }
 
-    async updateDecoration(textEditor: vscode.TextEditor, ranges?: vscode.Range[]) {
+    async updateDecoration(textEditor: vscode.TextEditor | undefined, ranges?: vscode.Range[]) {
 
         if (!Global.getConfig(ConfigKey.HIGHLIGHT_SQL_BLOCK)) {
             return;
         }
 
         const document = textEditor?.document;
-        if (document?.languageId != 'sql') {
+        if (!textEditor || document?.languageId != 'sql') {
             return;
         }
 
@@ -51,7 +51,7 @@ export class HighlightCreator {
                 ranges = [range]
         }
 
-        if (ranges?.length > 0) {
+        if (ranges && ranges.length > 0) {
             textEditor.setDecorations(this.highLightColor, ranges)
         }
 

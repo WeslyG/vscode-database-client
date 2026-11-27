@@ -8,19 +8,57 @@ import {
     ListObjectsV2Command,
     PutObjectCommand,
     S3Client,
+    S3ClientConfig,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createReadStream, createWriteStream, promises as fsPromises } from "fs";
 import { Node } from "@/model/interface/node";
 import { IConnection, queryCallback } from "./connection";
 
+/** The response body shapes the SDK hands back for GetObject. */
+interface S3StreamBody {
+    transformToByteArray?: () => Promise<Uint8Array>;
+    on?: (event: string, listener: (chunk: Buffer | Uint8Array | string) => void) => unknown;
+    pipe?: (destination: NodeJS.WritableStream) => unknown;
+    [Symbol.asyncIterator]?: () => AsyncIterator<Buffer | Uint8Array | string>;
+}
+
+type S3ObjectBody = Buffer | Uint8Array | string | S3StreamBody;
+
+interface S3BucketLike {
+    Name?: string;
+    CreationDate?: Date;
+}
+
+interface S3PrefixLike {
+    Prefix?: string;
+}
+
+interface S3ObjectLike {
+    Key?: string;
+    Size?: number;
+    LastModified?: Date;
+    ETag?: string;
+    StorageClass?: string;
+}
+
+interface S3SendResult {
+    Buckets?: S3BucketLike[];
+    CommonPrefixes?: S3PrefixLike[];
+    Contents?: S3ObjectLike[];
+    IsTruncated?: boolean;
+    NextContinuationToken?: string;
+    Body?: S3ObjectBody;
+    ContentLength?: number;
+}
+
 export interface S3ClientLike {
-    send(command: any): Promise<any>;
+    send(command: object): Promise<S3SendResult>;
     destroy?(): void;
 }
 
-export type S3ClientFactory = (config: any) => S3ClientLike;
-export type S3Presigner = (client: S3ClientLike, command: any, options: { expiresIn: number }) => Promise<string>;
+export type S3ClientFactory = (config: S3ClientConfig) => S3ClientLike;
+export type S3Presigner = (client: S3ClientLike, command: object, options: { expiresIn: number }) => Promise<string>;
 
 export interface S3BucketSummary {
     name: string;
@@ -46,7 +84,7 @@ export interface S3ListResult {
     objects: S3ObjectSummary[];
 }
 
-export function normalizeS3Endpoint(node: Node | any): string | undefined {
+export function normalizeS3Endpoint(node: Node): string | undefined {
     const endpoint = String(node.endpoint || "").trim();
     if (!endpoint) return undefined;
     if (/^https?:\/\//i.test(endpoint)) return endpoint.replace(/\/+$/, "");
@@ -54,7 +92,7 @@ export function normalizeS3Endpoint(node: Node | any): string | undefined {
     return `${scheme}://${endpoint.replace(/\/+$/, "")}`;
 }
 
-export function createS3ClientConfig(node: Node | any): any {
+export function createS3ClientConfig(node: Node): S3ClientConfig {
     const credentials = node.accessKeyId || node.secretAccessKey || node.sessionToken
         ? {
             accessKeyId: node.accessKeyId || "",
@@ -70,12 +108,13 @@ export function createS3ClientConfig(node: Node | any): any {
     };
 }
 
-export function formatS3Error(error: any): string {
+export function formatS3Error(error: unknown): string {
     if (!error) return "Unknown S3 error";
     if (typeof error === "string") return error;
 
-    const name = error.name || error.Code || error.code;
-    const message = error.message || error.Message;
+    const candidate = error as { name?: string; Code?: string; code?: string; message?: string; Message?: string };
+    const name = candidate.name || candidate.Code || candidate.code;
+    const message = candidate.message || candidate.Message;
     if (name && message) return `${name}: ${message}`;
     return message || name || String(error);
 }
@@ -89,7 +128,7 @@ export function buildS3CopySource(bucket: string, key: string): string {
     return `/${encodedBucket}/${encodedKey}`;
 }
 
-async function streamToBuffer(body: any): Promise<Buffer> {
+async function streamToBuffer(body: S3ObjectBody | null | undefined): Promise<Buffer> {
     if (!body) return Buffer.alloc(0);
     if (Buffer.isBuffer(body)) return body;
     if (body instanceof Uint8Array) return Buffer.from(body);
@@ -100,10 +139,11 @@ async function streamToBuffer(body: any): Promise<Buffer> {
 
     const chunks: Buffer[] = [];
     if (typeof body.on === "function") {
+        const emitter = body.on.bind(body);
         return await new Promise<Buffer>((resolve, reject) => {
-            body.on("data", (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-            body.on("error", reject);
-            body.on("end", () => resolve(Buffer.concat(chunks)));
+            emitter("data", (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+            emitter("error", reject);
+            emitter("end", () => resolve(Buffer.concat(chunks)));
         });
     }
 
@@ -122,14 +162,15 @@ async function streamToBuffer(body: any): Promise<Buffer> {
     return Buffer.from(String(body));
 }
 
-async function streamToFile(body: any, targetPath: string): Promise<void> {
-    if (body && typeof body.pipe === "function") {
+async function streamToFile(body: S3ObjectBody | null | undefined, targetPath: string): Promise<void> {
+    const stream = body as S3StreamBody | null | undefined;
+    if (stream && typeof stream.pipe === "function") {
         await new Promise<void>((resolve, reject) => {
             const output = createWriteStream(targetPath);
-            body.on("error", reject);
+            stream.on?.("error", reject);
             output.on("error", reject);
             output.on("finish", resolve);
-            body.pipe(output);
+            stream.pipe?.(output);
         });
         return;
     }
@@ -151,7 +192,7 @@ export class S3Connection extends IConnection {
     constructor(
         private node: Node,
         private clientFactory: S3ClientFactory = (config) => new S3Client(config),
-        private presigner: S3Presigner = getSignedUrl as S3Presigner
+        private presigner: S3Presigner = getSignedUrl as unknown as S3Presigner
     ) {
         super();
         this.client = this.clientFactory(createS3ClientConfig(node));
@@ -162,13 +203,13 @@ export class S3Connection extends IConnection {
     }
 
     query(_sql: string, callback?: queryCallback): void | EventEmitter;
-    query(_sql: string, _values: any, callback?: queryCallback): void | EventEmitter;
-    query(_sql: any, values?: any, callback?: any) {
-        const cb = callback || (values instanceof Function ? values : null);
+    query(_sql: string, _values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(_sql: string, values?: unknown, callback?: queryCallback) {
+        const cb = callback || (values instanceof Function ? values as queryCallback : null);
         if (cb) cb(new Error("S3 connection does not support SQL query."));
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.client.send(new ListBucketsCommand({}))
             .then(() => {
                 this.connected = true;
@@ -177,7 +218,7 @@ export class S3Connection extends IConnection {
             .catch((error) => callback(new Error(`S3 connect failed: ${formatS3Error(error)}`)));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(new Error("S3 connection does not support transactions."));
     }
 
@@ -201,7 +242,7 @@ export class S3Connection extends IConnection {
         return (result.Buckets || [])
             .filter((bucket) => bucket && bucket.Name)
             .map((bucket) => ({
-                name: bucket.Name,
+                name: bucket.Name as string,
                 creationDate: bucket.CreationDate,
             }));
     }

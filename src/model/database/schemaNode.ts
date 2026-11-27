@@ -93,7 +93,7 @@ export class SchemaNode extends Node implements CopyAble {
             if (inputContent && inputContent.toLowerCase() == this.schema.toLowerCase()) {
                 this.execute(`DROP ${target} ${this.wrap(this.schema)}`).then(async () => {
                     for (const child of await this.getChildren()) {
-                        child.setChildCache(null)
+                        DatabaseCache.setChildCache(child.uid, null)
                     }
                     DatabaseCache.clearDatabaseCache(`${this.getConnectId()}`)
                     DbTreeDataProvider.refresh(this.parent);
@@ -116,8 +116,10 @@ export class SchemaNode extends Node implements CopyAble {
             }).then(async (inputContent) => {
             if (inputContent && inputContent.toLowerCase() == this.schema.toLowerCase()) {
                 const connection = await ConnectionManager.getConnection(this);
-                QueryUnit.queryPromise(connection, this.dialect.truncateDatabase(this.schema)).then(async (res: any) => {
-                    await QueryUnit.runBatch(connection, res.map(data => data.trun))
+                QueryUnit.queryPromise(connection, this.dialect!.truncateDatabase(this.schema)).then(async (res) => {
+                    // queryPromise resolves a QueryResult, this path has always treated it as rows
+                    const rows = res as unknown as Record<string, string>[];
+                    await QueryUnit.runBatch(connection, rows.map(data => data.trun))
                     vscode.window.showInformationMessage(vscode.l10n.t(`Truncate database {0} success!`, this.schema))
                 })
             } else {

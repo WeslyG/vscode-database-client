@@ -2,7 +2,7 @@ import { CreateIndexParam } from "./param/createIndexParam";
 import { AddColumnParam } from "./param/addColumnParam";
 import { UpdateColumnParam } from "./param/updateColumnParam";
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect } from "./sqlDialect";
+import { SqlDialect, noStatement } from "./sqlDialect";
 
 export class MongoDialect implements SqlDialect{
     dropIndex(table: string, indexName: string): string {
@@ -120,7 +120,7 @@ export class MongoDialect implements SqlDialect{
         throw new Error("Method not implemented.");
     }
     pingDataBase(database: string): string {
-        return null;
+        return noStatement();
     }
     dropTriggerTemplate(name: string): string {
         throw new Error("Method not implemented.");

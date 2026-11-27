@@ -9,10 +9,10 @@ interface QueryResponse {
 
 export class MysqlStatusService extends AbstractStatusService {
 
-    private responseToObj(resArray: QueryResponse[]): any {
-        const response = {}
+    private responseToObj(resArray: QueryResponse[]): Record<string, number | string> {
+        const response: Record<string, number | string> = {}
         for (const res of resArray) {
-            let value: any = parseInt(res.Value)
+            let value: number | string = parseInt(res.Value)
             if (isNaN(value)) {
                 value = res.Value
             }
@@ -38,22 +38,22 @@ export class MysqlStatusService extends AbstractStatusService {
         };
     }
 
-    private async buildTraffic(resposne: any, now: any): Promise<DashBoardItem[]> {
+    private async buildTraffic(resposne: Record<string, number | string>, now: string): Promise<DashBoardItem[]> {
         return [
             { now, type: 'received', value: resposne.Bytes_received },
             { now, type: 'sent', value: resposne.Bytes_sent }
         ];
     }
 
-    private async buildSession(resposne: any, now: any): Promise<DashBoardItem[]> {
+    private async buildSession(resposne: Record<string, number | string>, now: string): Promise<DashBoardItem[]> {
         return [
             { now, type: 'count', value: resposne.Threads_connected },
             { now, type: 'running', value: resposne.Threads_running },
-            { now, type: 'sleep', value: resposne.Threads_connected - resposne.Threads_running }
+            { now, type: 'sleep', value: Number(resposne.Threads_connected) - Number(resposne.Threads_running) }
         ];
     }
 
-    private async buildQueries(resposne: any, now: any): Promise<DashBoardItem[]> {
+    private async buildQueries(resposne: Record<string, number | string>, now: string): Promise<DashBoardItem[]> {
         return [
             { now, type: 'insert', value: resposne.Com_insert },
             { now, type: 'update', value: resposne.Com_update },

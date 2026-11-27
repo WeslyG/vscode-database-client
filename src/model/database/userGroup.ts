@@ -11,11 +11,11 @@ export class UserGroup extends SchemaNode {
     public contextValue: string = ModelType.USER_GROUP;
     public iconPath =new ThemeIcon("account")
     constructor(readonly name: string, readonly parent: Node) {
-        super(name,parent)
-        this.init(parent)
+        super(name,parent);
+        this.init(parent);
         // fix switch database fail.
-        this.schema = null
-        this.database = null
+        (this as { schema: string | null }).schema = null;
+        (this as { database: string | null }).database = null;
     }
 
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
@@ -23,7 +23,7 @@ export class UserGroup extends SchemaNode {
         if (userNodes && !isRresh) {
             return userNodes;
         }
-        return this.execute<any[]>(this.dialect.showUsers())
+        return this.execute<Record<string, string>[]>(this.dialect!.showUsers())
             .then((tables) => {
                 userNodes = tables.map<UserNode>((table) => {
                     return new UserNode(table.user, table.host, this);
@@ -38,7 +38,7 @@ export class UserGroup extends SchemaNode {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.createUser(), 'create-user-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.createUser(), 'create-user-template.sql')
 
     }
 

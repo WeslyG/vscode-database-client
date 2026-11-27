@@ -10,6 +10,6 @@ export class LinkNode extends Node {
         this.collapsibleState = TreeItemCollapsibleState.None
     }
     getChildren(): Promise<Node[]> {
-        return null;
+        return null as unknown as Promise<Node[]>;
     }
 }

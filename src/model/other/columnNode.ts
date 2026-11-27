@@ -8,9 +8,10 @@ import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
 import { CopyAble } from "../interface/copyAble";
 import { Node } from "../interface/node";
+import { NodeUtil } from "../nodeUtil";
 
 export class ColumnNode extends Node implements CopyAble {
-    public type: string;
+    public type!: string;
     public contextValue: string = ModelType.COLUMN;
     public isPrimaryKey = false;
     constructor(public readonly table: string, readonly column: ColumnMeta, readonly parent: Node, readonly index: number) {
@@ -86,7 +87,7 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
     }
 
     public updateColumnTemplate() {
-        QueryUnit.showSQLTextDocument(this, this.dialect.updateColumn(this.table, this.column.name, this.column.type, this.column.comment, this.column.nullable), Template.alter);
+        QueryUnit.showSQLTextDocument(this, this.dialect!.updateColumn(this.table, this.column.name, this.column.type, this.column.comment, this.column.nullable), Template.alter);
 
     }
     public async dropColumnTemplate() {
@@ -95,7 +96,7 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
         await QueryUnit.showSQLTextDocument(this, dropSql, Template.alter);
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop column {0} ? `, this.column.name), async () => {
             this.execute(dropSql).then(() => {
-                this.parent.setChildCache(null)
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent);
             })
         })
@@ -113,7 +114,7 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
         }
         const sql = `ALTER TABLE ${this.wrap(this.schema)}.${this.wrap(this.table)} MODIFY COLUMN ${this.wrap(this.column.name)} ${this.column.type} AFTER ${this.wrap(afterColumnNode.column.name)};`
         await this.execute(sql)
-        this.parent.setChildCache(null)
+        NodeUtil.clearChildCache(this.parent)
         DbTreeDataProvider.refresh(this.parent)
     }
     public async moveUp() {
@@ -126,7 +127,7 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
         }
         const sql = `ALTER TABLE ${this.wrap(this.schema)}.${this.wrap(this.table)} MODIFY COLUMN ${this.wrap(beforeColumnNode.column.name)} ${beforeColumnNode.column.type} AFTER ${this.wrap(this.column.name)};`
         await this.execute(sql)
-        this.parent.setChildCache(null)
+        NodeUtil.clearChildCache(this.parent)
         DbTreeDataProvider.refresh(this.parent)
     }
 

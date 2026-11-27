@@ -1,16 +1,38 @@
 import { EventEmitter } from "events";
 import { Node } from "@/model/interface/node";
 import { IConnection, queryCallback } from "./connection";
-import { adaptDamengResult } from "./damengResultAdapter";
+import { adaptDamengResult, DamengExecuteResult } from "./damengResultAdapter";
 
 const dmdb = require("dmdb");
 
-export class DamengConnection extends IConnection {
-    private connection: any;
-    private inTransaction = false;
-    private readonly config: any;
+interface DamengConnectionLike {
+    closed?: boolean;
+    execute(sql: string, values: unknown, options: { autoCommit: boolean; outFormat?: unknown }): Promise<DamengExecuteResult>;
+    close(): Promise<unknown>;
+    rollback(): Promise<unknown>;
+    commit(): Promise<unknown>;
+}
 
-    constructor(node: Node, private readonly driver: any = dmdb) {
+interface DamengDriverLike {
+    getConnection(config: DamengConfig): Promise<DamengConnectionLike>;
+    OUT_FORMAT_OBJECT?: unknown;
+}
+
+interface DamengConfig {
+    host: string;
+    port: number;
+    user: string;
+    password?: string;
+    schema?: string;
+    connectTimeout?: number;
+}
+
+export class DamengConnection extends IConnection {
+    private connection: DamengConnectionLike | null = null;
+    private inTransaction = false;
+    private readonly config: DamengConfig;
+
+    constructor(node: Node, private readonly driver: DamengDriverLike = dmdb) {
         super();
         this.config = {
             host: node.host,
@@ -39,15 +61,15 @@ export class DamengConnection extends IConnection {
             })
             .catch((err) => {
                 this.dead = true;
-                callback(err);
+                callback(err instanceof Error ? err : new Error(String(err)));
             });
     }
 
     query(sql: string, callback?: queryCallback): EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): EventEmitter;
-    query(sql: any, values?: any, callback?: any): EventEmitter {
+    query(sql: string, values: unknown, callback?: queryCallback): EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback): EventEmitter {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
 
@@ -58,7 +80,7 @@ export class DamengConnection extends IConnection {
             return event;
         }
 
-        const executeOptions: any = {
+        const executeOptions: { autoCommit: boolean; outFormat?: unknown } = {
             autoCommit: !this.inTransaction,
         };
         if (typeof this.driver.OUT_FORMAT_OBJECT !== "undefined") {
@@ -129,14 +151,15 @@ export class DamengConnection extends IConnection {
         }
     }
 
-    private handleQueryError(event: EventEmitter, err: Error, callback?: queryCallback): void {
+    private handleQueryError(event: EventEmitter, err: unknown, callback?: queryCallback): void {
+        const error = err instanceof Error ? err : new Error(String(err));
         if (callback) {
-            callback(err);
+            callback(error);
             if (event.listenerCount("error") > 0) {
-                event.emit("error", err.message || err);
+                event.emit("error", error.message || error);
             }
             return;
         }
-        event.emit("error", err.message || err);
+        event.emit("error", error.message || error);
     }
 }

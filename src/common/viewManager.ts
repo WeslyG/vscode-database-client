@@ -27,12 +27,12 @@ export class Hanlder {
 
     constructor(public panel: WebviewPanel, private eventEmitter: EventEmitter) { }
 
-    on(event: string, callback: (content: any) => void): this {
+    on<E = unknown>(event: string, callback: (content: E) => void): this {
         this.eventEmitter.on(event, callback)
         return this;
     }
 
-    emit(event: string, content?: any) {
+    emit(event: string, content?: unknown) {
         this.panel.webview.postMessage({ type: event, content })
     }
 

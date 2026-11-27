@@ -6,25 +6,25 @@ import * as vscode from "vscode";
 
 export class SqliteConnection extends IConnection {
     private sqlite: SQLite;
-    private conneted: boolean;
+    private conneted!: boolean;
     constructor(node: Node) {
         super()
-        this.sqlite = new SQLite(node.dbPath);
+        this.sqlite = new SQLite(node.dbPath || "");
     }
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
         const event = new EventEmitter()
-        this.sqlite.query(sql, values).then(res => {
+        this.sqlite.query(sql, Array.isArray(values) ? values : undefined).then(res => {
             if (Array.isArray(res)) {
-                callback(null, res)
+                callback?.(null, res)
             } else if (res.affectedRows != null && res.fields.length === 0) {
                 // a statement that changed rows: the query page reports the count
-                callback(null, { affectedRows: res.affectedRows, lastInsertRowid: res.lastInsertRowid }, res.fields)
+                callback?.(null, { affectedRows: res.affectedRows, lastInsertRowid: res.lastInsertRowid }, res.fields)
             } else if (callback) {
                 callback(null, res.rows, res.fields)
             } else {
@@ -38,14 +38,14 @@ export class SqliteConnection extends IConnection {
             // the whole extension host down, so only emit it on the streaming path,
             // where the caller has subscribed.
             if (callback) {
-                callback(err)
+                callback(err instanceof Error ? err : new Error(String(err)))
                 return
             }
-            event.emit("error", err.message)
+            event.emit("error", err instanceof Error ? err.message : String(err))
         })
         return event;
     }
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         if(!this.sqlite.dbPath){
             callback(new Error(vscode.l10n.t("Sqlite db path cannot be null!")))
             return;
@@ -53,12 +53,12 @@ export class SqliteConnection extends IConnection {
         callback(null)
         this.conneted = true;
     }
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         try {
             this.sqlite.begin()
             callback(null)
         } catch (error) {
-            callback(error)
+            callback(error instanceof Error ? error : new Error(String(error)))
         }
     }
     rollback(): void {

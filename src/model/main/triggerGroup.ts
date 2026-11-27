@@ -15,7 +15,7 @@ export class TriggerGroup extends Node {
     constructor(readonly parent: Node) {
         super(vscode.l10n.t("Trigger"))
         this.init(parent)
-        if(Util.supportColorIcon){
+        if(Util.supportColorIcon()){
             this.iconPath=new ThemeIcon("zap",new ThemeColor("terminal.ansiYellow"))
         }
     }
@@ -26,7 +26,7 @@ export class TriggerGroup extends Node {
         if (tableNodes && !isRresh) {
             return tableNodes;
         }
-        return this.execute<any[]>(this.dialect.showTriggers(this.schema))
+        return this.execute<Record<string, string>[]>(this.dialect!.showTriggers(this.schema))
             .then((tables) => {
                 tableNodes = tables.map<TriggerNode>((table) => {
                     return new TriggerNode(table.TRIGGER_NAME, this);
@@ -45,7 +45,7 @@ export class TriggerGroup extends Node {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.triggerTemplate(), 'create-trigger-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.triggerTemplate(), 'create-trigger-template.sql')
 
     }
 

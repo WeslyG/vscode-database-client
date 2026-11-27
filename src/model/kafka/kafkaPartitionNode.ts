@@ -3,11 +3,25 @@ import { Node } from "@/model/interface/node";
 import * as vscode from "vscode";
 import { KafkaBaseNode } from "./kafkaBase";
 
+interface KafkaPartitionMeta {
+    partitionId: number;
+    leader?: number;
+    replicas?: number[];
+    isr?: number[];
+}
+
+interface KafkaPartitionOffset {
+    partition: number | string;
+    low?: string;
+    high?: string;
+    offset?: string;
+}
+
 export class KafkaPartitionNode extends KafkaBaseNode {
     public contextValue: string = ModelType.KAFKA_PARTITION;
     public iconPath = new vscode.ThemeIcon("list-tree");
 
-    constructor(readonly topic: string, readonly partition: any, readonly offsets: any[], readonly parent: Node) {
+    constructor(readonly topic: string, readonly partition: KafkaPartitionMeta, readonly offsets: KafkaPartitionOffset[], readonly parent: Node) {
         super(`partition ${partition.partitionId}`);
         this.init(parent);
         const offset = offsets.find((item) => String(item.partition) === String(partition.partitionId));

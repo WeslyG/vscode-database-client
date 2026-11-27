@@ -21,7 +21,7 @@ export class FunctionGroup extends Node {
         if (tableNodes && !isRresh) {
             return tableNodes;
         }
-        return this.execute<any[]>(this.dialect.showFunctions(this.schema))
+        return this.execute<Record<string, string>[]>(this.dialect!.showFunctions(this.schema))
             .then((tables) => {
                 tableNodes = tables.map<FunctionNode>((table) => {
                     return new FunctionNode(table.ROUTINE_NAME, this);
@@ -39,7 +39,7 @@ export class FunctionGroup extends Node {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.functionTemplate(), 'create-function-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.functionTemplate(), 'create-function-template.sql')
 
     }
 

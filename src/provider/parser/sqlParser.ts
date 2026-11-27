@@ -14,8 +14,14 @@ export class SQLParser {
         const delimter = this.getDelimter();
 
         const blocks: SQLBlock[] = []
-        let lastLineLength: number;
-        const context = { inSingleQuoteString: false, inDoubleQuoteString: false, inComment: false, sql: '', start: null }
+        let lastLineLength = 0;
+        const context: {
+            inSingleQuoteString: boolean;
+            inDoubleQuoteString: boolean;
+            inComment: boolean;
+            sql: string;
+            start: vscode.Position | null;
+        } = { inSingleQuoteString: false, inDoubleQuoteString: false, inComment: false, sql: '', start: null }
         let tokenContext = new TokenContext()
 
         const lineCount = Math.min(document.lineCount, 5000);

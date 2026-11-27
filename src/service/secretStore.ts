@@ -48,7 +48,7 @@ export class SecretStore {
     }
 
     public static isEmpty(secret: ConnectionSecret): boolean {
-        return !secret || !Object.keys(secret).some((key) => secret[key] !== undefined);
+        return !secret || !(Object.keys(secret) as Array<keyof ConnectionSecret>).some((key) => secret[key] !== undefined);
     }
 
     /** Puts credentials back onto a node that was read from storage. */
@@ -65,7 +65,7 @@ export class SecretStore {
     }
 
     /** Removes credentials from a node or a serialized copy of one. */
-    public static strip(node: any): void {
+    public static strip(node: Node): void {
         if (!node) return;
         node.password = undefined;
         node.secretAccessKey = undefined;
@@ -90,10 +90,10 @@ export class SecretStore {
         }
         try {
             await this.secrets.store(this.id(node.key), JSON.stringify(secret));
-            Console.debug(`secret stored for ${node.key}: ${Object.keys(secret).filter((k) => secret[k] !== undefined).join(", ")}`);
+            Console.debug(`secret stored for ${node.key}: ${(Object.keys(secret) as Array<keyof ConnectionSecret>).filter((k) => secret[k] !== undefined).join(", ")}`);
             return true;
         } catch (error) {
-            Console.log(`secret storage rejected the write: ${error?.message || error}`);
+            Console.log(`secret storage rejected the write: ${error instanceof Error ? error.message : error}`);
             return false;
         }
     }
@@ -108,7 +108,7 @@ export class SecretStore {
             }
             return JSON.parse(raw) as ConnectionSecret;
         } catch (error) {
-            Console.log(`secret storage read failed: ${error?.message || error}`);
+            Console.log(`secret storage read failed: ${error instanceof Error ? error.message : error}`);
             return undefined;
         }
     }
@@ -118,7 +118,7 @@ export class SecretStore {
         try {
             await this.secrets.delete(this.id(key));
         } catch (error) {
-            Console.log(`secret storage delete failed: ${error?.message || error}`);
+            Console.log(`secret storage delete failed: ${error instanceof Error ? error.message : error}`);
         }
     }
 }

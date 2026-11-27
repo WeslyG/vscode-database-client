@@ -4,17 +4,27 @@ import { Global } from "@/common/global";
 import { QueryUnit } from "@/service/queryUnit";
 import { Range, ThemeIcon } from "vscode";
 import { Node } from "../../interface/node";
-import { EsColumnNode } from "./esColumnNode";
+import { EsColumnNode, EsProperty } from "./esColumnNode";
 import { EsTemplate } from "./esTemplate";
 
+
+interface EsMapping {
+    properties?: Record<string, EsProperty>;
+    [type: string]: unknown;
+}
+
+interface EsMappings {
+    properties?: Record<string, EsProperty>;
+    [type: string]: unknown;
+}
 
 export class ESIndexNode extends Node {
 
     public iconPath = new ThemeIcon("type-hierarchy");
     public contextValue: string = ModelType.ES_INDEX;
-    public properties: string;
+    public properties!: Record<string, EsProperty>;
     constructor(readonly info: string, readonly parent: Node) {
-        super(null)
+        super("")
         const [, , index, , , , docsCount, , storeSize] = info.split(/\s+/)
         this.label = index
         this.init(parent)
@@ -29,14 +39,15 @@ export class ESIndexNode extends Node {
 
     async getChildren(): Promise<Node[]> {
 
-        return this.execute(`get /${this.label}/_mapping`).then(data => {
+        return this.execute<Record<string, { mappings?: EsMappings }>>(`get /${this.label}/_mapping`).then(data => {
             const mappings = data[this.label]?.mappings
             if (mappings!=null && Object.keys(mappings).length>0) {
                 // since es7, mappings don't have type.
-                const properties = mappings.properties || mappings[Object.keys(mappings)[0]]?.properties
-                this.properties = properties;
-                return Object.keys(properties).map(name => {
-                    const property = properties[name];
+                const firstMapping = mappings[Object.keys(mappings)[0]] as EsMapping | undefined;
+                const properties: Record<string, EsProperty> | undefined = mappings.properties || firstMapping?.properties;
+                this.properties = properties!;
+                return Object.keys(properties!).map(name => {
+                    const property = properties![name];
                     return new EsColumnNode(name, property, this)
                 })
 

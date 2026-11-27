@@ -3,6 +3,7 @@ import { TableMeta } from "@/common/typeDef";
 import { ThemeIcon } from "vscode";
 import { Node } from "../interface/node";
 import { TableNode } from "../main/tableNode";
+import { TableGroup } from "../main/tableGroup";
 import { MonggoBaseNode } from "./mongoBaseNode";
 import { MongoTableNode } from "./mongoTableNode";
 import * as vscode from "vscode";
@@ -26,9 +27,8 @@ export class MongoTableGroup extends MonggoBaseNode {
             const tables = await client.db(this.database).listCollections().toArray()
 
             const tableNodes = tables.map<TableNode>((table) => {
-                // @ts-ignore todo
-                const mongoNode: TableNode = new MongoTableNode({ name: table.name } as TableMeta, this);
-                mongoNode.schema = mongoNode.database
+                const mongoNode: TableNode = new MongoTableNode({ name: table.name } as TableMeta, this as unknown as TableGroup);
+                mongoNode.schema = mongoNode.database as string
                 return mongoNode;
             });
             return tableNodes;

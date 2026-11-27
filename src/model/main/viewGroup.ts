@@ -5,7 +5,9 @@ import { QueryUnit } from "../../service/queryUnit";
 import { Node } from "../interface/node";
 import { InfoNode } from "../other/infoNode";
 import { TableNode } from "./tableNode";
+import { TableGroup } from "./tableGroup";
 import { ViewNode } from "./viewNode";
+import { TableMeta } from "@/common/typeDef";
 import * as vscode from 'vscode';
 
 export class ViewGroup extends Node {
@@ -16,7 +18,7 @@ export class ViewGroup extends Node {
     constructor(readonly parent: Node) {
         super(vscode.l10n.t("View"))
         this.init(parent)
-        if(Util.supportColorIcon){
+        if(Util.supportColorIcon()){
             this.iconPath=new ThemeIcon("menu",new ThemeColor("problemsWarningIcon.foreground"))
         }
     }
@@ -35,7 +37,7 @@ export class ViewGroup extends Node {
 
     public async reload() {
         await this.getChildren(false);
-        this.provider.reload(this);
+        this.provider?.reload(this);
     }
 
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
@@ -44,12 +46,11 @@ export class ViewGroup extends Node {
         if (tableNodes && !isRresh) {
             return tableNodes;
         }
-        return this.execute<any[]>(
-            this.dialect.showViews(this.schema))
+        return this.execute<TableMeta[]>(
+            this.dialect!.showViews(this.schema))
             .then((tables) => {
                 tableNodes = tables.map<TableNode>((table) => {
-                    // @ts-ignore todo
-                    return new ViewNode(table, this);
+                    return new ViewNode(table, this as unknown as TableGroup);
                 });
                 if (tableNodes.length == 0) {
                     tableNodes = [new InfoNode(vscode.l10n.t("This schema has no views"))];
@@ -64,7 +65,7 @@ export class ViewGroup extends Node {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.viewTemplate(), 'create-view-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.viewTemplate(), 'create-view-template.sql')
 
     }
 

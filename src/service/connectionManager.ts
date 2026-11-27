@@ -45,7 +45,7 @@ export interface GetRequest {
 export class ConnectionManager {
 
     public static activeNode: Node;
-    private static alivedConnection: { [key: string]: ConnectionWrapper } = {};
+    private static alivedConnection: { [key: string]: ConnectionWrapper | null } = {};
     private static tunnelService = new SSHTunnelService();
 
     public static tryGetConnection(): Node {
@@ -54,7 +54,8 @@ export class ConnectionManager {
     }
 
     public static getActiveConnectByKey(key: string): ConnectionWrapper {
-        return this.alivedConnection[key]
+        // null marks a connection that was already ended; tunnel callers only use live keys.
+        return this.alivedConnection[key] as ConnectionWrapper
     }
 
     public static removeConnection(uid: string) {
@@ -62,7 +63,8 @@ export class ConnectionManager {
         try {
             const lcp = this.activeNode;
             if (lcp?.getConnectId() == uid) {
-                delete this.activeNode
+                // The static property is removed, not merely cleared; the declared type stays non-optional for callers.
+                delete (ConnectionManager as { activeNode?: Node }).activeNode
             }
             const activeConnect = this.alivedConnection[uid];
             if (activeConnect) {
@@ -116,7 +118,7 @@ export class ConnectionManager {
             }
 
             const ssh = connectionNode.ssh;
-            let connectOption = connectionNode;
+            let connectOption: Node | null = connectionNode;
             if (connectOption.usingSSH) {
                 connectOption = await this.tunnelService.createTunnel(connectOption, (err) => {
                     reject(err?.message || err?.errno);
@@ -130,8 +132,9 @@ export class ConnectionManager {
             }
             const newConnection = await this.create(connectOption);
 
-            this.alivedConnection[key] = { connection: newConnection, ssh };
-            newConnection.connect(async (err: Error) => {
+            // ssh is only set for tunnel connections; getActiveConnectByKey is only used for those.
+            this.alivedConnection[key] = { connection: newConnection, ssh: ssh as SSHConfig };
+            newConnection.connect(async (err: Error | null) => {
                 if (err) {
                     this.end(key, this.alivedConnection[key])
                     reject(err)
@@ -220,16 +223,16 @@ export class ConnectionManager {
         }
     }
 
-    private static end(key: string, connection: ConnectionWrapper) {
+    private static end(key: string, connection: ConnectionWrapper | null) {
         this.alivedConnection[key] = null
         try {
             this.tunnelService.closeTunnel(key)
-            connection.connection.end();
+            connection?.connection.end();
         } catch (error) {
         }
     }
 
-    public static getByActiveFile(): Node {
+    public static getByActiveFile(): Node | null {
         if (vscode.window.activeTextEditor) {
             const fileName = vscode.window.activeTextEditor.document.fileName;
             if (fileName.includes('jry.dbclient')) {
@@ -239,8 +242,9 @@ export class ConnectionManager {
                     .replace(/#.+$/, '').split('@')
                 if (host != null) {
                     const node = NodeUtil.of({ key: queryName.split('@@')[0], host, port: parseInt(port), database, schema });
-                    if (node.getCache()) {
-                        return node.getCache();
+                    const cache = node.getCache();
+                    if (cache) {
+                        return cache;
                     }
                 }
             }

@@ -1,5 +1,5 @@
 import { Node } from "@/model/interface/node";
-import { auth, Client, ClientOptions, types } from "cassandra-driver";
+import { ArrayOrObject, auth, Client, ClientOptions, types } from "cassandra-driver";
 import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as tls from "tls";
@@ -109,7 +109,7 @@ export class CassandraConnection extends IConnection {
         }
 
         const event = new EventEmitter();
-        const params = Array.isArray(values) && values.length > 0 ? values : null;
+        const params: unknown[] | null = Array.isArray(values) && values.length > 0 ? values : null;
         // the driver executes exactly one statement per call, so a script is cut first;
         // a bind list belongs to a single statement and is never split
         const statements = params ? [sql] : splitStatements(sql);
@@ -156,12 +156,12 @@ export class CassandraConnection extends IConnection {
         }
 
         const options = { readTimeout: this.requestTimeout, prepare: params != null };
-        client.execute(sql, params, options, handler);
+        client.execute(sql, params as unknown as ArrayOrObject, options, handler);
         return callback ? undefined : event;
     }
 
     /** Runs statements in order and reports the last result set, like a script runner. */
-    private runScript(statements: string[], callback: queryCallback, event: EventEmitter): void {
+    private runScript(statements: string[], callback: queryCallback | undefined, event: EventEmitter): void {
         const client = this.client;
         if (!client) {
             const error = new Error("Cassandra connection is not open.");
@@ -203,12 +203,12 @@ export class CassandraConnection extends IConnection {
         next();
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         try {
             this.client = this.clientFactory(createCassandraClientOptions(this.node));
         } catch (error) {
             this.dead = true;
-            callback(error);
+            callback(error instanceof Error ? error : new Error(String(error)));
             return;
         }
         this.client.on("error", () => {
@@ -228,7 +228,7 @@ export class CassandraConnection extends IConnection {
         });
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         // Cassandra has no multi-statement transactions; batches are not a
         // replacement, so callers get a successful no-op and individual
         // statements stay independent.

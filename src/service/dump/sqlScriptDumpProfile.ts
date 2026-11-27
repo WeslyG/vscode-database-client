@@ -17,7 +17,7 @@ export function createDamengDumpProfile(): SqlScriptDumpProfile {
     return createDoubleQuoteProfile("dameng", "\n/");
 }
 
-export function buildInsertStatement(profile: SqlScriptDumpProfile, schema: string, table: string, rows: any[]): string {
+export function buildInsertStatement(profile: SqlScriptDumpProfile, schema: string, table: string, rows: Array<Record<string, unknown>>): string {
     if (!rows.length) {
         return "";
     }
@@ -60,7 +60,7 @@ function createDoubleQuoteProfile(name: "kingbase" | "dameng", routineTerminator
     };
 }
 
-function escapeValue(value: any): string {
+function escapeValue(value: unknown): string {
     if (value === null || typeof value === "undefined") {
         return "NULL";
     }

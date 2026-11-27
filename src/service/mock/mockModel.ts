@@ -7,7 +7,7 @@ export interface MockModel {
     mock: {
         [key: string]: {
             type: string,
-            value: any,
+            value: unknown,
         }
     }
 }

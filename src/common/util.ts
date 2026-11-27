@@ -31,16 +31,17 @@ export class Util {
         return wrapByDb(origin, databaseType)
     }
 
-    public static trim(origin: any): any {
-
+    /** Trims strings, and every string inside an object or array, in place. */
+    public static trim<T>(origin: T): T {
         if (origin) {
             const originType = typeof origin
             if (originType == "string") {
-                return origin.trim()
+                return (origin as unknown as string).trim() as unknown as T
             }
             if (originType == "object") {
-                for (const key in origin) {
-                    origin[key] = this.trim(origin[key])
+                const record = origin as Record<string, unknown>
+                for (const key in record) {
+                    record[key] = this.trim(record[key])
                 }
             }
         }
@@ -102,10 +103,10 @@ export class Util {
         return vscode.Uri.file(join(Constants.RES_PATH, ...paths))
     }
 
-    public static getStore(key: string): any {
-        return GlobalState.get(key);
+    public static getStore<T = unknown>(key: string): T {
+        return GlobalState.get<T>(key);
     }
-    public static store(key: string, object: any) {
+    public static store(key: string, object: unknown) {
         GlobalState.update(key, object)
     }
 

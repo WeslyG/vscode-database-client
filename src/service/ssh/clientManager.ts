@@ -5,8 +5,8 @@ import { SSHConfig } from '@/model/interface/sshConfig'
 import { Console } from '@/common/Console'
 import { buildConnectConfig } from './sshConfigResolver'
 class SSH {
-    client: Client;
-    sftp: SFTPWrapper;
+    client!: Client;
+    sftp!: SFTPWrapper;
 }
 
 class SSHOption {
@@ -15,7 +15,7 @@ class SSHOption {
 
 export class ClientManager {
 
-    private static activeClient: { [key: string]: SSH } = {};
+    private static activeClient: { [key: string]: SSH | null } = {};
 
     private static getClientKey(sshConfig: SSHConfig) {
         return `${sshConfig.key}_${sshConfig.host}_${sshConfig.port}_${sshConfig.username}`;
@@ -24,8 +24,9 @@ export class ClientManager {
     public static getSSH(sshConfig: SSHConfig, option: SSHOption = { withSftp: true }): Promise<SSH> {
 
         const key = this.getClientKey(sshConfig);
-        if (this.activeClient[key]) {
-            return Promise.resolve(this.activeClient[key]);
+        const cached = this.activeClient[key];
+        if (cached) {
+            return Promise.resolve(cached);
         }
 
         let connectConfig: ConnectConfig;
@@ -47,11 +48,13 @@ export class ClientManager {
                             reject(err)
                             return
                         }
-                        this.activeClient[key] = { client, sftp };
-                        resolve(this.activeClient[key])
+                        const active = { client, sftp };
+                        this.activeClient[key] = active;
+                        resolve(active)
                     })
                 } else {
-                    resolve({ client, sftp: null })
+                    // no sftp channel was requested; the field is null at runtime
+                    resolve({ client, sftp: null as unknown as SFTPWrapper })
                 }
 
             }).on('error', (err) => {

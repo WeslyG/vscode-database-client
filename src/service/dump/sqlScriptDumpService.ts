@@ -135,7 +135,7 @@ export class SqlScriptDumpService extends DumpService {
             if (!sql) {
                 return "";
             }
-            const rows = await node.execute<any[]>(sql, sessionId);
+            const rows = await node.execute<Array<Record<string, string>>>(sql, sessionId);
             const row = rows && rows[0] ? rows[0] : {};
             const source = row["Create Table"]
                 || row["Create View"]
@@ -157,17 +157,19 @@ export class SqlScriptDumpService extends DumpService {
         sourceType: "table" | "view" | "procedure" | "function" | "trigger",
         name: string
     ): string {
+        const dialect = node.dialect;
+        if (!dialect) { return ""; }
         switch (sourceType) {
             case "table":
-                return node.dialect.showTableSource(node.schema, name);
+                return dialect.showTableSource(node.schema, name);
             case "view":
-                return node.dialect.showViewSource(node.schema, name);
+                return dialect.showViewSource(node.schema, name);
             case "procedure":
-                return node.dialect.showProcedureSource(node.schema, name);
+                return dialect.showProcedureSource(node.schema, name);
             case "function":
-                return node.dialect.showFunctionSource(node.schema, name);
+                return dialect.showFunctionSource(node.schema, name);
             case "trigger":
-                return node.dialect.showTriggerSource(node.schema, name);
+                return dialect.showTriggerSource(node.schema, name);
         }
     }
 
@@ -175,7 +177,7 @@ export class SqlScriptDumpService extends DumpService {
         const tables = items.filter((item) => item.description == ModelType.TABLE).map((item) => item.label);
         for (const table of tables) {
             const sql = `SELECT * FROM ${this.profile.qualify(node.schema, table)}`;
-            const result = await QueryUnit.queryPromise<any[]>(
+            const result = await QueryUnit.queryPromise<Array<Record<string, unknown>>>(
                 await ConnectionManager.getConnection(node, { sessionId }),
                 sql
             );

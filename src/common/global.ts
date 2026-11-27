@@ -41,7 +41,7 @@ export class Global {
      * @param name  config name
      * @param value config value 
      */
-    public static async updateConfig(name: string, value: any) {
+    public static async updateConfig(name: string, value: unknown) {
         await vscode.workspace.getConfiguration(Constants.CONFIG_PREFIX).update(name, value, true)
     }
 

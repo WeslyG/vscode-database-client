@@ -9,7 +9,18 @@ import { Node } from '../interface/node';
 import { FtpBaseNode } from './ftpBaseNode';
 import { FTPConnectionNode } from './ftpConnectionNode';
 import * as Client from '@/model/ftp/lib/connection'
-var progressStream = require('progress-stream');
+interface ProgressData {
+    percentage: number;
+    runtime: string;
+    remaining: number;
+}
+
+interface ProgressStream extends NodeJS.ReadWriteStream {
+    on(event: "progress", listener: (data: ProgressData) => void): this;
+    on(event: "error", listener: (err: Error) => void): this;
+}
+
+const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
 const prettyBytes = require('pretty-bytes');
 
@@ -33,7 +44,7 @@ export class FTPFileNode extends FtpBaseNode {
     public async getChildren(): Promise<Node[]> {
         return [];
     }
-    delete(): any {
+    delete(): void {
         vscode.window.showQuickPick(["YES", "NO"], { canPickMany: false }).then(async str => {
             if (str == "YES") {
                 const client = await this.getClient()
@@ -58,7 +69,7 @@ export class FTPFileNode extends FtpBaseNode {
             return;
         }
         const client = await this.getClient()
-        const tempPath = await FileManager.record(`temp/${this.file.name}`, null, FileModel.WRITE);
+        const tempPath = await FileManager.record(`temp/${this.file.name}`, null as unknown as string, FileModel.WRITE);
         client.get(this.fullPath, async (err, stream) => {
             if (err) {
                 vscode.window.showErrorMessage(err.message)
@@ -70,7 +81,7 @@ export class FTPFileNode extends FtpBaseNode {
         })
     }
 
-    download(): any {
+    download(): void {
 
         const extName = extname(this.file.name)?.replace(".", "");
         vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(this.file.name), filters: { "Type": [extName] }, saveLabel: "Select Download Path" })
@@ -89,7 +100,7 @@ export class FTPFileNode extends FtpBaseNode {
                                     time: 100
                                 });
                                 let before = 0;
-                                str.on("progress", (progressData: any) => {
+                                str.on("progress", (progressData) => {
                                     if (progressData.percentage == 100) {
                                         resolve(null)
                                         vscode.window.showInformationMessage(

@@ -33,7 +33,7 @@ export class CompletionProvider implements vscode.CompletionItemProvider {
     public async provideCompletionItems(document: vscode.TextDocument, position: vscode.Position): Promise<vscode.CompletionItem[]> {
 
         const context = ComplectionContext.build(document, position);
-        let completionItemList = [];
+        let completionItemList: vscode.CompletionItem[] = [];
         for (const chain of this.completeChain()) {
             try {
                 const tempComplection = await chain.getComplection(context);

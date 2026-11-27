@@ -21,7 +21,7 @@ export class ProcedureGroup extends Node {
         if (tableNodes && !isRresh) {
             return tableNodes;
         }
-        return this.execute<any[]>(this.dialect.showProcedures(this.schema))
+        return this.execute<Record<string, string>[]>(this.dialect!.showProcedures(this.schema))
             .then((tables) => {
                 tableNodes = tables.map<Node>((table) => {
                     return new ProcedureNode(table.ROUTINE_NAME, this);
@@ -41,7 +41,7 @@ export class ProcedureGroup extends Node {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.procedureTemplate(), 'create-procedure-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.procedureTemplate(), 'create-procedure-template.sql')
 
     }
 

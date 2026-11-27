@@ -4,7 +4,7 @@ import { Pattern } from "../../../common/constants";
 
 export class TableDetecherChain implements ComplectionChain {
 
-    public getComplection(context: ComplectionContext): vscode.CompletionItem[] | Promise<vscode.CompletionItem[]> {
+    public getComplection(context: ComplectionContext): vscode.CompletionItem[] | null {
 
         const tableMatch = new RegExp(Pattern.TABLE_PATTERN + " *((\\w)*)?", 'ig');
         if (context.previousToken?.content?.match(/\b(select|HAVING|\(|on|where|and|,|=|<|>)\b/ig)

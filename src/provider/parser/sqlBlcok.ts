@@ -1,13 +1,13 @@
 import { Range } from "vscode"
 export class SQLBlock {
-    sql: string;
-    range: Range;
-    tokens: SQLToken[];
+    sql!: string;
+    range!: Range;
+    tokens!: SQLToken[];
     scopes: Range[] = [];
 }
 
 export class SQLToken {
-    content: string;
+    content!: string;
     type?: string = 'text';
-    range: Range;
+    range!: Range;
 }

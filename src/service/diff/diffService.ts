@@ -15,6 +15,23 @@ import { TableGroup } from "@/model/main/tableGroup"
 import { InfoNode } from "@/model/other/infoNode"
 import * as vscode from "vscode";
 
+interface SqlDiffItem {
+    type: string;
+    sql: string;
+}
+
+/** Payload of the "start" message: the two connections to compare. */
+interface StartMessage {
+    from: { db: { uid: string } };
+    to: { db: { uid: string } };
+}
+
+/** Payload of the "sync" message: the chosen database and the SQL to run. */
+interface SyncMessage {
+    option: { from: { connection: string; database: string; schema: string } };
+    sqlList: SqlDiffItem[];
+}
+
 export class DiffService {
     startDiff(provider: DbTreeDataProvider) {
 
@@ -26,7 +43,7 @@ export class DiffService {
                     handler.emit('route', 'structDiff')
                 }).on("route-structDiff", async () => {
                     const nodes = (await provider.getConnectionNodes())
-                    let databaseList = {}
+                    const databaseList: Record<string, Node[]> = {}
                     for (const node of nodes) {
                         try {
                             databaseList[node.uid] = (await node.getChildren()).filter(dbNode => !(dbNode instanceof UserGroup))
@@ -36,20 +53,20 @@ export class DiffService {
                     }
                     const data = { nodes: NodeUtil.removeParent(nodes), databaseList: NodeUtil.removeParent(databaseList) };
                     handler.emit('structDiffData', data)
-                }).on("start", async (opt) => {
+                }).on<StartMessage>("start", async (opt) => {
                     const fromTables = await new TableGroup(Node.nodeCache[opt.from.db.uid]).getChildren()
                     const toTables = await new TableGroup(Node.nodeCache[opt.to.db.uid]).getChildren()
-                    let sqlList = await this.compareTables(fromTables, toTables);
+                    const sqlList = await this.compareTables(fromTables, toTables);
                     handler.emit("compareResult", { sqlList })
-                }).on("sync", async ({ option, sqlList }) => {
+                }).on<SyncMessage>("sync", async ({ option, sqlList }) => {
 
                     const databaseId = `${option.from.connection}@${option.from.database}@${option.from.schema}`
                     const dbNode = Node.nodeCache[databaseId]
                     try {
-                        await QueryUnit.runBatch(await ConnectionManager.getConnection(dbNode), sqlList.map(sql => sql.sql))
+                        await QueryUnit.runBatch(await ConnectionManager.getConnection(dbNode), sqlList.map((sql: SqlDiffItem) => sql.sql))
                         handler.emit("syncSuccess")
                     } catch (error) {
-                        handler.emit("error", error.message)
+                        handler.emit("error", error instanceof Error ? error.message : error)
                     }
                 })
             })
@@ -57,9 +74,9 @@ export class DiffService {
 
     }
 
-    private async compareTables(fromTables: Node[], toTables: Node[]) {
-        let toTablesMap = {}
-        let sqlList: any[] = [];
+    private async compareTables(fromTables: Node[], toTables: Node[]): Promise<SqlDiffItem[]> {
+        const toTablesMap: Record<string, Node> = {}
+        const sqlList: SqlDiffItem[] = [];
         for (const table of toTables) {
             toTablesMap[table.label] = table;
         }
@@ -77,19 +94,20 @@ export class DiffService {
 
         for (const newTable in toTablesMap) {
             const newTableNode = toTablesMap[newTable] as TableNode;
-            sqlList.push({ type: 'add', sql: await newTableNode.showSource(false) });
+            sqlList.push({ type: 'add', sql: (await newTableNode.showSource(false)) ?? "" });
         }
         return sqlList;
     }
 
-    private async comapreChilds(fromColumns: Node[], toTables: Node[]) {
-        let toColumnsMap = {}
-        let sqlList = [];
+    private async comapreChilds(fromColumns: Node[], toTables: Node[]): Promise<SqlDiffItem[]> {
+        const toColumnsMap: Record<string, Node> = {}
+        const sqlList: SqlDiffItem[] = [];
         for (const table of toTables) {
             toColumnsMap[table.label] = table;
         }
 
-        fromColumns.forEach((fromColumn: ColumnNode) => {
+        fromColumns.forEach((node) => {
+            const fromColumn = node as ColumnNode;
             if (toColumnsMap[fromColumn.label]) {
                 const toColumnNode = toColumnsMap[fromColumn.label] as ColumnNode
                 if (toColumnNode.type != fromColumn.type) {

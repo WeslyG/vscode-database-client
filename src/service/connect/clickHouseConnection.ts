@@ -1,15 +1,36 @@
 import { Node } from "@/model/interface/node";
+import { FieldInfo } from "@/common/typeDef";
 import { EventEmitter } from "events";
-import { IConnection, queryCallback } from "./connection";
+import { IConnection, Row, queryCallback } from "./connection";
 
-type ClickHouseFactory = (config: any) => any;
+export interface ClickHouseConfig {
+    url: string;
+    username: string;
+    password: string;
+    database: string;
+    request_timeout: number;
+    clickhouse_settings: Record<string, unknown>;
+}
 
-function createDefaultClickHouseClient(config: any): any {
+interface ClickHousePingResult {
+    success?: boolean;
+    error?: Error;
+}
+
+interface ClickHouseClientLike {
+    query(options: { query: string; format: string }): Promise<{ json(): Promise<unknown> }>;
+    ping(): Promise<ClickHousePingResult>;
+    close?(): void;
+}
+
+type ClickHouseFactory = (config: ClickHouseConfig) => ClickHouseClientLike;
+
+function createDefaultClickHouseClient(config: ClickHouseConfig): ClickHouseClientLike {
     const { createClient } = require("@clickhouse/client") as { createClient: ClickHouseFactory };
     return createClient(config);
 }
 
-function buildUrl(node: Node | any): string {
+function buildUrl(node: Node): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.scheme || (node.useSSL ? "https" : "http");
     const host = node.host || "127.0.0.1";
@@ -17,26 +38,26 @@ function buildUrl(node: Node | any): string {
     return `${protocol}://${host}:${port}`;
 }
 
-export function createClickHouseConfig(node: Node | any): any {
-    const config: any = {
+export function createClickHouseConfig(node: Node): ClickHouseConfig {
+    const config: ClickHouseConfig = {
         url: buildUrl(node),
         username: node.user || "default",
         password: node.password || "",
         database: node.database || "default",
-        request_timeout: parseInt(node.requestTimeout || 30000),
+        request_timeout: parseInt(String(node.requestTimeout || 30000)),
         clickhouse_settings: {},
     };
     return config;
 }
 
-function fieldsFromRows(rows: any[]): any[] {
+function fieldsFromRows(rows: Row[]): FieldInfo[] {
     const first = rows && rows[0];
     if (!first) return [];
-    return Object.keys(first).map((name) => ({ name, nullable: "YES" }));
+    return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
 export class ClickHouseConnection extends IConnection {
-    private client: any;
+    private client: ClickHouseClientLike;
     private connected = false;
 
     constructor(private node: Node, private clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
@@ -45,10 +66,10 @@ export class ClickHouseConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
         }
         const event = new EventEmitter();
         this.runQuery(sql).then((rows) => {
@@ -61,13 +82,13 @@ export class ClickHouseConnection extends IConnection {
             }
             callback(null, rows, fieldsFromRows(rows));
         }).catch((error) => {
-            if (callback) callback(error);
+            if (callback) callback(error instanceof Error ? error : new Error(String(error)));
             event.emit("error", error.message || String(error));
         });
         return event;
     }
 
-    private async runQuery(sql: string): Promise<any[]> {
+    private async runQuery(sql: string): Promise<Row[]> {
         const result = await this.client.query({
             query: sql,
             format: "JSONEachRow",
@@ -76,7 +97,7 @@ export class ClickHouseConnection extends IConnection {
         return Array.isArray(rows) ? rows : [];
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.client.ping()
             .then((result) => {
                 if (result && result.success === false) {
@@ -86,10 +107,10 @@ export class ClickHouseConnection extends IConnection {
                 this.connected = true;
                 callback(null);
             })
-            .catch((error) => callback(error));
+            .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(new Error("ClickHouse connection does not support transactions."));
     }
 

@@ -16,17 +16,17 @@ export class Console {
      * pulled focus away from the editor on every action. Use show() when the user
      * explicitly asks to see the log.
      */
-    public static log(value: any) {
+    public static log(value: unknown) {
         Console.write("error", value);
     }
 
     /** What AirDB is doing: connect, query, expand. Visible at info and above. */
-    public static info(value: any) {
+    public static info(value: unknown) {
         Console.write("info", value);
     }
 
     /** Per-call detail for when something does not work. Visible only at debug. */
-    public static debug(value: any) {
+    public static debug(value: unknown) {
         Console.write("debug", value);
     }
 
@@ -45,7 +45,7 @@ export class Console {
         }
     }
 
-    private static write(level: Exclude<LogLevel, "off">, value: any) {
+    private static write(level: Exclude<LogLevel, "off">, value: unknown) {
         if (LEVEL_ORDER[Console.level()] < LEVEL_ORDER[level]) {
             return;
         }
@@ -73,14 +73,15 @@ export class Console {
      * (notably the command wrapper) does not pop up a second notification for the
      * same failure.
      */
-    public static reportError(error: any, prefix?: string) {
-        const message = error?.message || String(error);
+    public static reportError(error: unknown, prefix?: string) {
+        const message = (error as { message?: string })?.message || String(error);
         if (error && typeof error === 'object') {
-            if (error[Console.REPORTED]) {
+            const marked = error as { [Console.REPORTED]?: boolean };
+            if (marked[Console.REPORTED]) {
                 return;
             }
             try {
-                error[Console.REPORTED] = true;
+                marked[Console.REPORTED] = true;
             } catch (ignored) {
                 // frozen error object; showing it twice is better than crashing
             }
@@ -90,8 +91,8 @@ export class Console {
     }
 
     /** True when reportError already showed this error to the user. */
-    public static isReported(error: any): boolean {
-        return !!(error && typeof error === 'object' && error[Console.REPORTED]);
+    public static isReported(error: unknown): boolean {
+        return !!(error && typeof error === 'object' && (error as { [Console.REPORTED]?: boolean })[Console.REPORTED]);
     }
 
     private static readonly REPORTED = Symbol.for('dbclient.errorReported');

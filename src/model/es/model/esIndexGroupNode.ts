@@ -14,8 +14,8 @@ export class EsIndexGroup extends TableGroup {
     }
 
     async getChildren(): Promise<Node[]> {
-        return this.execute(`get /_cat/indices`).then((res: string) => {
-            let indexes = [];
+        return this.execute<string>(`get /_cat/indices`).then((res) => {
+            const indexes: Node[] = [];
             const results = res.match(/[^\r\n]+/g);
             if(!results){
                 return [new InfoNode(vscode.l10n.t("This server has no index!"))]
@@ -29,7 +29,7 @@ export class EsIndexGroup extends TableGroup {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.tableTemplate(), 'create-index-template.es')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.tableTemplate(), 'create-index-template.es')
 
     }
 

@@ -3,20 +3,27 @@ import * as vscode from "vscode";
 
 import { SQLBlock, SQLToken } from "../parser/sqlBlcok"
 import { SQLParser } from "../parser/sqlParser"
+
+/**
+ * What a chain answers with. `null`/`undefined` means "this chain does not handle the
+ * cursor", which is not the same as an empty list: the caller must not stop on it.
+ */
+export type ComplectionResult = vscode.CompletionItem[] | null | undefined | Promise<vscode.CompletionItem[] | null | undefined>;
+
 export interface ComplectionChain {
-    getComplection(context: ComplectionContext): vscode.CompletionItem[] | Promise<vscode.CompletionItem[]>;
+    getComplection(context: ComplectionContext): ComplectionResult;
 
     stop(): boolean;
 }
 
 export class ComplectionContext {
 
-    public currentSql: string;
-    public position: vscode.Position;
-    public previousToken: SQLToken;
-    public currentToken: SQLToken;
-    public tokens: SQLToken[];
-    public sqlBlock: SQLBlock;
+    public currentSql!: string;
+    public position!: vscode.Position;
+    public previousToken!: SQLToken;
+    public currentToken!: SQLToken;
+    public tokens!: SQLToken[];
+    public sqlBlock!: SQLBlock;
 
     public static build(document: vscode.TextDocument, position: vscode.Position): ComplectionContext {
 

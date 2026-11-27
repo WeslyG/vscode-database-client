@@ -1,9 +1,15 @@
 import { Node } from "@/model/interface/node";
 import * as snowflake from "snowflake-sdk";
 import { EventEmitter } from "events";
-import { IConnection, queryCallback } from "./connection";
+import { IConnection, Row, queryCallback } from "./connection";
 
 type SnowflakeStatement = snowflake.RowStatement | snowflake.FileAndStageBindStatement;
+
+/** The statement methods used to report a DML row count; not every statement has them. */
+interface SnowflakeStatementLike {
+    getNumRowsAffected?: () => number;
+    getNumRows?: () => number;
+}
 
 export class SnowflakeConnection extends IConnection {
     private client: snowflake.Connection;
@@ -55,21 +61,21 @@ export class SnowflakeConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): EventEmitter | void;
-    query(sql: string, values: any, callback?: queryCallback): EventEmitter | void;
-    query(sql: string, values?: any, callback?: any): EventEmitter | void {
+    query(sql: string, values: unknown, callback?: queryCallback): EventEmitter | void;
+    query(sql: string, values?: unknown, callback?: queryCallback): EventEmitter | void {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
 
         const event = new EventEmitter();
         const options: snowflake.StatementOption = {
             sqlText: sql,
-            binds: values,
+            binds: values as snowflake.Binds | undefined,
             complete: (err, statement, rows) => {
                 if (err) {
                     if (callback) {
-                        callback(err);
+                        callback(err ?? null);
                     } else {
                         event.emit("error", err.message || err);
                     }
@@ -96,24 +102,25 @@ export class SnowflakeConnection extends IConnection {
         return callback ? undefined : event;
     }
 
-    private adaptResult(statement: SnowflakeStatement, rows: any[]) {
+    private adaptResult(statement: SnowflakeStatement, rows: Row[]) {
         if (rows && rows.length > 0) {
             return rows;
         }
-        const affectedRows = (statement as any)?.getNumRowsAffected instanceof Function
-            ? (statement as any).getNumRowsAffected()
-            : ((statement as any)?.getNumRows instanceof Function ? (statement as any).getNumRows() : 0);
+        const stmt = statement as SnowflakeStatementLike;
+        const affectedRows = stmt.getNumRowsAffected instanceof Function
+            ? stmt.getNumRowsAffected()
+            : (stmt.getNumRows instanceof Function ? stmt.getNumRows() : 0);
         return { affectedRows };
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.client.connect((err) => {
             this.connected = !err;
-            callback(err as Error);
+            callback(err ?? null);
         });
     }
 
-    async beginTransaction(callback: (err: Error) => void) {
+    async beginTransaction(callback: (err: Error | null) => void) {
         this.query("BEGIN", callback);
     }
 

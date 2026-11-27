@@ -3,40 +3,50 @@ import { ConnectionManager } from "../service/connectionManager";
 import { SqlDialect } from "@/service/dialect/sqlDialect";
 import { ServiceManager } from "@/service/serviceManager";
 import { DatabaseType } from "@/common/constants";
+import { DatabaseCache } from "@/service/common/databaseCache";
 
 export abstract class NodeUtil {
-    public static of(node: any): Node {
+    public static of(node: unknown): Node {
         if (!node) {
-            return null;
+            // callers rely on the falsy value being passed through
+            return node as Node;
         }
-        if(isNaN(node.port)){
-            node.port=null;
+        const target = node as Node;
+        if (isNaN(target.port)) {
+            (target as { port: number | null }).port = null;
         }
-        if (node && !(node instanceof Node)) {
-            node.__proto__ = Node.prototype
+        if (!(target instanceof Node)) {
+            Object.setPrototypeOf(target, Node.prototype)
         }
-        if (node.dialect && !(node.dialect instanceof SqlDialect) && node.dbType != DatabaseType.S3) {
-            node.dialect = ServiceManager.getDialect(node.dbType)
+        if (target.dialect && !(target.dialect instanceof SqlDialect) && target.dbType != DatabaseType.S3) {
+            target.dialect = ServiceManager.getDialect(target.dbType)
         }
-        return node;
+        return target;
     }
 
-    public static removeParent(nodes: any): any {
-        if (!nodes) return null;
+    public static removeParent<T>(nodes: T): T {
+        if (!nodes) return nodes;
+        const candidate = nodes as unknown as Node;
         // if is node instance
-        if (nodes instanceof Node || nodes.uid) {
-            return NodeUtil.of( { ...nodes, parent: null, provider: null, context: null, command: null })
+        if ((candidate as { uid?: string }).uid || candidate instanceof Node) {
+            return NodeUtil.of({ ...candidate, parent: null, provider: null, context: null, command: null }) as unknown as T
         }
-        if (nodes instanceof Array) {
-            return nodes.map(this.removeParent)
+        if (Array.isArray(nodes)) {
+            return nodes.map(this.removeParent) as unknown as T
         }
         // if is node object map
-        let result = {};
-        for (const nodeKey of Object.keys(nodes)) {
-            if (!nodes[nodeKey]) continue;
-            result[nodeKey] = this.removeParent(nodes[nodeKey])
+        const result: Record<string, unknown> = {};
+        for (const nodeKey of Object.keys(nodes as object)) {
+            const value = (nodes as Record<string, unknown>)[nodeKey];
+            if (!value) continue;
+            result[nodeKey] = this.removeParent(value)
         }
-        return result;
+        return result as T;
+    }
+
+    /** Drop the cached children of a node, so the next expansion re-reads them. */
+    public static clearChildCache(node: Node) {
+        DatabaseCache.setChildCache(node.uid, null)
     }
 
     public static getTunnelPort(connectId: string): number {

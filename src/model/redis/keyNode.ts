@@ -32,18 +32,18 @@ export default class KeyNode extends RedisBaseNode {
 
     public async delete() {
         Util.confirm(vscode.l10n.t(`Are you sure you want to delete key {0} ? `, this.label), async () => {
-            const client = await this.getClient();
+            const client = (await this.getClient())!;
             await client.del(this.label)
-            this.provider.reload()
+            this.provider?.reload()
         })
     }
 
 
     public async detail() {
 
-        const client = await this.getClient();
+        const client = (await this.getClient())!;
         const type = await client.type(this.label)
-        let content: any;
+        let content: unknown;
         switch (type) {
             case RedisType.string:
                 content = await client.get(this.label)
@@ -82,22 +82,22 @@ export default class KeyNode extends RedisBaseNode {
                     })
                 }).on("refresh", () => {
                     this.detail()
-                }).on("update", async (content) => {
+                }).on<{ key: { type: string; name: string; content: string } }>("update", async (content) => {
                     switch (content.key.type) {
                         case 'string':
                             await client.set(content.key.name, content.key.content)
                             handler.emit("msg", `Update key ${content.key.name} to new value success!`)
                             break;
                     }
-                }).on("rename", async (content) => {
+                }).on<{ key: { name: string; newName: string } }>("rename", async (content) => {
                     await client.rename(content.key.name, content.key.newName)
                     this.detail()
-                }).on("del", async (content) => {
+                }).on<{ key: { name: string } }>("del", async (content) => {
                     await client.del(content.key.name)
-                }).on("ttl", async (content) => {
+                }).on<{ key: { name: string; ttl: number } }>("ttl", async (content) => {
                     await client.expire(content.key.name, content.key.ttl)
                     handler.emit("msg", `Change TTL for key:${content.key.name} success!`)
-                }).on("add", async content => {
+                }).on<{ key: string; value: string }>("add", async content => {
                     switch (type) {
                         case RedisType.hash:
                             client.hset(this.label, content.key, content.value)
@@ -113,19 +113,20 @@ export default class KeyNode extends RedisBaseNode {
                             break;
                     }
                     handler.emit("refresh")
-                }).on("deleteLine", async content => {
+                }).on<string | { key: string }>("deleteLine", async content => {
+                    const key = typeof content === "string" ? content : content.key;
                     switch (type) {
                         case RedisType.hash:
-                            client.hdel(this.label, content.key)
+                            client.hdel(this.label, key)
                             break;
                         case RedisType.list:
-                            client.lrem(this.label, 0, content)
+                            client.lrem(this.label, 0, key)
                             break;
                         case RedisType.set:
-                            client.srem(this.label, content)
+                            client.srem(this.label, key)
                             break;
                         case RedisType.zset:
-                            client.zrem(this.label, content)
+                            client.zrem(this.label, key)
                             break;
                     }
                     handler.emit("refresh")

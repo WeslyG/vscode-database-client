@@ -17,7 +17,7 @@ export class RabbitMQExchangeGroupNode extends RabbitMQBaseNode {
     async getChildren(): Promise<Node[]> {
         try {
             const connection = await this.getRabbitMQConnection();
-            const exchanges = await connection.listExchanges();
+            const exchanges = await connection.listExchanges() as { name?: string; type?: string }[];
             if (!exchanges.length) {
                 return [new InfoNode(vscode.l10n.t("This vhost has no exchange."))];
             }

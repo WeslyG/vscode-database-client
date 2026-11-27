@@ -127,10 +127,10 @@ export class TagStore {
 
     private static async detachFromConnections(id: string): Promise<void> {
         const key = "dbclient.connections";
-        const connections = GlobalState.get<{ [key: string]: any }>(key, {});
+        const connections = GlobalState.get<Record<string, unknown>>(key, {});
         let changed = false;
         for (const connection of Object.values(connections)) {
-            const tags: string[] = (connection as Node)?.tags;
+            const tags = (connection as Node)?.tags;
             if (!Array.isArray(tags) || !tags.includes(id)) continue;
             (connection as Node).tags = tags.filter((candidate) => candidate != id);
             changed = true;
@@ -153,7 +153,7 @@ export class TagStore {
         try {
             await GlobalState.update(TAG_STATE_KEY, tags);
         } catch (error) {
-            Console.log(`failed to save tags: ${error?.message || error}`);
+            Console.log(`failed to save tags: ${error instanceof Error ? error.message : error}`);
             throw error;
         }
     }

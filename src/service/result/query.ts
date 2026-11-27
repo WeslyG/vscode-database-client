@@ -1,7 +1,7 @@
-import { FieldInfo } from "@/common/typeDef"
+import { ColumnMeta, FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { ConnectionManager } from "@/service/connectionManager"
-import { EsRequest } from "@/model/es/esRequest"
+import { EsQuery, EsRequest } from "@/model/es/esRequest"
 import { ServiceManager } from "@/service/serviceManager"
 import { basename, extname } from "path"
 import { ViewColumn, window } from "vscode"
@@ -12,16 +12,39 @@ import { ViewManager } from "../../common/viewManager"
 import { Node } from "../../model/interface/node"
 import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
+import { ExportContext } from "../export/exportContext"
 import { QueryOption, QueryUnit } from "../queryUnit"
-import { DataResponse } from "./queryResponse"
+import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult } from "./queryResponse"
+import { TableNode } from "../../model/main/tableNode"
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
 
+/** Payload of the "execute"/"count" messages sent by the result webview. */
+interface SqlMessage {
+    sql: string;
+}
+
+/** Payload of the "next" message: the SQL to page plus the target page. */
+interface NextPageMessage extends SqlMessage {
+    pageNum: number;
+    pageSize: number;
+}
+
+/** Payload of the "export" message: the export options chosen in the webview. */
+interface ExportMessage {
+    option: ExportContext;
+}
+
+/** Payload of "saveModify": either the structured form or a bare SQL string. */
+interface SaveModifyMessage {
+    statements?: Array<{ sql: string; values?: unknown[] }>;
+}
+
 export class QueryParam<T> {
-    public connection: Node;
+    public connection!: Node;
     public singlePage?: boolean;
-    public type: MessageType;
-    public res: T;
+    public type!: MessageType;
+    public res!: T;
     public queryOption?: QueryOption;
 }
 
@@ -36,7 +59,7 @@ export class QueryPage {
         return this.exportService;
     }
 
-    public static async send(queryParam: QueryParam<any>) {
+    public static async send(queryParam: QueryParam<QueryResult>) {
 
         const dbOption: Node = queryParam.connection;
         if (queryParam.queryOption?.viewMode === "workspace") {
@@ -60,8 +83,9 @@ export class QueryPage {
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: async (handler) => {
                 handler.on("init", () => {
-                    if (queryParam.res?.table) {
-                        handler.panel.title = queryParam.res.table;
+                    const table = (queryParam.res as DataResponse).table;
+                    if (table) {
+                        handler.panel.title = table;
                     }
                     queryParam.res.transId = Trans.transId;
                     queryParam.res.viewId = queryParam.queryOption?.viewId;
@@ -69,9 +93,9 @@ export class QueryPage {
                         ...queryParam.res, dbType: dbOption.dbType,
                         showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
-                }).on('execute', (params) => {
+                }).on<SqlMessage>('execute', (params) => {
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
-                }).on('next', async (params) => {
+                }).on<NextPageMessage>('next', async (params) => {
                     const executeTime = new Date().getTime();
                     const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
                     dbOption.execute(sql).then((rows) => {
@@ -80,42 +104,43 @@ export class QueryPage {
                     })
                 }).on("full", () => {
                     handler.panel.reveal(ViewColumn.One)
-                }).on('esFilter', (query) => {
-                    const esQuery = EsRequest.build(queryParam.res.sql, obj => {
+                }).on<EsQuery["query"]>('esFilter', (query) => {
+                    const esQuery = EsRequest.build((queryParam.res as DataResponse).sql, obj => {
                         obj.query = query;
                     })
                     QueryUnit.runQuery(esQuery, dbOption, queryParam.queryOption);
-                }).on('esSort', (sort) => {
-                    const esQuery = EsRequest.build(queryParam.res.sql, obj => {
+                }).on<EsQuery["sort"]>('esSort', (sort) => {
+                    const esQuery = EsRequest.build((queryParam.res as DataResponse).sql, obj => {
                         obj.sort = sort;
                     })
                     QueryUnit.runQuery(esQuery, dbOption, queryParam.queryOption);
-                }).on('copy', value => {
+                }).on<string>('copy', value => {
                     Util.copyToBoard(value)
-                }).on('count', async (params) => {
+                }).on<SqlMessage>('count', async (params) => {
                     if (dbOption.dbType == DatabaseType.MONGO_DB) {
                         const sql = params.sql.replace(/(.+?find\(.+?\)).+/i, '$1').replace("find", "count");
                         dbOption.execute(sql).then((count) => {
                             handler.emit('COUNT', { data: count })
                         })
                     } else {
-                        dbOption.execute(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')).then((rows) => {
+                        dbOption.execute<Array<Record<string, unknown>>>(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')).then((rows) => {
                             handler.emit('COUNT', { data: rows[0].count })
                         })
                     }
-                }).on('export', (params) => {
+                }).on<ExportMessage>('export', (params) => {
                     this.getExportService().export({ ...params.option, request: queryParam.res.request, dbOption }).then(() => {
                         handler.emit('EXPORT_DONE')
                     })
-                }).on('changePageSize', (pageSize) => {
+                }).on<number>('changePageSize', (pageSize) => {
                     Global.updateConfig(ConfigKey.DEFAULT_LIMIT, pageSize)
                 }).on('dataModify', () => {
                     if (handler.panel.title.indexOf("*") == -1) handler.panel.title = `${handler.panel.title}*`
-                }).on("saveModify", async (payload) => {
+                }).on<SaveModifyMessage | string>("saveModify", async (payload) => {
                     // Accepts either the new structured form ({statements:[{sql,values}]})
                     // or a bare SQL string from an older webview bundle.
-                    const statements = Array.isArray(payload?.statements)
-                        ? payload.statements
+                    const message: SaveModifyMessage = typeof payload === "string" ? {} : payload;
+                    const statements = Array.isArray(message.statements)
+                        ? message.statements
                         : (typeof payload === 'string' ? [{ sql: payload }] : []);
                     if (!statements.length) {
                         handler.emit('updateSuccess')
@@ -131,46 +156,47 @@ export class QueryPage {
                         handler.panel.title = handler.panel.title.replace("*", "")
                     } catch (err) {
                         Console.reportError(err, 'Save failed')
-                        handler.emit("updateFail", { message: err?.message || String(err) })
+                        handler.emit("updateFail", { message: err instanceof Error ? err.message : String(err) })
                     }
                 }).on('designTable', () => {
-                    // @ts-ignore
-                    dbOption.designTable()
+                    (dbOption as TableNode).designTable()
                 })
             }
         });
 
     }
 
-    private static async adaptData(queryParam: QueryParam<any>) {
-        queryParam.res.sql = queryParam.res.sql;
+    private static async adaptData(queryParam: QueryParam<QueryResult>) {
         switch (queryParam.type) {
-            case MessageType.DATA:
+            case MessageType.DATA: {
+                const res = queryParam.res as DataResponse;
+                res.sql = res.sql;
                 if (queryParam.connection.dbType == DatabaseType.ES) {
-                    await this.loadEsColumnList(queryParam);
+                    await this.loadEsColumnList(queryParam as QueryParam<DataResponse>);
                 } else if (queryParam.connection.dbType == DatabaseType.MONGO_DB) {
-                    await this.loadMongoColumnList(queryParam);
+                    await this.loadMongoColumnList(queryParam as QueryParam<DataResponse>);
                 } else {
-                    await this.loadColumnList(queryParam);
+                    await this.loadColumnList(queryParam as QueryParam<DataResponse>);
                 }
-                const pageSize = ServiceManager.getPageService(queryParam.connection.dbType).getPageSize(queryParam.res.sql);
-                ((queryParam.res) as DataResponse).pageSize = (queryParam.res.data?.length && queryParam.res.data.length > pageSize)
-                    ? queryParam.res.data.length : pageSize;
+                const pageSize = ServiceManager.getPageService(queryParam.connection.dbType).getPageSize(res.sql);
+                res.pageSize = (res.data?.length && res.data.length > pageSize)
+                    ? res.data.length : pageSize;
                 break;
+            }
             case MessageType.MESSAGE_BLOCK:
-                queryParam.res.message = `EXECUTE SUCCESS !`;
+                (queryParam.res as MessageResponse).message = `EXECUTE SUCCESS !`;
                 break;
             case MessageType.DML:
             case MessageType.DDL:
-                queryParam.res.message = `EXECUTE SUCCESS: Affected ${queryParam.res.affectedRows} Rows.`;
+                (queryParam.res as DMLResponse).message = `EXECUTE SUCCESS: Affected ${(queryParam.res as DMLResponse).affectedRows} Rows.`;
                 break;
             case MessageType.ERROR:
-                queryParam.res.message = `EXECUTE FAIL: &nbsp;&nbsp;${queryParam.res.message}.`;
+                (queryParam.res as ErrorResponse).message = `EXECUTE FAIL: &nbsp;&nbsp;${(queryParam.res as ErrorResponse).message}.`;
                 break;
         }
     }
 
-    private static keepSingle(queryParam: QueryParam<any>) {
+    private static keepSingle(queryParam: QueryParam<QueryResult>): string | undefined {
         if (typeof queryParam.singlePage === 'undefined') {
             queryParam.singlePage = true;
         }
@@ -182,9 +208,9 @@ export class QueryPage {
         return queryParam.queryOption.viewId;
     }
 
-    private static isActiveSql(option: QueryOption): boolean {
+    private static isActiveSql(option?: QueryOption): boolean {
 
-        if (!window.activeTextEditor || !window.activeTextEditor.document || option.split === false) { return false; }
+        if (!window.activeTextEditor || !window.activeTextEditor.document || option?.split === false) { return false; }
 
         const extName = extname(window.activeTextEditor.document.fileName)?.toLowerCase()
         const fileName = basename(window.activeTextEditor.document.fileName)?.toLowerCase()
@@ -197,22 +223,22 @@ export class QueryPage {
         queryParam.res.table = indexName
         // count, continue
         if (queryParam.res.fields.length == 1) {
-            queryParam.res.columnList = queryParam.res.fields as any[]
+            queryParam.res.columnList = queryParam.res.fields
             return;
         }
         queryParam.res.primaryKey = '_id'
         queryParam.res.tableCount = 1
 
-        queryParam.res.columnList = queryParam.res.fields.slice(4) as any[]
+        queryParam.res.columnList = queryParam.res.fields.slice(4)
     }
 
     private static async loadMongoColumnList(queryParam: QueryParam<DataResponse>) {
         const parse = queryParam.res.sql.match(/db\('(.+?)'\)\.collection\('(.+?)'\)/);
-        queryParam.res.database = parse[1]
-        queryParam.res.table = parse[2]
+        queryParam.res.database = parse![1]
+        queryParam.res.table = parse![2]
         queryParam.res.primaryKey = '_id'
         queryParam.res.tableCount = 1
-        queryParam.res.columnList = queryParam.res.fields as any[]
+        queryParam.res.columnList = queryParam.res.fields
     }
 
     private static async loadColumnList(queryParam: QueryParam<DataResponse>) {
@@ -241,9 +267,9 @@ export class QueryPage {
 
         const tableNode = queryParam.connection.getByRegion(tableName)
         if (tableNode) {
-            let primaryKey: string;
-            let primaryKeyList = [];
-            const columnList = (await tableNode.getChildren()).map((columnNode: ColumnNode) => {
+            let primaryKey: string | undefined;
+            const primaryKeyList: ColumnMeta[] = [];
+            const columnList = (await tableNode.getChildren() as ColumnNode[]).map((columnNode) => {
                 if (columnNode.isPrimaryKey) {
                     primaryKey = columnNode.column.name;
                     primaryKeyList.push(columnNode.column)
@@ -255,7 +281,7 @@ export class QueryPage {
             queryParam.res.primaryKeyList = primaryKeyList;
             // compatible sqlite empty result.
             if (queryParam.res.fields.length == 0) {
-                queryParam.res.fields = columnList as any as FieldInfo[];
+                queryParam.res.fields = columnList as unknown as FieldInfo[];
             }
         }
         queryParam.res.tableCount = sqlList.length;

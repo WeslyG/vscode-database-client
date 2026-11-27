@@ -1,20 +1,48 @@
 import * as vscode from 'vscode';
 import { ElasticMatch } from './ElasticMatch';
 import { ElasticMatches } from './ElasticMatches';
-import routington = require('routington');
+
+interface RestEndpointDescription {
+    url: {
+        params?: Record<string, unknown>;
+        paths: string[];
+    };
+    methods: string[];
+}
+
+interface RestVersionSpec {
+    default: Record<string, RestEndpointDescription> & { _common?: { params: Record<string, unknown> } };
+}
+
+interface RestRouterNode {
+    spec: RestEndpointDescription;
+    name?: string;
+    string?: string;
+    child: Record<string, RestRouterNode>;
+    children: RestRouterNode[];
+}
+
+interface RestRouter {
+    child: Record<string, RestRouterNode>;
+    define(path: string): RestRouterNode[];
+    match(path: string): { node: RestRouterNode } | null;
+}
+
+// routington ships no type declarations
+const routington: () => RestRouter = require('routington');
 
 export class ElasticCompletionItemProvider implements vscode.CompletionItemProvider {
 
-    private readonly restSpec: any;
+    private readonly restSpec: Record<string, RestRouter>;
 
     constructor() {
         this.restSpec = this.buildRestSpecRouter();
     }
 
-    private buildRestSpecRouter() {
-        const restSpec = require('./rest-spec').default;
+    private buildRestSpecRouter(): Record<string, RestRouter> {
+        const restSpec: Record<string, RestVersionSpec> = require('./rest-spec').default;
         const versions = Object.keys(restSpec);
-        const result = {};
+        const result: Record<string, RestRouter> = {};
 
         versions.forEach(version => {
             const endpointDescriptions = restSpec[version].default;
@@ -29,7 +57,7 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
                 if (common) {
                     if (endpointDescription.url.params)
                         Object.keys(common.params)
-                            .forEach(param => endpointDescription.url.params[param] = common.params[param]);
+                            .forEach(param => endpointDescription.url.params![param] = common.params[param]);
                     else
                         endpointDescription.url.params = common.params;
                 }
@@ -63,17 +91,17 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
         return [];
     }
 
-    private async providePathParamCompletionItem(esMatch: any, restSpec: any): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
+    private async providePathParamCompletionItem(esMatch: ElasticMatch, restSpec: RestRouter): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
         const match = restSpec.match(`${esMatch.Method.Text}${esMatch.Path.Text.split('?')[0]}`);
         if (!match)
             return [];
-        return Object.keys(match.node.spec.url.params).map(param => new vscode.CompletionItem(param));
+        return Object.keys(match.node.spec.url.params!).map(param => new vscode.CompletionItem(param));
     }
 
-    private async providePathCompletionItem(esMatch: any, restSpec: any): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
+    private async providePathCompletionItem(esMatch: ElasticMatch, restSpec: RestRouter): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
         let parts = esMatch.Path.Text.split('/').filter(part => part.length);
-        let parent = restSpec.child[esMatch.Method.Text];
-        let grandParent;
+        let parent: RestRouterNode | undefined = restSpec.child[esMatch.Method.Text];
+        let grandParent: RestRouterNode | undefined;
 
         parts.forEach(part => {
             if (!parent) return;
@@ -85,7 +113,7 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
 
         if (!parent) return [];
 
-        let result = [];
+        let result: { label: string }[] = [];
         let variable = parent.children[0];
 
         if (variable) {
@@ -141,6 +169,3 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
     }
 
 }
-
-
-

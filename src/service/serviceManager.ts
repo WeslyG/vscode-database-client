@@ -67,10 +67,10 @@ export class ServiceManager {
     public connectService = new ConnectService();
     public historyService = new HistoryRecorder();
     public mockRunner: MockRunner;
-    public provider: DbTreeDataProvider;
-    public settingService: SettingService;
-    public statusService: StatusService;
-    public codeLenProvider: SqlCodeLensProvider;
+    public provider!: DbTreeDataProvider;
+    public settingService!: SettingService;
+    public statusService!: StatusService;
+    public codeLenProvider!: SqlCodeLensProvider;
     private isInit = false;
 
     constructor(private readonly context: ExtensionContext) {
@@ -121,7 +121,7 @@ export class ServiceManager {
         this.statusService = new MysqlStatusService()
     }
 
-    public static getDumpService(dbType: DatabaseType): DumpService {
+    public static getDumpService(dbType?: DatabaseType): DumpService {
         if (!dbType) dbType = DatabaseType.MYSQL
         switch (dbType) {
             case DatabaseType.MYSQL:
@@ -138,7 +138,7 @@ export class ServiceManager {
         return new DumpService()
     }
 
-    public static getImportService(dbType: DatabaseType) {
+    public static getImportService(dbType?: DatabaseType) {
         if (!dbType) dbType = DatabaseType.MYSQL
         switch (dbType) {
             case DatabaseType.DORIS:
@@ -161,7 +161,7 @@ export class ServiceManager {
         return new MysqlImportService()
     }
 
-    public static getDialect(dbType: DatabaseType): SqlDialect {
+    public static getDialect(dbType?: DatabaseType): SqlDialect {
         if (!dbType) dbType = DatabaseType.MYSQL
         switch (dbType) {
             case DatabaseType.MSSQL:
@@ -198,7 +198,7 @@ export class ServiceManager {
         return new MysqlDialect()
     }
 
-    public static getPageService(databaseType: DatabaseType): PageService {
+    public static getPageService(databaseType?: DatabaseType): PageService {
         if (!databaseType) databaseType = DatabaseType.MYSQL
         switch (databaseType) {
             case DatabaseType.MSSQL:

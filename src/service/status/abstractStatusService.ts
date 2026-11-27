@@ -22,17 +22,17 @@ export abstract class AbstractStatusService implements StatusService {
                 }).on("route-status", () => {
                     handler.emit('info', NodeUtil.removeParent(node))
                 }).on("processList", async () => {
-                    QueryUnit.queryPromise<any>(await ConnectionManager.getConnection(node), node.dialect.processList()).then(({ rows, fields }) => {
+                    QueryUnit.queryPromise<unknown>(await ConnectionManager.getConnection(node), node.dialect!.processList()).then(({ rows, fields }) => {
                         handler.emit("processList", { fields, rows })
                     })
                 }).on("variableList", async () => {
                     if (node.dbType == DatabaseType.MSSQL) return;
-                    QueryUnit.queryPromise<any>(await ConnectionManager.getConnection(node), node.dialect.variableList()).then(({ rows, fields }) => {
+                    QueryUnit.queryPromise<unknown>(await ConnectionManager.getConnection(node), node.dialect!.variableList()).then(({ rows, fields }) => {
                         handler.emit("variableList", { fields, rows })
                     })
                 }).on("statusList", async () => {
                     if (node.dbType == DatabaseType.MSSQL) return;
-                    QueryUnit.queryPromise<any>(await ConnectionManager.getConnection(node), node.dialect.statusList()).then(({ rows, fields }) => {
+                    QueryUnit.queryPromise<unknown>(await ConnectionManager.getConnection(node), node.dialect!.statusList()).then(({ rows, fields }) => {
                         handler.emit("statusList", { fields, rows })
                     })
                 }).on("dashBoard", async () => {
@@ -47,9 +47,9 @@ export abstract class AbstractStatusService implements StatusService {
 }
 
 export interface DashBoardItem {
-    now: any;
+    now: string;
     type: string;
-    value: number
+    value: number | string
 }
 
 export interface DashBoardResponse {

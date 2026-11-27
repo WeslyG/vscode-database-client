@@ -1,34 +1,78 @@
 import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
-import { IConnection, queryCallback } from "./connection";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 
-type TDengineClientFactory = (config: any) => any;
-
-interface TDengineQueryResult {
-    rows: any[];
-    fields: any[];
-    affectedRows?: number;
-    raw?: any;
+interface TDengineClientLike {
+    query?(sql: string, reqId: number): Promise<unknown>;
+    exec?(sql: string, reqId: number): Promise<unknown>;
+    execute?(sql: string, reqId: number): Promise<unknown>;
+    close?(): void;
 }
 
-function parseNumber(value: any, defaultValue: number): number {
-    const parsed = parseInt(value, 10);
+export interface TDengineConfig {
+    url: string;
+    dsn: string;
+    host: string;
+    port: number;
+    user: string;
+    username: string;
+    password?: string;
+    database: string;
+    db: string;
+    connectTimeout?: number;
+    requestTimeout?: number;
+    timeout?: number;
+}
+
+interface TDengineQueryResult {
+    rows: Row[];
+    fields: FieldInfo[];
+    affectedRows?: number;
+    raw?: unknown;
+}
+
+/** Structural view of the driver result objects, which have no declarations. */
+interface TDengineResultLike {
+    next?: unknown;
+    getData?: unknown;
+    getMeta?: unknown;
+    getAffectRows?: unknown;
+    rows?: unknown;
+    data?: unknown;
+    result?: unknown;
+    affectedRows?: unknown;
+    affected?: unknown;
+    rowsAffected?: unknown;
+}
+
+interface TDengineWSRowsLike {
+    getMeta?(): unknown[];
+    next(): Promise<boolean>;
+    getData(): unknown;
+    close?(): Promise<unknown>;
+}
+
+type TDengineClientFactory = (config: TDengineConfig) => TDengineClientLike | Promise<TDengineClientLike>;
+
+function parseNumber(value: unknown, defaultValue: number): number {
+    const parsed = parseInt(String(value), 10);
     return Number.isFinite(parsed) ? parsed : defaultValue;
 }
 
-function parseBoolean(value: any, defaultValue: boolean): boolean {
+function parseBoolean(value: unknown, defaultValue: boolean): boolean {
     if (value == null || value === "") return defaultValue;
     if (typeof value === "boolean") return value;
     return String(value).toLowerCase() === "true";
 }
 
-function buildTDengineUrl(node: Node | any): string {
+function buildTDengineUrl(node: Node): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "wss" : "ws";
     return `${protocol}://${node.host}:${node.port}`;
 }
 
-function buildTDengineDsn(node: Node | any): string {
+function buildTDengineDsn(node: Node): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "wss" : "ws";
     const user = encodeURIComponent(node.user || "root");
@@ -36,7 +80,7 @@ function buildTDengineDsn(node: Node | any): string {
     return `${protocol}://${user}:${password}@${node.host}:${node.port}`;
 }
 
-function createDefaultTDengineClient(config: any): any {
+function createDefaultTDengineClient(config: TDengineConfig): TDengineClientLike {
     const tdengine = require("@tdengine/websocket");
     if (!(tdengine.WSConfig instanceof Function) || !(tdengine.sqlConnect instanceof Function)) {
         throw new Error("@tdengine/websocket does not expose WSConfig/sqlConnect.");
@@ -54,7 +98,7 @@ function createDefaultTDengineClient(config: any): any {
     return tdengine.sqlConnect(wsConfig);
 }
 
-export function createTDengineConfig(node: Node | any): any {
+export function createTDengineConfig(node: Node): TDengineConfig {
     const normalized = TDengineConnection.normalizeNode(node);
     return {
         url: buildTDengineUrl(normalized),
@@ -72,47 +116,54 @@ export function createTDengineConfig(node: Node | any): any {
     };
 }
 
-function fieldsFromMeta(meta: any[] | null | undefined): any[] {
+function fieldsFromMeta(meta: unknown[] | null | undefined): FieldInfo[] {
     if (!Array.isArray(meta)) return [];
-    return meta.map((field, index) => ({
-        name: field?.name || field?.columnName || field?.colName || `column_${index + 1}`,
-        nullable: "YES",
-    }));
+    return meta.map((field, index) => {
+        const column = field as { name?: string; columnName?: string; colName?: string };
+        return {
+            name: column?.name || column?.columnName || column?.colName || `column_${index + 1}`,
+            nullable: "YES",
+        } as unknown as FieldInfo;
+    });
 }
 
-function fieldsFromRows(rows: any[]): any[] {
+function fieldsFromRows(rows: Row[]): FieldInfo[] {
     const first = rows && rows[0];
     if (!first) return [];
-    return Object.keys(first).map((name) => ({ name, nullable: "YES" }));
+    return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
-function rowFromArray(values: any[], meta: any[] | null | undefined): any {
+function rowFromArray(values: unknown[], meta: unknown[] | null | undefined): Row {
     const fields = fieldsFromMeta(meta);
-    if (fields.length === 0) return values;
-    return values.reduce((row, value, index) => {
+    if (fields.length === 0) {
+        // without metadata the driver hands back the raw tuple, keep it as-is
+        return values as unknown as Row;
+    }
+    const row: Row = {};
+    values.forEach((value, index) => {
         row[fields[index]?.name || `column_${index + 1}`] = value;
-        return row;
-    }, {});
+    });
+    return row;
 }
 
-function rowFromData(data: any, meta: any[] | null | undefined): any {
+function rowFromData(data: unknown, meta: unknown[] | null | undefined): Row {
     if (Array.isArray(data)) return rowFromArray(data, meta);
-    return data;
+    return data as Row;
 }
 
-function rowsFromData(data: any, meta: any[] | null | undefined): any[] {
+function rowsFromData(data: unknown, meta: unknown[] | null | undefined): Row[] {
     if (!data) return [];
-    if (!Array.isArray(data)) return [data];
+    if (!Array.isArray(data)) return [data as Row];
     if (data.length === 0) return [];
     if (Array.isArray(data[0])) {
-        return data.map((row) => rowFromArray(row, meta));
+        return data.map((row) => rowFromArray(row as unknown[], meta));
     }
     return [rowFromData(data, meta)];
 }
 
-async function rowsFromWSRows(wsRows: any): Promise<TDengineQueryResult> {
+async function rowsFromWSRows(wsRows: TDengineWSRowsLike): Promise<TDengineQueryResult> {
     const meta = wsRows?.getMeta instanceof Function ? wsRows.getMeta() : [];
-    const rows: any[] = [];
+    const rows: Row[] = [];
     try {
         while (await wsRows.next()) {
             rows.push(rowFromData(wsRows.getData(), meta));
@@ -125,15 +176,20 @@ async function rowsFromWSRows(wsRows: any): Promise<TDengineQueryResult> {
     return { rows, fields: fieldsFromMeta(meta), raw: wsRows };
 }
 
-async function adaptResult(result: any): Promise<TDengineQueryResult> {
-    if (result?.next instanceof Function && result?.getData instanceof Function) {
-        return rowsFromWSRows(result);
+async function adaptResult(result: unknown): Promise<TDengineQueryResult> {
+    const candidate = result as TDengineResultLike;
+    if (candidate?.next instanceof Function && candidate?.getData instanceof Function) {
+        return rowsFromWSRows(candidate as TDengineWSRowsLike);
     }
 
-    if (result?.getData instanceof Function) {
-        const meta = result.getMeta instanceof Function ? result.getMeta() : [];
-        const rows = rowsFromData(result.getData(), meta);
-        const affectedRows = result.getAffectRows instanceof Function ? result.getAffectRows() : undefined;
+    if (candidate?.getData instanceof Function) {
+        const getData = candidate.getData as () => unknown;
+        const getMeta = candidate.getMeta as (() => unknown[]) | undefined;
+        const meta = getMeta instanceof Function ? getMeta() : [];
+        const rows = rowsFromData(getData(), meta);
+        const affectedRows = candidate.getAffectRows instanceof Function
+            ? (candidate.getAffectRows as () => number)()
+            : undefined;
         return { rows, fields: fieldsFromMeta(meta), affectedRows, raw: result };
     }
 
@@ -141,10 +197,10 @@ async function adaptResult(result: any): Promise<TDengineQueryResult> {
         return { rows: result, fields: fieldsFromRows(result), raw: result };
     }
 
-    const rows = Array.isArray(result?.rows)
-        ? result.rows
-        : (Array.isArray(result?.data) ? result.data : (Array.isArray(result?.result) ? result.result : []));
-    const affectedRows = result?.affectedRows ?? result?.affected ?? result?.rowsAffected;
+    const rows = Array.isArray(candidate?.rows)
+        ? candidate.rows
+        : (Array.isArray(candidate?.data) ? candidate.data : (Array.isArray(candidate?.result) ? candidate.result : []));
+    const affectedRows = (candidate?.affectedRows ?? candidate?.affected ?? candidate?.rowsAffected) as number | undefined;
     return { rows, fields: fieldsFromRows(rows), affectedRows, raw: result };
 }
 
@@ -153,7 +209,7 @@ function shouldUseRowsQuery(sql: string): boolean {
 }
 
 export class TDengineConnection extends IConnection {
-    public client: any;
+    public client!: TDengineClientLike;
     private connected = false;
     private requestId = 1;
 
@@ -161,7 +217,7 @@ export class TDengineConnection extends IConnection {
         super();
     }
 
-    public static normalizeNode(node: Node | any): any {
+    public static normalizeNode(node: Node): Node {
         return {
             ...node,
             host: node.host || "127.0.0.1",
@@ -172,14 +228,14 @@ export class TDengineConnection extends IConnection {
             useSSL: parseBoolean(node.useSSL, false),
             connectTimeout: parseNumber(node.connectTimeout, 5000),
             requestTimeout: parseNumber(node.requestTimeout, 10000),
-        };
+        } as Node;
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values?: any, callback?: any): void | EventEmitter {
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback): void | EventEmitter {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
         }
 
         const event = new EventEmitter();
@@ -199,7 +255,7 @@ export class TDengineConnection extends IConnection {
             callback(null, rows, result.fields);
         }).catch((error) => {
             if (callback) {
-                callback(error);
+                callback(error instanceof Error ? error : new Error(String(error)));
                 return;
             }
             event.emit("error", error.message || String(error));
@@ -207,7 +263,7 @@ export class TDengineConnection extends IConnection {
         return callback ? undefined : event;
     }
 
-    private async ensureClient(): Promise<any> {
+    private async ensureClient(): Promise<TDengineClientLike> {
         if (!this.client) {
             this.client = await Promise.resolve(this.clientFactory(createTDengineConfig(this.node)));
         }
@@ -218,22 +274,22 @@ export class TDengineConnection extends IConnection {
         const client = await this.ensureClient();
         const reqId = this.requestId++;
 
-        if (shouldUseRowsQuery(sql) && client.query instanceof Function) {
+        if (shouldUseRowsQuery(sql) && typeof client.query === "function") {
             return adaptResult(await client.query(sql, reqId));
         }
-        if (client.exec instanceof Function) {
+        if (typeof client.exec === "function") {
             return adaptResult(await client.exec(sql, reqId));
         }
-        if (client.query instanceof Function) {
+        if (typeof client.query === "function") {
             return adaptResult(await client.query(sql, reqId));
         }
-        if (client.execute instanceof Function) {
+        if (typeof client.execute === "function") {
             return adaptResult(await client.execute(sql, reqId));
         }
         throw new Error("TDengine client does not expose query, exec, or execute.");
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         Promise.resolve()
             .then(async () => {
                 await this.ensureClient();
@@ -242,10 +298,10 @@ export class TDengineConnection extends IConnection {
                 this.connected = true;
                 callback(null);
             })
-            .catch((error) => callback(error));
+            .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(null);
     }
 

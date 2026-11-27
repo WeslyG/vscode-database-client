@@ -8,7 +8,7 @@ export interface RabbitMQMessage {
     exchange: string;
     routing_key: string;
     redelivered: boolean;
-    properties: any;
+    properties: Record<string, unknown>;
 }
 
 export interface RabbitMQPublishOptions {
@@ -20,9 +20,24 @@ export interface RabbitMQPublishOptions {
     contentType?: string;
 }
 
-type AmqpConnect = (url: string, options?: any) => Promise<any>;
+interface AmqpChannelLike {
+    publish(exchange: string, routingKey: string, content: Buffer, options?: unknown): boolean;
+    sendToQueue(queue: string | undefined, content: Buffer, options?: unknown): boolean;
+    close(): Promise<unknown>;
+}
 
-function connectRabbitMQ(url: string, options?: any): Promise<any> {
+interface AmqpConnectionLike {
+    createChannel(): Promise<AmqpChannelLike>;
+    close(): Promise<unknown>;
+}
+
+interface AmqpConnectOptions {
+    timeout: number;
+}
+
+type AmqpConnect = (url: string, options?: AmqpConnectOptions) => Promise<AmqpConnectionLike>;
+
+function connectRabbitMQ(url: string, options?: AmqpConnectOptions): Promise<AmqpConnectionLike> {
     const amqp = require("amqplib") as { connect: AmqpConnect };
     return amqp.connect(url, options);
 }
@@ -35,7 +50,7 @@ function encodeVhost(vhost: string): string {
     return encodeURIComponent(vhost || "/");
 }
 
-export function createRabbitMQAmqpUrl(node: Node | any): string {
+export function createRabbitMQAmqpUrl(node: Node): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "amqps" : "amqp";
     const host = node.host || "127.0.0.1";
@@ -46,7 +61,7 @@ export function createRabbitMQAmqpUrl(node: Node | any): string {
     return `${protocol}://${user}:${password}@${host}:${port}/${vhost}`;
 }
 
-export function createRabbitMQManagementUrl(node: Node | any): string {
+export function createRabbitMQManagementUrl(node: Node): string {
     if (node.managementUrl) return trimSlash(node.managementUrl);
     const protocol = node.managementUseSSL ? "https" : "http";
     const host = node.host || "127.0.0.1";
@@ -55,8 +70,8 @@ export function createRabbitMQManagementUrl(node: Node | any): string {
 }
 
 export class RabbitMQConnection extends IConnection {
-    private connection: any;
-    private channel: any;
+    private connection!: AmqpConnectionLike;
+    private channel!: AmqpChannelLike;
     private connected = false;
     private managementClient: AxiosInstance;
 
@@ -77,18 +92,18 @@ export class RabbitMQConnection extends IConnection {
     }
 
     query(_sql: string, callback?: queryCallback): void;
-    query(_sql: string, _values: any, callback?: queryCallback): void;
-    query(_sql: any, values?: any, callback?: any) {
-        const cb = callback || (values instanceof Function ? values : null);
+    query(_sql: string, _values: unknown, callback?: queryCallback): void;
+    query(_sql: string, values?: unknown, callback?: queryCallback) {
+        const cb = callback || (values instanceof Function ? values as queryCallback : null);
         if (cb) cb(new Error("RabbitMQ connection does not support SQL query."));
     }
 
-    async listQueues(): Promise<any[]> {
+    async listQueues(): Promise<unknown[]> {
         const response = await this.managementClient.get(`/queues/${encodeVhost(this.node.database || this.node.vhost || "/")}`);
         return response.data || [];
     }
 
-    async listExchanges(): Promise<any[]> {
+    async listExchanges(): Promise<unknown[]> {
         const response = await this.managementClient.get(`/exchanges/${encodeVhost(this.node.database || this.node.vhost || "/")}`);
         return response.data || [];
     }
@@ -118,7 +133,7 @@ export class RabbitMQConnection extends IConnection {
         return this.channel.sendToQueue(options.queue, payload, publishOptions);
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.amqpConnect(createRabbitMQAmqpUrl(this.node), {
             timeout: parseInt(String(this.node.connectTimeout || 5000)),
         }).then(async (connection) => {
@@ -126,10 +141,10 @@ export class RabbitMQConnection extends IConnection {
             this.channel = await connection.createChannel();
             this.connected = true;
             callback(null);
-        }).catch((error) => callback(error));
+        }).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(new Error("RabbitMQ connection does not support transactions."));
     }
 

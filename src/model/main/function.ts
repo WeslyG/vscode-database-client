@@ -4,6 +4,7 @@ import { Util } from "../../common/util";
 import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
 import { Node } from "../interface/node";
+import { NodeUtil } from "../nodeUtil";
 
 export class FunctionNode extends Node {
 
@@ -20,7 +21,7 @@ export class FunctionNode extends Node {
     }
 
     public async showSource() {
-        this.execute<any[]>( this.dialect.showFunctionSource(this.schema,this.name))
+        this.execute<Record<string, string>[]>(this.dialect!.showFunctionSource(this.schema, this.name))
             .then((procedDtails) => {
                 const procedDtail = procedDtails[0];
                 const source = procedDtail?.['Create Function'] || procedDtail?.CREATE_SQL;
@@ -42,7 +43,7 @@ export class FunctionNode extends Node {
 
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop function {0} ?`, this.name), async () => {
             this.execute( `DROP function ${this.wrap(this.name)}`).then(() => {
-                this.parent.setChildCache(null)
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent);
                 vscode.window.showInformationMessage(`Drop function ${this.name} success!`);
             });

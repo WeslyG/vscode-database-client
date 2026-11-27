@@ -24,7 +24,9 @@ async function getFunctionDump(node: Node, sessionId: string, options: Required<
     }
     const output = functions.map(async fun => {
         try {
-            const r = await node.execute(node.dialect.showFunctionSource(node.schema, fun), sessionId)
+            const dialect = node.dialect;
+            if (!dialect) { return false; }
+            const r = await node.execute<ShowCreateFunction[]>(dialect.showFunctionSource(node.schema, fun), sessionId)
             const res = r[0]
             let sql = `${res['Create Function']}`;
             if (!options || !options.definer) {

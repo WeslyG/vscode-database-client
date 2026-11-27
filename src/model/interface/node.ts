@@ -203,12 +203,12 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.dbType = source.dbType
         this.connectionUrl = source.connectionUrl
         if (source.connectTimeout) {
-            this.connectTimeout = parseInt(source.connectTimeout as any)
-            source.connectTimeout = parseInt(source.connectTimeout as any)
+            this.connectTimeout = parseInt(String(source.connectTimeout))
+            source.connectTimeout = parseInt(String(source.connectTimeout))
         }
         if (source.requestTimeout) {
-            this.requestTimeout = parseInt(source.requestTimeout as any)
-            source.requestTimeout = parseInt(source.requestTimeout as any)
+            this.requestTimeout = parseInt(String(source.requestTimeout))
+            source.requestTimeout = parseInt(String(source.requestTimeout))
         }
         this.encrypt = source.encrypt
         this.instanceName = source.instanceName
@@ -257,13 +257,13 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      * keychain and the returned copy carries only the rest. Any other write path
      * would put passwords back into the state file.
      */
-    public static async serializeConnection(node: Node): Promise<any> {
+    public static async serializeConnection(node: Node): Promise<Record<string, unknown>> {
         const stored = await SecretStore.save(node);
         const serialized = NodeUtil.removeParent(node);
         if (stored) {
             SecretStore.strip(serialized);
         }
-        return serialized;
+        return serialized as unknown as Record<string, unknown>;
     }
 
     public async indent(command: IndentCommand) {
@@ -279,7 +279,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                     // credentials go to the keychain; the memento keeps only the rest.
                     // If the keychain refuses the write the plaintext stays, because
                     // losing a password is worse than storing it the old way.
-                    connections[key] = await Node.serializeConnection(this);
+                    // the stored copy is a node without its parent, provider and credentials
+                    connections[key] = await Node.serializeConnection(this) as unknown as Node;
                     if (command.command === CommandKey.update) {
                         ConnectionManager.removeConnection(key)
                     }

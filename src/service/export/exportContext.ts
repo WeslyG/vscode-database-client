@@ -1,28 +1,32 @@
+import { FieldInfo } from "@/common/typeDef";
 import { Node } from "@/model/interface/node";
 
+/** Driver rows: objects keyed by column name, or plain values for some backends. */
+export type ExportRows = Array<Record<string, unknown>>;
+
 export class ExportContext {
-    dbOption: Node;
-    type: ExportType;
-    withOutLimit: boolean;
-    table:string;
-    sql: string;
+    dbOption!: Node;
+    type!: ExportType;
+    withOutLimit!: boolean;
+    table!: string;
+    sql!: string;
     /**
      * es only
      */
-    request?: any;
-    exportPath: string;
+    request?: unknown;
+    exportPath!: string;
     /**
      * intenel: fields 
      */
-    fields: any[];
+    fields!: FieldInfo[];
     /**
      * intenel: result
      */
-    rows:any;
+    rows!: ExportRows;
     /**
      * intenel: trigger when export done
      */
-    done: (value?: any) => void;
+    done!: (value?: unknown) => void;
 }
 
 export enum ExportType {

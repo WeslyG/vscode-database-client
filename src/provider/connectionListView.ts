@@ -10,6 +10,7 @@ import { TagStore } from "@/service/tag/tagStore";
 import { evaluateWhen } from "@/common/whenClause";
 import MENU from "@/common/connectionMenu.json";
 import { Console } from "@/common/Console";
+import { errorText } from "./errorText";
 
 /** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
 export interface ListRow {
@@ -78,8 +79,8 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             try {
                 await this.handle(message);
             } catch (error) {
-                Console.log(`connection list: ${message?.type} failed: ${error?.message || error}`);
-                this.post({ type: "error", message: `${error?.message || error}` });
+                Console.log(`connection list: ${message?.type} failed: ${errorText(error)}`);
+                this.post({ type: "error", message: errorText(error) });
             }
         });
 

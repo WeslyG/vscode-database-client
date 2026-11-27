@@ -1,19 +1,45 @@
 import * as fs from "fs";
 import { EventEmitter } from "events";
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 import { loadKingbaseDriver } from "./kingbaseDriverLoader";
+
+interface KingbaseResult {
+    rows?: Row[];
+    fields?: FieldInfo[];
+    command?: string;
+    rowCount?: number;
+}
+
+type KingbaseQueryResult = KingbaseResult | KingbaseResult[];
 
 export interface KingbaseClientLike {
     connect(callback: (err: Error | null) => void): void;
-    query(sql: any, callback: (err: Error | null, res: any) => void): any;
-    query(sql: any, values: any, callback: (err: Error | null, res: any) => void): any;
-    end(callback?: (err?: Error) => void): any;
-    on(event: string, listener: (...args: any[]) => void): any;
+    query(sql: string, callback: (err: Error | null, res: KingbaseQueryResult) => void): unknown;
+    query(sql: string, values: unknown, callback: (err: Error | null, res: KingbaseQueryResult) => void): unknown;
+    end(callback?: (err?: Error) => void): unknown;
+    on(event: string, listener: (...args: unknown[]) => void): unknown;
+}
+
+export interface KingbaseClientConfig {
+    host: string;
+    port: number;
+    user: string;
+    password?: string;
+    database?: string;
+    connectionTimeoutMillis: number;
+    statement_timeout: number;
+    ssl?: {
+        rejectUnauthorized: boolean;
+        ca: Buffer | null;
+        cert: Buffer | null;
+        key: Buffer | null;
+    };
 }
 
 export interface KingbaseDriverLike {
-    Client: new (config: any) => KingbaseClientLike;
+    Client: new (config: KingbaseClientConfig) => KingbaseClientLike;
 }
 
 export class KingbaseConnection extends IConnection {
@@ -21,7 +47,7 @@ export class KingbaseConnection extends IConnection {
 
     constructor(node: Node, driver: KingbaseDriverLike = loadKingbaseDriver()) {
         super();
-        const config: any = {
+        const config: KingbaseClientConfig = {
             host: node.host,
             port: node.port || 54321,
             user: node.user,
@@ -42,26 +68,26 @@ export class KingbaseConnection extends IConnection {
     }
 
     isAlive(): boolean {
-        const client = this.client as any;
+        const client = this.client as unknown as { _connected?: boolean; _ending?: boolean; _queryable?: boolean };
         if (this.dead) {
             return false;
         }
         if (typeof client._connected === "boolean") {
-            return client._connected && !client._ending && client._queryable !== false;
+            return !!client._connected && !client._ending && client._queryable !== false;
         }
         return !client._ending;
     }
 
     query(sql: string, callback?: queryCallback): EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): EventEmitter;
-    query(sql: any, values?: any, callback?: any): EventEmitter {
+    query(sql: string, values: unknown, callback?: queryCallback): EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback): EventEmitter {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
 
         const event = new EventEmitter();
-        const handler = (err: Error | null, res: any) => {
+        const handler = (err: Error | null, res: KingbaseQueryResult) => {
             if (err) {
                 if (callback) {
                     callback(err);
@@ -76,7 +102,7 @@ export class KingbaseConnection extends IConnection {
             }
 
             if (!callback) {
-                const rows = res?.rows || [];
+                const rows = Array.isArray(res) ? [] : (res?.rows || []);
                 if (rows.length === 0) {
                     event.emit("end");
                 }
@@ -87,7 +113,7 @@ export class KingbaseConnection extends IConnection {
             }
 
             if (res instanceof Array) {
-                callback(null, res.map((row) => this.adaptResult(row)), res.map((row) => row.fields || []));
+                callback(null, res.map((row) => this.adaptResult(row)), res.map((row) => row.fields || []) as unknown as FieldInfo[]);
             } else {
                 callback(null, this.adaptResult(res), res?.fields || []);
             }
@@ -101,7 +127,7 @@ export class KingbaseConnection extends IConnection {
         return event;
     }
 
-    adaptResult(res: any) {
+    adaptResult(res: KingbaseResult) {
         if (!res) {
             return [];
         }

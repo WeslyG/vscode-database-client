@@ -4,6 +4,22 @@ import { Node } from "@/model/interface/node";
 import { InfoNode } from "@/model/other/infoNode";
 import * as vscode from "vscode";
 import { KafkaBaseNode } from "./kafkaBase";
+import type { KafkaReadStartMode } from "@/service/connect/kafkaConnection";
+
+/** What the topic panel posts: form fields arrive as strings. */
+interface KafkaReadRequest {
+    partition?: string | number;
+    startMode: KafkaReadStartMode;
+    offset?: string | number;
+    limit?: number;
+}
+
+interface KafkaSendRequest {
+    partition?: string | number;
+    key?: string;
+    value?: string;
+    headers?: { [key: string]: string };
+}
 import { KafkaPartitionNode } from "./kafkaPartitionNode";
 
 export class KafkaTopicNode extends KafkaBaseNode {
@@ -73,19 +89,19 @@ export class KafkaTopicNode extends KafkaBaseNode {
                         },
                         topic: this.topic,
                     });
-                }).on("readKafkaMessages", async (options) => {
+                }).on<KafkaReadRequest>("readKafkaMessages", async (options) => {
                     try {
                         const connection = await this.getKafkaConnection();
                         const rows = await connection.readMessages({
                             topic: this.topic,
-                            partition: options.partition === "" || options.partition == null ? undefined : parseInt(options.partition),
+                            partition: options.partition === "" || options.partition == null ? undefined : parseInt(String(options.partition)),
                             startMode: options.startMode,
                             offset: options.offset,
                             limit: options.limit,
                         });
                         handler.emit("messages", rows);
                     } catch (error) {
-                        handler.emit("error", error?.message || String(error));
+                        handler.emit("error", error instanceof Error ? error.message : String(error));
                     }
                 });
             },
@@ -107,19 +123,19 @@ export class KafkaTopicNode extends KafkaBaseNode {
                     handler.emit("route", "kafkaMessageProducer");
                 }).on("route-kafkaMessageProducer", () => {
                     handler.emit("config", { topic: this.topic });
-                }).on("sendKafkaMessage", async (payload) => {
+                }).on<KafkaSendRequest>("sendKafkaMessage", async (payload) => {
                     try {
                         const connection = await this.getKafkaConnection();
                         const result = await connection.sendMessage({
                             topic: this.topic,
-                            partition: payload.partition === "" || payload.partition == null ? undefined : parseInt(payload.partition),
+                            partition: payload.partition === "" || payload.partition == null ? undefined : parseInt(String(payload.partition)),
                             key: payload.key || undefined,
                             value: payload.value || "",
                             headers: payload.headers || {},
                         });
                         handler.emit("sent", result);
                     } catch (error) {
-                        handler.emit("error", error?.message || String(error));
+                        handler.emit("error", error instanceof Error ? error.message : String(error));
                     }
                 });
             },

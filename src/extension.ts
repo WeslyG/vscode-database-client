@@ -18,6 +18,7 @@ import { ViewGroup } from "./model/main/viewGroup"
 import { ViewNode } from "./model/main/viewNode"
 import { ColumnNode } from "./model/other/columnNode"
 import { Console } from "./common/Console"
+import { errorText } from "./provider/errorText"
 import { installLocalOnlyGuard } from "./common/localOnly"
 // Don't change last order, it will occur circular reference
 import { ServiceManager } from "./service/serviceManager"
@@ -103,16 +104,16 @@ export function activate(context: vscode.ExtensionContext) {
 			serviceManager.connectService.openConnect(serviceManager.provider);
 		},
 		'dbclient.connection.edit': (connectionNode: ConnectionNode) => {
-			serviceManager.connectService.openConnect(connectionNode.provider, connectionNode);
+			serviceManager.connectService.openConnect(connectionNode.provider!, connectionNode);
 		},
 		'dbclient.connection.config': () => {
 			serviceManager.connectService.openConfig();
 		},
 		'dbclient.connection.open': (connectionNode: ConnectionNode) => {
-			connectionNode.provider.openConnection(connectionNode);
+			connectionNode.provider!.openConnection(connectionNode);
 		},
 		'dbclient.connection.disable': (connectionNode: ConnectionNode) => {
-			connectionNode.provider.disableConnection(connectionNode);
+			connectionNode.provider!.disableConnection(connectionNode);
 		},
 		'dbclient.connection.delete': (connectionNode: ConnectionNode) => {
 			connectionNode.deleteConnection(context);
@@ -126,16 +127,16 @@ export function activate(context: vscode.ExtensionContext) {
 			new DiffService().startDiff(serviceManager.provider);
 		},
 		'dbclient.data.export': (node: SchemaNode | TableNode) => {
-			ServiceManager.getDumpService(node.dbType).dump(node, true);
+			ServiceManager.getDumpService(node.dbType!).dump(node, true);
 		},
 		'dbclient.struct.export': (node: SchemaNode | TableNode) => {
-			ServiceManager.getDumpService(node.dbType).dump(node, false);
+			ServiceManager.getDumpService(node.dbType!).dump(node, false);
 		},
 		'dbclient.document.generate': (node: SchemaNode | TableNode) => {
-			ServiceManager.getDumpService(node.dbType).generateDocument(node);
+			ServiceManager.getDumpService(node.dbType!).generateDocument(node);
 		},
 		'dbclient.data.import': (node: SchemaNode | ConnectionNode) => {
-			const importService = ServiceManager.getImportService(node.dbType);
+			const importService = ServiceManager.getImportService(node.dbType!);
 			vscode.window.showOpenDialog({
 				filters: importService.filter(),
 				canSelectMany: false,
@@ -200,14 +201,16 @@ export function activate(context: vscode.ExtensionContext) {
 		historyNode.view();
 	} },
 	...{
-		'dbclient.runQuery': (sql: string) => {
+		// runQuery() reads the SQL from the editor when the argument is nullish, but its
+		// signature only admits string: null is passed through deliberately
+		'dbclient.runQuery': (sql: string | null) => {
 			if (typeof sql != 'string') {
 				sql = null;
 			}
-			QueryUnit.runQuery(sql, ConnectionManager.tryGetConnection());
+			QueryUnit.runQuery(sql!, ConnectionManager.tryGetConnection());
 		},
 		'dbclient.runAllQuery': () => {
-			QueryUnit.runQuery(null, ConnectionManager.tryGetConnection(), { runAll: true });
+			QueryUnit.runQuery(null!, ConnectionManager.tryGetConnection(), { runAll: true });
 		},
 		'dbclient.query.switch': async (databaseOrConnectionNode: SchemaNode | ConnectionNode | EsConnectionNode | ESIndexNode) => {
 			if (databaseOrConnectionNode) {
@@ -386,15 +389,28 @@ function detectActive(): void {
     }
 }
 
-function commandWrapper(commandDefinition: any, command: string): (...args: any[]) => any {
-    return (...args: any[]) => {
+/** A command handler: each command declares its own parameters. */
+type CommandHandler = (...args: never[]) => unknown;
+
+type CommandDefinition = Record<string, CommandHandler>;
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+    return value !== null
+        && (typeof value === "object" || typeof value === "function")
+        && "then" in value
+        && typeof value.then === "function";
+}
+
+function commandWrapper(commandDefinition: CommandDefinition, command: string): (...args: unknown[]) => unknown {
+    return (...args: unknown[]) => {
         // Most handlers are async. A synchronous try/catch cannot observe a rejected
         // promise, so their failures used to vanish entirely: no notification, not
         // even an output-channel line, leaving the command looking like a no-op.
         // Return the promise so callers of executeCommand can await it too.
         try {
-            const result = commandDefinition[command](...args);
-            if (result && typeof result.then === 'function') {
+            // the registry only forwards whatever the command was called with
+            const result = commandDefinition[command](...(args as never[]));
+            if (isThenable(result)) {
                 return Promise.resolve(result).catch(err => reportCommandError(err, command));
             }
             return result;
@@ -404,19 +420,19 @@ function commandWrapper(commandDefinition: any, command: string): (...args: any[
     };
 }
 
-function reportCommandError(err: any, command: string) {
+function reportCommandError(err: unknown, command: string) {
     // Handlers that already told the user (via Console.reportError) are only logged,
     // so a single failure does not stack up two notifications.
     if (Console.isReported(err)) {
-        Console.log(`${command}: ${err?.message || err}`);
+        Console.log(`${command}: ${errorText(err)}`);
         return;
     }
     Console.reportError(err, command);
 }
 
-function initCommand(commandDefinition: any): vscode.Disposable[] {
+function initCommand(commandDefinition: CommandDefinition): vscode.Disposable[] {
 
-    const dispose = []
+    const dispose: vscode.Disposable[] = []
 
     for (const command in commandDefinition) {
         if (commandDefinition.hasOwnProperty(command)) {

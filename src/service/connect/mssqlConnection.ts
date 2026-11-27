@@ -1,29 +1,85 @@
-import { Connection, ConnectionConfig, Request } from "@/bin/tedious"
-
 import { Node } from "@/model/interface/node"
+
 import { EventEmitter } from "events"
-import { queryCallback } from "./connection"
+import { FieldInfo } from "@/common/typeDef"
+import { Row, queryCallback } from "./connection"
 import { ConnectionPool } from "./pool/connectionPool"
 import * as dateFormat from 'date-format';
+
+/**
+ * src/bin/tedious.js is a prebuilt bundle shipped without declarations, so the
+ * small surface this connection uses is declared here.
+ */
+interface TediousColumnMetadata {
+    colName: string;
+    tableName?: string;
+}
+
+interface TediousColumnValue {
+    metadata: { colName: string };
+    value: unknown;
+}
+
+interface TediousRequest extends EventEmitter {
+    on(event: "columnMetadata", listener: (columns: TediousColumnMetadata[]) => void): this;
+    on(event: "row", listener: (columns: TediousColumnValue[]) => void): this;
+}
+
+interface TediousConnection extends EventEmitter {
+    execSql(request: TediousRequest): void;
+    beginTransaction(callback: (err?: Error | null) => void): void;
+    rollbackTransaction(callback: () => void): void;
+    commitTransaction(callback: () => void): void;
+    end(): void;
+}
+
+interface ConnectionConfig {
+    server: string;
+    options: {
+        port?: number;
+        instanceName?: string;
+        useUTC: boolean;
+        trustServerCertificate: boolean;
+        database?: string;
+        connectTimeout: number;
+        requestTimeout: number;
+        encrypt?: boolean;
+    };
+    authentication: {
+        type?: string;
+        options: {
+            domain?: string;
+            userName: string;
+            password?: string;
+        };
+    };
+}
+
+interface TediousModule {
+    Connection: new (config: ConnectionConfig) => TediousConnection;
+    Request: new (sql: string, callback: (err?: Error | null) => void) => TediousRequest;
+}
+
+const { Connection, Request } = require("@/bin/tedious") as TediousModule;
 
 /**
  * tedious not support connection queue, so need using pool.
  * http://tediousjs.github.io/tedious/getting-started.html
  */
-export class MSSqlConnnection extends ConnectionPool<Connection>{
+export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
     private config: ConnectionConfig;
     constructor(node: Node) {
         super()
         this.config = {
             server: node.host,
             options: {
-                port: node.instanceName?undefined:parseInt(node.port as any),
+                port: node.instanceName?undefined:parseInt(String(node.port)),
                 instanceName: node.instanceName,
                 useUTC: false,
                 trustServerCertificate: true,
                 database: node.database || undefined,
-                connectTimeout: node.connectTimeout ? parseInt(node.connectTimeout as any) : 5000,
-                requestTimeout: node.requestTimeout ? parseInt(node.requestTimeout as any) : 10000,
+                connectTimeout: node.connectTimeout ? parseInt(String(node.connectTimeout)) : 5000,
+                requestTimeout: node.requestTimeout ? parseInt(String(node.requestTimeout)) : 10000,
                 encrypt: node.encrypt
             },
             authentication: {
@@ -37,21 +93,22 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
         };
     }
     query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: any, callback?: queryCallback): void;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
         }
-        let fields = [];
-        let datas = [];
+        let fields: Partial<FieldInfo>[][] = [];
+        let datas: Row[][] = [];
 
         const event = new EventEmitter()
 
         this.getConnection(poolConnection => {
 
-            let tempDatas = [];
+            let tempDatas: Row[] = [];
             let columnCount = 0;
-            const connection = poolConnection.actual;
+            // the pool only hands out connections whose driver connection is set
+            const connection = poolConnection.actual as TediousConnection;
 
             const isDML = sql.match(/^\s*\b(insert|update|delete)\b/i)
             connection.execSql(new Request(sql, err => {
@@ -64,17 +121,19 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
                         callback(null, { affectedRows: datas.length })
                     } else {
                         if (multi) datas.push(tempDatas)
-                        callback(null, multi ? datas : tempDatas, multi ? fields : fields[0] || [])
+                        // a multi statement batch reports one field list per result set,
+                        // which the query page reads as a list of lists
+                        callback(null, multi ? datas : tempDatas, (multi ? fields : fields[0] || []) as unknown as FieldInfo[])
                     }
                 }
                 this.release(poolConnection)
             }).on('columnMetadata', (columns) => {
                 columnCount++;
-                let tempFields = []
+                let tempFields: Partial<FieldInfo>[] = []
                 columns.forEach((column) => {
                     tempFields.push({
                         name: column.colName,
-                        orgTable: ((column) as any).tableName
+                        orgTable: column.tableName
                     })
                 });
                 fields.push(tempFields)
@@ -83,7 +142,7 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
                     tempDatas = []
                 }
             }).on('row', columns => {
-                let temp = {};
+                let temp: Row = {};
                 columns.forEach((column) => {
                     temp[column.metadata.colName] = column.value
                     if (column.value instanceof Date) {
@@ -103,7 +162,7 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
         })
         return event;
     }
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         try {
             const con = new Connection(this.config)
             con.on("connect", err => {
@@ -115,32 +174,32 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
                 callback(err)
             })
         } catch (error) {
-            callback(error)
+            callback(error instanceof Error ? error : new Error(String(error)))
         }
     }
 
-    protected newConnection(callback: (err: Error, connection: Connection) => void): void {
+    protected newConnection(callback: (err: Error, connection: TediousConnection) => void): void {
         const connection = new Connection(this.config)
         connection.on("connect", err => {
             callback(err, connection)
         })
     }
-    async beginTransaction(callback: (err: Error) => void) {
+    async beginTransaction(callback: (err: Error | null) => void) {
         const connection = await this.getConnection();
-        connection.actual.beginTransaction((err) => {
-            callback(err)
+        (connection.actual as TediousConnection).beginTransaction((err) => {
+            callback(err ?? null)
             this.release(connection)
         })
     }
     async rollback() {
         const connection = await this.getConnection();
-        connection.actual.rollbackTransaction(() => {
+        (connection.actual as TediousConnection).rollbackTransaction(() => {
             this.release(connection)
         })
     }
     async commit() {
         const connection = await this.getConnection();
-        connection.actual.commitTransaction(() => {
+        (connection.actual as TediousConnection).commitTransaction(() => {
             this.release(connection)
         })
     }

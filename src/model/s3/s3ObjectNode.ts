@@ -47,7 +47,7 @@ export class S3ObjectNode extends S3BaseNode {
         try {
             const connection = await this.getS3Connection();
             const content = await connection.getObjectBuffer(this.bucketName, this.object.key, MAX_OPEN_BYTES);
-            const tempPath = await FileManager.record(`temp/${this.object.name}`, content as any, FileModel.WRITE);
+            const tempPath = await FileManager.record(`temp/${this.object.name}`, content as unknown as string, FileModel.WRITE);
             vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
         } catch (error) {
             vscode.window.showErrorMessage(`Open object failed: ${formatS3Error(error)}`);

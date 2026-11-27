@@ -17,7 +17,7 @@ export abstract class Neo4jBaseNode extends Node {
         return await ConnectionManager.getConnection(this.getNeo4jConnectionNode()) as Neo4jConnection;
     }
 
-    protected infoOnError(operation: string, error: any): Node[] {
+    protected infoOnError(operation: string, error: unknown): Node[] {
         return [new InfoNode(`${operation} failed: ${this.formatError(error)}`)];
     }
 
@@ -25,7 +25,7 @@ export abstract class Neo4jBaseNode extends Node {
         return [new InfoNode(message)];
     }
 
-    private formatError(error: any): string {
-        return error?.message || String(error);
+    private formatError(error: unknown): string {
+        return (error as { message?: string } | null | undefined)?.message || String(error);
     }
 }

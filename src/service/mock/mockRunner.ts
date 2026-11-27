@@ -38,7 +38,7 @@ export class MockRunner {
 
     public async runMock() {
 
-        const content = vscode.window.activeTextEditor.document.getText()
+        const content = vscode.window.activeTextEditor!.document.getText()
         const mockModel = JSON.parse(content) as MockModel;
 
         const node = ConnectionManager.getByActiveFile();
@@ -48,7 +48,7 @@ export class MockRunner {
         }
 
         const tableList = await new TableGroup(node).getChildren() as TableNode[]
-        let tableNode: TableNode;
+        let tableNode: TableNode | undefined;
         for (const table of tableList) {
             if (table.table == mockModel.table) {
                 tableNode = table
@@ -83,7 +83,7 @@ export class MockRunner {
                 sqlList.push(tempInsertSql)
             }
 
-            const connection = await ConnectionManager.getConnection({ ...tableNode } as any as Node)
+            const connection = await ConnectionManager.getConnection({ ...tableNode } as unknown as Node)
 
             const success = await QueryUnit.runBatch(connection, sqlList)
             vscode.commands.executeCommand("dbclient.table.find", tableNode, true)
@@ -92,7 +92,7 @@ export class MockRunner {
         }
     }
 
-    private wrapQuote(type: string, value: any): any {
+    private wrapQuote(type: string, value: string): string {
         type = type.toLowerCase()
         switch (type) {
             case "varchar": case "char": case "date": case "time": case "timestamp": case "datetime": case "set": case "json":

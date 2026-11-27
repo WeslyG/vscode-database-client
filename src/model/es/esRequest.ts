@@ -19,7 +19,7 @@ export class EsRequest {
         }
         const body = splitIndex == -1 ? null : request.substring(splitIndex + 1) + "\n"
 
-        return new EsRequest(type, path, body)
+        return new EsRequest(type, path, body as string)
     }
 
 }
@@ -27,8 +27,8 @@ export class EsRequest {
 export interface EsQuery {
     from?: number;
     size?: number;
-    query?: any;
-    sort?: any[];
-    stored_fields?: any;
-    highlight?: any;
+    query?: unknown;
+    sort?: unknown[];
+    stored_fields?: unknown;
+    highlight?: unknown;
 }

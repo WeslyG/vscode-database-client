@@ -5,6 +5,8 @@ import { QueryUnit } from "../../service/queryUnit";
 import { Node } from "../interface/node";
 import { InfoNode } from "../other/infoNode";
 import { TableNode } from "./tableNode";
+import { TableMeta } from "@/common/typeDef";
+import { NodeUtil } from "../nodeUtil";
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console";
 import { GlobalState } from "@/common/state";
@@ -23,25 +25,24 @@ export class TableGroup extends Node {
 
         if (parent.dbType == DatabaseType.MYSQL || parent.dbType == DatabaseType.ORACLE || parent.dbType == DatabaseType.DAMENG || parent.dbType == DatabaseType.CLICKHOUSE || parent.dbType == DatabaseType.DORIS || parent.dbType == DatabaseType.TDENGINE || parent.dbType == DatabaseType.CASSANDRA) {
             this.stateKey = this.key + '-default-' + this.parent.label + '-TableFilterKeyword'
-            // @ts-ignore
-            if (parent.pinedTablesMap != null && parent.pinedTablesMap['default-' + this.parent.label] != null) {
+            const pinedTablesMap = parent.pinedTablesMap as Record<string, string[]> | undefined;
+            if (pinedTablesMap != null && pinedTablesMap['default-' + this.parent.label] != null) {
                 // schemeNode
-                // @ts-ignore
-                this.pinedTables = parent.pinedTablesMap['default-' + this.parent.label];
+                this.pinedTables = pinedTablesMap['default-' + this.parent.label];
             }
         } else if(parent.dbType == DatabaseType.MSSQL || parent.dbType == DatabaseType.PG || parent.dbType == DatabaseType.REDSHIFT || parent.dbType == DatabaseType.SNOWFLAKE || parent.dbType == DatabaseType.KINGBASE) {
             // this.parent.parent is catalog
             // this.parent is schema
-            this.stateKey = this.key + '-' + this.parent.parent.label + '-' + this.parent.label + '-TableFilterKeyword'
-            
-            // @ts-ignore
-            if (parent.pinedTablesMap != null && parent.pinedTablesMap[this.parent.parent.label + '-' + this.parent.label] != null) {
-                this.pinedTables = parent.pinedTablesMap[this.parent.parent.label + '-' + this.parent.label];
+            this.stateKey = this.key + '-' + this.parent.parent!.label + '-' + this.parent.label + '-TableFilterKeyword'
+
+            const pinedTablesMap = parent.pinedTablesMap as Record<string, string[]> | undefined;
+            if (pinedTablesMap != null && pinedTablesMap[this.parent.parent!.label + '-' + this.parent.label] != null) {
+                this.pinedTables = pinedTablesMap[this.parent.parent!.label + '-' + this.parent.label];
             }
         }
 
         
-        if(Util.supportColorIcon){
+        if(Util.supportColorIcon()){
             this.iconPath = new ThemeIcon("list-flat", new ThemeColor("terminal.ansiBlue"));
         }
     }
@@ -53,27 +54,21 @@ export class TableGroup extends Node {
             const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
             if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
                 Console.log(this.pinedTables)
-                // @ts-ignore
                 if (this.pinedTables != null) {
                     // schemeNode
-                    // @ts-ignore
-                    if (this.parent.parent.pinedTablesMap == null) {
-                        this.parent.parent.pinedTablesMap = {};
-                    }
-                    this.parent.parent.pinedTablesMap['default-' + this.parent.label] = this.pinedTables;
+                    const connectionNode = this.parent.parent!;
+                    const pinedTablesMap = (connectionNode.pinedTablesMap ??= {}) as Record<string, string[]>;
+                    pinedTablesMap['default-' + this.parent.label] = this.pinedTables;
                 }
-                connections[key] = await Node.serializeConnection(this.parent.parent);
+                connections[key] = await Node.serializeConnection(this.parent.parent!) as unknown as Node;
             } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG || this.parent.dbType == DatabaseType.REDSHIFT || this.parent.dbType == DatabaseType.SNOWFLAKE || this.parent.dbType == DatabaseType.KINGBASE) {
-                // @ts-ignore
                 if (this.pinedTables != null) {
                     // schemeNode
-                    // @ts-ignore
-                    if (this.parent.parent.parent.pinedTablesMap == null) {
-                        this.parent.parent.parent.pinedTablesMap = {};
-                    }
-                    this.parent.parent.parent.pinedTablesMap[this.parent.parent.label + '-' + this.parent.label] = this.pinedTables;
+                    const connectionNode = this.parent.parent!.parent!;
+                    const pinedTablesMap = (connectionNode.pinedTablesMap ??= {}) as Record<string, string[]>;
+                    pinedTablesMap[this.parent.parent!.label + '-' + this.parent.label] = this.pinedTables;
                 }
-                connections[key] = await Node.serializeConnection(this.parent.parent.parent);
+                connections[key] = await Node.serializeConnection(this.parent.parent!.parent!) as unknown as Node;
             } else {
                 return;
             }
@@ -97,7 +92,7 @@ export class TableGroup extends Node {
 
     public async reload() {
         await this.getChildren(false);
-        this.provider.reload(this);
+        this.provider?.reload(this);
     }
 
     private parseTableFilterKeywords(keyword: string): string[] {
@@ -108,7 +103,7 @@ export class TableGroup extends Node {
     }
 
     public filterTable() {
-        let tableFilterKeyword = GlobalState.get<any>(this.stateKey) || '';
+        let tableFilterKeyword = GlobalState.get<string>(this.stateKey) || '';
         vscode.window.showInputBox({
             prompt: vscode.l10n.t(`Enter keyword to filter tables`),
             value: tableFilterKeyword,
@@ -120,26 +115,27 @@ export class TableGroup extends Node {
                 GlobalState.update(this.stateKey, '');
                 vscode.window.showErrorMessage(`Cancel`)
             }
-            this.setChildCache(null);
+            NodeUtil.clearChildCache(this);
             this.reload();
         })
     }
 
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {
         let tableFilterLabel = '';
-        let tableFilterKeyword = GlobalState.get<any>(this.stateKey) || '';
+        let tableFilterKeyword = GlobalState.get<string>(this.stateKey) || '';
         if (!tableFilterKeyword) {
             tableFilterLabel = vscode.l10n.t("Filter: click to filter");
         } else {
             tableFilterLabel = vscode.l10n.t('Filtered') + ': ' + tableFilterKeyword;
         }
         
-        let tableNodes = this.getChildCache();
+        let tableNodes: Node[] = this.getChildCache();
         if (tableNodes && !isRresh) {
-            let tableNodesPined = [];
-            let tableNodesFilter = [];
-            let tableNodesNew = [];
-            tableNodes.forEach((table: TableNode) => {
+            const tableNodesPined: TableNode[] = [];
+            const tableNodesFilter: TableNode[] = [];
+            const tableNodesNew: TableNode[] = [];
+            tableNodes.forEach((node) => {
+                const table = node as TableNode;
                 if (!this.pinedTables.includes(table.table)) {
                     table.pined = false;
                     let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);
@@ -169,11 +165,11 @@ export class TableGroup extends Node {
             return [new FilterNode(tableFilterLabel, this), ...tableNodesPined, ...tableNodesFilter, ...tableNodesNew];
         }
         tableNodes = [];
-        return this.execute<any[]>(this.dialect.showTables(this.schema))
+        return this.execute<(TableMeta & { iconPath?: ThemeIcon })[]>(this.dialect!.showTables(this.schema))
             .then((tables) => {
-                let tableNodesPined = [];
-                let tableNodesFilter = [];
-                let tableNodesNew = [];
+                const tableNodesPined: TableNode[] = [];
+                const tableNodesFilter: TableNode[] = [];
+                const tableNodesNew: TableMeta[] = [];
                 tables.forEach(table => {
                     if (!this.pinedTables.includes(table.name)) {
                         let tableFilterKeywordList = this.parseTableFilterKeywords(tableFilterKeyword);
@@ -199,7 +195,7 @@ export class TableGroup extends Node {
                     }
                 })
                 if (tableNodesPined.length > 0 || tableNodesFilter.length > 0) {
-                    tableNodes = tableNodesPined.concat(tableNodesFilter, tableNodes);
+                    tableNodes = [...tableNodesPined, ...tableNodesFilter, ...tableNodes];
                 }
                 if (tableNodes == null || tableNodes.length == 0) {
                     tableNodes = [new InfoNode(vscode.l10n.t("This schema has no table"))];
@@ -215,7 +211,7 @@ export class TableGroup extends Node {
 
     public async createTemplate() {
 
-        QueryUnit.showSQLTextDocument(this, this.dialect.tableTemplate(), 'create-table-template.sql')
+        QueryUnit.showSQLTextDocument(this, this.dialect!.tableTemplate(), 'create-table-template.sql')
 
     }
 }

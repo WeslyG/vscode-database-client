@@ -1,6 +1,20 @@
 import { Node } from "@/model/interface/node";
 import * as fs from "fs";
-import { Kafka, KafkaConfig, logLevel } from "kafkajs";
+import {
+    Admin,
+    GroupDescriptions,
+    GroupOverview,
+    IHeaders,
+    ITopicMetadata,
+    Kafka,
+    KafkaConfig,
+    Message,
+    FetchOffsetsPartition,
+    RecordMetadata,
+    SASLOptions,
+    SeekEntry,
+    logLevel,
+} from "kafkajs";
 import { IConnection, queryCallback } from "./connection";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
@@ -32,18 +46,19 @@ export interface KafkaSendOptions {
     headers?: { [key: string]: string };
 }
 
-type KafkaFactory = (config: KafkaConfig) => any;
+type KafkaFactory = (config: KafkaConfig) => Kafka;
 
-function bufferToText(value: Buffer | string | null | undefined): string {
+function bufferToText(value: unknown): string {
     if (value == null) return "";
     if (Buffer.isBuffer(value)) return value.toString("utf8");
     return String(value);
 }
 
-function normalizeHeaders(headers: any): { [key: string]: string } {
-    const result = {};
-    for (const key of Object.keys(headers || {})) {
-        result[key] = bufferToText(headers[key]);
+function normalizeHeaders(headers: IHeaders | undefined): { [key: string]: string } {
+    const source = headers || {};
+    const result: { [key: string]: string } = {};
+    for (const key of Object.keys(source)) {
+        result[key] = bufferToText(source[key]);
     }
     return result;
 }
@@ -60,13 +75,13 @@ export function normalizeKafkaBrokers(node: { brokers?: string; host?: string; p
         });
 }
 
-export function createKafkaConfig(node: Node | any): KafkaConfig {
+export function createKafkaConfig(node: Node): KafkaConfig {
     const config: KafkaConfig = {
         clientId: node.clientId || "dbclient",
         brokers: normalizeKafkaBrokers(node),
         logLevel: logLevel.ERROR,
-        connectionTimeout: parseInt(node.connectTimeout || 5000),
-        requestTimeout: parseInt(node.requestTimeout || 30000),
+        connectionTimeout: parseInt(String(node.connectTimeout || 5000)),
+        requestTimeout: parseInt(String(node.requestTimeout || 30000)),
     };
 
     if (node.useSSL) {
@@ -83,11 +98,13 @@ export function createKafkaConfig(node: Node | any): KafkaConfig {
     }
 
     if (node.kafkaAuth && node.kafkaAuth !== "none") {
+        // kafkajs types each mechanism as a separate literal union, while the node
+        // keeps the configured value as one union of the three supported names.
         config.sasl = {
             mechanism: node.kafkaAuth,
             username: node.user || "",
             password: node.password || "",
-        } as any;
+        } as SASLOptions;
     }
 
     return config;
@@ -95,7 +112,7 @@ export function createKafkaConfig(node: Node | any): KafkaConfig {
 
 export class KafkaConnection extends IConnection {
     private connected = false;
-    private kafka: any;
+    private kafka: Kafka;
 
     constructor(private node: Node, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
         super();
@@ -103,19 +120,19 @@ export class KafkaConnection extends IConnection {
     }
 
     query(_sql: string, callback?: queryCallback): void;
-    query(_sql: string, _values: any, callback?: queryCallback): void;
-    query(_sql: any, values?: any, callback?: any) {
-        const cb = callback || (values instanceof Function ? values : null);
+    query(_sql: string, _values: unknown, callback?: queryCallback): void;
+    query(_sql: string, values?: unknown, callback?: queryCallback) {
+        const cb = callback || (values instanceof Function ? values as queryCallback : null);
         if (cb) cb(new Error("Kafka connection does not support SQL query."));
     }
 
-    async getAdmin(): Promise<any> {
+    async getAdmin(): Promise<Admin> {
         const admin = this.kafka.admin();
         await admin.connect();
         return admin;
     }
 
-    async withAdmin<T>(runner: (admin: any) => Promise<T>): Promise<T> {
+    async withAdmin<T>(runner: (admin: Admin) => Promise<T>): Promise<T> {
         const admin = await this.getAdmin();
         try {
             return await runner(admin);
@@ -128,26 +145,26 @@ export class KafkaConnection extends IConnection {
         return this.withAdmin((admin) => admin.listTopics());
     }
 
-    async describeTopics(topics?: string[]): Promise<any> {
+    async describeTopics(topics?: string[]): Promise<{ topics: ITopicMetadata[] }> {
         return this.withAdmin((admin) => admin.fetchTopicMetadata(topics ? { topics } : undefined));
     }
 
-    async fetchTopicOffsets(topic: string): Promise<any[]> {
+    async fetchTopicOffsets(topic: string): Promise<Array<SeekEntry & { high: string; low: string }>> {
         return this.withAdmin((admin) => admin.fetchTopicOffsets(topic));
     }
 
-    async listConsumerGroups(): Promise<any[]> {
+    async listConsumerGroups(): Promise<GroupOverview[]> {
         return this.withAdmin(async (admin) => {
             const result = await admin.listGroups();
             return result.groups || [];
         });
     }
 
-    async describeConsumerGroups(groupIds: string[]): Promise<any> {
+    async describeConsumerGroups(groupIds: string[]): Promise<GroupDescriptions> {
         return this.withAdmin((admin) => admin.describeGroups(groupIds));
     }
 
-    async fetchConsumerGroupOffsets(groupId: string, topics?: string[]): Promise<any> {
+    async fetchConsumerGroupOffsets(groupId: string, topics?: string[]): Promise<Array<{ topic: string; partitions: FetchOffsetsPartition[] }>> {
         return this.withAdmin((admin) => admin.fetchOffsets({ groupId, topics }));
     }
 
@@ -212,11 +229,11 @@ export class KafkaConnection extends IConnection {
         });
     }
 
-    async sendMessage(options: KafkaSendOptions): Promise<any> {
+    async sendMessage(options: KafkaSendOptions): Promise<RecordMetadata[]> {
         const producer = this.kafka.producer();
         await producer.connect();
         try {
-            const message: any = {
+            const message: Message = {
                 key: options.key,
                 value: options.value,
                 headers: options.headers || {},
@@ -231,14 +248,14 @@ export class KafkaConnection extends IConnection {
         }
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.withAdmin(async (admin) => {
             await admin.listTopics();
             this.connected = true;
-        }).then(() => callback(null)).catch((error) => callback(error));
+        }).then(() => callback(null)).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(new Error("Kafka connection does not support transactions."));
     }
 

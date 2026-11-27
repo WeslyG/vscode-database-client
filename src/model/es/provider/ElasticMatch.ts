@@ -2,23 +2,23 @@ import { parse } from 'comment-json';
 import * as vscode from 'vscode';
 
 export class ElasticItem {
-    public Range: vscode.Range
-    public Text: string
-    public obj?: any
+    public Range!: vscode.Range
+    public Text!: string
+    public obj?: unknown
 }
 
 export class ElasticMatch {
 
     static RegexMatch: RegExp = /^\s*(GET|POST|DELETE|PUT|HEADER)\s+([A-Za-z0-9\-\._~:\/#\[\]@!$&'"%\(\)\*+,;=`?]+)\s*$/gim;
-    Error: ElasticItem
-    Path: ElasticItem
-    Body: ElasticItem
-    Method: ElasticItem
-    Range: vscode.Range
+    Error!: ElasticItem
+    Path!: ElasticItem
+    Body!: ElasticItem
+    Method!: ElasticItem
+    Range!: vscode.Range
     HasBody: boolean = false
     Selected: boolean = false
 
-    public constructor(headLine: vscode.TextLine, match) {
+    public constructor(headLine: vscode.TextLine, match: RegExpExecArray) {
 
         let lrange = new vscode.Range(headLine.lineNumber, match[1].length + 1, headLine.lineNumber, headLine.text.length);
         let mrange = new vscode.Range(headLine.lineNumber, 0, headLine.lineNumber, match[1].length);
@@ -28,7 +28,7 @@ export class ElasticMatch {
         this.Body = new ElasticItem()
         this.Error = new ElasticItem()
 
-        const editor = vscode.window.activeTextEditor;
+        const editor = vscode.window.activeTextEditor!;
 
         let lm = 1
         let txt = ""
@@ -64,7 +64,7 @@ export class ElasticMatch {
         } catch (error) {
             this.HasBody = false
             this.Range = new vscode.Range(this.Method.Range.start, this.Path.Range.end)
-            this.Error = this.GetErrorFromMessage(txt, error.message)
+            this.Error = this.GetErrorFromMessage(txt, error instanceof Error ? error.message : String(error))
         }
     }
 

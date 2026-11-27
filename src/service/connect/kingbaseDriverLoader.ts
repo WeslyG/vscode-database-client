@@ -1,6 +1,7 @@
 import { Global } from "@/common/global";
+import type { KingbaseDriverLike } from "./kingbaseConnection";
 
-export type RuntimeRequire = (id: string) => any;
+export type RuntimeRequire = (id: string) => unknown;
 
 export const KINGBASE_DRIVER_RELATIVE_PATH = [
     "resources",
@@ -28,9 +29,9 @@ export function createMissingKingbaseDriverError(cause: unknown): Error {
 export function loadKingbaseDriverFromPath(
     driverPath: string,
     runtimeRequire: RuntimeRequire = getRuntimeRequire()
-): any {
+): KingbaseDriverLike {
     try {
-        const driver = runtimeRequire(driverPath);
+        const driver = runtimeRequire(driverPath) as KingbaseDriverLike;
         if (!driver || typeof driver.Client !== "function") {
             throw new Error("Driver did not export Client");
         }
@@ -40,6 +41,6 @@ export function loadKingbaseDriverFromPath(
     }
 }
 
-export function loadKingbaseDriver(runtimeRequire?: RuntimeRequire): any {
+export function loadKingbaseDriver(runtimeRequire?: RuntimeRequire): KingbaseDriverLike {
     return loadKingbaseDriverFromPath(getKingbaseDriverPath(), runtimeRequire || getRuntimeRequire());
 }

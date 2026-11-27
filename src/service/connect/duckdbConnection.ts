@@ -1,25 +1,37 @@
 import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import * as vscode from "vscode";
-import { IConnection, queryCallback } from "./connection";
+import { FieldInfo } from "@/common/typeDef";
+import { IConnection, Row, queryCallback } from "./connection";
 
-type DuckDbFactory = (path: string) => any;
-type DuckDbModule = { Database: new (path: string) => any };
+interface DuckDbConnectionLike {
+    all(...args: unknown[]): void;
+    run(sql: string): void;
+    close?(): void;
+}
 
-function createDuckDbDatabase(dbPath: string): any {
+interface DuckDbDatabaseLike {
+    connect(): DuckDbConnectionLike;
+    close?(): void;
+}
+
+type DuckDbFactory = (path: string) => DuckDbDatabaseLike;
+type DuckDbModule = { Database: new (path: string) => DuckDbDatabaseLike };
+
+function createDuckDbDatabase(dbPath: string): DuckDbDatabaseLike {
     const duckdb = require("duckdb") as DuckDbModule;
     return new duckdb.Database(dbPath);
 }
 
-function fieldsFromRows(rows: any[]): any[] {
+function fieldsFromRows(rows: Row[]): FieldInfo[] {
     const first = rows && rows[0];
     if (!first) return [];
-    return Object.keys(first).map((name) => ({ name, nullable: "YES" }));
+    return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
 export class DuckDBConnection extends IConnection {
-    private db: any;
-    private connection: any;
+    private db!: DuckDbDatabaseLike;
+    private connection!: DuckDbConnectionLike;
     private connected = false;
 
     constructor(private node: Node, private databaseFactory: DuckDbFactory = createDuckDbDatabase) {
@@ -27,17 +39,17 @@ export class DuckDBConnection extends IConnection {
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
-    query(sql: string, values: any, callback?: queryCallback): void | EventEmitter;
-    query(sql: any, values?: any, callback?: any) {
+    query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
         if (!callback && values instanceof Function) {
-            callback = values;
+            callback = values as queryCallback;
             values = undefined;
         }
         const event = new EventEmitter();
         // Bind values were accepted and dropped before; duckdb's all() takes them as
         // variadic arguments ahead of the callback.
         const params = Array.isArray(values) ? values : [];
-        const handler = (error: Error, rows: any[]) => {
+        const handler = (error: Error | null, rows: Row[]) => {
             if (error) {
                 if (callback) callback(error);
                 event.emit("error", error.message || String(error));
@@ -57,7 +69,7 @@ export class DuckDBConnection extends IConnection {
         return event;
     }
 
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         if (!this.node.dbPath) {
             callback(new Error(vscode.l10n.t("DuckDB db path cannot be null!")));
             return;
@@ -68,11 +80,11 @@ export class DuckDBConnection extends IConnection {
             this.connected = true;
             callback(null);
         } catch (error) {
-            callback(error);
+            callback(error instanceof Error ? error : new Error(String(error)));
         }
     }
 
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         callback(null);
     }
 

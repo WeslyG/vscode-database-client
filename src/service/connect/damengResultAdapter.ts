@@ -1,7 +1,8 @@
-import { FieldInfo } from "@/common/typeDef";
+import { FieldInfo, Types } from "@/common/typeDef";
+import { Row } from "./connection";
 
 export interface DamengExecuteResult {
-    rows?: any[];
+    rows?: Row[];
     metaData?: DamengColumnMetadata[];
     rowsAffected?: number;
 }
@@ -16,7 +17,7 @@ export interface DamengColumnMetadata {
 }
 
 export interface AdaptedDamengResult {
-    results: any;
+    results: Row[] | { affectedRows: number };
     fields: FieldInfo[];
 }
 
@@ -51,7 +52,7 @@ export function adaptDamengFields(metaData: DamengColumnMetadata[]): FieldInfo[]
             decimals: column.scale || 0,
             zeroFill: false,
             protocol41: false,
-            type: 0 as any,
+            type: Types.DECIMAL,
         };
     });
 }

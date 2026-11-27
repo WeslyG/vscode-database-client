@@ -1,8 +1,17 @@
 import { Node } from "@/model/interface/node";
 import * as fs from "fs";
 import * as mysql from "mysql2";
+import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
 import { dumpTypeCast } from './convert/mysqlTypeCast';
+
+/**
+ * mysql2 types do not know the local-infile stream hook, but the driver reads it
+ * from the query options object.
+ */
+interface InfileQueryOptions extends mysql.QueryOptions {
+    infileStreamFactory: (path: string) => fs.ReadStream;
+}
 
 export class MysqlConnection extends IConnection {
     private con: mysql.Connection;
@@ -23,13 +32,14 @@ export class MysqlConnection extends IConnection {
             }
         } as mysql.ConnectionConfig;
         if (node.useSSL) {
+            // null is the driver's "not set" for the certificate fields
             config.ssl = {
                 rejectUnauthorized: false,
                 ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
                 cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
                 key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
                 minVersion: 'TLSv1'
-            }
+            } as unknown as mysql.ConnectionConfig["ssl"]
         }
         this.con = mysql.createConnection(config);
     }
@@ -37,11 +47,16 @@ export class MysqlConnection extends IConnection {
         return !this.dead && (this.con.state == 'authenticated' || this.con.authorized)
     }
     query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: any, callback?: queryCallback): void;
-    query(sql: any, values?: any, callback?: any) {
-        return this.con.query({ sql, infileStreamFactory: (path: string) => fs.createReadStream(path) } as any, values, callback)
+    query(sql: string, values: unknown, callback?: queryCallback): void;
+    query(sql: string, values?: unknown, callback?: queryCallback) {
+        const options: InfileQueryOptions = {
+            sql,
+            infileStreamFactory: (path: string) => fs.createReadStream(path),
+        };
+        // mysql2 declares its own FieldInfo, so the callback is adapted here
+        return this.con.query(options, values, (err, results, fields) => callback?.(err, results, fields as unknown as FieldInfo[]))
     }
-    connect(callback: (err: Error) => void): void {
+    connect(callback: (err: Error | null) => void): void {
         this.con.connect(callback)
         this.con.on("error", () => {
             this.dead = true;
@@ -50,7 +65,7 @@ export class MysqlConnection extends IConnection {
             this.dead = true;
         })
     }
-    beginTransaction(callback: (err: Error) => void): void {
+    beginTransaction(callback: (err: Error | null) => void): void {
         this.con.beginTransaction(callback)
     }
     rollback(): void {
@@ -64,7 +79,7 @@ export class MysqlConnection extends IConnection {
         this.con.end()
     }
 
-    bitToBoolean(buf: Buffer): any {
+    bitToBoolean(buf: Buffer | null): boolean | null {
         return buf ? buf[0] == 1 : null;
     }
 

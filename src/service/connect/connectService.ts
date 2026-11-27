@@ -20,11 +20,12 @@ import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
 export class ConnectService {
 
     public async openConnect(provider: DbTreeDataProvider, connectionNode?: ConnectionNode) {
-        let node: any;
+        let node: Node | undefined;
         if (connectionNode) {
-            node = { ...NodeUtil.removeParent(connectionNode) }
+            node = { ...NodeUtil.removeParent(connectionNode) } as Node
             if (node.ssh) {
-                node.ssh.tunnelPort = null
+                // the model types the field as number, while a stale port is cleared to null here
+                node.ssh.tunnelPort = null as unknown as number
                 if (!node.ssh.algorithms) {
                     node.ssh.algorithms = { cipher: [] }
                 }
@@ -50,7 +51,7 @@ export class ConnectService {
                         const tag = await TagStore.create(payload?.name, payload?.color);
                         handler.emit("tags", { tags: TagStore.all(), colors: TAG_COLORS, created: tag.id })
                     } catch (error) {
-                        window.showErrorMessage(error?.message || `${error}`)
+                        window.showErrorMessage(error instanceof Error ? (error.message || `${error}`) : `${error}`)
                     }
                 }).on("createSqlite", async () => {
                     const uri = await window.showSaveDialog({
@@ -68,19 +69,19 @@ export class ConnectService {
                         handler.emit("choose", { event: 'sqlite', path: uri.fsPath })
                         window.showInformationMessage(`Created ${uri.fsPath}`)
                     } catch (err) {
-                        window.showErrorMessage(`Create database fail: ${err?.message || err}`)
+                        window.showErrorMessage(`Create database fail: ${err instanceof Error ? (err.message || err) : err}`)
                     }
-                }).on("connecting", async (data) => {
+                }).on("connecting", async (data: { connectionOption: Node }) => {
                     const connectionOption = data.connectionOption
 
                     let disposed = false
                     let responded = false
                     let timedOut = false
-                    let timer: NodeJS.Timeout
-                    let disposeListener: any
+                    let timer: NodeJS.Timeout | undefined
+                    let disposeListener: vscode.Disposable | null = null
                     let connectId: string
 
-                    const respond = (kind: "success" | "error", payload: any) => {
+                    const respond = (kind: "success" | "error", payload: unknown) => {
                         if (responded || disposed) return
                         responded = true
                         handler.emit(kind, payload)
@@ -141,7 +142,7 @@ export class ConnectService {
                             respond("error", `Connection timed out after ${Math.round(timeoutMs / 1000)}s, host is not responding`)
                             return
                         }
-                        respond("error", err?.message || `${err}`)
+                        respond("error", err instanceof Error ? (err.message || `${err}`) : `${err}`)
                     } finally {
                         clearTimeout(timer)
                         if (disposeListener && disposeListener.dispose) {
@@ -150,7 +151,7 @@ export class ConnectService {
                     }
                 }).on("close", () => {
                     handler.panel.dispose()
-                }).on("choose", ({ event, filters }) => {
+                }).on("choose", ({ event, filters }: { event: string; filters: Record<string, string[]> }) => {
                     window.showOpenDialog({ filters }).then((uris) => {
                         // showOpenDialog resolves to undefined when the dialog is dismissed
                         const uri = uris ? uris[0] : undefined
@@ -165,8 +166,12 @@ export class ConnectService {
 
     public async connect(connectionNode: Node): Promise<void> {
         if (connectionNode.dbType == DatabaseType.SSH) {
-            connectionNode.ssh.key = connectionNode.key;
-            await ClientManager.getSSH(connectionNode.ssh)
+            const ssh = connectionNode.ssh;
+            if (!ssh) {
+                throw new Error("SSH configuration is missing.");
+            }
+            ssh.key = connectionNode.key;
+            await ClientManager.getSSH(ssh)
             connectionNode.disable = false;
             return;
         }
@@ -192,7 +197,7 @@ export class ConnectService {
             const imported = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
             // imported connections go through the same write path as the form, so
             // credentials land in the keychain instead of the state file
-            const connections = {}
+            const connections: Record<string, unknown> = {}
             for (const key of Object.keys(imported)) {
                 const node = Util.trim(NodeUtil.of({ ...imported[key], key }))
                 connections[key] = await Node.serializeConnection(node)
@@ -216,7 +221,7 @@ export class ConnectService {
 
     }
 
-    public trim(key: string, value: any): any {
+    public trim(key: string, value: unknown): unknown {
         switch (key) {
             case "iconPath":
             case "contextValue":

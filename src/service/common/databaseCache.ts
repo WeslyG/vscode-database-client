@@ -5,9 +5,9 @@ import { SchemaNode } from "../../model/database/schemaNode"
 import { Node } from "../../model/interface/node"
 export class DatabaseCache {
 
-    private static cache = { database: {} };
-    private static childCache = {};
-    private static globalCollpaseState: { key?: TreeItemCollapsibleState };
+    private static cache: { database: Record<string, Node[]> } = { database: {} };
+    private static childCache: Record<string, Node[] | null> = {};
+    private static globalCollpaseState: Record<string, TreeItemCollapsibleState | undefined>;
 
     /**
      * get element current collapseState or default collapseState
@@ -15,7 +15,7 @@ export class DatabaseCache {
      */
     public static getElementState(element?: Node) {
 
-        const contextValue = element.contextValue;
+        const contextValue = element?.contextValue;
         if (!contextValue || contextValue == ModelType.COLUMN || contextValue == ModelType.INFO || contextValue == ModelType.FUNCTION
             || contextValue == ModelType.TRIGGER || contextValue == ModelType.PROCEDURE || contextValue == ModelType.USER
             || contextValue == ModelType.DIAGRAM || contextValue == ModelType.ES_COLUMN || contextValue == ModelType.COLUMN
@@ -25,7 +25,7 @@ export class DatabaseCache {
 
         const collpaseState = this.globalCollpaseState;
 
-        if (element.uid && collpaseState[element.uid]) {
+        if (element?.uid && collpaseState[element.uid]) {
             return collpaseState[element.uid];
         } else if (contextValue == ModelType.CONNECTION || contextValue == ModelType.TABLE_GROUP) {
             return TreeItemCollapsibleState.Expanded;
@@ -42,6 +42,7 @@ export class DatabaseCache {
      */
     public static storeElementState(element?: Node, collapseState?: TreeItemCollapsibleState) {
 
+        if (!element) { return; }
         if (element.contextValue == ModelType.COLUMN || element.contextValue == ModelType.INFO) {
             return;
         }
@@ -55,7 +56,7 @@ export class DatabaseCache {
      * cache init, Mainly initializing context object
      */
     public static initCache() {
-        this.globalCollpaseState = GlobalState.get(CacheKey.DATABASE_SATE, {});
+        this.globalCollpaseState = GlobalState.get<Record<string, TreeItemCollapsibleState | undefined>>(CacheKey.DATABASE_SATE, {});
     }
 
     public static clearCache() {
@@ -63,12 +64,12 @@ export class DatabaseCache {
         this.cache.database = {}
     }
 
-    public static setChildCache(uid: string, tableNodeList: Node[]) {
+    public static setChildCache(uid: string, tableNodeList: Node[] | null) {
         this.childCache[uid] = tableNodeList;
     }
 
     public static getChildCache<T extends Node>(uid: string): T[] {
-        return this.childCache[uid];
+        return this.childCache[uid] as T[];
     }
 
     /**
@@ -85,12 +86,12 @@ export class DatabaseCache {
      * support to complection manager
      */
     public static getDatabaseNodeList(): SchemaNode[] {
-        let databaseNodeList = [];
+        let databaseNodeList: SchemaNode[] = [];
 
         Object.keys(this.cache.database).forEach((key) => {
             const tempList = this.cache.database[key];
             if (tempList) {
-                databaseNodeList = databaseNodeList.concat(tempList);
+                databaseNodeList = databaseNodeList.concat(tempList as SchemaNode[]);
             }
         });
 
@@ -102,11 +103,8 @@ export class DatabaseCache {
     }
 
     public static getSchemaListOfConnection(connectcionid: string): SchemaNode[] {
-        if (this.cache.database[connectcionid]) {
-            return this.cache.database[connectcionid];
-        } else {
-            return null;
-        }
+        // Returns undefined when the connection has no cached schema list; every caller only checks truthiness.
+        return this.cache.database[connectcionid] as SchemaNode[];
     }
 
 }

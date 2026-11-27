@@ -3,5 +3,5 @@ import { SSHConfig } from "@/model/interface/sshConfig";
 
 export interface TerminalService {
     openPath(sshConfig: SSHConfig, fullPath: string): void;
-    openMethod(sshConfig: SSHConfig): Promise<Hanlder>;
+    openMethod(sshConfig: SSHConfig): Promise<Hanlder | null>;
 }

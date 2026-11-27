@@ -15,14 +15,14 @@ export class DelimiterHolder {
         if (!sql) { return { sql, replace }; }
 
         const delimiterArray = []
-        let delimiter = this.delimiteMap.get(key)
+        let delimiter = key ? this.delimiteMap.get(key) : undefined
         if (delimiter) {
             delimiterArray.push(delimiter)
         }else{
             delimiter=";"
         }
 
-        let delimiterMatch: RegExpExecArray
+        let delimiterMatch: RegExpExecArray | null
         while ((delimiterMatch = this.delimiterPattern.exec(sql)) != null) {
             const target = delimiterMatch[1].replace(new RegExp(`${delimiter}\\s*$`, 'gm'), "").split("").map((c) => c.match(/\w/) ? c : "\\" + c).join("")
             delimiterArray.push(target)

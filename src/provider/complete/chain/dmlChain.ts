@@ -6,7 +6,7 @@ import { BaseChain } from "./baseChain";
 
 export class DMLChain extends BaseChain {
 
-    public async getComplection(context: ComplectionContext) {
+    public async getComplection(context: ComplectionContext): Promise<vscode.CompletionItem[] | null | undefined> {
         const firstToken = context.tokens[0]?.content?.toLowerCase()
         if (!firstToken || ['select', 'insert', 'update', 'delete', 'call'].indexOf(firstToken) == -1) {
             return null;

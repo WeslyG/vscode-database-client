@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import { ElasticMatch } from './ElasticMatch';
 
 export class ElasticMatches {
-    Editor: vscode.TextEditor
+    Editor!: vscode.TextEditor
     Matches: ElasticMatch[]
-    Selection: ElasticMatch
+    Selection!: ElasticMatch
 
-    public constructor(editor: vscode.TextEditor) {
+    public constructor(editor: vscode.TextEditor | undefined) {
 
         if (!editor) {
             console.error("updateDecorations(): no active text editor.");
@@ -40,7 +40,7 @@ export class ElasticMatches {
         this.UpdateSelection(editor)
     }
 
-    public UpdateSelection(editor) {
+    public UpdateSelection(editor: vscode.TextEditor) {
         this.Editor = editor
         this.Matches.forEach(element => {
             element.Selected = element.Range.contains(editor.selection)

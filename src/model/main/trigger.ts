@@ -4,6 +4,7 @@ import { Util } from "../../common/util";
 import { DbTreeDataProvider } from "../../provider/treeDataProvider";
 import { QueryUnit } from "../../service/queryUnit";
 import { Node } from "../interface/node";
+import { NodeUtil } from "../nodeUtil";
 
 export class TriggerNode extends Node {
 
@@ -20,7 +21,7 @@ export class TriggerNode extends Node {
     }
 
     public async showSource() {
-        this.execute(this.dialect.showTriggerSource(this.schema, this.name))
+        this.execute<Record<string, string>[]>(this.dialect!.showTriggerSource(this.schema, this.name))
             .then((procedDtails) => {
                 const procedDtail = procedDtails[0];
                 const source = procedDtail?.['SQL Original Statement'] || procedDtail?.CREATE_SQL;
@@ -28,7 +29,7 @@ export class TriggerNode extends Node {
                     vscode.window.showErrorMessage(vscode.l10n.t("Routine source is empty."));
                     return;
                 }
-                QueryUnit.showSQLTextDocument(this, `${this.dialect.dropTriggerTemplate(this.wrap(this.name))};\n${source}`);
+                QueryUnit.showSQLTextDocument(this, `${this.dialect!.dropTriggerTemplate(this.wrap(this.name))};\n${source}`);
             });
     }
 
@@ -43,8 +44,8 @@ export class TriggerNode extends Node {
             return;
         }
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop trigger {0} ?`, this.name), async () => {
-            this.execute(this.dialect.dropTriggerTemplate(this.wrap(this.name))).then(() => {
-                this.parent.setChildCache(null)
+            this.execute(this.dialect!.dropTriggerTemplate(this.wrap(this.name))).then(() => {
+                NodeUtil.clearChildCache(this.parent)
                 DbTreeDataProvider.refresh(this.parent)
                 vscode.window.showInformationMessage(`Drop trigger ${this.name} success!`)
             })

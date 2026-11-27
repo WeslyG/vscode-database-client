@@ -16,7 +16,18 @@ import { FileNode } from "./fileNode";
 import { LinkNode } from "./linkNode";
 import prettyBytes = require("pretty-bytes");
 import { Global } from "@/common/global";
-var progressStream = require('progress-stream');
+interface ProgressData {
+    percentage: number;
+    runtime: string;
+    remaining: number;
+}
+
+interface ProgressStream extends NodeJS.ReadWriteStream {
+    on(event: "progress", listener: (data: ProgressData) => void): this;
+    on(event: "error", listener: (err: Error) => void): this;
+}
+
+const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
 export class SSHConnectionNode extends Node {
 
@@ -81,7 +92,7 @@ export class SSHConnectionNode extends Node {
         this.forwardService.createForwardView(this.sshConfig)
     }
 
-    public newFile(): any {
+    public newFile(): void {
         vscode.window.showInputBox().then(async input => {
             if (input) {
                 const { sftp } = await ClientManager.getSSH(this.sshConfig)
@@ -100,7 +111,7 @@ export class SSHConnectionNode extends Node {
         })
     }
 
-    public newFolder(): any {
+    public newFolder(): void {
         vscode.window.showInputBox().then(async input => {
             if (input) {
                 const { sftp } = await ClientManager.getSSH(this.sshConfig)
@@ -117,7 +128,7 @@ export class SSHConnectionNode extends Node {
         })
     }
 
-    upload(): any {
+    upload(): void {
         vscode.window.showOpenDialog({ canSelectFiles: true, canSelectMany: false, canSelectFolders: false, openLabel: vscode.l10n.t("Select Upload Path") })
             .then(async uri => {
                 if (uri) {
@@ -136,7 +147,7 @@ export class SSHConnectionNode extends Node {
                                 time: 100
                             });
                             let before = 0;
-                            str.on("progress", (progressData: any) => {
+                            str.on("progress", (progressData) => {
                                 if (progressData.percentage == 100) {
                                     resolve(null)
                                     vscode.window.showInformationMessage(
@@ -162,11 +173,11 @@ export class SSHConnectionNode extends Node {
             })
     }
 
-    download(): any {
+    download(): void {
 
-        vscode.window.showOpenDialog({ defaultUri: vscode.Uri.file(this.file.filename), canSelectFiles: false, canSelectFolders: true, openLabel: "Select Download Path" })
+        vscode.window.showOpenDialog({ defaultUri: vscode.Uri.file(this.file!.filename), canSelectFiles: false, canSelectFolders: true, openLabel: "Select Download Path" })
             .then(async (uris) => {
-                const uri = uris[0]
+                const uri = uris![0]
                 if (uri) {
                     this.downloadByPath(uri.fsPath)
                 }
@@ -188,7 +199,7 @@ export class SSHConnectionNode extends Node {
         }
     }
 
-    delete(): any {
+    delete(): void {
         Util.confirm(vscode.l10n.t("Are you wang to delete this folder?"), async () => {
             const { sftp } = await ClientManager.getSSH(this.sshConfig)
             sftp.rmdir(this.fullPath, (err) => {
@@ -201,11 +212,11 @@ export class SSHConnectionNode extends Node {
         })
     }
 
-    openTerminal(): any {
+    openTerminal(): void {
         this.terminalService.openMethod(this.sshConfig)
     }
 
-    openInTeriminal(): any {
+    openInTeriminal(): void {
         this.terminalService.openPath(this.sshConfig, this.fullPath)
     }
 
@@ -216,7 +227,7 @@ export class SSHConnectionNode extends Node {
                 const ssh = await ClientManager.getSSH(this.sshConfig)
                 ssh.sftp.readdir(this.file ? this.parentName + this.name : '/', (err, fileList) => {
                     if (err) {
-                        resolve([new InfoNode(err.message)]);
+                        resolve([new InfoNode(err instanceof Error ? err.message : String(err))]);
                     } else if (fileList.length == 0) {
                         resolve([new InfoNode(vscode.l10n.t("There are no files in this folder."))]);
                     } else {
@@ -225,7 +236,7 @@ export class SSHConnectionNode extends Node {
                     }
                 })
             } catch (err) {
-                resolve([new InfoNode(err.message)])
+                resolve([new InfoNode(err instanceof Error ? err.message : String(err))])
             }
         })
     }
@@ -249,7 +260,8 @@ export class SSHConnectionNode extends Node {
             }
         }
 
-        return [].concat(folderList.sort((a, b) => a.label.localeCompare(b.label)))
+        const result: Node[] = [];
+        return result.concat(folderList.sort((a, b) => a.label.localeCompare(b.label)))
             .concat(fileList.sort((a, b) => a.label.localeCompare(b.label)));
     }
 

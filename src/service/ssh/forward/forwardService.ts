@@ -9,13 +9,13 @@ import * as vscode from 'vscode';
 import { resolvePrivateKey } from '../sshConfigResolver';
 
 export class ForwardInfo {
-    id: any;
-    name: string;
-    localHost: string;
-    localPort: number;
-    remoteHost: string;
-    remotePort: number;
-    state: boolean
+    id!: string;
+    name!: string;
+    localHost!: string;
+    localPort!: number;
+    remoteHost!: string;
+    remotePort!: number;
+    state!: boolean
 }
 
 
@@ -31,7 +31,7 @@ export class ForwardService {
      * talking to a service that had forgotten its own tunnels: every forward showed
      * as stopped and Stop silently did nothing while the port stayed bound.
      */
-    private static tunelMark: { [key: string]: { tunnel: any } } = {};
+    private static tunelMark: { [key: string]: { tunnel: tunnel.Server } } = {};
     private store_key = "forward_store"
 
     public createForwardView(sshConfig: SSHConfig) {
@@ -44,7 +44,7 @@ export class ForwardService {
                 }).on("route-forward",()=>{
                     handler.emit("config", sshConfig)
                     handler.emit("forwardList", this.list(sshConfig))
-                }).on("update", async content => {
+                }).on<ForwardInfo>("update", async content => {
                     if (content.id) {
                         this.remove(sshConfig, content.id)
                     }
@@ -52,20 +52,20 @@ export class ForwardService {
                         await this.forward(sshConfig, content)
                         handler.emit("success")
                     } catch (err) {
-                        handler.emit("error", err.message)
+                        handler.emit("error", err instanceof Error ? err.message : err)
                     }
-                }).on("start", async content => {
+                }).on<string>("start", async content => {
                     await this.start(sshConfig, content)
                     handler.emit("success")
-                }).on("stop", content => {
+                }).on<string>("stop", content => {
                     this.stop(content)
                     handler.emit("success")
-                }).on("remove", content => {
+                }).on<string>("remove", content => {
                     this.remove(sshConfig, content)
                     handler.emit("success")
                 }).on("load", () => {
                     handler.emit("forwardList", this.list(sshConfig))
-                }).on("cmd",(content)=>{
+                }).on<string>("cmd",(content)=>{
                     exec(`cmd.exe /C start cmd /C ${content}`)
                 })
             }
@@ -138,11 +138,11 @@ export class ForwardService {
 
     }
 
-    public stop(id: any): void {
+    public stop(id: string): void {
         this.closeTunnel(id)
     }
 
-    public remove(sshConfig: SSHConfig, id: any) {
+    public remove(sshConfig: SSHConfig, id: string) {
         const forwardInfos = this.list(sshConfig)
         for (let i = 0; i < forwardInfos.length; i++) {
             const forwardInfo = forwardInfos[i]
@@ -155,7 +155,7 @@ export class ForwardService {
         }
     }
 
-    public async start(sshConfig: SSHConfig, id: any) {
+    public async start(sshConfig: SSHConfig, id: string) {
         for (const forwardInfo of this.list(sshConfig)) {
             if (forwardInfo.id == id) {
                 await this.forward(sshConfig, forwardInfo, false)

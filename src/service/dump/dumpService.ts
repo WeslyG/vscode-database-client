@@ -10,7 +10,7 @@ import { ProcedureGroup } from "@/model/main/procedureGroup"
 import { TriggerGroup } from "@/model/main/triggerGroup"
 import { ModelType } from "@/common/constants"
 import { Util } from "@/common/util"
-import mysqldump, { Options } from './mysql/main'
+import mysqldump, { DumpOptions, Options } from './mysql/main'
 import { Global } from "@/common/global"
 import { SchemaNode } from "@/model/database/schemaNode"
 import { DumpDocument as GenerateDocument } from "./generateDocument"
@@ -21,7 +21,7 @@ export class DumpService {
 
     public async dump(node: Node, withData: boolean) {
 
-        let nodes = []
+        let nodes: vscode.QuickPickItem[] = []
         if (node instanceof TableNode || node instanceof ViewNode) {
             nodes = [{ label: node.table, description: node.contextValue }]
         } else {
@@ -41,10 +41,11 @@ export class DumpService {
             }
             const pickItems = childrenList.filter(item => item.contextValue != ModelType.INFO)
                 .map(node => { return { label: node.label, description: node.contextValue, picked: true }; });
-            nodes = await vscode.window.showQuickPick(pickItems, { canPickMany: true, matchOnDescription: true, ignoreFocusOut: true })
-            if (!nodes) {
+            const picked = await vscode.window.showQuickPick(pickItems, { canPickMany: true, matchOnDescription: true, ignoreFocusOut: true })
+            if (!picked) {
                 return;
             }
+            nodes = picked;
         }
 
         this.triggerSave(node).then((folderPath) => {
@@ -70,16 +71,17 @@ export class DumpService {
         const functionList = items.filter(item => item.description == ModelType.FUNCTION).map(item => item.label)
         const triggerList = items.filter(item => item.description == ModelType.TRIGGER).map(item => item.label)
 
-        const option: Options = {
-            dump: {
-                withDatabase: node instanceof SchemaNode,
-                tables, viewList, procedureList, functionList, triggerList
-            },
-            dumpToFile: dumpFilePath,
+        const dumpOptions: DumpOptions = {
+            withDatabase: node instanceof SchemaNode,
+            tables, viewList, procedureList, functionList, triggerList
         };
         if (!withData) {
-            option.dump.data = false;
+            dumpOptions.data = false;
         }
+        const option: Options = {
+            dump: dumpOptions,
+            dumpToFile: dumpFilePath,
+        };
         Util.process(vscode.l10n.t('Doing backup ') + `${node.host}_${node.schema}...`, (done) => {
             mysqldump(option, node).then(() => {
                 vscode.window.showInformationMessage(
@@ -101,10 +103,9 @@ export class DumpService {
         vscode.window.showSaveDialog({ saveLabel: vscode.l10n.t("Select export file path"), defaultUri: vscode.Uri.file(exportSqlName), filters: { 'docx': ['docx'] } }).then(async (generatePath) => {
             if (generatePath) {
                 const nodes = await new TableGroup(node).getChildren();
-                // officegen is CommonJS: webpack gives it a default wrapper, but fall
-                // back to the namespace itself if the interop shape ever changes
-                const officegenModule: any = await import('officegen')
-                const officegen = officegenModule.default ?? officegenModule
+                // officegen is CommonJS: webpack exposes the factory as the default export
+                const officegenModule = await import('officegen')
+                const officegen = officegenModule.default
                 var docx = officegen('docx')
                 docx.on('finalize', (written) => {
                     console.log(
@@ -124,7 +125,7 @@ export class DumpService {
                         type: 'table',
                         val: [
                             GenerateDocument.header,
-                            ...(await tableNode.getChildren()).map((child: ColumnNode) => {
+                            ...(await tableNode.getChildren() as ColumnNode[]).map((child) => {
                                 const column = child.column;
                                 return [
                                     child.label, child.type, column.comment, child.isPrimaryKey ? 'YES' : '', column.nullable,

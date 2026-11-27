@@ -17,11 +17,11 @@ export abstract class ZooKeeperBaseNode extends Node {
         return await ConnectionManager.getConnection(this.getZooKeeperConnectionNode()) as ZooKeeperConnection;
     }
 
-    protected infoOnError(operation: string, error: any): Node[] {
+    protected infoOnError(operation: string, error: unknown): Node[] {
         return [new InfoNode(`${operation} failed: ${this.formatError(error)}`)];
     }
 
-    protected formatError(error: any): string {
-        return error?.message || String(error);
+    protected formatError(error: unknown): string {
+        return (error as { message?: string } | null | undefined)?.message || String(error);
     }
 }

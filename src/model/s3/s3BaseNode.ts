@@ -18,7 +18,7 @@ export abstract class S3BaseNode extends Node {
         return await ConnectionManager.getConnection(this.getS3ConnectionNode()) as S3Connection;
     }
 
-    protected infoOnError(operation: string, error: any): Node[] {
+    protected infoOnError(operation: string, error: unknown): Node[] {
         return [new InfoNode(`${operation} failed: ${formatS3Error(error)}`)];
     }
 
