@@ -15,7 +15,9 @@ var commandExistsSync = require('command-exists').sync;
 export class RedisConnectionNode extends RedisBaseNode {
 
     contextValue = ModelType.REDIS_CONNECTION;
-    iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, `image/redis_connection.png`);
+    // the old asset was a WebP file named .png, which VS Code cannot decode as an icon and
+    // drew as nothing: every key-value connection had a blank square
+    iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, `icon/redis.svg`);
     dbCount: number = 16
 
     constructor(readonly key: string, readonly parent: Node) {
@@ -30,6 +32,12 @@ export class RedisConnectionNode extends RedisBaseNode {
             } else {
                 this.description = parent.name;
             }
+        }
+        // a connection may name its own icon: the four Redis-compatible servers are told
+        // apart by the logo of the product that is actually running
+        const own = (parent as { iconPath?: unknown }).iconPath;
+        if (typeof own === "string" && own.length) {
+            this.iconPath = own;
         }
         if (this.disable) {
             this.collapsibleState = vscode.TreeItemCollapsibleState.None;

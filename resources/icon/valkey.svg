@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Valkey">
+  <rect width="64" height="64" rx="14" fill="#eff6ff"/>
+  <path d="m10 42 22 11 22-11-22-11z" fill="#1e40af"/>
+  <path d="m10 34 22 11 22-11-22-11z" fill="#2563eb"/>
+  <path d="m10 26 22 11 22-11-22-11z" fill="#60a5fa"/>
+  <path d="M14 18h6l4 8 4-8h6l-7 13h-6z" fill="#1e40af"/>
+</svg>
