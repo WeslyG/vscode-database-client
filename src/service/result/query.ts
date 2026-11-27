@@ -105,8 +105,9 @@ export class QueryPage {
                         showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
                 }).on<SqlMessage>('execute', (params) => {
-                    // running something else from inside the panel makes it worth keeping
-                    ViewManager.markPermanent(type || QueryPage.PREVIEW_TYPE);
+                    // Running a statement from inside the tab must not split it: only the
+                    // user pins a tab (double-click), and until then every query belongs
+                    // to the same reusable slot.
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
                 }).on<NextPageMessage>('next', async (params) => {
                     const executeTime = new Date().getTime();

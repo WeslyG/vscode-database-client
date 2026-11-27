@@ -38,14 +38,14 @@ tabs.length = 0;
 tabs.push(webviewTab("dbclient.something.else", true));
 assert.strictEqual(ViewManager.isPermanent("Query"), false);
 
-// running something else from inside the panel marks it permanent even without a pin
-ViewManager.markPermanent("Query");
+// running a statement from inside the tab does not split it: only the user pins a tab
 tabs.length = 0;
-assert.strictEqual(ViewManager.isPermanent("Query"), true);
+tabs.push(webviewTab("Query", false));
+assert.strictEqual(ViewManager.isPermanent("Query"), false, "a run inside the tab keeps it reusable");
 
-// and the tab API may not exist at all in an older host: no crash, no permanent
+// and the tab API may not exist at all in an older host: no crash, no split
 tabs.length = 0;
 delete vscode.window.tabGroups;
-assert.strictEqual(ViewManager.isPermanent("Query"), true, "the in-process flag still holds");
+assert.strictEqual(ViewManager.isPermanent("Query"), false, "without the tab API nothing is pinned");
 
-console.log("previewTab: a query reuses the tab until it is pinned or edited");
+console.log("previewTab: a query reuses the tab until the user pins it");

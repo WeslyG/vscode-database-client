@@ -56,15 +56,6 @@ export class ViewManager {
 
     private static viewStatu: { [key: string]: ViewState } = {};
 
-    /**
-     * Panels that stopped being a preview slot.
-     *
-     * A webview tab cannot be marked preview the way a text tab can - VS Code decides that
-     * for its own editors - so the panel keeps the flag itself: the next query reuses the tab
-     * until the user pins it or runs something else from inside it, and then the following
-     * query opens a tab of its own.
-     */
-    private static readonly permanent = new Set<string>();
     private static webviewPath: string;
     public static initExtesnsionPath(extensionPath: string) {
         this.webviewPath = extensionPath + "/out/webview"
@@ -72,24 +63,30 @@ export class ViewManager {
 
     /** True when the tab holding this panel is pinned, or the panel stopped being a preview. */
     public static isPermanent(type: string): boolean {
-        if (this.permanent.has(type)) {
-            return true;
-        }
         const groups = vscode.window.tabGroups?.all || [];
+        const tabs: Array<{ input?: unknown; isPinned?: boolean }> = [];
         for (const group of groups) {
-            for (const tab of group.tabs) {
-                const input = tab.input as { viewType?: string } | undefined;
-                if (input?.viewType === type) {
-                    return tab.isPinned;
-                }
+            tabs.push(...group.tabs as unknown as Array<{ input?: unknown; isPinned?: boolean }>);
+        }
+        return ViewManager.isPinnedTab(tabs, type);
+    }
+
+    /**
+     * True when a tab of this webview type is pinned.
+     *
+     * Double-clicking a tab pins it in VS Code, and that applies to webview tabs too, so
+     * the pin is the user's way of saying "keep this one": the next query then opens a tab
+     * of its own instead of replacing the contents. A tab that is not pinned leaves the
+     * type as the reusable slot.
+     */
+    public static isPinnedTab(tabs: Array<{ input?: unknown; isPinned?: boolean }>, type: string): boolean {
+        for (const tab of tabs) {
+            const input = tab.input as { viewType?: string } | undefined;
+            if (input?.viewType === type) {
+                return tab.isPinned === true;
             }
         }
         return false;
-    }
-
-    /** Keep this panel where it is: the next query opens a tab of its own. */
-    public static markPermanent(type: string): void {
-        this.permanent.add(type);
     }
 
     private static removeBusinessListeners(eventEmitter: EventEmitter) {
