@@ -41,7 +41,17 @@ export class FTPConnection extends NoTransactionConnection {
     query(sql: string, callback?: queryCallback): void | EventEmitter;
     query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
     query(sql: string, values?: unknown, callback?: queryCallback) {
-        throw new Error("Method not implemented.");
+        // FTP transfers files, it has no query language: the tree actions are the interface
+        const error = new Error("FTP connection does not run queries; use the file tree instead.");
+        if (callback instanceof Function) {
+            callback(error);
+            return;
+        }
+        if (values instanceof Function) {
+            (values as queryCallback)(error);
+            return;
+        }
+        throw error;
     }
     connect(callback: (err: Error | null) => void): void {
         const client = this.client;

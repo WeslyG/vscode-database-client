@@ -89,10 +89,11 @@ assert.match(dialect.showTableSource("ks", "events"), /system_schema\.tables/);
 assert.match(dialect.showViewSource("ks", "events_by_day"), /system_schema\.views/);
 assert.strictEqual(dialect.pingDataBase("ks"), 'USE "ks"');
 assert.strictEqual(dialect.pingDataBase(""), null);
-assert.throws(() => dialect.updateColumn("t", "c", "int", "", "YES"), /Method not implemented/);
-assert.throws(() => dialect.truncateDatabase("ks"), /Method not implemented/);
-assert.throws(() => dialect.showProcedures("ks"), /Method not implemented/);
-assert.throws(() => dialect.procedureTemplate(), /Method not implemented/);
+// the message names the database and the operation instead of "Method not implemented."
+assert.throws(() => dialect.updateColumn("t", "c", "int", "", "YES"), /Cassandra does not support changing a column/);
+assert.throws(() => dialect.truncateDatabase("ks"), /Cassandra does not support truncating every table of a database/);
+assert.throws(() => dialect.showProcedures("ks"), /Cassandra does not support listing stored procedures/);
+assert.throws(() => dialect.procedureTemplate(), /Cassandra does not support a procedure template/);
 
 const pageService = new CassandraPageService();
 assert.strictEqual(pageService.build("SELECT * FROM ks.events;", 1, 50), "SELECT * FROM ks.events LIMIT 50");

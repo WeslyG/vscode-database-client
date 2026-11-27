@@ -2,7 +2,7 @@ import { CreateIndexParam } from "./param/createIndexParam";
 import { AddColumnParam } from "./param/addColumnParam";
 import { UpdateColumnParam } from "./param/updateColumnParam";
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect, noStatement } from "./sqlDialect";
+import { SqlDialect, noStatement, unsupported } from "./sqlDialect";
 
 /**
  * CQL dialect. Cassandra is not SQL: statements that have no CQL equivalent
@@ -49,7 +49,7 @@ export class CassandraDialect extends SqlDialect {
 
     showProcedures(_database: string): string {
         // CQL has no stored procedures.
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "listing stored procedures");
     }
 
     showFunctions(database: string): string {
@@ -77,12 +77,12 @@ export class CassandraDialect extends SqlDialect {
 
     truncateDatabase(_database: string): string {
         // There is no statement that truncates every table of a keyspace.
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "truncating every table of a database");
     }
 
     updateTable(update: UpdateTableParam): string {
         // CQL can rename columns, not tables.
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "altering a table");
     }
 
     showTableSource(database: string, table: string): string {
@@ -94,7 +94,7 @@ export class CassandraDialect extends SqlDialect {
     }
 
     showProcedureSource(_database: string, _name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "reading a procedure definition");
     }
 
     showFunctionSource(database: string, name: string): string {
@@ -115,20 +115,20 @@ export class CassandraDialect extends SqlDialect {
 
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
         // Changing a column type or name in place is not supported by CQL.
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "changing a column");
     }
 
     updateColumnSql(updateColumnParam: UpdateColumnParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "changing a column");
     }
 
     createIndex(createIndexParam: CreateIndexParam): string {
         // The table designer builds ALTER TABLE ... ADD INDEX, which is not CQL.
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "creating an index");
     }
 
     dropIndex(table: string, indexName: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "dropping an index");
     }
 
     showIndex(database: string, table: string): string {
@@ -151,15 +151,15 @@ export class CassandraDialect extends SqlDialect {
     }
 
     procedureTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "a procedure template");
     }
 
     triggerTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "a trigger template");
     }
 
     functionTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "a function template");
     }
 
     processList(): string {
@@ -167,11 +167,11 @@ export class CassandraDialect extends SqlDialect {
     }
 
     variableList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "listing variables");
     }
 
     statusList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Cassandra", "listing status values");
     }
 
     private qualifiedName(database: string, table: string): string {

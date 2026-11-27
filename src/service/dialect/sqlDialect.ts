@@ -12,15 +12,24 @@ export function noStatement(): string {
     return null as unknown as string;
 }
 
+/**
+ * The dialect cannot express this operation. The message names the database and what was
+ * asked for: the old text was "Method not implemented.", which told the user nothing about
+ * why the action failed or what the backend does support.
+ */
+export function unsupported(database: string, operation: string): never {
+    throw new Error(`${database} does not support ${operation}.`);
+}
+
 export abstract class SqlDialect {
     dropIndex(table: string, indexName: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("This dialect", "dropping an index");
     }
     addColumnSql(updateColumnParam: AddColumnParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("This dialect", "adding a column");
     }
     updateColumnSql(updateColumnParam: UpdateColumnParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("This dialect", "changing a column");
     }
     showIndex(database: string, table: string): string { return noStatement(); }
     createIndex(createIndexParam: CreateIndexParam): string { return noStatement() };

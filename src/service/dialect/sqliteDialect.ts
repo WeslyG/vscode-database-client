@@ -1,9 +1,9 @@
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect } from "./sqlDialect";
+import { SqlDialect, unsupported } from "./sqlDialect";
 
 export class SqliTeDialect extends SqlDialect{
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "changing a column");
     }
     showIndex(database: string, table: string):string{
         return `SELECT name index_name FROM sqlite_master WHERE type='index' and tbl_name='${table}' `;
@@ -12,13 +12,13 @@ export class SqliTeDialect extends SqlDialect{
         return `DROP INDEX ${indexName};`
     }
     showSchemas(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing schemas");
     }
     showTables(database: string): string {
         return `SELECT name, type FROM sqlite_master WHERE type='table' AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
     }
     addColumn(table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "adding a column");
     }
     showColumns(database: string, table: string): string {
         return `PRAGMA table_info(${table})`;
@@ -27,34 +27,34 @@ export class SqliTeDialect extends SqlDialect{
         return `SELECT name, type FROM sqlite_master WHERE type='view' AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
     }
     showUsers(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing users");
     }
     createUser(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "creating a user");
     }
     showTriggers(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing triggers");
     }
     showProcedures(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing procedures");
     }
     showFunctions(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing functions");
     }
     buildPageSql(database: string, table: string, pageSize: number): string {
         return `SELECT * FROM ${table} LIMIT ${pageSize};`;
     }
     countSql(database: string, table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "counting rows");
     }
     createDatabase(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "creating a database");
     }
     truncateDatabase(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "truncating every table of a database");
     }
     updateTable(update: UpdateTableParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "altering a table");
     }
     showTableSource(database: string, table: string): string {
         return `SELECT sql AS "Create Table" FROM sqlite_master where name='${table}' and type='table';`
@@ -63,13 +63,13 @@ export class SqliTeDialect extends SqlDialect{
         return `SELECT sql AS "Create View" FROM sqlite_master where name='${table}' and type='view';`
     }
     showProcedureSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "reading a procedure definition");
     }
     showFunctionSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "reading a function definition");
     }
     showTriggerSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "reading a trigger definition");
     }
     tableTemplate(): string {
         return `CREATE TABLE [name](  
@@ -83,22 +83,22 @@ AS
 SELECT * FROM ...;`
     }
     procedureTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "a procedure template");
     }
     triggerTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "a trigger template");
     }
     functionTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "a function template");
     }
     processList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing processes");
     }
     variableList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing variables");
     }
     statusList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQLite", "listing status values");
     }
 
 }

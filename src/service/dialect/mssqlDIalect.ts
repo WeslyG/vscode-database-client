@@ -1,4 +1,5 @@
 
+import { unsupported } from "./sqlDialect";
 import { CreateIndexParam } from "./param/createIndexParam"
 import { AddColumnParam } from "./param/addColumnParam"
 import { UpdateColumnParam } from "./param/updateColumnParam"
@@ -29,10 +30,10 @@ export class MssqlDIalect extends SqlDialect {
         t.name = '${table}';`
     }
     variableList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQL Server", "listing variables");
     }
     statusList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("SQL Server", "listing status values");
     }
     processList(): string {
         return 'sp_who'

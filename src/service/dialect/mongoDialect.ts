@@ -2,17 +2,17 @@ import { CreateIndexParam } from "./param/createIndexParam";
 import { AddColumnParam } from "./param/addColumnParam";
 import { UpdateColumnParam } from "./param/updateColumnParam";
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect, noStatement } from "./sqlDialect";
+import { SqlDialect, noStatement, unsupported } from "./sqlDialect";
 
 export class MongoDialect implements SqlDialect{
     dropIndex(table: string, indexName: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "dropping an index");
     }
     addColumnSql(addColumnParam: AddColumnParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "adding a column");
     }
     updateColumnSql(updateColumnParam: UpdateColumnParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "changing a column");
     }
     showIndex(database: string, table: string): string {
         return `db('${database}').collection('${table}').indexes();`;
@@ -23,107 +23,107 @@ export class MongoDialect implements SqlDialect{
         return sql;
     }
     showSchemas(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing schemas");
     }
     updateTable(update: UpdateTableParam): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "altering a table");
     }
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "changing a column");
     }
     showDatabases(): string {
         return 'show dbs';
     }
     showTables(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing tables");
     }
     addColumn(table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "adding a column");
     }
     showColumns(database: string, table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing columns");
     }
     showViews(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing views");
     }
     showSystemViews(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing system views");
     }
     showUsers(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing users");
     }
     createUser(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "creating a user");
     }
     showTriggers(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing triggers");
     }
     showProcedures(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing procedures");
     }
     showFunctions(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing functions");
     }
     buildPageSql(database: string, table: string, pageSize: number): string {
         return `db('${database}').collection('${table}').find({}).limit(${pageSize}).toArray()`;
     }
     countSql(database: string, table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "counting rows");
     }
     createDatabase(database: string): string {
         let sql = `db(${database}).createCollection("collection")`;
         return sql;
     }
     truncateDatabase(database: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "truncating every table of a database");
     }
     renameTable(database: string, tableName: string, newName: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "renaming a table");
     }
     showTableSource(database: string, table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "reading a table definition");
     }
     showViewSource(database: string, table: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "reading a view definition");
     }
     showProcedureSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "reading a procedure definition");
     }
     showFunctionSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "reading a function definition");
     }
     showTriggerSource(database: string, name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "reading a trigger definition");
     }
     tableTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a table template");
     }
     viewTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a view template");
     }
     procedureTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a procedure template");
     }
     triggerTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a trigger template");
     }
     functionTemplate(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a function template");
     }
     processList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing processes");
     }
     variableList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing variables");
     }
     statusList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "listing status values");
     }
     pingDataBase(database: string): string {
         return noStatement();
     }
     dropTriggerTemplate(name: string): string {
-        throw new Error("Method not implemented.");
+        return unsupported("MongoDB", "a trigger drop template");
     }
 
 }

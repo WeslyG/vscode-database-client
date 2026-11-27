@@ -1,15 +1,15 @@
 import { UpdateTableParam } from "./param/updateTableParam";
-import { SqlDialect } from "./sqlDialect";
+import { SqlDialect, unsupported } from "./sqlDialect";
 
 export class EsDialect extends SqlDialect{
     variableList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Elasticsearch", "listing variables");
     }
     statusList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Elasticsearch", "listing status values");
     }
     processList(): string {
-        throw new Error("Method not implemented.");
+        return unsupported("Elasticsearch", "listing processes");
     }
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
         return "";
