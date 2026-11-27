@@ -23,7 +23,7 @@ async function test() {
         "http://127.0.0.1:9200"
     );
     assert.strictEqual(search.path, "/products/_search");
-    assert.strictEqual(search.config.data, '{"query":{"match_all":{}},"size":2}\n');
+    assert.strictEqual(search.config.data, '{"query":{"match_all":{}},"size":2}');
     assert.deepStrictEqual(search.config.headers, { "Content-Type": "application/json" });
 
     // --- a path without a leading slash is fixed, and the default timeout is used
@@ -31,10 +31,18 @@ async function test() {
     assert.strictEqual(bare.path, "/_cluster/health");
     assert.strictEqual(bare.config.timeout, 2000);
 
-    // --- an empty body line is not a body
+    // --- a trailing terminator is not part of the body
+    // the query runner ends every statement with ';', and axios quotes a body that does not
+    // parse as JSON: "{...};" reached Elasticsearch as a JSON string and it answered
+    // "Expected [START_OBJECT] but found [VALUE_STRING]"
+    const terminated = buildEsRequest('GET /products/_search\n{ "from": 0, "size": 100 };\n', "http://127.0.0.1:9200");
+    assert.strictEqual(terminated.config.data, '{ "from": 0, "size": 100 }');
+    assert.deepStrictEqual(terminated.config.headers, { "Content-Type": "application/json" });
+    assert.doesNotThrow(() => JSON.parse(terminated.config.data), "the body stays valid JSON");
+
+    // --- a body line with nothing on it is not a body
     const empty = buildEsRequest("POST /idx/_refresh\n", "http://127.0.0.1:9200");
-    assert.strictEqual(empty.config.data, "\n", "a newline is still a body: ES accepts POST");
-    assert.deepStrictEqual(empty.config.headers, { "Content-Type": "application/json" });
+    assert.strictEqual(empty.config.data, undefined);
 
     console.log("esRequest: bodyless requests carry no body, requests with a body keep theirs");
 }

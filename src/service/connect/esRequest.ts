@@ -1,4 +1,5 @@
 import { AxiosRequestConfig } from "axios";
+import { parseEsStatement } from "@/model/es/esRequest";
 
 /**
  * A statement is one line of "METHOD /path" and, optionally, a JSON body on the lines below.
@@ -10,12 +11,9 @@ import { AxiosRequestConfig } from "axios";
  * could not list indices against a modern server because of it.
  */
 export function buildEsRequest(sql: string, baseUrl: string, timeout?: number): { config: AxiosRequestConfig, path: string } {
-    const splitIndex = sql.indexOf('\n');
-    let [type, path] = (splitIndex == -1 ? sql : sql.substring(0, splitIndex)).split(' ');
-    if (path?.charAt(0) != "/") {
-        path = "/" + path;
-    }
-    const body = splitIndex == -1 ? null : sql.substring(splitIndex + 1) + "\n";
+    // the statement parser also drops the ';' the query runner appends, which axios would
+    // otherwise quote into the body and the server would reject as a JSON string
+    const { type, path, body } = parseEsStatement(sql);
 
     const config: AxiosRequestConfig = {
         method: type,

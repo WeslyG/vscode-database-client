@@ -1,3 +1,35 @@
+/** One Elasticsearch request: a "METHOD /path" line and, optionally, a JSON body below it. */
+export interface EsStatement {
+    type: string;
+    path: string;
+    body: string | null;
+}
+
+/**
+ * Splits an .es statement into its three parts.
+ *
+ * The query runner terminates every statement with ';' so a batch can be split, and that
+ * terminator is not part of a JSON body. Leaving it in broke every body-carrying request:
+ * axios sends a string that parses as JSON as-is, but a string that does not - "{...};" -
+ * goes through JSON.stringify and reaches the server quoted, which answers
+ * "Expected [START_OBJECT] but found [VALUE_STRING]". So the body is stripped of the
+ * terminator, and of the surrounding whitespace a statement picks up on its way here.
+ */
+export function parseEsStatement(sql: string): EsStatement {
+    const splitIndex = sql.indexOf('\n');
+    const head = splitIndex == -1 ? sql : sql.substring(0, splitIndex);
+    let [type, path] = head.trim().split(' ');
+    if (path && path.charAt(0) != "/") {
+        path = "/" + path;
+    }
+
+    let body: string | null = null;
+    if (splitIndex != -1) {
+        const raw = sql.substring(splitIndex + 1).trim().replace(/;$/, '').trim();
+        body = raw.length ? raw : null;
+    }
+    return { type, path, body };
+}
 
 export class EsRequest {
 
@@ -11,15 +43,8 @@ export class EsRequest {
     }
 
     public static parse(request: string): EsRequest {
-
-        const splitIndex = request.indexOf('\n')
-        let [type, path] = (splitIndex == -1 ? request : request.substring(0, splitIndex)).split(' ')
-        if (path?.charAt(0) != "/") {
-            path = "/" + path
-        }
-        const body = splitIndex == -1 ? null : request.substring(splitIndex + 1) + "\n"
-
-        return new EsRequest(type, path, body as string)
+        const statement = parseEsStatement(request);
+        return new EsRequest(statement.type, statement.path, statement.body as string)
     }
 
 }
