@@ -46,16 +46,18 @@ src/
   common/                   Console (logging), Global (config/state), constants, util
   model/                    tree nodes; one folder per database family
     interface/node.ts       the base Node: tree item, connection identity, persistence
-  provider/                 tree data provider, tag decoration, sort mode
+  provider/                 the node tree (data) and the webview list that draws it
   service/
     connect/                one IConnection per database type
     dialect/                one SqlDialect per SQL database (SQL text, not results)
-    connect/sqlite/         SQLite in-process through node:sqlite, plus its statement splitter
+    connect/sqlite/         SQLite in-process through node:sqlite
     secretStore.ts          OS keychain access via vscode.SecretStorage
     tag/tagStore.ts         tag definitions, colours and per-connection assignment
     connectionManager.ts    connection pool, dialect and node wiring
-  vue/                      webviews (connect form, result grid, …) built by webpack
+  common/sqlStatements.js   splits a script into single statements (SQLite, Cassandra)
+  vue/                      webviews (connect form, result grid, connection list) built by webpack
 test/                       plain Node tests, no test framework
+test/ui/                    happy-dom harness that mounts a real .vue file
 scripts/smoke.js            connector smoke test against a live server
 ```
 
@@ -75,6 +77,27 @@ matter — see `getConnectId()`. `ConnectionManager` pools live connections by t
 keychain, strips them from the object and stores the rest in `GlobalState`. Anything that
 persists a connection must go through it, or credentials end up in plain text.
 
+### The connection list is a webview
+
+The left panel is not a `TreeView`. A tree cannot hold a search box, cannot style a tag and
+keeps its expansion state in the workbench, so the panel is a webview view
+(`src/provider/connectionListView.ts` + `src/vue/list/`).
+
+The node tree stays the source of data: the provider sends rows lazily, children only when
+a node is expanded, and the webview asks for the item menu of a row instead of VS Code
+drawing it.
+
+Two things are easy to get wrong here:
+
+- **row identity**. A row id is the path from the connection (`<connectId>#Table/demo`), not
+  the tree's `uid`: a group's filter row has no uid at all and columns of different tables
+  share one. Duplicate ids make the panel highlight several rows and run commands on the
+  wrong node;
+- **the item menu** lives in `src/common/connectionMenu.json` (moved out of `package.json`,
+  which only ever fed a TreeView). Which entries apply to a node is decided by
+  `src/common/whenClause.js`, which evaluates the manifest-style `when` clauses. Titles
+  still come from the `package.nls.*.json` bundles.
+
 ### Dialects return SQL
 
 `SqlDialect` methods return a statement; they do not execute it. The caller runs the
@@ -90,11 +113,20 @@ TypeScript sources are loaded with an esbuild require hook (`test/testSetup.js`)
 import `.ts` directly. The same file provides the `vscode` stub — add to it when a test
 needs another API.
 
+The webview components are tested for real: `test/ui/mount.js` compiles a `.vue` file with
+`@vue/compiler-sfc` the same way webpack does and mounts it in `happy-dom`, with
+`acquireVsCodeApi` stubbed to record messages. `test/connectionListUi.test.js` clicks,
+types and presses keys; `test/connectionListFlow.test.js` wires the real provider to the
+real component over a real SQLite file. The plan and the manual checklist are in
+`docs/superpowers/plans/2026-11-27-connection-list-ui-testing.md`.
+
 Rules of thumb:
 
 - a bug found in the field gets a test that fails without the fix;
 - a dialect change gets an assertion on the generated SQL;
-- anything touching `SecretStore` must assert that no secret leaks into `GlobalState`.
+- anything touching `SecretStore` must assert that no secret leaks into `GlobalState`;
+- a webview interaction gets a test in `test/connectionListUi.test.js`, not a comment that
+  it was checked by hand.
 
 ## Running a connector against a real server
 

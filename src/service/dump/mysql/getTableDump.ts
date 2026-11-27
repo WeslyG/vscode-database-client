@@ -2,10 +2,6 @@ import { Node } from '@/model/interface/node'
 import { TableNode } from '@/model/main/tableNode'
 
 import { SchemaDumpOptions } from './interfaces/Options'
-export interface ShowCreateTable {
-    Table: string;
-    'Create Table': string;
-}
 
 export async function getTableDump(node: Node, sessionId: string, options: Required<SchemaDumpOptions>, tables: Array<string>): Promise<string> {
     if (tables.length == 0) return '';

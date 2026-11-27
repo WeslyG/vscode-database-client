@@ -37,11 +37,3 @@ export class DMLResponse {
     public affectedRows: number;
     public isInsert: boolean;
 }
-
-/**
- * Elastic Search Response
- */
-
-export class EsDataResponse extends DataResponse{
-    public request?: any;
-}

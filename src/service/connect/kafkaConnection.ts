@@ -3,7 +3,6 @@ import * as fs from "fs";
 import { Kafka, KafkaConfig, logLevel } from "kafkajs";
 import { IConnection, queryCallback } from "./connection";
 
-export type KafkaAuthMode = "none" | "plain" | "scram-sha-256" | "scram-sha-512";
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
 export interface KafkaReadOptions {

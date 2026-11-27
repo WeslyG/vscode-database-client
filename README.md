@@ -26,16 +26,20 @@ Which of them were actually run against a live server, and with which image, is 
 3. Expand the connection to browse schemas and tables, or open a query editor from the
    connection node.
 
-All database types live in a single tree — there is no separate SQL and NoSQL view.
+All database types live in a single list — there is no separate SQL and NoSQL view.
 
 ### The connection list
 
 - **Filter** — the box above the list filters as you type, by name, host, port, type (including
-  KeyDB/Dragonfly/Valkey and OpenSearch) or tag.
-- **Sort** (`$(sort-precedence)`) orders the list by name, by database type or by the
-  last time a connection was used. The order is remembered.
-- **Tags** colour a connection and put a two-letter badge on it. They are created in the
-  connect form, next to the connection name, and a connection can carry several.
+  KeyDB/Dragonfly/Valkey and OpenSearch) or tag. `Esc` clears it.
+- **Sort** — the three icons next to the box order the list by name, by database type or by
+  the last time a connection was used. The order is remembered.
+- **Tags** are coloured chips next to the connection name. They are created in the connect
+  form, next to the name, and a connection can carry several.
+- **Clicking a database** opens a query editor bound to it; the triangle on the left expands
+  the node instead. Clicking a table opens its data.
+- Expansion state is remembered by the extension, so the panel looks the same after a
+  restart.
 
 ## Query editor
 

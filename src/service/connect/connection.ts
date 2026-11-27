@@ -32,11 +32,4 @@ export abstract class IConnection {
  */
 export type queryCallback = (err: Error | null, results?: any, fields?: FieldInfo[], total?: number) => void;
 
-export interface QueryFunction {
-
-    (options: string, callback?: queryCallback);
-
-    (options: string, values: any, callback?: queryCallback);
-}
-
 

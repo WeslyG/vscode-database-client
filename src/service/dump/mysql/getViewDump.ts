@@ -2,12 +2,6 @@ import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { SchemaDumpOptions } from './interfaces/Options';
 
-export interface ShowCreateView {
-    View: string;
-    'Create View': string;
-    character_set_client: string;
-    collation_connection: string;
-}
 
 export async function getViewDump(node: Node, sessionId: string, options: Required<SchemaDumpOptions>, views: Array<string>): Promise<string> {
 
