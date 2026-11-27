@@ -8,6 +8,7 @@ process.chdir(__dirname + "/..");
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const readConnectSource = require("./connectSource");
 
 function code(rel) {
   return fs
@@ -39,7 +40,7 @@ function code(rel) {
 // 3. The webview receives the node with plaintext credentials; logging it puts
 //    them in the devtools console.
 {
-  const source = code("src/vue/connect/index.vue");
+  const source = readConnectSource();
   const onEdit = source.slice(source.indexOf('.on("edit"'));
   const body = onEdit.slice(0, onEdit.indexOf('.on("connect"'));
   assert.ok(

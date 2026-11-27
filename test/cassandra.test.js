@@ -1,6 +1,7 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const readConnectSource = require("./connectSource");
 
 function read(relativePath) {
   return fs.readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
@@ -42,11 +43,11 @@ assert.match(schemaNode, /DatabaseType\.CASSANDRA[\s\S]*'keyspace'/);
 const tableGroup = read("src/model/main/tableGroup.ts");
 assert.match(tableGroup, /DatabaseType\.CASSANDRA/);
 
-const vue = read("src/vue/connect/index.vue");
+const vue = readConnectSource();
 assert.match(vue, /Cassandra/);
 assert.match(vue, /resources\/icon\/cassandra\.svg/);
-assert.match(vue, /case "Cassandra":[\s\S]*this\.connectionOption\.port = 9042/);
-assert.match(vue, /case "Cassandra":[\s\S]*this\.connectionOption\.localDataCenter = "datacenter1"/);
+assert.match(readConnectSource.defaults(), /Cassandra:[\s\S]*?port: 9042/);
+assert.match(readConnectSource.defaults(), /Cassandra:[\s\S]*?localDataCenter: "datacenter1"/);
 assert.match(vue, /connectionOption\.dbType == 'Cassandra'[\s\S]*localDataCenter/);
 assert.match(vue, /'TDengine', 'Cassandra', 'PostgreSQL'/);
 

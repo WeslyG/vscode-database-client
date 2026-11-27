@@ -1,0 +1,50 @@
+/* Buttons are also used by the child form components, and a scoped rule does not reach
+   an element that is not the child's root: SQLite and DuckDB drew their buttons as bare
+   text. These rules are global on purpose. */
+.button {
+  padding: 0 14px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
+  outline: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button--primary {
+  color: var(--vscode-button-foreground);
+  background-color: var(--vscode-button-background);
+}
+
+.button--primary:hover {
+  background-color: var(--vscode-button-hoverBackground);
+}
+
+.button--secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background-color: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, var(--vscode-dropdown-border)));
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.button--secondary:hover {
+  background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button--danger {
+  color: var(--vscode-button-foreground);
+  background-color: var(--vscode-inputValidation-errorBorder, #a1260d);
+}
+
+.button--danger:hover {
+  opacity: 0.85;
+}

@@ -1,19 +1,20 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const readConnectSource = require("./connectSource");
 
 function read(relativePath) {
   return fs.readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
 }
 
-const connect = read("src/vue/connect/index.vue");
+const connect = readConnectSource();
 assert.match(connect, /import S3 from "\.\/component\/S3\.vue"/);
 assert.match(connect, /components: \{[\s\S]*S3/);
 assert.match(connect, /S3:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/s3\.svg"\)/);
-assert.match(connect, /databaseGroups:[\s\S]*?items:\s*\[[\s\S]*?"S3"[\s\S]*?\]/);
+assert.match(readConnectSource.groups(), /'S3'/);
 assert.match(connect, /<S3\s+v-else-if="connectionOption\.dbType == 'S3'"/);
 assert.match(connect, /connectionOption\.dbType == 'S3'/);
-assert.match(connect, /case "S3":[\s\S]*this\.connectionOption\.region = "us-east-1";[\s\S]*this\.connectionOption\.forcePathStyle = false;[\s\S]*this\.connectionOption\.requestTimeout = 30000;/);
+assert.match(readConnectSource.defaults(), /S3:[\s\S]*?region: "us\-east\-1"[\s\S]*?forcePathStyle: false[\s\S]*?requestTimeout: 30000/);
 assert.match(connect, /\[[^\]]*'S3'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
 
 const component = read("src/vue/connect/component/S3.vue");

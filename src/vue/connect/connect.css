@@ -1,0 +1,555 @@
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.connect-container .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 160px;
+  height: 32px;
+  padding: 0 12px;
+  margin: 0;
+  box-sizing: border-box;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.connect-container {
+  width: 100%;
+  max-width: 1300px;
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+.db-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db-picker > .tab__logo {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 6px;
+  align-self: center;
+}
+
+.db-picker > .tab__logo .tab__logo-image {
+  max-width: 20px;
+  max-height: 20px;
+}
+
+.db-select {
+  position: relative;
+}
+
+.db-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 230px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border));
+  border-radius: 2px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.db-trigger:hover {
+  border-color: var(--vscode-focusBorder);
+}
+
+.db-trigger__label {
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+/* the selected type keeps its other names in view: KeyDB, Dragonfly and Valkey are the
+   same connector, and hiding that once the list is closed makes the choice look narrower
+   than it is */
+.db-trigger__aliases {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-trigger__caret {
+  /* the caret belongs to the right edge of the control, not to the end of the label */
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.8;
+  transition: transform 0.15s ease;
+}
+
+.db-trigger--open .db-trigger__caret {
+  transform: rotate(180deg);
+}
+
+.db-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 280px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 4px 0;
+  background: var(--vscode-dropdown-background, var(--vscode-editorWidget-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.db-menu__search {
+  width: calc(100% - 16px);
+  margin: 2px 8px 6px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-dropdown-border));
+  border-radius: 2px;
+  outline: none;
+}
+
+.db-menu__search:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+.db-menu__empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.db-menu__group + .db-menu__group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border));
+}
+
+.db-menu__title {
+  padding: 4px 10px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.db-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-menu__item:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.db-menu__item--active {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.db-menu__logo {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border-radius: 4px;
+}
+
+.db-menu__label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* names the same connector answers to: KeyDB, Dragonfly and Valkey all speak Redis */
+.db-menu__aliases {
+  line-height: 1;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.7;
+  margin-left: 6px;
+}
+
+.tab {
+  border-bottom: 1px solid var(--vscode-dropdown-border);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0;
+}
+
+.tab__item {
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--vscode-foreground);
+  border: 1px solid transparent;
+  border-bottom-color: transparent;
+  border-radius: 4px 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  outline: none;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.tab__item:hover,
+.tab__item:focus {
+  color: var(--vscode-panelTitle-activeForeground);
+  border-color: var(--vscode-dropdown-border);
+  background: var(--vscode-list-hoverBackground);
+}
+
+.tab__item--active {
+  color: var(--vscode-panelTitle-activeForeground);
+  border-color: var(--vscode-dropdown-border);
+  border-bottom-color: var(--vscode-panelTitle-activeForeground);
+  background: var(--vscode-editor-background);
+}
+
+.tab__logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  overflow: hidden;
+}
+
+.tab__logo-image {
+  max-width: 16px;
+  max-height: 16px;
+  display: block;
+  object-fit: contain;
+}
+
+.tab__logo-text {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tab__label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: db-spin 0.7s linear infinite;
+}
+
+.status-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-left: 3px solid var(--vscode-inputValidation-errorBorder, #a1260d);
+  background: var(--vscode-inputValidation-errorBackground, rgba(161, 38, 13, 0.12));
+}
+
+.status-line--success {
+  border-left-color: var(--vscode-testing-iconPassed, #2ea043);
+  background: rgba(46, 160, 67, 0.12);
+}
+
+/* inside the button row the result has to line up with the buttons instead of hanging
+   below them: same height, no top margin, text centred */
+.form-actions .status-line {
+  margin-top: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.form-actions .status-line__text {
+  align-self: center;
+}
+
+.status-line__title {
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+
+.status-line__text {
+  flex: 1 1 auto;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.spinner--idle {
+  visibility: hidden;
+}
+
+@keyframes db-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* auto.css hardcodes element-ui blue, so the on/off colours have to be set
+   with a more specific selector than ".el-switch.is-checked .el-switch__core" */
+.connect-container :deep(.el-switch .el-switch__core) {
+  background-color: #5c5c5c;
+  border-color: var(--vscode-dropdown-border);
+}
+
+.connect-container :deep(.el-switch.is-checked .el-switch__core) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-switch .el-switch__core::after) {
+  background-color: #ffffff;
+}
+
+.connect-container :deep(.el-radio.is-checked .el-radio__inner) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-radio.is-checked .el-radio__inner::after) {
+  background-color: #ffffff;
+}
+
+.connect-container :deep(.el-radio__input.is-checked + .el-radio__label) {
+  color: var(--vscode-foreground);
+}
+
+.required-mark {
+  color: var(--vscode-errorForeground, #f48771);
+  margin-left: 3px;
+}
+
+/* checkboxes: checked has to be obvious, unchecked has to be visible */
+.connect-container :deep(.el-checkbox) {
+  --el-checkbox-checked-bg-color: #2ea043;
+  --el-checkbox-checked-input-border-color: #2ea043;
+  --el-checkbox-checked-icon-color: #ffffff;
+  --el-checkbox-input-border-color-hover: #2ea043;
+  --el-checkbox-bg-color: transparent;
+  --el-checkbox-input-border: 1px solid var(--vscode-checkbox-border, var(--vscode-dropdown-border));
+}
+
+.connect-container :deep(.el-checkbox__inner) {
+  background-color: var(--vscode-checkbox-background, var(--vscode-input-background));
+  border-color: var(--vscode-checkbox-border, var(--vscode-dropdown-border));
+}
+
+.connect-container :deep(.el-checkbox.is-checked .el-checkbox__inner) {
+  background-color: #2ea043;
+  border-color: #2ea043;
+}
+
+.connect-container :deep(.el-checkbox__inner::after) {
+  border-color: #ffffff;
+}
+
+.confirm-close {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-left: 3px solid var(--vscode-inputValidation-warningBorder, #cca700);
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12));
+}
+
+.confirm-close__text {
+  flex: 1 1 auto;
+  line-height: 1.35;
+}
+
+.panel {
+  border-left-width: 5px;
+  border-left-style: solid;
+  background: var(--vscode-textBlockQuote-background);
+}
+
+.error {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.success {
+  border-color: green;
+}
+
+.panel__text {
+  line-height: 2;
+}
+/* name and tags share one row: the tag list is how the connection is labelled */
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+}
+
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tag-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tag-new {
+  width: 22px;
+  height: 22px;
+  border: 1px dashed var(--vscode-panel-border, #555);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tag-new:hover {
+  border-style: solid;
+}
+
+/* tags: one row of chips, one row to create a new tag */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+}
+
+.tag-empty {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-panel-border, #555);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.tag-chip:hover {
+  opacity: 1;
+}
+
+.tag-chip--on {
+  opacity: 1;
+  border-color: var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
+}
+
+.tag-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tag-color);
+}
+
+.tag-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+}
+
+.tag-create__name {
+  min-width: 200px;
+  height: 26px;
+}
+
+.tag-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tag-swatch--on {
+  border-color: var(--vscode-foreground);
+}
+
+.tag-add {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground, #3a3d41);
+  color: var(--vscode-button-secondaryForeground, #fff);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tag-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

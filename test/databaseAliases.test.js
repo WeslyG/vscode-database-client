@@ -3,6 +3,7 @@
 // connection under any of those names, in the type picker and in the tree filter alike.
 const assert = require("assert");
 const { aliasesOf, typeMatches, displayTypeName, DB_TYPE_ALIASES } = require("../src/common/databaseAliases.js");
+const readConnectSource = require("./connectSource");
 
 assert.deepStrictEqual(aliasesOf("Redis"), ["KeyDB", "Dragonfly", "Valkey"]);
 assert.deepStrictEqual(aliasesOf("MySQL"), [], "a type without aliases must return an empty list");
@@ -44,7 +45,7 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const tree = fs.readFileSync(path.join(root, "src/provider/treeDataProvider.ts"), "utf8");
 assert.ok(tree.includes("aliasesOf(node.dbType)"), "the tree filter must consider the aliases");
-const form = fs.readFileSync(path.join(root, "src/vue/connect/index.vue"), "utf8");
+const form = readConnectSource();
 assert.ok(form.includes("typeMatches(item, needle)"), "the type picker must filter through typeMatches");
 assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the aliases");
 // and keeps them visible once the type is selected, not only inside the open list

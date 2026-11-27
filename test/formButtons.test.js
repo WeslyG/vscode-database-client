@@ -6,16 +6,23 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const readConnectSource = require("./connectSource");
 
 const root = path.resolve(__dirname, "..");
-const form = fs.readFileSync(path.join(root, "src/vue/connect/index.vue"), "utf8");
+const form = readConnectSource();
 
-// collect the style blocks with their scoped flag
+// collect the style blocks with their scoped flag; the CSS itself lives in the files the
+// blocks point at, so a src attribute is read from disk
 const blocks = [];
 const stylePattern = /<style([^>]*)>([\s\S]*?)<\/style>/g;
 let match;
 while ((match = stylePattern.exec(form)) !== null) {
-  blocks.push({ scoped: /\bscoped\b/.test(match[1]), css: match[2] });
+  const attributes = match[1];
+  const src = /\bsrc="([^"]+)"/.exec(attributes);
+  const css = src
+    ? fs.readFileSync(path.resolve(root, "src/vue/connect", src[1]), "utf8")
+    : match[2];
+  blocks.push({ scoped: /\bscoped\b/.test(attributes), css });
 }
 assert.ok(blocks.length >= 1, "index.vue has no style block");
 

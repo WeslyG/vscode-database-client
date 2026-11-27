@@ -1,12 +1,13 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const readConnectSource = require("./connectSource");
 
 function read(relativePath) {
   return fs.readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
 }
 
-const connect = read("src/vue/connect/index.vue");
+const connect = readConnectSource();
 const component = read("src/vue/connect/component/Snowflake.vue");
 
 assert.match(connect, /import Snowflake from "\.\/component\/Snowflake\.vue"/);
@@ -15,7 +16,7 @@ assert.match(connect, /components:\s*\{[\s\S]*Snowflake/);
 assert.match(connect, /Snowflake:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/snowflake\.svg"\)/);
 assert.match(connect, /'Snowflake'[^\]]*'Redshift'|'ClickHouse'[^\]]*'Snowflake'/);
 assert.match(connect, /\[[^\]]*'Redshift'[^\]]*'Snowflake'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
-assert.match(connect, /case "Snowflake":[\s\S]*this\.connectionOption\.account = "";[\s\S]*this\.connectionOption\.host = "";[\s\S]*this\.connectionOption\.port = 443;[\s\S]*this\.connectionOption\.user = "";[\s\S]*this\.connectionOption\.schema = "PUBLIC";[\s\S]*this\.connectionOption\.warehouse = "";[\s\S]*this\.connectionOption\.role = "";[\s\S]*this\.connectionOption\.authenticator = "SNOWFLAKE";[\s\S]*this\.connectionOption\.useSSL = true;[\s\S]*this\.connectionOption\.connectTimeout = 5000;[\s\S]*this\.connectionOption\.requestTimeout = 10000;/);
+assert.match(readConnectSource.defaults(), /Snowflake:[\s\S]*?account: ""[\s\S]*?host: ""[\s\S]*?port: 443[\s\S]*?user: ""[\s\S]*?schema: "PUBLIC"[\s\S]*?warehouse: ""[\s\S]*?role: ""[\s\S]*?authenticator: "SNOWFLAKE"[\s\S]*?useSSL: true[\s\S]*?connectTimeout: 5000[\s\S]*?requestTimeout: 10000/);
 
 assert.match(component, /Account/);
 assert.match(component, /Warehouse/);

@@ -31,3 +31,9 @@ declare module "vxe-table" {
     };
     export default VXETable;
 }
+
+/** Icons are resolved by webpack's asset loader and arrive as URLs. */
+declare module "*.svg" {
+    const url: string;
+    export default url;
+}
