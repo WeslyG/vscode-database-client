@@ -5,7 +5,7 @@ import { i18n } from './i18n/index';
 import { installUi } from './bootstrap/installUi';
 
 import '@/../public/theme/auto.css';
-import 'tailwindcss/tailwind.css';
+import './tailwind.css';
 
 import connect from './connect';
 import status from './status';

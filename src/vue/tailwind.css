@@ -1,0 +1,8 @@
+/*
+ * tailwind 4 is configured in CSS: the import pulls the framework in, and @source tells it
+ * where the class names live. The old JS config content array is not read any more.
+ */
+@import "tailwindcss";
+
+@source "./**/*.vue";
+@source "./**/*.js";
