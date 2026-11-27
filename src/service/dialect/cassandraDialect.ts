@@ -30,7 +30,9 @@ export class CassandraDialect extends SqlDialect {
     showColumns(database: string, table: string): string {
         // kind is partition_key/clustering/regular/static. ColumnNode treats the
         // first two as the primary key, which is how CQL spells it.
-        return `SELECT column_name AS name, type AS "simpleType", type AS "type", '' AS "comment", kind AS "key", 'YES' AS nullable, position AS "maxLength", '' AS "defaultValue", kind AS extra FROM system_schema.columns WHERE keyspace_name = ${this.literal(database)} AND table_name = ${this.literal(table)};`;
+        // CQL refuses constant literals in a projection ("cannot infer type for term"),
+        // so comment, nullability and default are filled in by ColumnNode instead.
+        return `SELECT column_name AS name, type AS "simpleType", type AS "type", kind AS "key", position AS "maxLength", kind AS extra FROM system_schema.columns WHERE keyspace_name = ${this.literal(database)} AND table_name = ${this.literal(table)};`;
     }
 
     showUsers(): string {

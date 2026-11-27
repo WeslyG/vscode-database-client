@@ -28,6 +28,7 @@
 | ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный znode виден |
 | Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
 | Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
+| Cassandra | `cassandra:4.1` | ✅ | connect, ping, `CREATE TABLE` + `INSERT` одним скриптом, `SELECT` с bind-параметрами, список keyspace, дерево keyspace → Table/View → таблицы → колонки с типами и признаком ключа, генерация `CREATE TABLE` из дерева проверена на сервере |
 | ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево Index/Query, индексы видны |
 | TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц |
 | ClickHouse | `clickhouse/clickhouse-server:24-alpine` | ⚠️ | connect, ping, CREATE/INSERT/SELECT, список баз и таблиц, дерево. Мультизапросы не поддерживаются (ограничение ClickHouse по HTTP) — один statement за вызов |
@@ -38,7 +39,6 @@
 
 | База | Образ | Статус | Что проверено |
 |---|---|---|---|
-| Cassandra | — | ⛔ | живой кластер не поднимался; unit-тестами покрыты регистрация типа, CQL-диалект, коннектор и поля формы |
 
 ## Что починили по дороге
 

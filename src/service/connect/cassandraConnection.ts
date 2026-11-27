@@ -5,6 +5,7 @@ import * as fs from "fs";
 import * as tls from "tls";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
+import { splitStatements } from "@/common/sqlStatements";
 
 export type CassandraClientFactory = (options: ClientOptions) => Client;
 
@@ -109,6 +110,23 @@ export class CassandraConnection extends IConnection {
 
         const event = new EventEmitter();
         const params = Array.isArray(values) && values.length > 0 ? values : null;
+        // the driver executes exactly one statement per call, so a script is cut first;
+        // a bind list belongs to a single statement and is never split
+        const statements = params ? [sql] : splitStatements(sql);
+        if (statements.length > 1) {
+            this.runScript(statements, callback, event);
+            return callback ? undefined : event;
+        }
+        if (statements.length === 0) {
+            const empty = new Error("Nothing to execute.");
+            if (callback) {
+                callback(empty);
+                return undefined;
+            }
+            event.emit("end");
+            return event;
+        }
+        sql = statements[0];
         const handler = (err: Error | null, result?: types.ResultSet) => {
             if (err) {
                 if (callback) {
@@ -140,6 +158,49 @@ export class CassandraConnection extends IConnection {
         const options = { readTimeout: this.requestTimeout, prepare: params != null };
         client.execute(sql, params, options, handler);
         return callback ? undefined : event;
+    }
+
+    /** Runs statements in order and reports the last result set, like a script runner. */
+    private runScript(statements: string[], callback: queryCallback, event: EventEmitter): void {
+        const client = this.client;
+        if (!client) {
+            const error = new Error("Cassandra connection is not open.");
+            if (callback) {
+                callback(error);
+                return;
+            }
+            event.emit("error", error.message);
+            return;
+        }
+        let index = 0;
+        let last: { rows: Record<string, unknown>[]; fields: FieldInfo[] } = { rows: [], fields: [] };
+        const next = () => {
+            if (index >= statements.length) {
+                if (callback) {
+                    callback(null, last.rows, last.fields);
+                } else {
+                    event.emit("end");
+                }
+                return;
+            }
+            const statement = statements[index++];
+            client.execute(statement, [], { readTimeout: this.requestTimeout, prepare: false }, (err, result) => {
+                if (err) {
+                    if (callback) {
+                        callback(err);
+                    } else {
+                        event.emit("error", err.message || String(err));
+                    }
+                    return;
+                }
+                last = {
+                    rows: (result?.rows || []).map((row) => normalizeRow(row as unknown as Record<string, unknown>)),
+                    fields: (result?.columns || []).map((column) => ({ name: column.name, type: column.type?.code })) as unknown as FieldInfo[],
+                };
+                next();
+            });
+        };
+        next();
     }
 
     connect(callback: (err: Error) => void): void {

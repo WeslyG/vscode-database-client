@@ -17,7 +17,8 @@ try {
 }
 assert.strictEqual(typeof DatabaseSync, "function");
 
-const { SQLite, splitStatements } = setup.requireTs("src/service/connect/sqlite/index.ts");
+const { SQLite } = setup.requireTs("src/service/connect/sqlite/index.ts");
+const { splitStatements } = require("../src/common/sqlStatements.js");
 
 // --- statement splitting: prepare() takes one statement, so the split has to be exact
 assert.deepStrictEqual(splitStatements("select 1"), ["select 1"]);

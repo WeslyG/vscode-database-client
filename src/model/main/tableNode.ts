@@ -98,8 +98,10 @@ export class TableNode extends Node implements CopyAble {
             const partitionKeys = keyNames("partition_key");
             const clusteringKeys = keyNames("clustering");
             const columnLines = childs.map((child) => `    ${child.column.name} ${child.type}`);
+            // one partition key needs no extra parentheses; a composite one does
+            const partition = partitionKeys.length > 1 ? `(${partitionKeys.join(", ")})` : partitionKeys[0];
             const primaryKey = partitionKeys.length
-                ? `\n    PRIMARY KEY ((${partitionKeys.join(", ")})${clusteringKeys.length ? `, ${clusteringKeys.join(", ")}` : ""})`
+                ? `,\n    PRIMARY KEY (${partition}${clusteringKeys.length ? `, ${clusteringKeys.join(", ")}` : ""})`
                 : "";
             const tableName = this.schema ? `${this.schema}.${this.table}` : this.table;
             sql = `CREATE TABLE ${tableName} (\n${columnLines.join(",\n")}${primaryKey}\n);`;

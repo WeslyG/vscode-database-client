@@ -49,6 +49,12 @@ export class ColumnNode extends Node implements CopyAble {
         if (this.column.extra == 'auto_increment') {
             this.column.isAutoIncrement = true;
         }
+        // CQL has no nullable flag in system_schema and refuses to project a constant,
+        // so the key parts are the not-null ones and everything else may be null.
+        if (this.column.nullable == undefined) {
+            const key = String(this.column.key || '')
+            this.column.nullable = (key == 'partition_key' || key == 'clustering') ? 'NO' : 'YES'
+        }
         this.column.allowNull = this.column.nullable == 'YES'
         this.type = `${this.column.type}`
         this.description = `${this.column.type} ${this.column.comment||''}`

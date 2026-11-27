@@ -55,7 +55,8 @@ assert.ok(fs.existsSync(iconPath));
 assert.match(fs.readFileSync(iconPath, "utf8"), /<svg/);
 
 assert.match(read("README.md"), /Cassandra/);
-assert.match(read("tested.md"), /Cassandra[\s\S]*⛔/);
+// Cassandra is verified against a real container now, so tested.md records it as working
+assert.match(read("tested.md"), /\| Cassandra \| `cassandra:4\.1` \| ✅ \|/);
 
 // --- dialect --------------------------------------------------------------
 
