@@ -13,12 +13,16 @@ assert.match(pkg, /dbclient\.rabbitmq\.queue\.view/);
 assert.match(pkg, /dbclient\.rabbitmq\.queue\.send/);
 assert.match(pkg + menuText, /viewItem == rabbitmqQueue/);
 
-const extension = read("src/extension.ts");
-assert.match(extension, /RabbitMQQueueNode/);
-assert.match(extension, /['"]dbclient\.rabbitmq\.queue\.view['"]/);
-assert.match(extension, /['"]dbclient\.rabbitmq\.queue\.send['"]/);
-assert.match(extension, /queueNode\.viewMessages\(\)/);
-assert.match(extension, /queueNode\.sendMessage\(\)/);
+// the command table moved out of commands.ts into src/commands/*
+const commands = ["src/commands/connection.ts", "src/commands/object.ts", "src/commands/query.ts", "src/commands/remote.ts"]
+  .map(read)
+  .join("\n");
+
+assert.match(commands, /RabbitMQQueueNode/);
+assert.match(commands, /['"]dbclient\.rabbitmq\.queue\.view['"]/);
+assert.match(commands, /['"]dbclient\.rabbitmq\.queue\.send['"]/);
+assert.match(commands, /queueNode\.viewMessages\(\)/);
+assert.match(commands, /queueNode\.sendMessage\(\)/);
 
 const queueNode = read("src/model/rabbitmq/rabbitmqQueueNode.ts");
 assert.match(queueNode, /ViewManager\.createWebviewPanel/);

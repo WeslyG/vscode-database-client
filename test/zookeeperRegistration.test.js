@@ -28,9 +28,13 @@ assert.match(tree, /ZooKeeperConnectionNode/);
 assert.match(tree, /dbType == DatabaseType\.ZOOKEEPER/);
 assert.match(tree, /new ZooKeeperConnectionNode\(key, connectInfo\)/);
 
-const extension = read("src/extension.ts");
-assert.match(extension, /ZooKeeperZnodeNode/);
-assert.match(extension, /['"]dbclient\.zookeeper\.znode\.open['"]: \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
+// the command table moved out of commands.ts into src/commands/*
+const commands = ["src/commands/connection.ts", "src/commands/object.ts", "src/commands/query.ts", "src/commands/remote.ts"]
+  .map(read)
+  .join("\n");
+
+assert.match(commands, /ZooKeeperZnodeNode/);
+assert.match(commands, /['"]dbclient\.zookeeper\.znode\.open['"]: \(znodeNode: ZooKeeperZnodeNode\) => znodeNode\.open\(\)/);
 
 assert.ok(pkg.contributes.commands.some((command) => command.command === "dbclient.zookeeper.znode.open"));
 const itemMenu = JSON.parse(read("src/common/connectionMenu.json"));

@@ -57,17 +57,21 @@ assert.match(treeProvider, /this\.connectionKey/);
   assert.ok(fs.existsSync(path.resolve(__dirname, "..", relativePath)), `${relativePath} exists`);
 });
 
-const extension = read("src/extension.ts");
-assert.match(extension, /S3BucketNode/);
-assert.match(extension, /S3FolderNode/);
-assert.match(extension, /S3ObjectNode/);
-assert.match(extension, /['"]dbclient\.s3\.object\.open['"]/);
-assert.match(extension, /['"]dbclient\.s3\.object\.download['"]/);
-assert.match(extension, /['"]dbclient\.s3\.object\.delete['"]/);
-assert.match(extension, /['"]dbclient\.s3\.object\.copy['"]/);
-assert.match(extension, /['"]dbclient\.s3\.object\.presign['"]/);
-assert.match(extension, /['"]dbclient\.s3\.object\.upload['"]/);
-assert.match(extension, /['"]dbclient\.s3\.folder\.new['"]/);
+// the command table moved out of commands.ts into src/commands/*
+const commands = ["src/commands/connection.ts", "src/commands/object.ts", "src/commands/query.ts", "src/commands/remote.ts"]
+  .map(read)
+  .join("\n");
+
+assert.match(commands, /S3BucketNode/);
+assert.match(commands, /S3FolderNode/);
+assert.match(commands, /S3ObjectNode/);
+assert.match(commands, /['"]dbclient\.s3\.object\.open['"]/);
+assert.match(commands, /['"]dbclient\.s3\.object\.download['"]/);
+assert.match(commands, /['"]dbclient\.s3\.object\.delete['"]/);
+assert.match(commands, /['"]dbclient\.s3\.object\.copy['"]/);
+assert.match(commands, /['"]dbclient\.s3\.object\.presign['"]/);
+assert.match(commands, /['"]dbclient\.s3\.object\.upload['"]/);
+assert.match(commands, /['"]dbclient\.s3\.folder\.new['"]/);
 
 const pkgText = read("package.json");
 // the tree item menu moved out of the manifest into its own file

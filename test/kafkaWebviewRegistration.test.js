@@ -13,12 +13,16 @@ assert.match(pkg, /dbclient\.kafka\.topic\.view/);
 assert.match(pkg, /dbclient\.kafka\.topic\.send/);
 assert.match(pkg + menuText, /viewItem == kafkaTopic/);
 
-const extension = read("src/extension.ts");
-assert.match(extension, /KafkaTopicNode/);
-assert.match(extension, /['"]dbclient\.kafka\.topic\.view['"]/);
-assert.match(extension, /['"]dbclient\.kafka\.topic\.send['"]/);
-assert.match(extension, /topicNode\.viewMessages\(\)/);
-assert.match(extension, /topicNode\.sendMessage\(\)/);
+// the command table moved out of commands.ts into src/commands/*
+const commands = ["src/commands/connection.ts", "src/commands/object.ts", "src/commands/query.ts", "src/commands/remote.ts"]
+  .map(read)
+  .join("\n");
+
+assert.match(commands, /KafkaTopicNode/);
+assert.match(commands, /['"]dbclient\.kafka\.topic\.view['"]/);
+assert.match(commands, /['"]dbclient\.kafka\.topic\.send['"]/);
+assert.match(commands, /topicNode\.viewMessages\(\)/);
+assert.match(commands, /topicNode\.sendMessage\(\)/);
 
 const topicNode = read("src/model/kafka/kafkaTopicNode.ts");
 assert.match(topicNode, /ViewManager\.createWebviewPanel/);
