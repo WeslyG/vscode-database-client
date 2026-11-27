@@ -69,7 +69,7 @@ For anything that touches a connector, also run it against a real server:
 ```bash
 docker run -d --name pg-smoke -p 55432:5432 \
   -e POSTGRES_PASSWORD=airdb -e POSTGRES_USER=airdb -e POSTGRES_DB=airdb postgres:16-alpine
-./scripts/smoke.sh PostgreSQL '{"host":"127.0.0.1","port":55432,"user":"airdb","password":"airdb","database":"airdb","schema":"public"}'
+# and drive the connector against 127.0.0.1:55432 with a local runner
 docker rm -f pg-smoke && docker rmi postgres:16-alpine
 ```
 

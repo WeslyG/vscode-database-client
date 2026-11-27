@@ -58,7 +58,6 @@ src/
   vue/                      webviews (connect form, result grid, connection list) built by webpack
 test/                       plain Node tests, no test framework
 test/ui/                    happy-dom harness that mounts a real .vue file
-scripts/smoke.js            connector smoke test against a live server
 ```
 
 ### How a node works
@@ -136,20 +135,17 @@ Rules of thumb:
 
 ## Running a connector against a real server
 
-`scripts/smoke.sh` drives the extension's own service layer (tree node, connection manager,
-query unit) against a live server — the same path the tree uses, minus VS Code:
+Driving the extension's own service layer (tree node, connection manager, query unit)
+against a live server is the only way to check a connector — the same path the tree uses,
+minus VS Code. That runner is not part of the repository: it launches containers and talks to
+whatever is on the other end, so it lives outside the tree, and `test/` keeps the parts that
+can run without a server.
 
-```bash
-./scripts/smoke.sh PostgreSQL \
-  '{"host":"127.0.0.1","port":55432,"user":"airdb","password":"airdb","database":"airdb","schema":"public"}'
-```
+Steps such a runner should take: build the node from the provider, connect, ping, write,
+read, expand the tree one and two levels, list databases and tables.
 
-Steps: build the node from the provider, connect, ping, write, read, expand the tree one
-and two levels, list databases and tables. `SMOKE_SQL2` (write) and `SMOKE_SQL` (read) add
-statements to run.
-
-The script is bundled with esbuild first because several connectors are loaded with a
-dynamic `import()`, which a CommonJS require hook cannot intercept.
+Such a runner has to bundle the sources with esbuild first: several connectors are loaded
+with a dynamic `import()`, which a CommonJS require hook cannot intercept.
 
 `tested.md` records which databases have been run this way, with the image used, and what
 was not testable.
@@ -159,7 +155,7 @@ was not testable.
 ```bash
 docker run -d --name pg-smoke -p 55432:5432 \
   -e POSTGRES_PASSWORD=airdb -e POSTGRES_USER=airdb -e POSTGRES_DB=airdb postgres:16-alpine
-./scripts/smoke.sh PostgreSQL '{...}'
+# then run the connector against 127.0.0.1:55432
 docker rm -f pg-smoke && docker rmi postgres:16-alpine
 ```
 
