@@ -31,6 +31,30 @@ export function parseEsStatement(sql: string): EsStatement {
     return { type, path, body };
 }
 
+/**
+ * Whether a statement changes an index.
+ *
+ * Elasticsearch is driven by request lines rather than SQL, so "insert" never appears in
+ * them: a document is created with POST /index/_doc, replaced with PUT, removed with DELETE,
+ * and a batch goes through /_bulk. The panel refreshes the grid when a write reports back,
+ * and without this it treated every document change as a no-op.
+ */
+export function isEsWrite(sql: string): boolean {
+    const head = String(sql || "").trim();
+    if (!head) {
+        return false;
+    }
+    const statement = parseEsStatement(head);
+    if (!statement.type || !statement.path) {
+        return false;
+    }
+    if (!["POST", "PUT", "DELETE"].includes(statement.type.toUpperCase())) {
+        return false;
+    }
+    // POST /index/_search is a read even though it is a POST
+    return !/\/_(search|count|msearch|explain|analyze|validate|field_caps|search_shards|terms_enum|mget)\b/.test(statement.path);
+}
+
 export class EsRequest {
 
     constructor(public type: string, public path: string, public body: string) { }

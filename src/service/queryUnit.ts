@@ -9,6 +9,7 @@ import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse 
 import { ConnectionManager } from "./connectionManager"
 import { DelimiterHolder } from "./common/delimiterHolder"
 import { describeQueryError } from "@/common/errorHints"
+import { isEsWrite } from "@/model/es/esRequest"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
@@ -163,7 +164,9 @@ export class QueryUnit {
                         }
 
                         QueryPage.send({ connection: connectionNode, type: MessageType.MESSAGE_BLOCK, queryOption: queryOptionCrt,
-                            res: { sql, costTime, isInsert: sql.match(/\binsert\b/i) != null } as DMLResponse });
+                            // a document write has no "insert" in it: POST /index/_doc and
+                            // DELETE /index/_doc/id are writes too, and the grid has to reload
+                            res: { sql, costTime, isInsert: sql.match(/\binsert\b/i) != null || isEsWrite(sql) } as DMLResponse });
 
                     });
                 } catch (error) {

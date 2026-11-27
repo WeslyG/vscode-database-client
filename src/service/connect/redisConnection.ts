@@ -20,6 +20,9 @@ export class RedisConnection extends NoTransactionConnection {
         let config = {
             port: node.port,
             host: node.host,
+            // Redis 6 and later authenticate as an ACL user: with only a password the
+            // server answers as "default", so a user restricted to reads was able to write
+            username: node.user || undefined,
             password: node.password,
             connectTimeout: node.connectTimeout || 5000,
             db: node.database == null ? undefined : Number(node.database),

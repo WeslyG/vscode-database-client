@@ -15,9 +15,43 @@ export function describeQueryError(error: unknown, node?: { host?: string; port?
         const where = endpoint ? ` at ${endpoint}` : "";
         return `No node answered${where}. The server may be down, or the saved connection may point at a host that has been replaced - refresh the connection and try again. (${original})`;
     }
+    // "no permission" is the one error a person can usually fix themselves, so it says what
+    // was refused and what to ask for, instead of leaving a bare driver string on screen
+    const denied = permissionDenial(original);
+    if (denied) {
+        const where = endpoint ? ` on ${endpoint}` : "";
+        return `Permission denied${where}: ${denied} The connection itself works. (${original})`;
+    }
     if (/ECONNREFUSED/i.test(original)) {
         const where = endpoint ? ` at ${endpoint}` : "";
         return `Connection refused${where}: nothing is listening there. (${original})`;
     }
     return original;
+}
+
+/** The driver's own sentence for a refused operation, in words that name the operation. */
+function permissionDenial(message: string): string | undefined {
+    // Redis and its forks: NOPERM this user has no permissions to run the 'set' command
+    const redis = /NOPERM[^.]*?to (?:run|access) (?:the )?'?([^'\n]+)'?/i.exec(message);
+    if (redis) {
+        const command = redis[1].trim().replace(/\s+command$/, "").replace(/^the /, "");
+        return `this user is not allowed to run "${command}" on this server.`;
+    }
+    if (/NOAUTH/i.test(message)) {
+        return "the server wants a password for this connection.";
+    }
+    // S3 and other HTTP APIs: 403 with an AccessDenied body
+    const code = /AccessDenied|Forbidden|status code 403/i.exec(message);
+    if (code) {
+        const action = /<Code>([^<]+)<\/Code>/.exec(message)?.[1];
+        const detail = /<Message>([^<]+)<\/Message>/.exec(message)?.[1];
+        const what = action && action != "AccessDenied" ? `the server refused ${action}` : "the server refused the request";
+        return detail ? `${what}: ${detail}.` : `${what}.`;
+    }
+    // SQL engines
+    const sql = /(permission denied|insufficient privilege|not authorized|access denied)/i.exec(message);
+    if (sql) {
+        return "this user has no rights on that object.";
+    }
+    return undefined;
 }

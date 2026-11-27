@@ -26,4 +26,25 @@ assert.strictEqual(describeQueryError(new Error("Undefined column name id"), nod
 assert.match(describeQueryError(new Error("NoHostAvailable"), { host: "127.0.0.1:59200", port: null }), /at 127\.0\.0\.1:59200\./);
 assert.match(describeQueryError(new Error("NoHostAvailable"), {}), /No node answered\./);
 
+// a refused operation says what was refused, and that the connection itself is fine
+const noperm = describeQueryError(
+    new Error("NOPERM this user has no permissions to run the 'set' command or its subcommand"),
+    { host: "127.0.0.1", port: 59101 }
+);
+assert.ok(noperm.startsWith('Permission denied on 127.0.0.1:59101: this user is not allowed to run "set"'), noperm);
+assert.ok(noperm.includes("The connection itself works"), noperm);
+assert.ok(noperm.includes("NOPERM"), "the driver's own words stay in parentheses");
+
+const s3 = describeQueryError(
+    new Error('Request failed with status code 403 <Code>AccessDenied</Code><Message>Access Denied</Message>'),
+    { host: "127.0.0.1", port: 59000 }
+);
+assert.ok(s3.startsWith("Permission denied on 127.0.0.1:59000: the server refused the request: Access Denied."), s3);
+
+const noauth = describeQueryError(new Error("NOAUTH Authentication required."), { host: "redis" });
+assert.ok(noauth.includes("wants a password"), noauth);
+
+const sqlDenied = describeQueryError(new Error('permission denied for table customers'), { host: "pg", port: 5432 });
+assert.ok(sqlDenied.includes("no rights on that object"), sqlDenied);
+
 console.log("errorHints: an unreachable node says which endpoint and what to try");

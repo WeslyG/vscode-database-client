@@ -612,6 +612,15 @@ export default {
         type: "warning",
       })
         .then(() => {
+          // Elasticsearch addresses a document by its _id, and the id is a path segment:
+          // quoting it the way a SQL literal is quoted produced DELETE /orders/_doc/'A-1001'
+          // and the server answered 404, so nothing was ever deleted.
+          const esIds =
+            this.result.dbType == "ElasticSearch"
+              ? datas
+                  .filter((record) => record[this.result.primaryKey] != null)
+                  .map((record) => String(record[this.result.primaryKey]))
+              : [];
           let checkboxRecords = datas
             .filter(
               (checkboxRecord) => checkboxRecord[this.result.primaryKey] != null
@@ -624,15 +633,17 @@ export default {
             );
           let deleteSql = null;
           if (this.result.dbType == "ElasticSearch") {
+            // the bulk body has to end with a newline, and the ids go in raw: they are
+            // document ids, not string literals
             deleteSql =
-              checkboxRecords.length > 1
-                ? `POST /_bulk\n${checkboxRecords
+              esIds.length > 1
+                ? `POST /_bulk\n${esIds
                     .map(
-                      (c) =>
-                        `{ "delete" : { "_index" : "${this.result.table}", "_id" : "${c}" } }`
+                      (id) =>
+                        `{ "delete" : { "_index" : "${this.result.table}", "_id" : ${JSON.stringify(id)} } }`
                     )
-                    .join("\n")}`
-                : `DELETE /${this.result.table}/_doc/${checkboxRecords[0]}`;
+                    .join("\n")}\n`
+                : `DELETE /${this.result.table}/_doc/${encodeURIComponent(esIds[0])}`;
           } else if (this.result.dbType == "MongoDB") {
             deleteSql = `db('${this.result.database}').collection("${
               this.result.table
