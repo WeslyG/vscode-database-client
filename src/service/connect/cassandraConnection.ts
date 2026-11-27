@@ -254,7 +254,4 @@ export class CassandraConnection extends IConnection {
         }
     }
 
-    isAlive(): boolean {
-        return !this.dead && this.connected;
-    }
 }

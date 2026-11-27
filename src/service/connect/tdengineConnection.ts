@@ -322,7 +322,4 @@ export class TDengineConnection extends IConnection {
         }
     }
 
-    isAlive(): boolean {
-        return !this.dead && this.connected;
-    }
 }
