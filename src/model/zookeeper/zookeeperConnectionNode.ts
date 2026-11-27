@@ -18,7 +18,11 @@ export class ZooKeeperConnectionNode extends ZooKeeperBaseNode {
         if (parent.name) {
             this.name = parent.name;
             const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true);
-            preferName ? this.label = parent.name : this.description = parent.name;
+            if (preferName) {
+                this.label = parent.name;
+            } else {
+                this.description = parent.name;
+            }
         }
         this.cacheSelf();
         if (this.disable) {

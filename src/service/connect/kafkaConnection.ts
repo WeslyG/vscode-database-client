@@ -188,44 +188,47 @@ export class KafkaConnection extends IConnection {
             }
         };
 
-        return new Promise<KafkaMessageRow[]>(async (resolve, reject) => {
-            try {
-                await consumer.connect();
-                await consumer.subscribe({
-                    topic: options.topic,
-                    fromBeginning: options.startMode === "beginning" || options.startMode === "offset",
-                });
-                if (options.startMode === "offset" && options.offset != null) {
-                    consumer.seek({
-                        topic: options.topic,
-                        partition: options.partition || 0,
-                        offset: String(options.offset),
-                    });
-                }
-                timer = setTimeout(() => finish(resolve), timeoutMs);
-                await consumer.run({
-                    eachMessage: async ({ topic, partition, message }) => {
-                        if (options.partition != null && partition !== options.partition) return;
-                        messages.push({
-                            topic,
-                            partition,
-                            offset: message.offset,
-                            timestamp: message.timestamp,
-                            key: bufferToText(message.key),
-                            value: bufferToText(message.value),
-                            headers: normalizeHeaders(message.headers),
-                        });
-                        if (messages.length >= limit) await finish(resolve);
-                    },
-                });
-            } catch (error) {
-                clearTimeout(timer);
+        return new Promise<KafkaMessageRow[]>((resolve, reject) => {
+            void (async () => {
                 try {
-                    await consumer.disconnect();
-                } catch (_disconnectError) {
+                    await consumer.connect();
+                    await consumer.subscribe({
+                        topic: options.topic,
+                        fromBeginning: options.startMode === "beginning" || options.startMode === "offset",
+                    });
+                    if (options.startMode === "offset" && options.offset != null) {
+                        consumer.seek({
+                            topic: options.topic,
+                            partition: options.partition || 0,
+                            offset: String(options.offset),
+                        });
+                    }
+                    timer = setTimeout(() => finish(resolve), timeoutMs);
+                    await consumer.run({
+                        eachMessage: async ({ topic, partition, message }) => {
+                            if (options.partition != null && partition !== options.partition) return;
+                            messages.push({
+                                topic,
+                                partition,
+                                offset: message.offset,
+                                timestamp: message.timestamp,
+                                key: bufferToText(message.key),
+                                value: bufferToText(message.value),
+                                headers: normalizeHeaders(message.headers),
+                            });
+                            if (messages.length >= limit) await finish(resolve);
+                        },
+                    });
+                } catch (error) {
+                    clearTimeout(timer);
+                    try {
+                        await consumer.disconnect();
+                    } catch (_disconnectError) {
+                        // disconnecting a consumer that already left the group is not an error
+                    }
+                    reject(error);
                 }
-                reject(error);
-            }
+            })().catch(reject);
         });
     }
 

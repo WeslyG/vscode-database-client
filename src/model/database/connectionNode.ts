@@ -36,7 +36,11 @@ export class ConnectionNode extends Node implements CopyAble {
         if (parent.name) {
             this.name = parent.name
             const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true)
-            preferName ? this.label = parent.name : this.description = parent.name;
+            if (preferName) {
+                this.label = parent.name;
+            } else {
+                this.description = parent.name;
+            }
         }
         // https://www.iloveimg.com/zh-cn/resize-image/resize-svg
         if (this.dbType == DatabaseType.PG) {

@@ -180,7 +180,10 @@ export default {
         return;
       }
 
-      --this.historyIndex < 0 && (this.historyIndex = 0);
+      this.historyIndex -= 1;
+      if (this.historyIndex < 0) {
+        this.historyIndex = 0;
+      }
 
       if (!this.histories[this.historyIndex]) {
         this.params = "";

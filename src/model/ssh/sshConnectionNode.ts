@@ -49,7 +49,11 @@ export class SSHConnectionNode extends Node {
         if (this.contextValue == ModelType.SSH_CONNECTION && parent.name) {
             this.name = parent.name
             const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true)
-            preferName ? this.label = parent.name : this.description = parent.name;
+            if (preferName) {
+                this.label = parent.name;
+            } else {
+                this.description = parent.name;
+            }
         }
         if (file && file.filename.toLocaleLowerCase() == "home") {
             this.iconPath = path.join(Constants.RES_PATH, "ssh/folder-core.svg");
@@ -222,22 +226,24 @@ export class SSHConnectionNode extends Node {
 
     async getChildren(): Promise<Node[]> {
 
-        return new Promise(async (resolve) => {
-            try {
-                const ssh = await ClientManager.getSSH(this.sshConfig)
-                ssh.sftp.readdir(this.file ? this.parentName + this.name : '/', (err, fileList) => {
-                    if (err) {
-                        resolve([new InfoNode(err instanceof Error ? err.message : String(err))]);
-                    } else if (fileList.length == 0) {
-                        resolve([new InfoNode(vscode.l10n.t("There are no files in this folder."))]);
-                    } else {
-                        const parent = this.file ? `${this.parentName + this.name}/` : '/';
-                        resolve(this.build(fileList, parent))
-                    }
-                })
-            } catch (err) {
-                resolve([new InfoNode(err instanceof Error ? err.message : String(err))])
-            }
+        return new Promise((resolve) => {
+            void (async () => {
+                try {
+                    const ssh = await ClientManager.getSSH(this.sshConfig)
+                    ssh.sftp.readdir(this.file ? this.parentName + this.name : '/', (err, fileList) => {
+                        if (err) {
+                            resolve([new InfoNode(err instanceof Error ? err.message : String(err))]);
+                        } else if (fileList.length == 0) {
+                            resolve([new InfoNode(vscode.l10n.t("There are no files in this folder."))]);
+                        } else {
+                            const parent = this.file ? `${this.parentName + this.name}/` : '/';
+                            resolve(this.build(fileList, parent))
+                        }
+                    })
+                } catch (err) {
+                    resolve([new InfoNode(err instanceof Error ? err.message : String(err))])
+                }
+            })().catch((error) => resolve([new InfoNode(error instanceof Error ? error.message : String(error))]));
         })
     }
 

@@ -169,8 +169,6 @@ export class QueryPage {
     private static async adaptData(queryParam: QueryParam<QueryResult>) {
         switch (queryParam.type) {
             case MessageType.DATA: {
-                const res = queryParam.res as DataResponse;
-                res.sql = res.sql;
                 if (queryParam.connection.dbType == DatabaseType.ES) {
                     await this.loadEsColumnList(queryParam as QueryParam<DataResponse>);
                 } else if (queryParam.connection.dbType == DatabaseType.MONGO_DB) {
@@ -178,6 +176,7 @@ export class QueryPage {
                 } else {
                     await this.loadColumnList(queryParam as QueryParam<DataResponse>);
                 }
+                const res = queryParam.res as DataResponse;
                 const pageSize = ServiceManager.getPageService(queryParam.connection.dbType).getPageSize(res.sql);
                 res.pageSize = (res.data?.length && res.data.length > pageSize)
                     ? res.data.length : pageSize;

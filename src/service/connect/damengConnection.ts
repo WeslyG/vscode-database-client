@@ -148,6 +148,7 @@ export class DamengConnection extends IConnection {
         try {
             connection.close().catch(() => undefined);
         } catch (err) {
+            // the connection is already gone; there is nothing left to close
         }
     }
 

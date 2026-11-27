@@ -85,15 +85,17 @@ export class Util {
 
     public static process(title: string, task: (done: () => void) => void) {
         vscode.window.withProgress({ title, location: vscode.ProgressLocation.Notification }, () => {
-            return new Promise<unknown>(async (resolve) => {
-                try {
-                    // A task that rejects must still settle the progress promise,
-                    // otherwise the notification spins forever.
-                    await task(() => resolve(undefined))
-                } catch (error) {
-                    Console.reportError(error)
-                    resolve(undefined)
-                }
+            return new Promise<unknown>((resolve) => {
+                void (async () => {
+                    try {
+                        // A task that rejects must still settle the progress promise,
+                        // otherwise the notification spins forever.
+                        await task(() => resolve(undefined))
+                    } catch (error) {
+                        Console.reportError(error)
+                        resolve(undefined)
+                    }
+                })().catch((error) => { Console.reportError(error); resolve(undefined); });
             })
         })
     }

@@ -138,6 +138,7 @@ export class SnowflakeConnection extends IConnection {
         try {
             this.client.destroy(() => undefined);
         } catch (_error) {
+            // destroying a client that already failed is a no-op we do not need to report
         }
     }
 }

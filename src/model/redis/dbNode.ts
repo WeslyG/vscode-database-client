@@ -15,7 +15,7 @@ export class DbNode extends RedisBaseNode {
 
     constructor(readonly info: { name: number | string; keys?: number | string }, readonly parent: RedisBaseNode) {
         super('db' + info.name)
-        this.parent = parent;
+        // parent arrives as a parameter property; assigning it again here did nothing
         this.contextValue = ModelType.REDIS_DB;
         this.iconPath = new vscode.ThemeIcon("database", new vscode.ThemeColor("dropdown.foreground"));
         this.init(parent)

@@ -126,13 +126,13 @@ export default {
           //have where
           filterSql = filterSql.replace(
             /\b(where)\b/gi,
-            `\$1 ${condition} AND `
+            `$1 ${condition} AND `
           );
         } else {
           //have not where
           filterSql = filterSql.replace(
             new RegExp(`(from\\s*.+?)\\s`, "ig"),
-            `\$1 WHERE ${condition} `
+            `$1 WHERE ${condition} `
           );
         }
       } else {

@@ -570,7 +570,7 @@ export default {
         .replace(/\n/, " ")
         .replace(";", "")
         .replace(/order by .+? (desc|asc)?/gi, "")
-        .replace(/\s?(limit.+)?$/i, ` ORDER BY ${sortField} ${row.order} \$1 `);
+        .replace(/\s?(limit.+)?$/i, ` ORDER BY ${sortField} ${row.order} $1 `);
       this.execute(sortSql + ";");
     },
     getTypeByColumn(key) {

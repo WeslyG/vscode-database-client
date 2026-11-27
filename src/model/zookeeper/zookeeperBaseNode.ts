@@ -6,11 +6,7 @@ import { ConnectionManager } from "@/service/connectionManager";
 
 export abstract class ZooKeeperBaseNode extends Node {
     protected getZooKeeperConnectionNode(): Node {
-        let current: Node = this;
-        while (current.parent && current.contextValue != ModelType.ZOOKEEPER_CONNECTION) {
-            current = current.parent;
-        }
-        return current;
+        return this.connectionNodeOf(ModelType.ZOOKEEPER_CONNECTION);
     }
 
     protected async getZooKeeperConnection(): Promise<ZooKeeperConnection> {

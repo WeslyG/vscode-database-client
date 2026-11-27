@@ -88,71 +88,72 @@ export class ConnectionManager {
             throw new Error(vscode.l10n.t("Connection is dead!"))
         }
         Console.debug(`get connection ${connectionNode.getConnectId()}`)
-        return new Promise(async (resolve, reject) => {
+        return new Promise((resolve, reject) => {
+            void (async () => {
 
-            NodeUtil.of(connectionNode)
-            if (!getRequest.retryCount) getRequest.retryCount = 1;
-            const key = getRequest.sessionId || connectionNode.getConnectId();
-            const connection = this.alivedConnection[key];
-            void DbTreeDataProvider.markUsed(connectionNode);
-            Console.info(`connect ${connectionNode.dbType} ${connectionNode.host || connectionNode.dbPath || ""}${connectionNode.port ? ":" + connectionNode.port : ""}${connectionNode.usingSSH ? " over ssh" : ""}`);
-            if (connection) {
-                if (connection.connection.isAlive()) {
-                    if (connection.schema != connectionNode.schema) {
-                        const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
-                        try {
-                            if (sql) {
-                                await QueryUnit.queryPromise(connection.connection, sql, false)
+                NodeUtil.of(connectionNode)
+                if (!getRequest.retryCount) getRequest.retryCount = 1;
+                const key = getRequest.sessionId || connectionNode.getConnectId();
+                const connection = this.alivedConnection[key];
+                void DbTreeDataProvider.markUsed(connectionNode);
+                Console.info(`connect ${connectionNode.dbType} ${connectionNode.host || connectionNode.dbPath || ""}${connectionNode.port ? ":" + connectionNode.port : ""}${connectionNode.usingSSH ? " over ssh" : ""}`);
+                if (connection) {
+                    if (connection.connection.isAlive()) {
+                        if (connection.schema != connectionNode.schema) {
+                            const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
+                            try {
+                                if (sql) {
+                                    await QueryUnit.queryPromise(connection.connection, sql, false)
+                                }
+                                connection.schema = connectionNode.schema
+                                resolve(connection.connection);
+                                return;
+                            } catch (err) {
+                                ConnectionManager.end(key, connection);
                             }
-                            connection.schema = connectionNode.schema
+                        } else {
                             resolve(connection.connection);
                             return;
-                        } catch (err) {
-                            ConnectionManager.end(key, connection);
                         }
-                    } else {
-                        resolve(connection.connection);
+                    }
+                }
+
+                const ssh = connectionNode.ssh;
+                let connectOption: Node | null = connectionNode;
+                if (connectOption.usingSSH) {
+                    connectOption = await this.tunnelService.createTunnel(connectOption, (err) => {
+                        reject(err?.message || err?.errno);
+                        if (err.errno == 'EADDRINUSE') { return; }
+                        this.alivedConnection[key] = null
+                    })
+                    if (!connectOption) {
+                        reject(vscode.l10n.t("create ssh tunnel fail!"));
                         return;
                     }
                 }
-            }
+                const newConnection = await this.create(connectOption);
 
-            const ssh = connectionNode.ssh;
-            let connectOption: Node | null = connectionNode;
-            if (connectOption.usingSSH) {
-                connectOption = await this.tunnelService.createTunnel(connectOption, (err) => {
-                    reject(err?.message || err?.errno);
-                    if (err.errno == 'EADDRINUSE') { return; }
-                    this.alivedConnection[key] = null
-                })
-                if (!connectOption) {
-                    reject(vscode.l10n.t("create ssh tunnel fail!"));
-                    return;
-                }
-            }
-            const newConnection = await this.create(connectOption);
-
-            // ssh is only set for tunnel connections; getActiveConnectByKey is only used for those.
-            this.alivedConnection[key] = { connection: newConnection, ssh: ssh as SSHConfig };
-            newConnection.connect(async (err: Error | null) => {
-                if (err) {
-                    this.end(key, this.alivedConnection[key])
-                    reject(err)
-                } else {
-                    try {
-                        if (connectionNode?.dialect) {
-                            const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
-                            if (connectionNode.schema && sql) {
-                                await QueryUnit.queryPromise(newConnection, sql, false)
+                // ssh is only set for tunnel connections; getActiveConnectByKey is only used for those.
+                this.alivedConnection[key] = { connection: newConnection, ssh: ssh as SSHConfig };
+                newConnection.connect(async (err: Error | null) => {
+                    if (err) {
+                        this.end(key, this.alivedConnection[key])
+                        reject(err)
+                    } else {
+                        try {
+                            if (connectionNode?.dialect) {
+                                const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
+                                if (connectionNode.schema && sql) {
+                                    await QueryUnit.queryPromise(newConnection, sql, false)
+                                }
                             }
+                        } catch (error) {
+                            Console.log(err)
                         }
-                    } catch (error) {
-                        Console.log(err)
+                        resolve(newConnection);
                     }
-                    resolve(newConnection);
-                }
-            });
-
+                });
+            })().catch(reject);
         });
 
     }
@@ -229,6 +230,7 @@ export class ConnectionManager {
             this.tunnelService.closeTunnel(key)
             connection?.connection.end();
         } catch (error) {
+            // best effort: a half-dead connection must not block the removal
         }
     }
 

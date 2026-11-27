@@ -712,7 +712,7 @@
         "lib": "webpack --config webpack.config.lib.js --progress --mode=production",
         "package": "npx vsce package",
         "publish": "npx vsce publish",
-        "lint": "oxlint src",
+        "lint": "oxlint --deny-warnings src",
         "typecheck": "tsc --noEmit",
         "check": "npm run lint && npm run typecheck && npm test",
         "test": "node test/run.js"

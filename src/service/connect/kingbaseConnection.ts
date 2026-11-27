@@ -172,6 +172,7 @@ export class KingbaseConnection extends IConnection {
         try {
             this.client.end();
         } catch (err) {
+            // end() on a client that never connected throws; the connection is dead either way
         }
     }
 }

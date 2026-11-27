@@ -28,7 +28,11 @@ export class FTPConnectionNode extends FtpBaseNode {
             if (parent.name) {
                 this.name = parent.name
                 const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true)
-                preferName ? this.label = parent.name : this.description = parent.name;
+                if (preferName) {
+                    this.label = parent.name;
+                } else {
+                    this.description = parent.name;
+                }
             }
         } else {
             this.fullPath = (parent as FTPConnectionNode).fullPath + key + "/"
@@ -51,21 +55,23 @@ export class FTPConnectionNode extends FtpBaseNode {
 
     getChildren(): Promise<Node[]> {
 
-        return new Promise(async (resolve, reject) => {
-            try {
-                const client = await this.getClient()
-                client.list(this.fullPath, (err, list) => {
-                    if (err) {
-                        resolve([new InfoNode(err.message)]);
-                    } else if (list.length == 0) {
-                        resolve([new InfoNode(vscode.l10n.t("There are no files in this folder."))]);
-                    } else {
-                        resolve(this.build(list))
-                    }
-                });
-            } catch (error) {
-                reject(error)
-            }
+        return new Promise((resolve, reject) => {
+            void (async () => {
+                try {
+                    const client = await this.getClient()
+                    client.list(this.fullPath, (err, list) => {
+                        if (err) {
+                            resolve([new InfoNode(err.message)]);
+                        } else if (list.length == 0) {
+                            resolve([new InfoNode(vscode.l10n.t("There are no files in this folder."))]);
+                        } else {
+                            resolve(this.build(list))
+                        }
+                    });
+                } catch (error) {
+                    reject(error)
+                }
+            })().catch(reject);
         })
 
     }

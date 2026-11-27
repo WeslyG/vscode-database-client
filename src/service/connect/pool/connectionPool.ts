@@ -95,7 +95,9 @@ export abstract class ConnectionPool<T> extends IConnection {
     public endConnnection(poolConnection: IpoolConnection<T>): void {
         try {
             closeActual(poolConnection.actual);
-        } catch (error) { }
+        } catch (error) {
+            // the pool entry is dropped below whether or not the socket closes
+        }
         delete this.connections[poolConnection.id];
     }
     public end() {

@@ -323,6 +323,21 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             Node.nodeCache[`${this.uid}`] = this;
         }
     }
+    /**
+     * This node, or the nearest ancestor, whose contextValue is `contextValue`.
+     * A tree row asks its way up to the connection it belongs to.
+     */
+    public connectionNodeOf(contextValue: string): Node {
+        if (this.contextValue == contextValue || !this.parent) {
+            return this;
+        }
+        let node: Node = this.parent;
+        while (node.parent && node.contextValue != contextValue) {
+            node = node.parent;
+        }
+        return node;
+    }
+
     public getCache(): Node | undefined {
         if (this.schema) {
             return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`]
@@ -375,7 +390,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             uid = `${uid}@${schema}`
         }
 
-        return uid.replace(/[\:\*\?"\<\>]*/g, "");
+        return uid.replace(/[:*?"<>]*/g, "");
     }
 
     public getHost(): string { return this.usingSSH && this.ssh ? this.ssh.host : this.host }

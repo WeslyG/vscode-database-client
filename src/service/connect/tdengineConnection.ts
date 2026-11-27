@@ -319,6 +319,7 @@ export class TDengineConnection extends IConnection {
                 this.client.close();
             }
         } catch (_error) {
+            // closing a socket that is already down must not mask the original failure
         }
     }
 

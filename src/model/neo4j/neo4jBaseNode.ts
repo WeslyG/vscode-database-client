@@ -6,11 +6,7 @@ import { ConnectionManager } from "@/service/connectionManager";
 
 export abstract class Neo4jBaseNode extends Node {
     protected getNeo4jConnectionNode(): Node {
-        let current: Node = this;
-        while (current.parent && current.contextValue != ModelType.NEO4J_CONNECTION) {
-            current = current.parent;
-        }
-        return current;
+        return this.connectionNodeOf(ModelType.NEO4J_CONNECTION);
     }
 
     protected async getNeo4jConnection(): Promise<Neo4jConnection> {

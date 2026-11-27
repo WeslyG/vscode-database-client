@@ -7,11 +7,7 @@ import * as vscode from "vscode";
 
 export abstract class S3BaseNode extends Node {
     protected getS3ConnectionNode(): Node {
-        let current: Node = this;
-        while (current.parent && current.contextValue != ModelType.S3_CONNECTION) {
-            current = current.parent;
-        }
-        return current;
+        return this.connectionNodeOf(ModelType.S3_CONNECTION);
     }
 
     protected async getS3Connection(): Promise<S3Connection> {

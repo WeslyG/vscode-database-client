@@ -1052,7 +1052,7 @@ export default {
         this.connectionOption.srv = true;
         connectionUrl = connectionUrl.replace(srvRegex, "");
       }
-      const userRegex = /(?<=\/\/).+?(?=\:)/;
+      const userRegex = /(?<=\/\/).+?(?=:)/;
       const user = connectionUrl.match(userRegex);
       if (user) {
         this.connectionOption.user = user[0];
@@ -1065,7 +1065,7 @@ export default {
         connectionUrl = connectionUrl.replace(passwordRegex, "");
       }
 
-      const hostRegex = /(?<=@).+?(?=[:\/])/;
+      const hostRegex = /(?<=@).+?(?=[:/])/;
       const host = connectionUrl.match(hostRegex);
       if (host) {
         this.connectionOption.host = host[0];
@@ -1073,7 +1073,7 @@ export default {
       }
 
       if (!this.connectionOption.srv) {
-        const portRegex = /(?<=\:).\d+/;
+        const portRegex = /(?<=:).\d+/;
         const port = connectionUrl.match(portRegex);
         if (port) {
           this.connectionOption.port = port[0];

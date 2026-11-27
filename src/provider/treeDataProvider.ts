@@ -47,39 +47,41 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async getChildren(element?: Node): Promise<Node[]> {
-        return new Promise(async (res, rej) => {
-            if (!element) {
-                // every connection is stored locally, so the tree starts with the
-                // connection list itself - no intermediate "Local" group
-                const nodes = await this.getConnectionNodes();
-                const visible = this.filter ? nodes.filter((node) => this.matches(node)) : nodes;
-                if (this.filter && !visible.length) {
-                    res([new InfoNode(`Nothing matches "${this.filter}".`)]);
+        return new Promise((res, rej) => {
+            void (async () => {
+                if (!element) {
+                    // every connection is stored locally, so the tree starts with the
+                    // connection list itself - no intermediate "Local" group
+                    const nodes = await this.getConnectionNodes();
+                    const visible = this.filter ? nodes.filter((node) => this.matches(node)) : nodes;
+                    if (this.filter && !visible.length) {
+                        res([new InfoNode(`Nothing matches "${this.filter}".`)]);
+                        return;
+                    }
+                    Console.debug(`connections: ${visible.length}/${nodes.length} shown, sort=${DbTreeDataProvider.sortMode()}`);
+                    res(this.sortNodes(visible));
                     return;
                 }
-                Console.debug(`connections: ${visible.length}/${nodes.length} shown, sort=${DbTreeDataProvider.sortMode()}`);
-                res(this.sortNodes(visible));
-                return;
-            }
-            try {
-                let mark: NodeJS.Timeout | null = setTimeout(() => {
-                    res([new InfoNode(`Connect time out!`)])
-                    mark = null;
-                }, element.connectTimeout || 5000);
-                const children = await element.getChildren();
-                if (mark) {
-                    clearTimeout(mark)
-                    for (const child of children) {
-                        child.parent = element;
+                try {
+                    let mark: NodeJS.Timeout | null = setTimeout(() => {
+                        res([new InfoNode(`Connect time out!`)])
+                        mark = null;
+                    }, element.connectTimeout || 5000);
+                    const children = await element.getChildren();
+                    if (mark) {
+                        clearTimeout(mark)
+                        for (const child of children) {
+                            child.parent = element;
+                        }
+                        res(children);
+                    } else {
+                        this.reload(element)
                     }
-                    res(children);
-                } else {
-                    this.reload(element)
+                } catch (error) {
+                    // InfoNode unwraps an Error into its message; its constructor only declares string
+                    res([new InfoNode(error as string)])
                 }
-            } catch (error) {
-                // InfoNode unwraps an Error into its message; its constructor only declares string
-                res([new InfoNode(error as string)])
-            }
+            })().catch((error) => rej(error));
         })
     }
 

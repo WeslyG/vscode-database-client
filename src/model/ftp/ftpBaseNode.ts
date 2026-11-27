@@ -21,7 +21,10 @@ export class FtpBaseNode extends Node {
      * as the tree expanded an FTP connection.
      */
     private connectionNode(): Node {
-        let node: Node = this
+        if (!(this.parent instanceof Node)) {
+            return this
+        }
+        let node: Node = this.parent
         while (node.parent instanceof Node) {
             node = node.parent
         }

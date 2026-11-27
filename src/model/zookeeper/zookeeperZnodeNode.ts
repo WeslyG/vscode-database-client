@@ -78,7 +78,7 @@ function sanitizeFileName(value: string): string {
 
 function looksLikeJson(content: string): boolean {
     const trimmed = content.trim();
-    if (!trimmed || !/^[\[{]/.test(trimmed)) return false;
+    if (!trimmed || !/^[[{]/.test(trimmed)) return false;
     try {
         JSON.parse(trimmed);
         return true;

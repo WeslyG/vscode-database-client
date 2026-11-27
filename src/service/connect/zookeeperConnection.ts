@@ -146,6 +146,7 @@ export class ZooKeeperConnection extends IConnection {
             try {
                 this.client.close();
             } catch (_error) {
+                // the client never connected; the timeout error below is the one worth reporting
             }
             finish(new Error(`ZooKeeper connect timeout after ${this.config.connectTimeout} ms.`));
         }, this.config.connectTimeout);

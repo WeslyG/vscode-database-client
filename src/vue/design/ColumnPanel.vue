@@ -301,8 +301,8 @@ export default {
         scope.row[field] = newValue;
       }
       this.$forceUpdate();
-      if (scope.row.editState == 1) {
-      } else if (rowIndex != null && this.designData.editColumnList[rowIndex]) {
+      // a row that is already being edited keeps its state, the rest are marked as changed
+      if (scope.row.editState != 1 && rowIndex != null && this.designData.editColumnList[rowIndex]) {
         this.designData.editColumnList[rowIndex].editState = 2;
       }
     },

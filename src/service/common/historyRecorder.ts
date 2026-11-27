@@ -41,7 +41,7 @@ export class HistoryRecorder {
     public pad(n: number | string, width: number, z?: string): string {
         z = z || '0';
         n = n + '';
-        return n.length >= width ? n : new Array(width - n.length + 1).join(z) + n;
+        return n.length >= width ? n : z.repeat(width - n.length) + n;
     }
 
 }
