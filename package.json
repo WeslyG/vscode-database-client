@@ -767,7 +767,7 @@
         "duckdb": "^1.4.4",
         "element-plus": "^2.14.3",
         "g2": "^2.3.13",
-        "ioredis": "^4.23.0",
+        "ioredis": "^6.1.0",
         "json-format-highlight": "^1.0.4",
         "kafkajs": "^2.2.4",
         "lodash": "^4.17.20",

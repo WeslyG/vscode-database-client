@@ -1,7 +1,8 @@
 import { Node } from "@/model/interface/node";
 import { IConnection, queryCallback } from "./connection";
 import * as fs from "fs";
-import IoRedis from "ioredis";
+import Redis from "ioredis";
+import type { RedisOptions } from "ioredis";
 import { Console } from "../../common/Console";
 
 /**
@@ -14,7 +15,7 @@ interface RedisCommandSender {
 
 export class RedisConnection extends IConnection {
     private conneted!: boolean;
-    private client: IoRedis.Redis;
+    private client: Redis;
     constructor(node: Node) {
         super()
         let config = {
@@ -24,7 +25,7 @@ export class RedisConnection extends IConnection {
             connectTimeout: node.connectTimeout || 5000,
             db: node.database == null ? undefined : Number(node.database),
             family: 4,
-        }as IoRedis.RedisOptions;
+        } as RedisOptions;
         if(node.useSSL){
             config.tls={
                 rejectUnauthorized: false,
@@ -34,7 +35,7 @@ export class RedisConnection extends IConnection {
                 minVersion: 'TLSv1'
             }
         }
-        this.client = new IoRedis(config);
+        this.client = new Redis(config);
     }
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
@@ -59,7 +60,7 @@ export class RedisConnection extends IConnection {
             }
         )
     }
-    run(callback: (client: IoRedis.Redis) => void) {
+    run(callback: (client: Redis) => void) {
 
         callback(this.client)
     }
@@ -73,13 +74,22 @@ export class RedisConnection extends IConnection {
                 callback(new Error("Connect to redis server time out."))
             }
         }, 5000);
-        this.client.ping((err) => {
-            if (timeout) {
-                this.conneted = true;
-                timeout = false;
-                callback(err)
+        // ioredis 6 dropped the callback form: ping() is a promise now
+        this.client.ping().then(
+            () => {
+                if (timeout) {
+                    this.conneted = true;
+                    timeout = false;
+                    callback(null)
+                }
+            },
+            (err: Error) => {
+                if (timeout) {
+                    timeout = false;
+                    callback(err)
+                }
             }
-        })
+        )
     }
     beginTransaction(callback: (err: Error | null) => void): void {
     }
