@@ -80,7 +80,11 @@ export class ConnectionManager {
     public static changeActive(connectionNode: Node) {
         this.activeNode = connectionNode;
         Global.updateStatusBarItems(connectionNode);
-        DbTreeDataProvider.refresh()
+        // No tree refresh here. This runs whenever the active editor changes, and opening a
+        // generated statement - an ALTER template from a column click, for one - switches the
+        // editor. The tree then rebuilt every open branch for nothing, which on screen is the
+        // tree collapsing and coming back. Only a change to the connections themselves
+        // (Node.indent) has to refresh it.
     }
 
     public static getConnection(connectionNode: Node, getRequest: GetRequest = { retryCount: 1 }): Promise<IConnection> {
