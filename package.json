@@ -720,7 +720,6 @@
     "devDependencies": {
         "@antv/g2": "^4.0.9",
         "@types/ioredis": "^4.22.0",
-        "@types/mongodb": "^3.6.3",
         "@types/node": "^22.20.7",
         "@types/pg": "^8.23.1",
         "@types/ssh2": "^1.15.6",
@@ -772,7 +771,7 @@
         "kafkajs": "^2.2.4",
         "lodash": "^4.17.20",
         "lodash.defaults": "^4.1.0",
-        "mongodb": "^3.6.9",
+        "mongodb": "^7.9.1",
         "mysql2": "^3.24.6",
         "neo4j-driver": "^6.2.0",
         "node-zookeeper-client": "^1.1.3",

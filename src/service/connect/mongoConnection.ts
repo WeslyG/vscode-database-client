@@ -10,19 +10,20 @@ export class MongoConnection extends IConnection {
     private option: MongoClientOptions;
     constructor(private node: Node) {
         super()
+        // driver 7 renamed the ssl* options to tls* and takes a single key file instead of
+        // a certificate plus a key; the old names are gone, not deprecated
         this.option = {
-            connectTimeoutMS: this.node.connectTimeout || 5000, waitQueueTimeoutMS: this.node.requestTimeout,
-            ssl: this.node.useSSL, sslValidate: false,
-            sslCert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : undefined,
-            sslKey: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : undefined,
+            connectTimeoutMS: this.node.connectTimeout || 5000,
+            waitQueueTimeoutMS: this.node.requestTimeout,
+            tls: this.node.useSSL,
+            tlsAllowInvalidCertificates: true,
+            tlsCertificateKeyFile: node.clientCertPath || undefined,
         } as MongoClientOptions;
     }
 
     connect(callback: (err: Error | null) => void): void {
-        let url=this.node.connectionUrl;
-        if (url) {
-          this.option = { useNewUrlParser: true}
-        } else {
+        let url = this.node.connectionUrl;
+        if (!url) {
           url = `mongodb://${this.node.host}:${this.node.port}`;
           if (this.node.user || this.node.password) {
             const escapedUser = encodeURIComponent(String(this.node.user))
@@ -30,13 +31,16 @@ export class MongoConnection extends IConnection {
             url = `mongodb://${escapedUser}:${escapedPassword}@${this.node.host}:${this.node.port}`;
           }
         }
-        MongoClient.connect(url, this.option, (err, client) => {
-          if (!err) {
-            this.client = client;
+        // driver 7 has no static connect(url, options, callback): the client is created
+        // first and connect() is awaited
+        this.client = new MongoClient(url, this.option);
+        this.client.connect().then(
+          () => {
             this.conneted = true;
-          }
-          callback(err)
-        })
+            callback(null)
+          },
+          (err: Error) => callback(err)
+        )
       }
 
     run(callback: (client: MongoClient) => void) {
@@ -52,9 +56,12 @@ export class MongoConnection extends IConnection {
     commit(): void {
     }
     end(): void {
+        this.conneted = false;
+        void this.client?.close();
     }
     isAlive(): boolean {
-        return this.conneted && this.client && this.client.isConnected();
+        // isConnected() was removed in driver 5; the flag is set by connect() and end()
+        return this.conneted;
     }
 
     query(sql: string, callback?: queryCallback): void;
@@ -78,12 +85,8 @@ export class MongoConnection extends IConnection {
                     callback(null)
                 } else if (Number.isInteger(result)) {
                     callback(null, result)
-                } else if (result.insertedCount != undefined) {
-                    callback(null, { affectedRows: result.insertedCount })
-                } else if (result.updatedCount != undefined) {
-                    callback(null, { affectedRows: result.updatedCount })
-                } else if (result.deletedCount != undefined) {
-                    callback(null, { affectedRows: result.deletedCount })
+                } else if (MongoConnection.affectedRowsOf(result) != undefined) {
+                    callback(null, { affectedRows: MongoConnection.affectedRowsOf(result) })
                 } else {
                     this.handleSearch(sql, result, callback)
                 }
@@ -95,8 +98,28 @@ export class MongoConnection extends IConnection {
 
 
 
+    /**
+     * Driver 7 answers a write with an acknowledged result, not a count: insertOne gives
+     * an insertedId, update* gives matchedCount/modifiedCount, and only insertMany and
+     * delete* still carry a plain count. The grid wants one number for all of them.
+     */
+    private static affectedRowsOf(result: Record<string, unknown>): number | undefined {
+        if (typeof result.insertedCount === "number") return result.insertedCount;
+        if (typeof result.deletedCount === "number") return result.deletedCount;
+        if (typeof result.modifiedCount === "number") return result.modifiedCount;
+        if (typeof result.matchedCount === "number") return result.matchedCount;
+        if (result.insertedId !== undefined) return 1;
+        if (result.acknowledged === true) return 1;
+        return undefined;
+    }
+
     private async handleSearch(sql: string, data: Record<string, unknown>[], callback: queryCallback) {
         let fields: FieldInfo[] | null = null;
+        if (!Array.isArray(data)) {
+            // find() returns a cursor; only toArray() gives the rows the grid can draw
+            callback(new Error(`${sql} did not return documents; finish the query with .toArray()`));
+            return;
+        }
 
         let rows = data.map((document: Record<string, unknown>) => {
             if (!fields) {
