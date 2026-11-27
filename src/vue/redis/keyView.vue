@@ -129,7 +129,7 @@ import formatHighlight from "json-format-highlight";
 import { Check, Delete, Edit, Refresh } from "@element-plus/icons-vue";
 
 import { getVscodeEvent } from "../util/vscode";
-const prettyBytes = require("pretty-bytes");
+import { formatBytes } from "@/common/formatBytes";
 let vscodeEvent;
 
 export default {

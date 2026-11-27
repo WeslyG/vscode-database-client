@@ -93,8 +93,8 @@ export class PostgreSqlConnection extends IConnection {
     }
 
     connect(callback: (err: Error | null) => void): void {
-        this.client.connect(err => {
-            callback(err)
+        this.client.connect((err: Error | undefined) => {
+            callback(err ?? null)
             if (!err) {
                 this.client.on("error", this.end)
                 this.client.on("end", this.end)

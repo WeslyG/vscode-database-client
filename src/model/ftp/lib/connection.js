@@ -7,7 +7,8 @@ var fs = require('fs'),
     inspect = require('util').inspect;
 
 var Parser = require('./parser');
-var XRegExp = require('xregexp').XRegExp;
+// xregexp 5 exports the object itself; older versions put it under .XRegExp
+var XRegExp = require('xregexp').XRegExp || require('xregexp');
 
 var REX_TIMEVAL = XRegExp.cache('^(?<year>\\d{4})(?<month>\\d{2})(?<date>\\d{2})(?<hour>\\d{2})(?<minute>\\d{2})(?<second>\\d+)(?:.\\d+)?$'),
     RE_PASV = /([\d]+),([\d]+),([\d]+),([\d]+),([-\d]+),([-\d]+)/,

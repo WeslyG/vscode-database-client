@@ -14,7 +14,7 @@ import { SSHConfig } from "../interface/sshConfig";
 import { InfoNode } from "../other/infoNode";
 import { FileNode } from "./fileNode";
 import { LinkNode } from "./linkNode";
-import prettyBytes = require("pretty-bytes");
+import { formatBytes } from "@/common/formatBytes";
 import { Global } from "@/common/global";
 interface ProgressData {
     percentage: number;
@@ -159,7 +159,7 @@ export class SSHConnectionNode extends Node {
                                     )
                                     return;
                                 }
-                                progress.report({ increment: progressData.percentage - before, message: `remaining : ${prettyBytes(progressData.remaining)}` });
+                                progress.report({ increment: progressData.percentage - before, message: `remaining : ${formatBytes(progressData.remaining)}` });
                                 before = progressData.percentage
                             })
                             str.on("error", err => {

@@ -8,7 +8,7 @@ import { extname } from "path";
 import * as vscode from "vscode";
 import { S3BaseNode } from "./s3BaseNode";
 
-const prettyBytes = require("pretty-bytes");
+import { formatBytes } from "@/common/formatBytes";
 const MAX_OPEN_BYTES = 10 * 1024 * 1024;
 const BLOCKED_OPEN_EXTENSIONS = [".gz", ".exe", ".7z", ".jar", ".bin", ".tar"];
 
@@ -20,7 +20,7 @@ export class S3ObjectNode extends S3BaseNode {
         this.init(parent);
         this.label = object.name;
         this.collapsibleState = vscode.TreeItemCollapsibleState.None;
-        this.description = `${prettyBytes(object.size || 0)}${object.lastModified ? ` ${object.lastModified.toISOString()}` : ""}`;
+        this.description = `${formatBytes(object.size || 0)}${object.lastModified ? ` ${object.lastModified.toISOString()}` : ""}`;
         this.tooltip = object.key;
         this.iconPath = this.getIcon(object.name);
         this.command = {

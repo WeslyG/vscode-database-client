@@ -24,7 +24,7 @@ interface ProgressStream extends NodeJS.ReadWriteStream {
 
 const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
-const prettyBytes = require('pretty-bytes');
+import { formatBytes } from "@/common/formatBytes";
 
 export class FileNode extends Node {
     contextValue = ModelType.FILE;
@@ -32,7 +32,7 @@ export class FileNode extends Node {
     constructor(readonly sshConfig: SSHConfig, readonly file: FileEntry, readonly parentName: string) {
         super(file.filename)
         this.collapsibleState = TreeItemCollapsibleState.None
-        this.description = prettyBytes(file.attrs.size)
+        this.description = formatBytes(file.attrs.size)
         this.iconPath = this.getIcon(this.file.filename)
         this.fullPath = this.parentName + this.file.filename;
         this.command = {
@@ -119,7 +119,7 @@ export class FileNode extends Node {
                         }
                         return;
                     }
-                    progress.report({ increment: progressData.percentage - before, message: `remaining : ${prettyBytes(progressData.remaining)}` });
+                    progress.report({ increment: progressData.percentage - before, message: `remaining : ${formatBytes(progressData.remaining)}` });
                     before = progressData.percentage
                 })
                 str.on("error", err => {

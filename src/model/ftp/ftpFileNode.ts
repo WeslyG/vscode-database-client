@@ -22,7 +22,7 @@ interface ProgressStream extends NodeJS.ReadWriteStream {
 
 const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
-const prettyBytes = require('pretty-bytes');
+import { formatBytes } from "@/common/formatBytes";
 
 export class FTPFileNode extends FtpBaseNode {
     contextValue = ModelType.FILE;
@@ -31,7 +31,7 @@ export class FTPFileNode extends FtpBaseNode {
         super(name)
         this.init(parent)
         this.collapsibleState = TreeItemCollapsibleState.None
-        this.description = prettyBytes(file.size)
+        this.description = formatBytes(file.size)
         this.iconPath = this.getIcon(this.file.name)
         this.fullPath = (parent as FTPConnectionNode).fullPath + this.file.name;
         this.command = {
@@ -112,7 +112,7 @@ export class FTPFileNode extends FtpBaseNode {
                                         })
                                         return;
                                     }
-                                    progress.report({ increment: progressData.percentage - before, message: vscode.l10n.t(`remaining : {0}`, prettyBytes(progressData.remaining)) });
+                                    progress.report({ increment: progressData.percentage - before, message: vscode.l10n.t(`remaining : {0}`, formatBytes(progressData.remaining)) });
                                     before = progressData.percentage
                                 })
                                 str.on("error", err => {
