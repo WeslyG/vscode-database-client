@@ -26,13 +26,14 @@ async function test() {
     assert.match(mongoMessage, /listing schemas/);
 
     const sqlite = new SqliTeDialect();
-    const sqliteMessage = messageOf(() => sqlite.showTriggers());
+    // triggers are supported by SQLite and implemented; stored procedures are not
+    const sqliteMessage = messageOf(() => sqlite.showProcedures("main"));
     assert.ok(sqliteMessage);
     assert.match(sqliteMessage, /^SQLite does not support /);
 
     // the phrase is a sentence, not the method name
     for (const dialect of [mongo, sqlite]) {
-        for (const method of ["showSchemas", "showViews", "showUsers"]) {
+        for (const method of ["showProcedures", "showUsers", "createUser"]) {
             const message = messageOf(() => dialect[method]());
             if (!message) continue;
             assert.doesNotMatch(message, /\(\)|Sql\b|Template\b/, `${method}: ${message}`);

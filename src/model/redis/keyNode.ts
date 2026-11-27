@@ -55,13 +55,25 @@ export default class KeyNode extends RedisBaseNode {
                 })
                 break;
             case RedisType.list:
-                content = await client.lrange(this.label, 0, await client.llen(this.label))
+                // -1 is the last element; passing the length asked for one past the end
+                content = await client.lrange(this.label, 0, -1)
                 break;
             case RedisType.set:
                 content = await client.smembers(this.label)
                 break;
-            case RedisType.zset:
-                content = await client.zrange(this.label, 0, await client.zcard(this.label))
+            case RedisType.zset: {
+                // a sorted set is its scores: zrange alone drops them, which made a
+                // leaderboard look like a plain set
+                const withScores = await client.zrange(this.label, 0, -1, "WITHSCORES")
+                const rows: Array<{ member: string; score: number }> = []
+                for (let i = 0; i + 1 < withScores.length; i += 2) {
+                    rows.push({ member: withScores[i], score: Number(withScores[i + 1]) })
+                }
+                content = rows
+                break;
+            }
+            case RedisType.stream:
+                content = await client.xrange(this.label, "-", "+", "COUNT", 100)
                 break;
         }
         const title = `${type}:${this.label}`;
@@ -98,18 +110,21 @@ export default class KeyNode extends RedisBaseNode {
                     await client.expire(content.key.name, content.key.ttl)
                     handler.emit("msg", `Change TTL for key:${content.key.name} success!`)
                 }).on<{ key: string; value: string }>("add", async content => {
+                    // the writes are awaited: a refresh emitted before them showed the old
+                    // contents, and a failure was swallowed. lpush takes values only - the 0
+                    // that used to be passed became an element of the list.
                     switch (type) {
                         case RedisType.hash:
-                            client.hset(this.label, content.key, content.value)
+                            await client.hset(this.label, content.key, content.value)
                             break;
                         case RedisType.list:
-                            client.lpush(this.label, 0, content.value)
+                            await client.rpush(this.label, content.value)
                             break;
                         case RedisType.set:
-                            client.sadd(this.label, content.value)
+                            await client.sadd(this.label, content.value)
                             break;
                         case RedisType.zset:
-                            client.zadd(this.label, 0, content.value)
+                            await client.zadd(this.label, 0, content.value)
                             break;
                     }
                     handler.emit("refresh")
@@ -117,16 +132,16 @@ export default class KeyNode extends RedisBaseNode {
                     const key = typeof content === "string" ? content : content.key;
                     switch (type) {
                         case RedisType.hash:
-                            client.hdel(this.label, key)
+                            await client.hdel(this.label, key)
                             break;
                         case RedisType.list:
-                            client.lrem(this.label, 0, key)
+                            await client.lrem(this.label, 0, key)
                             break;
                         case RedisType.set:
-                            client.srem(this.label, key)
+                            await client.srem(this.label, key)
                             break;
                         case RedisType.zset:
-                            client.zrem(this.label, key)
+                            await client.zrem(this.label, key)
                             break;
                     }
                     handler.emit("refresh")

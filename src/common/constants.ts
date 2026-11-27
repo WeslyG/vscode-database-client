@@ -149,5 +149,6 @@ export enum Template {
 
 
 export enum RedisType {
-    hash = 'hash', list = 'list', string = 'string', zset = 'zset', set = 'set'
+    hash = 'hash', list = 'list', string = 'string', zset = 'zset', set = 'set',
+    stream = 'stream'
 }

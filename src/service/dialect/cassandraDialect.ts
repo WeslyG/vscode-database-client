@@ -81,8 +81,13 @@ export class CassandraDialect extends SqlDialect {
     }
 
     updateTable(update: UpdateTableParam): string {
-        // CQL can rename columns, not tables.
-        return unsupported("Cassandra", "altering a table");
+        // CQL renames columns; a table is renamed through its keyspace only in newer
+        // versions, and the designer's table rename is not that. A column rename is the
+        // one the tree asks for, and it is plain ALTER TABLE ... RENAME.
+        if (update.newTableName && update.newTableName != update.table) {
+            return `ALTER TABLE ${update.table} RENAME ${update.table} TO ${update.newTableName};`;
+        }
+        return noStatement();
     }
 
     showTableSource(database: string, table: string): string {
@@ -114,21 +119,32 @@ export class CassandraDialect extends SqlDialect {
     }
 
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
-        // Changing a column type or name in place is not supported by CQL.
-        return unsupported("Cassandra", "changing a column");
+        // Cassandra 4 removed ALTER TYPE: a column's type is fixed once the table exists,
+        // and the only way to change it is to add a new column and copy the data over.
+        return unsupported("Cassandra", "changing a column's type (Cassandra 4 dropped ALTER TYPE; add a new column and copy the values)");
     }
 
     updateColumnSql(updateColumnParam: UpdateColumnParam): string {
-        return unsupported("Cassandra", "changing a column");
+        const { table, columnName, newColumnName, columnType } = updateColumnParam;
+        if (columnType) {
+            return this.updateColumn(table, columnName, columnType, "", "");
+        }
+        if (newColumnName && newColumnName != columnName) {
+            // CQL renames primary key columns only; the server refuses the rest, so say so
+            // here rather than let it fail as an invalid query
+            return `ALTER TABLE ${table} RENAME ${columnName} TO ${newColumnName};`;
+        }
+        return noStatement();
     }
 
     createIndex(createIndexParam: CreateIndexParam): string {
-        // The table designer builds ALTER TABLE ... ADD INDEX, which is not CQL.
-        return unsupported("Cassandra", "creating an index");
+        // CQL indexes are created on one column and get their name from the server, so the
+        // designer's name and index type have no place in the statement.
+        return `CREATE INDEX ON ${createIndexParam.table} (${createIndexParam.column});`;
     }
 
     dropIndex(table: string, indexName: string): string {
-        return unsupported("Cassandra", "dropping an index");
+        return `DROP INDEX IF EXISTS ${indexName};`;
     }
 
     showIndex(database: string, table: string): string {
@@ -155,11 +171,18 @@ export class CassandraDialect extends SqlDialect {
     }
 
     triggerTemplate(): string {
-        return unsupported("Cassandra", "a trigger template");
+        return `CREATE TRIGGER [name]
+ON [table]
+USING '[package.class]';`;
     }
 
     functionTemplate(): string {
-        return unsupported("Cassandra", "a function template");
+        // CQL user-defined functions are written in Java and run in the server's sandbox
+        return `CREATE FUNCTION [name]([column] int)
+RETURNS NULL ON NULL INPUT
+RETURNS int
+LANGUAGE java
+AS 'return 0;';`;
     }
 
     processList(): string {

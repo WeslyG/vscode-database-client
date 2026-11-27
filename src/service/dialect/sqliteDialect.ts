@@ -12,13 +12,16 @@ export class SqliTeDialect extends SqlDialect{
         return `DROP INDEX ${indexName};`
     }
     showSchemas(): string {
-        return unsupported("SQLite", "listing schemas");
+        // a SQLite connection is one file; ATTACH adds more, and pragma_database_list
+        // lists them all with the name the rest of the tree uses
+        return `SELECT name FROM pragma_database_list;`;
     }
     showTables(database: string): string {
         return `SELECT name, type FROM sqlite_master WHERE type='table' AND name <> 'sqlite_sequence' AND name <> 'sqlite_stat1' ORDER BY type ASC, name ASC;`;
     }
     addColumn(table: string): string {
-        return unsupported("SQLite", "adding a column");
+        // the tree opens this as a template for the user to finish
+        return `ALTER TABLE ${table} ADD COLUMN [column] TEXT;`;
     }
     showColumns(database: string, table: string): string {
         return `PRAGMA table_info(${table})`;
@@ -33,7 +36,7 @@ export class SqliTeDialect extends SqlDialect{
         return unsupported("SQLite", "creating a user");
     }
     showTriggers(database: string): string {
-        return unsupported("SQLite", "listing triggers");
+        return `SELECT name, tbl_name FROM sqlite_master WHERE type='trigger' ORDER BY name;`;
     }
     showProcedures(database: string): string {
         return unsupported("SQLite", "listing procedures");
@@ -45,7 +48,7 @@ export class SqliTeDialect extends SqlDialect{
         return `SELECT * FROM ${table} LIMIT ${pageSize};`;
     }
     countSql(database: string, table: string): string {
-        return unsupported("SQLite", "counting rows");
+        return `SELECT count(*) FROM ${table};`;
     }
     createDatabase(database: string): string {
         return unsupported("SQLite", "creating a database");
@@ -69,7 +72,7 @@ export class SqliTeDialect extends SqlDialect{
         return unsupported("SQLite", "reading a function definition");
     }
     showTriggerSource(database: string, name: string): string {
-        return unsupported("SQLite", "reading a trigger definition");
+        return `SELECT sql AS "Create Trigger" FROM sqlite_master where name='${name}' and type='trigger';`;
     }
     tableTemplate(): string {
         return `CREATE TABLE [name](  
