@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig } from "axios";
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
+import { buildEsRequest } from "./esRequest";
 import { EsIndexGroup } from "@/model/es/model/esIndexGroupNode";
 import { Console } from "@/common/Console";
 
@@ -42,23 +43,7 @@ export class EsConnection extends NoTransactionConnection {
             // results are only delivered through the callback, there is no streaming path
             return;
         }
-        const splitIndex = sql.indexOf('\n')
-        let [type, path] = (splitIndex == -1 ? sql : sql.substring(0, splitIndex)).split(' ')
-        if (path?.charAt(0) != "/") {
-            path = "/" + path
-        }
-        const body = splitIndex == -1 ? null : sql.substring(splitIndex + 1) + "\n"
-
-        let config: AxiosRequestConfig = {
-            method: type,
-            url: `${this.url}${path}`,
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            timeout: this.opt.connectTimeout || 2000,
-            responseType: 'json',
-            data: body
-        };
+        const { config, path } = buildEsRequest(sql, this.url, this.opt.connectTimeout);
 
         this.bindAuth(config);
 

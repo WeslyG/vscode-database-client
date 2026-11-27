@@ -1,0 +1,22 @@
+{"index":{"_index":"products","_id":"1"}}
+{"sku":"KB-001","name":"Mechanical keyboard","brand":"Keychron","category":"peripherals","price":129.0,"stock":42,"in_stock":true,"tags":["keyboard","usb-c"],"created_at":"2026-01-12T10:00:00Z"}
+{"index":{"_index":"products","_id":"2"}}
+{"sku":"MS-002","name":"Wireless mouse","brand":"Logitech","category":"peripherals","price":59.9,"stock":0,"in_stock":false,"tags":["mouse","wireless"],"created_at":"2026-02-03T09:30:00Z"}
+{"index":{"_index":"products","_id":"3"}}
+{"sku":"MN-003","name":"27 inch monitor","brand":"Dell","category":"displays","price":349.0,"stock":11,"in_stock":true,"tags":["monitor","4k"],"created_at":"2026-02-18T14:15:00Z"}
+{"index":{"_index":"products","_id":"4"}}
+{"sku":"HB-004","name":"USB-C hub","brand":"Anker","category":"accessories","price":49.5,"stock":120,"in_stock":true,"tags":["usb-c","hub"],"created_at":"2026-03-01T08:45:00Z"}
+{"index":{"_index":"products","_id":"5"}}
+{"sku":"CH-005","name":"Ergonomic chair","brand":"Herman Miller","category":"furniture","price":1290.0,"stock":3,"in_stock":true,"tags":["chair","ergonomic"],"created_at":"2026-03-09T16:20:00Z"}
+{"index":{"_index":"products","_id":"6"}}
+{"sku":"LP-006","name":"Laptop stand","brand":"Rain Design","category":"accessories","price":79.0,"stock":0,"in_stock":false,"tags":["stand","aluminium"],"created_at":"2026-03-15T11:05:00Z"}
+{"index":{"_index":"orders","_id":"A-1001"}}
+{"order_id":"A-1001","customer":"acme","status":"paid","total":188.9,"items":2,"country":"DE","created_at":"2026-03-16T09:12:00Z"}
+{"index":{"_index":"orders","_id":"A-1002"}}
+{"order_id":"A-1002","customer":"globex","status":"shipped","total":349.0,"items":1,"country":"FR","created_at":"2026-03-16T13:40:00Z"}
+{"index":{"_index":"orders","_id":"A-1003"}}
+{"order_id":"A-1003","customer":"initech","status":"pending","total":1290.0,"items":1,"country":"NL","created_at":"2026-03-17T07:25:00Z"}
+{"index":{"_index":"orders","_id":"A-1004"}}
+{"order_id":"A-1004","customer":"umbrella","status":"refunded","total":59.9,"items":1,"country":"DE","created_at":"2026-03-17T18:02:00Z"}
+{"index":{"_index":"orders","_id":"A-1005"}}
+{"order_id":"A-1005","customer":"acme","status":"paid","total":228.5,"items":3,"country":"PL","created_at":"2026-03-18T10:55:00Z"}
