@@ -8,7 +8,7 @@ import { Util } from '@/common/util';
 import * as vscode from 'vscode';
 import { resolvePrivateKey } from '../sshConfigResolver';
 
-export class ForwardInfo {
+class ForwardInfo {
     id!: string;
     name!: string;
     localHost!: string;

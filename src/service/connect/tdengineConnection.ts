@@ -10,7 +10,7 @@ interface TDengineClientLike {
     close?(): void;
 }
 
-export interface TDengineConfig {
+interface TDengineConfig {
     url: string;
     dsn: string;
     host: string;

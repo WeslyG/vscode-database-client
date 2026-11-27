@@ -19,7 +19,7 @@ import { IConnection, queryCallback } from "./connection";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
-export interface KafkaReadOptions {
+interface KafkaReadOptions {
     topic: string;
     partition?: number;
     startMode: KafkaReadStartMode;
@@ -28,7 +28,7 @@ export interface KafkaReadOptions {
     timeoutMs?: number;
 }
 
-export interface KafkaMessageRow {
+interface KafkaMessageRow {
     topic: string;
     partition: number;
     offset: string;
@@ -38,7 +38,7 @@ export interface KafkaMessageRow {
     headers: { [key: string]: string };
 }
 
-export interface KafkaSendOptions {
+interface KafkaSendOptions {
     topic: string;
     partition?: number;
     key?: string;

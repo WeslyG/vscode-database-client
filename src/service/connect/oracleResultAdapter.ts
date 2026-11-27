@@ -7,14 +7,14 @@ export interface OracleExecuteResult {
     rowsAffected?: number;
 }
 
-export interface OracleColumnMetadata {
+interface OracleColumnMetadata {
     name: string;
     dbTypeName?: string;
     byteSize?: number;
     nullable?: boolean;
 }
 
-export interface AdaptedOracleResult {
+interface AdaptedOracleResult {
     results: Row[] | { affectedRows: number };
     fields: FieldInfo[];
 }
@@ -33,7 +33,7 @@ export function adaptOracleResult(result: OracleExecuteResult): AdaptedOracleRes
     };
 }
 
-export function adaptOracleFields(metaData: OracleColumnMetadata[]): FieldInfo[] {
+function adaptOracleFields(metaData: OracleColumnMetadata[]): FieldInfo[] {
     return metaData.map((column) => ({
         catalog: "",
         db: "",

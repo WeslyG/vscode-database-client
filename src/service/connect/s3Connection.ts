@@ -52,20 +52,20 @@ interface S3SendResult {
     ContentLength?: number;
 }
 
-export interface S3ClientLike {
+interface S3ClientLike {
     send(command: object): Promise<S3SendResult>;
     destroy?(): void;
 }
 
-export type S3ClientFactory = (config: S3ClientConfig) => S3ClientLike;
-export type S3Presigner = (client: S3ClientLike, command: object, options: { expiresIn: number }) => Promise<string>;
+type S3ClientFactory = (config: S3ClientConfig) => S3ClientLike;
+type S3Presigner = (client: S3ClientLike, command: object, options: { expiresIn: number }) => Promise<string>;
 
-export interface S3BucketSummary {
+interface S3BucketSummary {
     name: string;
     creationDate?: Date;
 }
 
-export interface S3PrefixSummary {
+interface S3PrefixSummary {
     prefix: string;
     name: string;
 }

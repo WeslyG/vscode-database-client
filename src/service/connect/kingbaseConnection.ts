@@ -14,7 +14,7 @@ interface KingbaseResult {
 
 type KingbaseQueryResult = KingbaseResult | KingbaseResult[];
 
-export interface KingbaseClientLike {
+interface KingbaseClientLike {
     connect(callback: (err: Error | null) => void): void;
     query(sql: string, callback: (err: Error | null, res: KingbaseQueryResult) => void): unknown;
     query(sql: string, values: unknown, callback: (err: Error | null, res: KingbaseQueryResult) => void): unknown;
@@ -22,7 +22,7 @@ export interface KingbaseClientLike {
     on(event: string, listener: (...args: unknown[]) => void): unknown;
 }
 
-export interface KingbaseClientConfig {
+interface KingbaseClientConfig {
     host: string;
     port: number;
     user: string;

@@ -3,7 +3,7 @@ import { FieldInfo } from "@/common/typeDef";
 import { EventEmitter } from "events";
 import { IConnection, Row, queryCallback } from "./connection";
 
-export interface ClickHouseConfig {
+interface ClickHouseConfig {
     url: string;
     username: string;
     password: string;

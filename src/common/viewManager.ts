@@ -5,7 +5,7 @@ import { WebviewPanel } from "vscode"
 import { Console } from "./Console"
 import { EventEmitter } from 'events'
 
-export class ViewOption {
+class ViewOption {
     public iconPath?:  string|vscode.Uri | { light: vscode.Uri; dark: vscode.Uri };
     public path!: string;
     public title!: string;

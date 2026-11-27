@@ -40,7 +40,7 @@ interface SaveModifyMessage {
     statements?: Array<{ sql: string; values?: unknown[] }>;
 }
 
-export class QueryParam<T> {
+class QueryParam<T> {
     public connection!: Node;
     public singlePage?: boolean;
     public type!: MessageType;

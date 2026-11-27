@@ -4,7 +4,7 @@ import { IConnection, queryCallback } from "./connection";
 
 const zookeeper = require("node-zookeeper-client");
 
-export interface ZooKeeperConfig {
+interface ZooKeeperConfig {
     connectionString: string;
     rootPath: string;
     authScheme: string;
@@ -13,7 +13,7 @@ export interface ZooKeeperConfig {
     requestTimeout: number;
 }
 
-export interface ZooKeeperClientOptions {
+interface ZooKeeperClientOptions {
     sessionTimeout: number;
     spinDelay: number;
     retries: number;
@@ -22,7 +22,7 @@ export interface ZooKeeperClientOptions {
 /**
  * The client object as used here; node-zookeeper-client ships without declarations.
  */
-export interface ZooKeeperClientLike {
+interface ZooKeeperClientLike {
     addAuthInfo(scheme: string, auth: Buffer): void;
     on(event: string, listener: () => void): void;
     once(event: string, listener: () => void): void;
@@ -34,7 +34,7 @@ export interface ZooKeeperClientLike {
     exists(path: string, callback: (error: Error | null, stat: unknown) => void): void;
 }
 
-export type ZooKeeperClientFactory = (connectionString: string, options: ZooKeeperClientOptions) => ZooKeeperClientLike;
+type ZooKeeperClientFactory = (connectionString: string, options: ZooKeeperClientOptions) => ZooKeeperClientLike;
 
 function parseNumber(value: unknown, defaultValue: number): number {
     const parsed = parseInt(String(value == null || value === "" ? defaultValue : value), 10);

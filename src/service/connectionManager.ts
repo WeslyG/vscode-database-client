@@ -37,7 +37,7 @@ interface ConnectionWrapper {
     schema?: string
 }
 
-export interface GetRequest {
+interface GetRequest {
     retryCount?: number;
     sessionId?: string;
 }

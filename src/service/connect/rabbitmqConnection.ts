@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from "axios";
 import { Node } from "@/model/interface/node";
 import { IConnection, queryCallback } from "./connection";
 
-export interface RabbitMQMessage {
+interface RabbitMQMessage {
     payload: string;
     payload_bytes: number;
     exchange: string;
@@ -11,7 +11,7 @@ export interface RabbitMQMessage {
     properties: Record<string, unknown>;
 }
 
-export interface RabbitMQPublishOptions {
+interface RabbitMQPublishOptions {
     queue?: string;
     exchange?: string;
     routingKey?: string;

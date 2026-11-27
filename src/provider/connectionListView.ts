@@ -13,7 +13,7 @@ import { Console } from "@/common/Console";
 import { errorText } from "./errorText";
 
 /** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
-export interface ListRow {
+interface ListRow {
     uid: string;
     label: string;
     description?: string;

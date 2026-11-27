@@ -7,7 +7,7 @@ import { Node } from "@/model/interface/node";
  * extension state, which is a plain JSON file every process running as the user can
  * read. One entry per connection keeps the keychain list short.
  */
-export interface ConnectionSecret {
+interface ConnectionSecret {
     password?: string;
     sshPassword?: string;
     sshPassphrase?: string;

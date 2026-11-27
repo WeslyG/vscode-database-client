@@ -17,7 +17,7 @@ interface FtpClientOptions {
     pasvTimeout?: number;
 }
 
-export interface FtpClientLike {
+interface FtpClientLike {
     connect(options: FtpClientOptions): void;
     on(event: "ready", listener: () => void): void;
     on(event: "error", listener: (err: Error) => void): void;

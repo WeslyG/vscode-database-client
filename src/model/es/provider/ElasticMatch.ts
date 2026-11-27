@@ -1,7 +1,7 @@
 import { parse } from 'comment-json';
 import * as vscode from 'vscode';
 
-export class ElasticItem {
+class ElasticItem {
     public Range!: vscode.Range
     public Text!: string
     public obj?: unknown

@@ -1,4 +1,4 @@
-export type SqlScriptMode = "default" | "kingbase" | "dameng";
+type SqlScriptMode = "default" | "kingbase" | "dameng";
 
 export function parseSqlScriptBatches(sql: string, mode: SqlScriptMode = "default"): string[] {
     const batches: string[] = [];

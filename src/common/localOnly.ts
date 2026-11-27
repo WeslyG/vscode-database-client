@@ -13,7 +13,7 @@ import axios from "axios";
  * site, a future merge, a bundled dependency), it is rejected before it hits
  * the network.
  */
-export const BLOCKED_CLOUD_HOSTS = ["airdb.lingyun.net", "lingyun.net"];
+const BLOCKED_CLOUD_HOSTS = ["airdb.lingyun.net", "lingyun.net"];
 
 export function installLocalOnlyGuard(): void {
     axios.interceptors.request.use((config) => {

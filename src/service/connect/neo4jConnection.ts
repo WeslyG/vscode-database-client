@@ -3,7 +3,7 @@ import { FieldInfo } from "@/common/typeDef";
 import { Node } from "@/model/interface/node";
 import { IConnection, Row, queryCallback } from "./connection";
 
-export interface Neo4jConfig {
+interface Neo4jConfig {
     uri: string;
     user: string;
     password: string;
@@ -70,7 +70,7 @@ interface Neo4jDriverOptions {
     maxTransactionRetryTime: number;
 }
 
-export type Neo4jDriverFactory = (uri: string, auth: unknown, options: Neo4jDriverOptions) => Neo4jDriverLike;
+type Neo4jDriverFactory = (uri: string, auth: unknown, options: Neo4jDriverOptions) => Neo4jDriverLike;
 
 const DATABASE_CYPHER = "SHOW DATABASES YIELD name RETURN name ORDER BY name";
 const LABEL_CYPHER = "CALL db.labels() YIELD label RETURN label ORDER BY label";

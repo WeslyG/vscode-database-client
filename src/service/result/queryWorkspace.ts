@@ -25,7 +25,7 @@ interface ExportMessage {
     option: ExportContext;
 }
 
-export interface QueryWorkspaceMessage {
+interface QueryWorkspaceMessage {
     type: MessageType | string;
     content: object;
 }

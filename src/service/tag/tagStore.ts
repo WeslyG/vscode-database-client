@@ -7,13 +7,13 @@ import { Console } from "@/common/Console";
  * values so a tag stays readable in light and dark themes, and so the webview can
  * paint the same swatch through the --vscode-charts-* variables.
  */
-export interface Tag {
+interface Tag {
     id: string;
     name: string;
     color: string;
 }
 
-export const TAG_STATE_KEY = "dbclient.tags";
+const TAG_STATE_KEY = "dbclient.tags";
 
 /** The palette offered when a tag is created. */
 export const TAG_COLORS: string[] = [

@@ -5,7 +5,7 @@ import { Global } from "./global";
 import { ConfigKey } from "./constants";
 
 /** How much of its own work AirDB writes to the output channel. */
-export type LogLevel = "off" | "error" | "info" | "debug";
+type LogLevel = "off" | "error" | "info" | "debug";
 
 const LEVEL_ORDER: Record<LogLevel, number> = { off: 0, error: 1, info: 2, debug: 3 };
 

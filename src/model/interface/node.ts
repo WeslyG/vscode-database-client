@@ -18,7 +18,7 @@ import { NodeUtil } from "../nodeUtil"
 import { CopyAble } from "./copyAble"
 import { SSHConfig } from "./sshConfig"
 
-export interface SwitchOpt {
+interface SwitchOpt {
     withSchema?: boolean;
     schema?: string;
 }
@@ -433,7 +433,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     }
 
 }
-export class IndentCommand {
+class IndentCommand {
     command!: CommandKey;
     refresh?: boolean;
     connectionKey?: string;

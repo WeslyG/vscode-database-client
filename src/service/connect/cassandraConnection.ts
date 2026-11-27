@@ -7,7 +7,7 @@ import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
 import { splitStatements } from "@/common/sqlStatements";
 
-export type CassandraClientFactory = (options: ClientOptions) => Client;
+type CassandraClientFactory = (options: ClientOptions) => Client;
 
 const DEFAULT_PORT = 9042;
 const DEFAULT_LOCAL_DATA_CENTER = "datacenter1";

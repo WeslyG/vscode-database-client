@@ -1,7 +1,7 @@
 import { Global } from "@/common/global";
 import type { KingbaseDriverLike } from "./kingbaseConnection";
 
-export type RuntimeRequire = (id: string) => unknown;
+type RuntimeRequire = (id: string) => unknown;
 
 export const KINGBASE_DRIVER_RELATIVE_PATH = [
     "resources",

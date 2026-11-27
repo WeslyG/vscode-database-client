@@ -7,7 +7,7 @@ export interface DamengExecuteResult {
     rowsAffected?: number;
 }
 
-export interface DamengColumnMetadata {
+interface DamengColumnMetadata {
     name?: string;
     columnName?: string;
     dbTypeName?: string;
@@ -16,7 +16,7 @@ export interface DamengColumnMetadata {
     nullable?: boolean;
 }
 
-export interface AdaptedDamengResult {
+interface AdaptedDamengResult {
     results: Row[] | { affectedRows: number };
     fields: FieldInfo[];
 }
@@ -35,7 +35,7 @@ export function adaptDamengResult(result: DamengExecuteResult): AdaptedDamengRes
     };
 }
 
-export function adaptDamengFields(metaData: DamengColumnMetadata[]): FieldInfo[] {
+function adaptDamengFields(metaData: DamengColumnMetadata[]): FieldInfo[] {
     return metaData.map((column) => {
         const name = column.name || column.columnName || "";
         return {
