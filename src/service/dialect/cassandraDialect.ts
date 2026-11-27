@@ -180,7 +180,15 @@ export class CassandraDialect extends SqlDialect {
     }
 
     private identifier(name: string): string {
-        return `"${String(name || "").replace(/"/g, '""')}"`;
+        const raw = String(name || "");
+        // TableNode hands over names it has already quoted (wrap), while the dialect tests
+        // pass them raw. Quoting an already quoted name gave """demo"""."""customers""",
+        // which CQL reads as a keyspace literally named '"demo"': a plain select on a table
+        // came back as "keyspace does not exist".
+        if (/^".*"$/.test(raw)) {
+            return raw;
+        }
+        return `"${raw.replace(/"/g, '""')}"`;
     }
 
     private literal(value: string): string {

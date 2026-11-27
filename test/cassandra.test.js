@@ -82,6 +82,10 @@ assert.match(dialect.showColumns("ks", "events"), /kind AS "key"/);
 assert.match(dialect.showColumns("ks", "events"), /type AS "simpleType"/);
 assert.match(dialect.showViews("ks"), /system_schema\.views/i);
 assert.strictEqual(dialect.buildPageSql("ks", "events", 100), 'SELECT * FROM "ks"."events" LIMIT 100;');
+// TableNode hands over names it has already wrapped. Quoting those again produced
+// SELECT * FROM """demo"""."""customers""", and CQL read the keyspace as '"demo"'.
+assert.strictEqual(dialect.buildPageSql('"demo"', '"customers"', 100), 'SELECT * FROM "demo"."customers" LIMIT 100;');
+assert.strictEqual(dialect.countSql('"demo"', '"customers"'), 'SELECT count(*) FROM "demo"."customers";');
 assert.strictEqual(dialect.countSql("ks", "events"), 'SELECT count(*) FROM "ks"."events";');
 assert.strictEqual(dialect.createDatabase("ks"), "CREATE KEYSPACE \"ks\" WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};");
 assert.match(dialect.tableTemplate(), /PRIMARY KEY \(id\)/);

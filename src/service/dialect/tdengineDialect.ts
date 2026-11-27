@@ -161,7 +161,12 @@ ORDER BY col_name;`;
     }
 
     private quoteIdentifier(identifier: string): string {
-        return `\`${String(identifier || "").replace(/`/g, "``")}\``;
+        const raw = String(identifier || "");
+        // callers hand over names that TableNode has already wrapped, the tests pass them raw
+        if (/^`.*`$/.test(raw)) {
+            return raw;
+        }
+        return `\`${raw.replace(/`/g, "``")}\``;
     }
 
     private quoteLiteral(value: string): string {

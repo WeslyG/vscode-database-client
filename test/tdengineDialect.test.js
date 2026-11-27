@@ -21,6 +21,8 @@ assert.match(dialect.showColumns("meters", "d1001"), /information_schema\.ins_co
 assert.match(dialect.showColumns("meters", "d1001"), /col_name AS name/);
 assert.match(dialect.showColumns("meters", "d1001"), /table_name = 'd1001'/);
 assert.strictEqual(dialect.buildPageSql("meters", "d1001", 100), "SELECT * FROM `meters`.`d1001` LIMIT 100;");
+// TableNode passes names it has already wrapped; quoting them again would double the quotes
+assert.strictEqual(dialect.buildPageSql("`meters`", "`d1001`", 100), "SELECT * FROM `meters`.`d1001` LIMIT 100;");
 assert.strictEqual(dialect.countSql("meters", "d1001"), "SELECT COUNT(*) FROM `meters`.`d1001`;");
 assert.strictEqual(dialect.createDatabase("my`db"), "CREATE DATABASE `my``db`");
 assert.strictEqual(dialect.showTableSource("meters", "d1001"), "SHOW CREATE TABLE `meters`.`d1001`;");
