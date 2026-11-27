@@ -120,6 +120,12 @@ types and presses keys; `test/connectionListFlow.test.js` wires the real provide
 real component over a real SQLite file. The plan and the manual checklist are in
 `docs/superpowers/plans/2026-11-27-connection-list-ui-testing.md`.
 
+`tsconfig.json` runs with `strict: true`. There is no `any` in `src/`, and no
+`@ts-ignore`/`@ts-expect-error`: a value whose shape is genuinely unknown (a driver row, a
+webview message) is typed `unknown` and narrowed where it is used. The webview `.vue` files
+are plain JS and are not type-checked; their contract with the extension is the message
+protocol in `src/provider/`.
+
 Rules of thumb:
 
 - a bug found in the field gets a test that fails without the fix;

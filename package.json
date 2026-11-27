@@ -715,8 +715,7 @@
         "lint": "oxlint src",
         "typecheck": "tsc --noEmit",
         "check": "npm run lint && npm run typecheck && npm test",
-        "test": "node test/run.js",
-        "check:strict": "tsc -p tsconfig.strict.json --noEmit"
+        "test": "node test/run.js"
     },
     "devDependencies": {
         "@antv/g2": "^4.0.9",
