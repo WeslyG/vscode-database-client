@@ -718,7 +718,7 @@
         "test": "node test/run.js"
     },
     "devDependencies": {
-        "@antv/g2": "^4.0.9",
+        "@antv/g2": "^5.4.8",
         "@types/ioredis": "^4.22.0",
         "@types/node": "^22.20.7",
         "@types/pg": "^8.23.1",
@@ -769,7 +769,6 @@
         "dmdb": "^1.0.52452",
         "duckdb": "^1.4.4",
         "element-plus": "^2.14.3",
-        "g2": "^2.3.13",
         "ioredis": "^6.1.0",
         "json-format-highlight": "^1.0.4",
         "kafkajs": "^2.2.4",

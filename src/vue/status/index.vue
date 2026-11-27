@@ -66,8 +66,18 @@ export default {
         autoFit: true,
         height: 300,
       });
-      chart.data(data);
-      chart.line().position("now*value").color("type").size(2);
+      // g2 5 replaced the chainable grammar (chart.data().line().position()) with a
+      // declarative spec: the mark is described, not called
+      chart.options({
+        type: "view",
+        data,
+        children: [
+          {
+            type: "line",
+            encode: { x: "now", y: "value", color: "type", size: 2 },
+          },
+        ],
+      });
       chart.render();
       return chart;
     }
