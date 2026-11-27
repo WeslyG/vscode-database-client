@@ -74,6 +74,9 @@ async function run() {
         c: { name: "analytics", host: "db.internal", port: "5432", dbType: "PostgreSQL", disable: false },
         // never opened: not expandable, so a click has to open it
         d: { name: "warehouse", host: "db.internal", port: "3307", dbType: "MySQL" },
+        // a host that carries its own port and has none of its own: Elasticsearch and S3 are
+        // saved like this, and the row used to read "127.0.0.1:9200:null"
+        e: { name: "search", host: "127.0.0.1:9200", port: null, dbType: "ElasticSearch", disable: false },
     });
 
     // the provider reads the tree through DbTreeDataProvider.instances
@@ -98,8 +101,10 @@ async function run() {
     assert.ok(Array.isArray(state.tags) && state.tags.length === 2, "tags are sent once for the whole list");
 
     const rows = last(view, "rows").rows;
-    assert.strictEqual(rows.length, 4);
-    assert.deepStrictEqual(rows.map((row) => row.label), ["analytics", "shop-mongo", "shop-mysql", "warehouse"], "sorted by name");
+    assert.strictEqual(rows.length, 5);
+    assert.deepStrictEqual(rows.map((row) => row.label), ["analytics", "search", "shop-mongo", "shop-mysql", "warehouse"], "sorted by name");
+    const search = rows.find((row) => row.label === "search");
+    assert.strictEqual(search.description, "127.0.0.1:9200", "a host that has its own port is not given a second one");
     const closed = rows.find((row) => row.label === "warehouse");
     assert.strictEqual(closed.clickCommand, "dbclient.connection.open", "a closed connection opens on click");
     assert.strictEqual(closed.collapsible, false);
@@ -121,7 +126,7 @@ async function run() {
     assert.strictEqual(empty.length, 1, "an empty result is one info row");
     assert.match(empty[0].label, /Nothing matches/, "and it says why");
     await send(view, { type: "filter", text: "" });
-    assert.strictEqual(last(view, "rows").rows.length, 4);
+    assert.strictEqual(last(view, "rows").rows.length, 5);
 
     // --- sort
     await send(view, { type: "sort", mode: "type" });
