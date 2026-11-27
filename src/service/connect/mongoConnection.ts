@@ -1,14 +1,13 @@
 import { Node } from "@/model/interface/node";
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { NoTransactionConnection, Row, queryCallback } from "./connection";
 
-export class MongoConnection extends IConnection {
-    private conneted!: boolean;
+export class MongoConnection extends NoTransactionConnection {
     private client!: MongoClient;
     private option: MongoClientOptions;
     constructor(private node: Node) {
-        super()
+        super("MongoDB")
         // driver 7 renamed the ssl* options to tls* and takes a single key file instead of
         // a certificate plus a key; the old names are gone, not deprecated
         this.option = {
@@ -35,7 +34,7 @@ export class MongoConnection extends IConnection {
         this.client = new MongoClient(url, this.option);
         this.client.connect().then(
           () => {
-            this.conneted = true;
+            this.connected = true;
             callback(null)
           },
           (err: Error) => callback(err)
@@ -48,21 +47,10 @@ export class MongoConnection extends IConnection {
     }
 
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-    }
-    rollback(): void {
-    }
-    commit(): void {
-    }
     end(): void {
-        this.conneted = false;
+        this.connected = false;
         void this.client?.close();
     }
-    isAlive(): boolean {
-        // isConnected() was removed in driver 5; the flag is set by connect() and end()
-        return this.conneted;
-    }
-
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
     async query(sql: string, values?: unknown, callback?: queryCallback) {

@@ -32,7 +32,6 @@ function fieldsFromRows(rows: Row[]): FieldInfo[] {
 export class DuckDBConnection extends IConnection {
     private db!: DuckDbDatabaseLike;
     private connection!: DuckDbConnectionLike;
-    private connected = false;
 
     constructor(private node: Node, private databaseFactory: DuckDbFactory = createDuckDbDatabase) {
         super();
@@ -85,7 +84,17 @@ export class DuckDBConnection extends IConnection {
     }
 
     beginTransaction(callback: (err: Error | null) => void): void {
-        callback(null);
+        // duckdb keeps the transaction on the connection object, not as a statement
+        if (!this.connection) {
+            callback(new Error("DuckDB is not connected."));
+            return;
+        }
+        try {
+            this.connection.run("BEGIN");
+            callback(null);
+        } catch (error) {
+            callback(error instanceof Error ? error : new Error(String(error)));
+        }
     }
 
     rollback(): void {
@@ -102,7 +111,4 @@ export class DuckDBConnection extends IConnection {
         if (this.db && this.db.close) this.db.close();
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 }

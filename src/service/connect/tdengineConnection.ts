@@ -210,7 +210,6 @@ function shouldUseRowsQuery(sql: string): boolean {
 
 export class TDengineConnection extends IConnection {
     public client!: TDengineClientLike;
-    private connected = false;
     private requestId = 1;
 
     constructor(private node: Node, private clientFactory: TDengineClientFactory = createDefaultTDengineClient) {

@@ -1,6 +1,6 @@
 import EventEmitter = require("events");
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 
 const zookeeper = require("node-zookeeper-client");
 
@@ -83,16 +83,15 @@ export function createZooKeeperConfig(node: Node): ZooKeeperConfig {
     };
 }
 
-export class ZooKeeperConnection extends IConnection {
+export class ZooKeeperConnection extends NoTransactionConnection {
     private readonly config: ZooKeeperConfig;
     private readonly client: ZooKeeperClientLike;
-    private connected = false;
 
     constructor(
         private node: Node,
         private clientFactory: ZooKeeperClientFactory = (connectionString, options) => zookeeper.createClient(connectionString, options)
     ) {
-        super();
+        super("ZooKeeper");
         this.config = createZooKeeperConfig(node);
         this.client = this.clientFactory(this.config.connectionString, {
             sessionTimeout: this.config.connectTimeout,
@@ -156,16 +155,6 @@ export class ZooKeeperConnection extends IConnection {
         this.client.once("authenticationFailed", onAuthFailed);
         this.client.once("expired", onExpired);
         this.client.connect();
-    }
-
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(new Error("ZooKeeper connection does not support transactions."));
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
     }
 
     end(): void {

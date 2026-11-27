@@ -1,5 +1,5 @@
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 import * as fs from "fs";
 import Redis from "ioredis";
 import type { RedisOptions } from "ioredis";
@@ -13,11 +13,10 @@ interface RedisCommandSender {
     call(command: string, ...args: string[]): Promise<unknown>;
 }
 
-export class RedisConnection extends IConnection {
-    private conneted!: boolean;
+export class RedisConnection extends NoTransactionConnection {
     private client: Redis;
     constructor(node: Node) {
-        super()
+        super("Redis")
         let config = {
             port: node.port,
             host: node.host,
@@ -78,7 +77,7 @@ export class RedisConnection extends IConnection {
         this.client.ping().then(
             () => {
                 if (timeout) {
-                    this.conneted = true;
+                    this.connected = true;
                     timeout = false;
                     callback(null)
                 }
@@ -90,12 +89,6 @@ export class RedisConnection extends IConnection {
                 }
             }
         )
-    }
-    beginTransaction(callback: (err: Error | null) => void): void {
-    }
-    rollback(): void {
-    }
-    commit(): void {
     }
     /**
      * The result grid draws rows of named cells, while Redis answers with whatever the
@@ -115,13 +108,10 @@ export class RedisConnection extends IConnection {
 
     end(): void {
         // the driver holds the socket open, so a closed connection has to say so
-        this.conneted = false;
+        this.connected = false;
         this.client?.quit().catch(() => {
             // already gone; nothing to report
         });
-    }
-    isAlive(): boolean {
-        return this.conneted;
     }
 
 }

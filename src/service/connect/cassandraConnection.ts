@@ -92,7 +92,6 @@ function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
 
 export class CassandraConnection extends IConnection {
     public client: Client | null = null;
-    private connected = false;
     private requestTimeout: number;
 
     constructor(private node: Node, private clientFactory: CassandraClientFactory = createDefaultClient) {

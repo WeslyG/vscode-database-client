@@ -6,7 +6,6 @@ import * as vscode from "vscode";
 
 export class SqliteConnection extends IConnection {
     private sqlite: SQLite;
-    private conneted!: boolean;
     constructor(node: Node) {
         super()
         this.sqlite = new SQLite(node.dbPath || "");
@@ -51,7 +50,7 @@ export class SqliteConnection extends IConnection {
             return;
         }
         callback(null)
-        this.conneted = true;
+        this.connected = true;
     }
     beginTransaction(callback: (err: Error | null) => void): void {
         try {
@@ -68,11 +67,8 @@ export class SqliteConnection extends IConnection {
         this.sqlite.commit()
     }
     end(): void {
-        this.conneted = false;
+        this.connected = false;
         this.sqlite.close()
-    }
-    isAlive(): boolean {
-        return this.conneted;
     }
 
 }

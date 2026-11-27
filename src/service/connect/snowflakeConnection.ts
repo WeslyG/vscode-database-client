@@ -1,7 +1,7 @@
 import { Node } from "@/model/interface/node";
 import * as snowflake from "snowflake-sdk";
 import { EventEmitter } from "events";
-import { IConnection, Row, queryCallback } from "./connection";
+import { Row, StatementTransactionConnection, queryCallback } from "./connection";
 
 type SnowflakeStatement = snowflake.RowStatement | snowflake.FileAndStageBindStatement;
 
@@ -11,9 +11,8 @@ interface SnowflakeStatementLike {
     getNumRows?: () => number;
 }
 
-export class SnowflakeConnection extends IConnection {
+export class SnowflakeConnection extends StatementTransactionConnection {
     private client: snowflake.Connection;
-    private connected = false;
 
     constructor(node: Node) {
         super();
@@ -118,18 +117,6 @@ export class SnowflakeConnection extends IConnection {
             this.connected = !err;
             callback(err ?? null);
         });
-    }
-
-    async beginTransaction(callback: (err: Error | null) => void) {
-        this.query("BEGIN", callback);
-    }
-
-    async rollback() {
-        this.query("ROLLBACK", () => undefined);
-    }
-
-    async commit() {
-        this.query("COMMIT", () => undefined);
     }
 
     end(): void {

@@ -11,6 +11,8 @@ export type Row = Record<string, unknown>;
 export abstract class IConnection {
     public dumpMode: boolean = false;
     public dead: boolean = false;
+    /** Set by connect(), cleared by end(); the default isAlive() reads it. */
+    public connected: boolean = false;
     abstract query(sql: string, callback?: queryCallback): void | EventEmitter;
     abstract query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
     abstract connect(callback: (err: Error | null) => void): void;
@@ -18,7 +20,13 @@ export abstract class IConnection {
     abstract rollback(): void;
     abstract commit(): void;
     abstract end(): void;
-    abstract isAlive(): boolean;
+    /**
+     * Most connectors only need the flag, and a connector whose driver can say more
+     * (a pool state, a socket check) overrides this with super.isAlive() && ...
+     */
+    isAlive(): boolean {
+        return !this.dead && this.connected;
+    }
     convertToDump(row: Row): Row {
         for (const key in row) {
             const element = row[key];
@@ -42,3 +50,63 @@ export abstract class IConnection {
 export type queryCallback = (err: Error | null, results?: unknown, fields?: FieldInfo[], total?: number) => void;
 
 
+
+/**
+ * Connectors whose engine has no transactions at all. Asking for one is an error rather than
+ * a silent no-op: a batch that cannot be rolled back would apply half of the user's edits,
+ * and before this class existed the call simply never answered, leaving the promise pending.
+ */
+export abstract class NoTransactionConnection extends IConnection {
+    constructor(readonly engineName: string) {
+        super();
+    }
+
+    beginTransaction(callback: (err: Error | null) => void): void {
+        callback(new Error(`${this.engineName} connection does not support transactions.`));
+    }
+
+    rollback(): void {
+        // nothing was opened
+    }
+
+    commit(): void {
+        // nothing to commit
+    }
+}
+
+/**
+ * Connectors that can run a batch but cannot undo it. The calls are accepted so that
+ * multi-statement editors keep working; the statements run one by one.
+ */
+export abstract class NonAtomicTransactionConnection extends IConnection {
+    beginTransaction(callback: (err: Error | null) => void): void {
+        callback(null);
+    }
+
+    rollback(): void {
+        // the statements already ran; there is nothing to roll back
+    }
+
+    commit(): void {
+        // nothing to commit
+    }
+}
+
+/**
+ * Connectors that speak the transaction as ordinary statements: BEGIN, COMMIT, ROLLBACK.
+ * The three subclasses that share this (postgres, kingbase, snowflake) used to spell the
+ * same three lines out on their own.
+ */
+export abstract class StatementTransactionConnection extends IConnection {
+    beginTransaction(callback: (err: Error | null) => void): void {
+        this.query("BEGIN", callback);
+    }
+
+    rollback(): void {
+        this.query("ROLLBACK", () => undefined);
+    }
+
+    commit(): void {
+        this.query("COMMIT", () => undefined);
+    }
+}

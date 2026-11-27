@@ -1,7 +1,7 @@
 import EventEmitter = require("events");
 import { FieldInfo } from "@/common/typeDef";
 import { Node } from "@/model/interface/node";
-import { IConnection, Row, queryCallback } from "./connection";
+import { NonAtomicTransactionConnection, Row, queryCallback } from "./connection";
 
 interface Neo4jConfig {
     uri: string;
@@ -250,10 +250,9 @@ function firstValue(row: Row): unknown {
     return key == null ? null : row[key];
 }
 
-export class Neo4jConnection extends IConnection {
+export class Neo4jConnection extends NonAtomicTransactionConnection {
     private config: Neo4jConfig;
     private driver: Neo4jDriverLike;
-    private connected = false;
 
     constructor(
         private node: Node,
@@ -300,16 +299,6 @@ export class Neo4jConnection extends IConnection {
             .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(null);
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
-    }
-
     end(): void {
         this.connected = false;
         if (this.driver && typeof this.driver.close === "function") {
@@ -317,9 +306,6 @@ export class Neo4jConnection extends IConnection {
         }
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 
     async listDatabases(): Promise<string[]> {
         try {

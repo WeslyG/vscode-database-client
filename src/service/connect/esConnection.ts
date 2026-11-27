@@ -1,7 +1,7 @@
 import axios, { AxiosRequestConfig } from "axios";
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { NoTransactionConnection, Row, queryCallback } from "./connection";
 import { EsIndexGroup } from "@/model/es/model/esIndexGroupNode";
 import { Console } from "@/common/Console";
 
@@ -21,12 +21,11 @@ interface EsSearchResponse {
     };
 }
 
-export class EsConnection extends IConnection {
+export class EsConnection extends NoTransactionConnection {
 
     private url: string;
-    private conneted!: boolean;
     constructor(private opt: Node) {
-        super()
+        super("Elasticsearch")
         this.url = opt.esUrl || opt.host
         if (!this.url.match(/^(http|https):/)) {
             this.url = `${opt.scheme || "http"}://${this.url}`;
@@ -148,23 +147,14 @@ export class EsConnection extends IConnection {
         const config = {};
         this.bindAuth(config)
         axios.get(`${this.url}/_cluster/health`, config).then(res => {
-            this.conneted = true;
+            this.connected = true;
             callback(null)
         }).catch(err => {
             callback(err)
         })
 
     }
-    beginTransaction(callback: (err: Error | null) => void): void {
-    }
-    rollback(): void {
-    }
-    commit(): void {
-    }
     end(): void {
-    }
-    isAlive(): boolean {
-        return this.conneted;
     }
 
 }

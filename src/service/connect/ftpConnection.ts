@@ -1,6 +1,6 @@
 import { Node } from "@/model/interface/node";
 import EventEmitter = require("events");
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 
 /**
  * src/model/ftp/lib/connection.js ships without declarations, so the surface used
@@ -26,11 +26,11 @@ interface FtpClientLike {
 
 const FtpClient = require("@/model/ftp/lib/connection") as new () => FtpClientLike;
 
-export class FTPConnection extends IConnection {
+export class FTPConnection extends NoTransactionConnection {
 
     private client: FtpClientLike;
     constructor(private node: Node) {
-        super()
+        super("FTP")
         this.client = new FtpClient();
     }
 
@@ -69,15 +69,6 @@ export class FTPConnection extends IConnection {
             connTimeout: this.node.connectTimeout||3000,
             pasvTimeout: this.node.requestTimeout
         });
-    }
-    beginTransaction(callback: (err: Error | null) => void): void {
-        throw new Error("Method not implemented.");
-    }
-    rollback(): void {
-        throw new Error("Method not implemented.");
-    }
-    commit(): void {
-        throw new Error("Method not implemented.");
     }
     end(): void {
     }

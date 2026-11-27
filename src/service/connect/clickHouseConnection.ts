@@ -1,7 +1,7 @@
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { EventEmitter } from "events";
-import { IConnection, Row, queryCallback } from "./connection";
+import { NoTransactionConnection, Row, queryCallback } from "./connection";
 
 interface ClickHouseConfig {
     url: string;
@@ -56,12 +56,11 @@ function fieldsFromRows(rows: Row[]): FieldInfo[] {
     return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
-export class ClickHouseConnection extends IConnection {
+export class ClickHouseConnection extends NoTransactionConnection {
     private client: ClickHouseClientLike;
-    private connected = false;
 
     constructor(private node: Node, private clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
-        super();
+        super("ClickHouse");
         this.client = clientFactory(createClickHouseConfig(node));
     }
 
@@ -110,16 +109,6 @@ export class ClickHouseConnection extends IConnection {
             .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(new Error("ClickHouse connection does not support transactions."));
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
-    }
-
     end(): void {
         this.connected = false;
         if (this.client && this.client.close) {
@@ -127,7 +116,4 @@ export class ClickHouseConnection extends IConnection {
         }
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 }

@@ -1,6 +1,6 @@
 import axios, { AxiosInstance } from "axios";
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 
 interface RabbitMQMessage {
     payload: string;
@@ -69,10 +69,9 @@ export function createRabbitMQManagementUrl(node: Node): string {
     return `${protocol}://${host}:${port}/api`;
 }
 
-export class RabbitMQConnection extends IConnection {
+export class RabbitMQConnection extends NoTransactionConnection {
     private connection!: AmqpConnectionLike;
     private channel!: AmqpChannelLike;
-    private connected = false;
     private managementClient: AxiosInstance;
 
     constructor(
@@ -80,7 +79,7 @@ export class RabbitMQConnection extends IConnection {
         private amqpConnect: AmqpConnect = connectRabbitMQ,
         managementClient?: AxiosInstance
     ) {
-        super();
+        super("RabbitMQ");
         this.managementClient = managementClient || axios.create({
             baseURL: createRabbitMQManagementUrl(node),
             timeout: parseInt(String(node.requestTimeout || 10000)),
@@ -144,23 +143,10 @@ export class RabbitMQConnection extends IConnection {
         }).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(new Error("RabbitMQ connection does not support transactions."));
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
-    }
-
     end(): void {
         this.connected = false;
         if (this.channel) this.channel.close().catch(() => {});
         if (this.connection) this.connection.close().catch(() => {});
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 }

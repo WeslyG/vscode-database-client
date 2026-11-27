@@ -15,7 +15,7 @@ import {
     SeekEntry,
     logLevel,
 } from "kafkajs";
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
@@ -110,12 +110,11 @@ export function createKafkaConfig(node: Node): KafkaConfig {
     return config;
 }
 
-export class KafkaConnection extends IConnection {
-    private connected = false;
+export class KafkaConnection extends NoTransactionConnection {
     private kafka: Kafka;
 
     constructor(private node: Node, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
-        super();
+        super("Kafka");
         this.kafka = kafkaFactory(createKafkaConfig(node));
     }
 
@@ -258,21 +257,8 @@ export class KafkaConnection extends IConnection {
         }).then(() => callback(null)).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(new Error("Kafka connection does not support transactions."));
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
-    }
-
     end(): void {
         this.connected = false;
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 }

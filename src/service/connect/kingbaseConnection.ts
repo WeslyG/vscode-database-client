@@ -2,7 +2,7 @@ import * as fs from "fs";
 import { EventEmitter } from "events";
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { loadKingbaseDriver } from "./kingbaseDriverLoader";
 
 interface KingbaseResult {
@@ -42,7 +42,7 @@ export interface KingbaseDriverLike {
     Client: new (config: KingbaseClientConfig) => KingbaseClientLike;
 }
 
-export class KingbaseConnection extends IConnection {
+export class KingbaseConnection extends StatementTransactionConnection {
     private client: KingbaseClientLike;
 
     constructor(node: Node, driver: KingbaseDriverLike = loadKingbaseDriver()) {
@@ -148,21 +148,6 @@ export class KingbaseConnection extends IConnection {
         });
     }
 
-    async beginTransaction(callback: (err: Error | null) => void) {
-        this.client.query("BEGIN", callback);
-    }
-
-    async rollback() {
-        await new Promise<void>((resolve, reject) => {
-            this.client.query("ROLLBACK", (err) => (err ? reject(err) : resolve()));
-        });
-    }
-
-    async commit() {
-        await new Promise<void>((resolve, reject) => {
-            this.client.query("COMMIT", (err) => (err ? reject(err) : resolve()));
-        });
-    }
 
     end(): void {
         if (this.dead) {

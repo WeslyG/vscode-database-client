@@ -2,13 +2,13 @@ import * as fs from "fs";
 import { Node } from "@/model/interface/node";
 import { Client, ClientConfig, QueryResult, types } from "pg";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { EventEmitter } from "events";
 
 /**
  * https://www.npmjs.com/package/pg
  */
-export class PostgreSqlConnection extends IConnection {
+export class PostgreSqlConnection extends StatementTransactionConnection {
     private client: Client;
     constructor(node: Node) {
         super()
@@ -100,15 +100,6 @@ export class PostgreSqlConnection extends IConnection {
                 this.client.on("end", this.end)
             }
         })
-    }
-    async beginTransaction(callback: (err: Error | null) => void) {
-        this.client.query("BEGIN", callback)
-    }
-    async rollback() {
-        await this.client.query("ROLLBACK")
-    }
-    async commit() {
-        await this.client.query("COMMIT")
     }
     end(): void {
         this.dead = true;

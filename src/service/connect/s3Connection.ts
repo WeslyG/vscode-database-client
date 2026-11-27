@@ -13,7 +13,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createReadStream, createWriteStream, promises as fsPromises } from "fs";
 import { Node } from "@/model/interface/node";
-import { IConnection, queryCallback } from "./connection";
+import { NoTransactionConnection, queryCallback } from "./connection";
 
 /** The response body shapes the SDK hands back for GetObject. */
 interface S3StreamBody {
@@ -185,16 +185,15 @@ function displayNameFromPrefix(key: string, prefix: string): string {
     return segments[segments.length - 1] || trimmed;
 }
 
-export class S3Connection extends IConnection {
+export class S3Connection extends NoTransactionConnection {
     private client: S3ClientLike;
-    private connected = false;
 
     constructor(
         private node: Node,
         private clientFactory: S3ClientFactory = (config) => new S3Client(config),
         private presigner: S3Presigner = getSignedUrl as unknown as S3Presigner
     ) {
-        super();
+        super("S3");
         this.client = this.clientFactory(createS3ClientConfig(node));
     }
 
@@ -218,24 +217,11 @@ export class S3Connection extends IConnection {
             .catch((error) => callback(new Error(`S3 connect failed: ${formatS3Error(error)}`)));
     }
 
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(new Error("S3 connection does not support transactions."));
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
-    }
-
     end(): void {
         this.connected = false;
         if (this.client.destroy) this.client.destroy();
     }
 
-    isAlive(): boolean {
-        return this.connected;
-    }
 
     public async listBuckets(): Promise<S3BucketSummary[]> {
         const result = await this.client.send(new ListBucketsCommand({}));
