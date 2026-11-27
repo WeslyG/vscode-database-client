@@ -75,8 +75,13 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
 
     constructor(private readonly extensionUri: vscode.Uri, private readonly context: vscode.ExtensionContext) {
         this.titles = ConnectionListView.readTitles(extensionUri.fsPath);
-        for (const uid of context.globalState.get<string[]>(EXPANDED_KEY, [])) {
-            this.expanded.add(uid);
+        // the stored value is a list of uids, but it is state on disk: anything else there
+        // (an older shape, a hand edit) must not stop the panel from opening at all
+        const stored = context.globalState.get<unknown>(EXPANDED_KEY, []);
+        for (const uid of Array.isArray(stored) ? stored : []) {
+            if (typeof uid === "string") {
+                this.expanded.add(uid);
+            }
         }
     }
 
