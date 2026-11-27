@@ -7,8 +7,8 @@ import { EventEmitter } from 'events'
 
 export class ViewOption {
     public iconPath?:  string|vscode.Uri | { light: vscode.Uri; dark: vscode.Uri };
-    public path: string;
-    public title: string;
+    public path!: string;
+    public title!: string;
     public type?: string;
     public preserveFocus?:boolean;
     public splitView: boolean = false;
@@ -83,9 +83,11 @@ export class ViewManager {
             if (!viewOption.singlePage) {
                 viewOption.type = viewOption.type + new Date().getTime()
             }
+            // by here the type is always set; the local name keeps the map index typed
+            const viewType: string = viewOption.type
 
             const viewColumn = viewOption.splitView ? vscode.ViewColumn.Two : vscode.ViewColumn.One;
-            const currentStatus = this.viewStatu[viewOption.type]
+            const currentStatus = this.viewStatu[viewType]
             if (viewOption.singlePage && currentStatus && !currentStatus.disposed) {
                 if (viewColumn==vscode.ViewColumn.Two && currentStatus.instance?.visible == false) {
                     currentStatus.instance.dispose()
@@ -100,8 +102,8 @@ export class ViewManager {
                         }
                     } catch (err) {
                         revealed = false;
-                        if (this.viewStatu[viewOption.type] === currentStatus) {
-                            this.viewStatu[viewOption.type] = null
+                        if (this.viewStatu[viewType] === currentStatus) {
+                            delete this.viewStatu[viewType]
                         }
                         currentStatus.disposed = true
                     }
@@ -131,7 +133,7 @@ export class ViewManager {
                 { enableScripts: true, retainContextWhenHidden: true },
             );
             const newStatus: ViewState = { creating: true, instance: webviewPanel, eventEmitter: new EventEmitter() }
-            this.viewStatu[viewOption.type] = newStatus
+            this.viewStatu[viewType] = newStatus
 
             // Everything below must be wired up synchronously, before the html read.
             // The cache entry above is visible to the next caller immediately, so any
@@ -143,8 +145,8 @@ export class ViewManager {
             //    reuse branch, then the readFile callback added a second copy, so one
             //    click ran every handler twice (a duplicated UPDATE, for instance)
             webviewPanel.onDidDispose(() => {
-                if (this.viewStatu[viewOption.type] === newStatus) {
-                    this.viewStatu[viewOption.type] = null
+                if (this.viewStatu[viewType] === newStatus) {
+                    delete this.viewStatu[viewType]
                 }
                 newStatus.eventEmitter.removeAllListeners()
                 newStatus.disposed = true

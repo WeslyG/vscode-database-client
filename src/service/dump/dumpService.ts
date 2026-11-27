@@ -4,7 +4,7 @@ import { ViewNode } from "@/model/main/viewNode"
 import * as vscode from "vscode";
 import { Node } from "../../model/interface/node"
 import { TableNode } from "../../model/main/tableNode"
-import format = require('date-format');
+import * as dateFormat from 'date-format';
 import { FunctionGroup } from "@/model/main/functionGroup"
 import { ProcedureGroup } from "@/model/main/procedureGroup"
 import { TriggerGroup } from "@/model/main/triggerGroup"
@@ -57,7 +57,7 @@ export class DumpService {
 
     protected triggerSave(node: Node) {
         const tableName = node instanceof TableNode ? node.table : null;
-        const exportSqlName = `${tableName ? tableName : ''}_${format('yyyy-MM-dd_hhmmss', new Date())}_${node.schema}.sql`;
+        const exportSqlName = `${tableName ? tableName : ''}_${dateFormat.asString('yyyy-MM-dd_hhmmss', new Date())}_${node.schema}.sql`;
 
         return vscode.window.showSaveDialog({ saveLabel: "Select export file path", defaultUri: vscode.Uri.file(exportSqlName), filters: { 'sql': ['sql'] } });
     }
@@ -96,7 +96,7 @@ export class DumpService {
 
     public async generateDocument(node: Node) {
 
-        const exportSqlName = `${format('yyyy-MM-dd_hhmmss', new Date())}_${node.schema}.docx`;
+        const exportSqlName = `${dateFormat.asString('yyyy-MM-dd_hhmmss', new Date())}_${node.schema}.docx`;
 
         vscode.window.showSaveDialog({ saveLabel: vscode.l10n.t("Select export file path"), defaultUri: vscode.Uri.file(exportSqlName), filters: { 'docx': ['docx'] } }).then(async (generatePath) => {
             if (generatePath) {

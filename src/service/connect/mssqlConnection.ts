@@ -4,7 +4,7 @@ import { Node } from "@/model/interface/node"
 import { EventEmitter } from "events"
 import { queryCallback } from "./connection"
 import { ConnectionPool } from "./pool/connectionPool"
-import format = require('date-format');
+import * as dateFormat from 'date-format';
 
 /**
  * tedious not support connection queue, so need using pool.
@@ -87,7 +87,7 @@ export class MSSqlConnnection extends ConnectionPool<Connection>{
                 columns.forEach((column) => {
                     temp[column.metadata.colName] = column.value
                     if (column.value instanceof Date) {
-                        temp[column.metadata.colName] = format("yyyy-MM-dd hh:mm:ss", column.value)
+                        temp[column.metadata.colName] = dateFormat.asString("yyyy-MM-dd hh:mm:ss", column.value)
                     }
                     if (this.dumpMode) {
                         temp[column.metadata.colName] = `'${temp[column.metadata.colName]}'`

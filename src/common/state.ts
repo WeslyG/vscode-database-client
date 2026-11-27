@@ -9,7 +9,7 @@ export class GlobalState {
 
     public static get<T>(key: string, defaultValue?: T): T {
         key = getKey(key)
-        return Global.context.globalState.get(key, defaultValue)
+        return Global.context.globalState.get(key, defaultValue) as T
     }
 }
 export function getKey(key: string): string {

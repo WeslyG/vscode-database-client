@@ -5,7 +5,7 @@ const extName=require("@/../package.json")
 
 export class Constants {
     public static CONFIG_PREFIX = "dbclient-config"
-    public static RES_PATH = path.join(vscode.extensions.getExtension(`${extName.publisher}.${extName.name}`).extensionPath, "resources");
+    public static RES_PATH = path.join(vscode.extensions.getExtension(`${extName.publisher}.${extName.name}`)?.extensionPath || "", "resources");
 }
 
 export class Pattern {
@@ -56,7 +56,7 @@ export enum Confirm {
  * model and create an import cycle.
  */
 export function isConnectionContext(contextValue?: string): boolean {
-    return CONNECTION_CONTEXTS.indexOf(contextValue) !== -1;
+    return contextValue != undefined && CONNECTION_CONTEXTS.indexOf(contextValue) !== -1;
 }
 
 const CONNECTION_CONTEXTS: string[] = [

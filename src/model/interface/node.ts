@@ -27,14 +27,14 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public pinedTablesMap?:object = {};
     public pinedTables?: string[] = [];
-    public host: string;
-    public port: number;
-    public user: string;
+    public host!: string;
+    public port!: number;
+    public user!: string;
     public password?: string;
     public dbType?: DatabaseType;
     public dialect?: SqlDialect;
     public database?: string;
-    public schema: string;
+    public schema!: string;
     public name?: string;
     public timezone?: string;
     public connectTimeout?: number;
@@ -50,15 +50,15 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     /**
      * status
      */
-    public connectionKey: string;
-    public description: string;
+    public connectionKey!: string;
+    public description!: string;
     public disable?: boolean;
 
     /**
      * using to distingush connectHolder, childCache, elementState
      */
-    public uid: string;
-    public key: string;
+    public uid!: string;
+    public key!: string;
     public provider?: DbTreeDataProvider;
     public context?: Memento;
     public parent?: Node;
@@ -84,13 +84,13 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     /**
      * es only
      */
-    public scheme: string;
-    public esAuth: string;
-    public esToken: string;
+    public scheme!: string;
+    public esAuth!: string;
+    public esToken!: string;
     /**
      * using when ssh tunnel
      */
-    public esUrl: string;
+    public esUrl!: string;
 
     /**
      * kafka only
@@ -139,8 +139,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     /**
      * encoding, ftp only
      */
-    public encoding: string;
-    public showHidden: boolean;
+    public encoding!: string;
+    public showHidden!: boolean;
 
     /**
      * Ids of the tags this connection is marked with, see TagStore.
@@ -160,7 +160,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     }
 
     protected init(source: Node) {
-        this.pinedTablesMap = source?.pinedTablesMap ? source?.pinedTablesMap : null
+        this.pinedTablesMap = source?.pinedTablesMap ? source.pinedTablesMap : undefined
         this.pinedTables = source?.pinedTables ? source?.pinedTables : []
         this.host = source.host
         this.port = source.port
@@ -222,7 +222,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         if (!this.provider) this.provider = source.provider
         if (!this.context) this.context = source.context
         // init dialect
-        if (!this.dialect && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER) {
+        if (!this.dialect && this.dbType && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER) {
             this.dialect = ServiceManager.getDialect(this.dbType)
         }
         // A connection that was never opened is not "disable = false" but undefined, and
@@ -249,7 +249,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public async refresh() {
         await this.getChildren(true)
-        this.provider.reload(this)
+        this.provider?.reload(this)
     }
 
     /**
@@ -312,7 +312,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         DatabaseCache.setChildCache(this.uid, childs)
     }
 
-    public static nodeCache = {};
+    public static nodeCache: Record<string, Node> = {};
     public cacheSelf() {
         if (this.contextValue == ModelType.CONNECTION || this.contextValue == ModelType.ES_CONNECTION || this.contextValue == ModelType.KAFKA_CONNECTION || this.contextValue == ModelType.RABBITMQ_CONNECTION || this.contextValue == ModelType.S3_CONNECTION || this.contextValue == ModelType.NEO4J_CONNECTION || this.contextValue == ModelType.ZOOKEEPER_CONNECTION) {
             Node.nodeCache[`${this.getConnectId()}`] = this;
@@ -322,18 +322,18 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             Node.nodeCache[`${this.uid}`] = this;
         }
     }
-    public getCache() {
+    public getCache(): Node | undefined {
         if (this.schema) {
             return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`]
         }
         return Node.nodeCache[`${this.getConnectId()}`]
     }
 
-    public getByRegion<T extends Node>(region?: string): T {
+    public getByRegion<T extends Node>(region?: string): T | undefined {
         if (!region) {
-            return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`]
+            return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`] as T | undefined
         }
-        return Node.nodeCache[`${this.getConnectId({ withSchema: true })}#${region}`]
+        return Node.nodeCache[`${this.getConnectId({ withSchema: true })}#${region}`] as T | undefined
     }
 
     public getChildren(isRresh?: boolean): Node[] | Promise<Node[]> {
@@ -357,7 +357,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public getConnectId(opt?: SwitchOpt): string {
 
-        let uid = (this.usingSSH) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
+        let uid = (this.usingSSH && this.ssh) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
         if (this.dbType == DatabaseType.SNOWFLAKE) {
             uid = `${this.account || this.host}@${this.port || 443}`;
         }
@@ -377,9 +377,9 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         return uid.replace(/[\:\*\?"\<\>]*/g, "");
     }
 
-    public getHost(): string { return this.usingSSH ? this.ssh.host : this.host }
-    public getPort(): number { return this.usingSSH ? this.ssh.port : this.port }
-    public getUser(): string { return this.usingSSH ? this.ssh.username : this.user }
+    public getHost(): string { return this.usingSSH && this.ssh ? this.ssh.host : this.host }
+    public getPort(): number { return this.usingSSH && this.ssh ? this.ssh.port : this.port }
+    public getUser(): string { return this.usingSSH && this.ssh ? this.ssh.username : this.user }
 
     public async execute<T>(sql: string, sessionId?: string): Promise<T> {
         return (await QueryUnit.queryPromise<T>(await ConnectionManager.getConnection(this, { sessionId }), sql)).rows
@@ -413,10 +413,10 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             this.checkCommand('sqlite3');
             command = `sqlite3 ${this.dbPath} \n`;
         } else {
-            vscode.window.showErrorMessage(vscode.l10n.t(`Database type {0} not support open terminal.`, this.dbType))
+            vscode.window.showErrorMessage(vscode.l10n.t(`Database type {0} not support open terminal.`, String(this.dbType)))
             return;
         }
-        const terminal = vscode.window.createTerminal(this.dbType.toString())
+        const terminal = vscode.window.createTerminal(String(this.dbType))
         terminal.sendText(command)
         terminal.show()
     }
@@ -433,7 +433,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
 }
 export class IndentCommand {
-    command: CommandKey;
+    command!: CommandKey;
     refresh?: boolean;
     connectionKey?: string;
 }

@@ -1,6 +1,6 @@
 import { ConnectionNode } from "../../model/database/connectionNode";
 import { AbstractStatusService, DashBoardItem, DashBoardResponse } from "./abstractStatusService";
-import format = require('date-format');
+import * as dateFormat from 'date-format';
 
 interface QueryResponse {
     Variable_name: string,
@@ -23,7 +23,7 @@ export class MysqlStatusService extends AbstractStatusService {
 
     protected async onDashBoard(connectionNode: ConnectionNode): Promise<DashBoardResponse> {
 
-        const now = format('hh:mm:ss', new Date())
+        const now = dateFormat.asString('hh:mm:ss', new Date())
 
         const status = this.responseToObj((await connectionNode.execute("show global status ")));
 

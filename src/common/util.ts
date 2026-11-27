@@ -10,7 +10,7 @@ import { Console } from "./Console";
 
 export class Util {
 
-    public static getTableName(sql: string, tablePattern: string): string {
+    public static getTableName(sql: string, tablePattern: string): string | null {
 
         const tableMatch = new RegExp(tablePattern, 'img').exec(sql)
         if (tableMatch) {
@@ -53,8 +53,8 @@ export class Util {
      * @param origin origin array
      * @param attr duplicate check attribute
      */
-    public static trimArray<T>(origin: T[], attr: string): T[] {
-        const seen = new Set();
+    public static trimArray<T>(origin: T[], attr: keyof T): T[] {
+        const seen = new Set<T[keyof T]>();
         return origin.filter((item) => {
             const temp = item[attr];
             return seen.has(temp) ? false : seen.add(temp);
@@ -78,20 +78,20 @@ export class Util {
         })
     }
 
-    public static async(callback: (res, rej) => void): Promise<any> {
-        return new Promise((resolve, reject) => callback(resolve, reject))
+    public static async<T>(callback: (resolve: (value: T) => void, reject: (reason?: unknown) => void) => void): Promise<T> {
+        return new Promise<T>((resolve, reject) => callback(resolve, reject))
     }
 
-    public static process(title: string, task: (done) => void) {
+    public static process(title: string, task: (done: () => void) => void) {
         vscode.window.withProgress({ title, location: vscode.ProgressLocation.Notification }, () => {
-            return new Promise(async (resolve) => {
+            return new Promise<unknown>(async (resolve) => {
                 try {
                     // A task that rejects must still settle the progress promise,
                     // otherwise the notification spins forever.
-                    await task(resolve)
+                    await task(() => resolve(undefined))
                 } catch (error) {
                     Console.reportError(error)
-                    resolve(null)
+                    resolve(undefined)
                 }
             })
         })
@@ -109,13 +109,13 @@ export class Util {
         GlobalState.update(key, object)
     }
 
-    public static is(object: any, type: string): boolean {
+    public static is(object: unknown, type: string): boolean {
         if (!object) return false;
-        return object.__proto__.constructor.name == type;
+        return (object as { constructor?: { name?: string } }).constructor?.name == type;
     }
 
 
-    private static supportColor: boolean = null;
+    private static supportColor: boolean | null = null;
     /**
      * Check current vscode treeitem support ref theme icon with color.
      */
@@ -144,12 +144,12 @@ export class Util {
                     rej(stderr)
                 } else if(!hasTrigger){
                     hasTrigger = true;
-                    res(null)
+                    res()
                 }
             }).on("exit", (code) => {
                 if (!hasTrigger && code===0){
                     hasTrigger = true;
-                    res(null)
+                    res()
                 };
             })
         })

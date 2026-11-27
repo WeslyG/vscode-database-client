@@ -1,6 +1,6 @@
 "use strict";
 import * as vscode from "vscode";
-import format = require('date-format');
+import * as dateFormat from 'date-format';
 import { Global } from "./global";
 import { ConfigKey } from "./constants";
 
@@ -55,7 +55,7 @@ export class Console {
         if (value instanceof Error) {
             console.trace(value);
         }
-        const begin = format('yyyy-MM-dd hh:mm:ss', new Date());
+        const begin = dateFormat.asString('yyyy-MM-dd hh:mm:ss', new Date());
         const tag = level == "debug" ? "DEBUG" : level == "info" ? "INFO" : "ERROR";
         this.outputChannel.appendLine(`${begin} ${tag} ${value}`);
     }
