@@ -1,4 +1,3 @@
-import * as fs from "fs";
 import { Node } from "@/model/interface/node";
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
 import { FieldInfo } from "@/common/typeDef";
