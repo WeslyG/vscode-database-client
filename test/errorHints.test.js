@@ -47,4 +47,11 @@ assert.ok(noauth.includes("wants a password"), noauth);
 const sqlDenied = describeQueryError(new Error('permission denied for table customers'), { host: "pg", port: 5432 });
 assert.ok(sqlDenied.includes("no rights on that object"), sqlDenied);
 
+// a cluster node answers with the node that owns the slot; saying "MOVED 15815 10.0.0.5:6379"
+// leaves the user with nothing to do
+const moved = describeQueryError(new Error("MOVED 15815 10.0.0.5:6379"), { host: "10.0.0.1", port: 6379 });
+assert.match(moved, /another node of the cluster/);
+assert.match(moved, /10\.0\.0\.5:6379/);
+assert.match(moved, /does not follow cluster redirects/);
+
 console.log("errorHints: an unreachable node says which endpoint and what to try");

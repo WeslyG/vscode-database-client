@@ -22,6 +22,12 @@ export function describeQueryError(error: unknown, node?: { host?: string; port?
         const where = endpoint ? ` on ${endpoint}` : "";
         return `Permission denied${where}: ${denied} The connection itself works. (${original})`;
     }
+    // a cluster answers with the node that owns the slot; this client is a single-node one
+    const moved = /MOVED \d+ ([^\s]+)/i.exec(original);
+    if (moved) {
+        const where = endpoint ? ` on ${endpoint}` : "";
+        return `This key lives on another node of the cluster (${moved[1]})${where}. The connection talks to one node and does not follow cluster redirects, so keys whose slot is elsewhere cannot be read or written. (${original})`;
+    }
     if (/ECONNREFUSED/i.test(original)) {
         const where = endpoint ? ` at ${endpoint}` : "";
         return `Connection refused${where}: nothing is listening there. (${original})`;
