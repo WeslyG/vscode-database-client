@@ -318,8 +318,11 @@ export default {
           this.exportOption.visible = false;
           break;
         case "RUN":
+          // a RUN means the statement is about to execute, so the grid is stale from here
+          // on. The old test compared transaction ids, which are not sent with a RUN, so a
+          // slow query showed the previous result with no sign that anything was happening.
           this.toolbar.sql = response.sql;
-          this.table.loading = response.transId != this.result.transId;
+          this.table.loading = true;
           break;
         case "DATA":
           handlerData(response);

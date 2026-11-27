@@ -180,9 +180,27 @@ export default {
             this.labels = message.labels;
           }
           return;
-        case "rows":
-          this.rows = message.rows || [];
+        case "rows": {
+          // Keep the branches that are already loaded. The extension re-pushes the whole
+          // root after every action, and replacing the rows outright dropped their children:
+          // the tree collapsed and scrolled back to the top each time. Rows are matched by
+          // uid, so the children of a row that is still there survive the refresh.
+          const loaded = new Map();
+          const collect = (nodes) => {
+            for (const node of nodes) {
+              loaded.set(node.uid, node.children);
+              if (node.children) collect(node.children);
+            }
+          };
+          collect(this.rows || []);
+          const merge = (nodes) =>
+            (nodes || []).map((node) => {
+              const children = loaded.get(node.uid);
+              return children && children.length ? { ...node, children } : node;
+            });
+          this.rows = merge(message.rows);
           return;
+        }
         case "children": {
           const node = this.findNode(message.uid);
           if (node) {

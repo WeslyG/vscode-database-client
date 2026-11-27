@@ -8,6 +8,7 @@ import { QueryPage } from "./result/query"
 import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse } from "./result/queryResponse"
 import { ConnectionManager } from "./connectionManager"
 import { DelimiterHolder } from "./common/delimiterHolder"
+import { describeQueryError } from "@/common/errorHints"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
@@ -119,7 +120,7 @@ export class QueryUnit {
                     connection.query(sql, (err: Error, data, fields, total) => {
                         if (err) {
                             QueryPage.send({ connection: connectionNode, type: MessageType.ERROR, queryOption: queryOptionCrt,
-                                res: { sql, message: err.message } as ErrorResponse });
+                                res: { sql, message: describeQueryError(err, connectionNode) } as ErrorResponse });
                             return;
                         }
                         let costTime = new Date().getTime() - executeTime;

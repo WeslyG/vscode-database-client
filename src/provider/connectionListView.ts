@@ -89,10 +89,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         // the node tree is the data source: when it changes, the visible rows follow
         const provider = DbTreeDataProvider.instances[0];
         provider?.onDidChangeTreeData(() => {
-            void this.pushRoot();
-            for (const uid of this.expanded) {
-                void this.pushChildren(uid);
-            }
+            void this.refreshRows();
         });
     }
 
@@ -100,14 +97,22 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         switch (message.type) {
             case "ready":
                 await this.pushState();
-                await this.pushRoot();
+                await this.refreshRows();
                 return;
             case "refresh":
-                await this.pushRoot();
+                await this.refreshRows();
                 return;
-            case "expand":
-                await this.pushChildren(String(message.uid));
+            case "expand": {
+                const uid = String(message.uid);
+                // nothing to remember for a node the panel does not have
+                if (!this.nodes.has(uid)) {
+                    return;
+                }
+                this.expanded.add(uid);
+                await this.saveExpanded();
+                await this.pushChildren(uid);
                 return;
+            }
             case "collapse": {
                 const uid = String(message.uid);
                 this.expanded.delete(uid);
@@ -174,13 +179,32 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         this.post({ type: "rows", rows });
     }
 
+    /**
+     * Re-pushes the visible rows and every open branch.
+     *
+     * A branch can only be filled once its parent's rows have arrived: the webview attaches
+     * children by looking the uid up in the rows it already has. Pushing them all at once -
+     * and in no particular order - left the deeper branches empty, which read as the tree
+     * collapsing after every action. So: parents first, one at a time.
+     */
+    private async refreshRows(): Promise<void> {
+        await this.pushRoot();
+        for (const uid of this.orderedExpanded()) {
+            await this.pushChildren(uid);
+        }
+    }
+
+    /** Open branches, shallowest first, so a child is always pushed after its parent. */
+    private orderedExpanded(): string[] {
+        const depth = (uid: string) => uid.split("/").length;
+        return [...this.expanded].sort((a, b) => depth(a) - depth(b));
+    }
+
     private async pushChildren(uid: string): Promise<void> {
         const node = this.nodes.get(uid);
         if (!node) {
             return;
         }
-        this.expanded.add(uid);
-        await this.saveExpanded();
         const children = await node.getChildren();
         for (const child of children) {
             child.parent = node;
@@ -276,7 +300,9 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
     private describe(node: Node): string | undefined {
         const label = ConnectionListView.labelOf(node);
         const dbPath = (node as unknown as { dbPath?: string }).dbPath;
-        const endpoint = dbPath || (node.host ? `${node.host}:${node.port}` : "");
+        // a host may already carry its port (Elasticsearch, S3), and those connections
+        // have no port of their own: appending it printed "127.0.0.1:59200:null"
+        const endpoint = dbPath || (node.host ? (node.port ? `${node.host}:${node.port}` : node.host) : "");
         const extra = (node.description || "").trim();
         const parts = [endpoint && endpoint !== label ? endpoint : "", extra].filter(Boolean);
         return parts.length ? parts.join(" · ") : undefined;

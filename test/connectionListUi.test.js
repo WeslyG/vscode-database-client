@@ -222,6 +222,17 @@ async function run() {
     await ui.receive({ type: "rows", rows: [] });
     assert.match(container.querySelector(".empty")?.textContent || "", /Nothing matches "zzz"/, "an empty list says why it is empty");
 
+    // 23. a refresh keeps the open branches: the extension re-pushes the whole root after
+    // every action, and replacing the rows outright used to drop their children, so the tree
+    // collapsed and jumped back to the top each time something happened
+    await ui.receive({ type: "rows", rows });
+    await ui.receive({ type: "children", uid: "g1", rows: [{ uid: "t1", label: "demo", description: "", collapsible: false, expanded: false }] });
+    await ui.tick();
+    assert.ok(rowByLabel(container, "demo"), "the branch is open to begin with");
+    await ui.receive({ type: "rows", rows: rows.map((row) => ({ ...row, description: row.description })) });
+    await ui.tick();
+    assert.ok(rowByLabel(container, "demo"), "a re-pushed root keeps the loaded branch");
+
     ui.app.unmount();
     dom.restore();
     console.log("connectionListUi: selection, clicks, twisty, filter, sort, menu and keyboard behave");
