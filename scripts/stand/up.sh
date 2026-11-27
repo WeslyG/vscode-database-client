@@ -11,7 +11,6 @@ set -euo pipefail
 
 ES_PORT=${ES_PORT:-59200}
 S3_PORT=${S3_PORT:-59000}
-S3_CONSOLE_PORT=${S3_CONSOLE_PORT:-59001}
 S3_USER=${S3_USER:-airdb}
 S3_PASSWORD=${S3_PASSWORD:-airdb-secret}
 S3_BUCKET=${S3_BUCKET:-demo}
@@ -76,9 +75,9 @@ say "loaded documents: $(curl -s "$ES_URL/_cat/count?h=count")"
 # --- MinIO -----------------------------------------------------------------
 if [ -z "$(docker ps -q -f name=^stand-minio$)" ]; then
     if [ -z "$(docker ps -aq -f name=^stand-minio$)" ]; then
-        say "starting minio on :$S3_PORT (console :$S3_CONSOLE_PORT)"
+        say "starting minio on :$S3_PORT"
         docker run -d --name stand-minio \
-            -p "${S3_PORT}:9000" -p "${S3_CONSOLE_PORT}:9001" \
+            -p "${S3_PORT}:9000" \
             -e MINIO_ROOT_USER="$S3_USER" \
             -e MINIO_ROOT_PASSWORD="$S3_PASSWORD" \
             -v stand-minio-data:/bitnami/minio/data \
@@ -111,6 +110,9 @@ MinIO / S3
   bucket      ${S3_BUCKET}  (10 objects, four prefixes)
   region      us-east-1
   path style  on, TLS off
-  console     http://127.0.0.1:${S3_CONSOLE_PORT}
+
+This MinIO build ships no web console, so the extension is the browser. To look from a shell:
+
+  docker exec stand-minio mc ls -r local/${S3_BUCKET}
 
 INFO
