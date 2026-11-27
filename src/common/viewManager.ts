@@ -55,9 +55,41 @@ export class ViewManager {
     private static readonly PANEL_EVENTS: string[] = [];
 
     private static viewStatu: { [key: string]: ViewState } = {};
+
+    /**
+     * Panels that stopped being a preview slot.
+     *
+     * A webview tab cannot be marked preview the way a text tab can - VS Code decides that
+     * for its own editors - so the panel keeps the flag itself: the next query reuses the tab
+     * until the user pins it or runs something else from inside it, and then the following
+     * query opens a tab of its own.
+     */
+    private static readonly permanent = new Set<string>();
     private static webviewPath: string;
     public static initExtesnsionPath(extensionPath: string) {
         this.webviewPath = extensionPath + "/out/webview"
+    }
+
+    /** True when the tab holding this panel is pinned, or the panel stopped being a preview. */
+    public static isPermanent(type: string): boolean {
+        if (this.permanent.has(type)) {
+            return true;
+        }
+        const groups = vscode.window.tabGroups?.all || [];
+        for (const group of groups) {
+            for (const tab of group.tabs) {
+                const input = tab.input as { viewType?: string } | undefined;
+                if (input?.viewType === type) {
+                    return tab.isPinned;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Keep this panel where it is: the next query opens a tab of its own. */
+    public static markPermanent(type: string): void {
+        this.permanent.add(type);
     }
 
     private static removeBusinessListeners(eventEmitter: EventEmitter) {

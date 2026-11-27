@@ -51,6 +51,9 @@ class QueryParam<T> {
 
 export class QueryPage {
 
+    /** The tab a new query opens in, unless it has been pinned. */
+    private static readonly PREVIEW_TYPE = "Query";
+
     private static exportService: ExportService;
 
     private static getExportService(): ExportService {
@@ -75,7 +78,12 @@ export class QueryPage {
             return;
         }
         await QueryPage.adaptData(queryParam);
-        const type = this.keepSingle(queryParam);
+        let type = this.keepSingle(queryParam);
+        // A query opens in the preview tab and replaces what is there, until that tab is
+        // pinned or something else is run from inside it - then it gets a tab of its own.
+        if (queryParam.queryOption?.preview) {
+            type = ViewManager.isPermanent(QueryPage.PREVIEW_TYPE) ? `Query:${Date.now()}` : QueryPage.PREVIEW_TYPE;
+        }
         // the tab says what it holds: a table, a collection, an index, or the statement's
         // own target. "Query" for all of them made the tabs indistinguishable.
         const title = (queryParam.res as DataResponse).table
@@ -97,6 +105,8 @@ export class QueryPage {
                         showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
                 }).on<SqlMessage>('execute', (params) => {
+                    // running something else from inside the panel makes it worth keeping
+                    ViewManager.markPermanent(type || QueryPage.PREVIEW_TYPE);
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
                 }).on<NextPageMessage>('next', async (params) => {
                     const executeTime = new Date().getTime();

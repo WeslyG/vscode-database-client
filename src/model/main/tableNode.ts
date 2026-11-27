@@ -242,14 +242,15 @@ export class TableNode extends Node implements CopyAble {
     public async openInNew() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
         const sql = this.dialect!.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
-        QueryUnit.runQuery(sql, this, { viewId: String(new Date().getTime()) });
+        // a table opens in the shared preview tab; a pinned one keeps its own
+        QueryUnit.runQuery(sql, this, { preview: true });
         ConnectionManager.changeActive(this)
     }
 
     public async openTable() {
         const pageSize = Global.getConfig<number>(ConfigKey.DEFAULT_LIMIT);
         const sql = this.dialect!.buildPageSql(this.wrap(this.schema), this.wrap(this.table), pageSize);
-        QueryUnit.runQuery(sql, this);
+        QueryUnit.runQuery(sql, this, { preview: true });
         ConnectionManager.changeActive(this)
     }
 

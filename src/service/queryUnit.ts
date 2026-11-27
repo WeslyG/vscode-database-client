@@ -241,6 +241,11 @@ export interface QueryResult<T> {
 
 export interface QueryOption {
     viewId?: string;
+    /**
+     * Open in the shared preview tab instead of a tab of its own: the next query replaces
+     * it, until the user pins the tab or runs something else from inside the panel.
+     */
+    preview?: boolean;
     split?: boolean;
     recordHistory?: boolean;
     viewMode?: 'result' | 'workspace';
