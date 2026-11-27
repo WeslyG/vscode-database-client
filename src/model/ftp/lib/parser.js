@@ -2,8 +2,10 @@ var WritableStream = require('stream').Writable,
     inherits = require('util').inherits,
     inspect = require('util').inspect;
 
-// xregexp 5 exports the object itself; older versions put it under .XRegExp
-var XRegExp = require('xregexp').XRegExp || require('xregexp');
+// xregexp 5 has no named XRegExp export: see ./xregexp for the shapes it can arrive in
+var xregexp = require('./xregexp');
+var XRegExp = xregexp.XRegExp;
+var exec = xregexp.exec;
 
 var REX_LISTUNIX = XRegExp.cache('^(?<type>[\\-ld])(?<permission>([\\-r][\\-w][\\-xstT]){3})(?<acl>(\\+))?\\s+(?<inodes>\\d+)\\s+(?<owner>\\S+)\\s+(?<group>\\S+)\\s+(?<size>\\d+)\\s+(?<timestamp>((?<month1>\\w{3})\\s+(?<date1>\\d{1,2})\\s+(?<hour>\\d{1,2}):(?<minute>\\d{2}))|((?<month2>\\w{3})\\s+(?<date2>\\d{1,2})\\s+(?<year>\\d{4})))\\s+(?<name>.+)$'),
     REX_LISTMSDOS = XRegExp.cache('^(?<month>\\d{2})(?:\\-|\\/)(?<date>\\d{2})(?:\\-|\\/)(?<year>\\d{2,4})\\s+(?<hour>\\d{2}):(?<minute>\\d{2})\\s{0,1}(?<ampm>[AaMmPp]{1,2})\\s+(?:(?<size>\\d+)|(?<isdir>\\<DIR\\>))\\s+(?<name>.+)$'),
@@ -80,7 +82,7 @@ Parser.parseListEntry = function(line) {
       month, day, year,
       hour, mins;
 
-  if (ret = XRegExp.exec(line, REX_LISTUNIX)) {
+  if (ret = exec(line, REX_LISTUNIX)) {
     info = {
       type: ret.type,
       name: undefined,
@@ -180,7 +182,7 @@ Parser.parseListEntry = function(line) {
     } else
       info.name = ret.name;
     ret = info;
-  } else if (ret = XRegExp.exec(line, REX_LISTMSDOS)) {
+  } else if (ret = exec(line, REX_LISTMSDOS)) {
     info = {
       name: ret.name,
       type: (ret.isdir ? 'd' : '-'),

@@ -7,8 +7,10 @@ var fs = require('fs'),
     inspect = require('util').inspect;
 
 var Parser = require('./parser');
-// xregexp 5 exports the object itself; older versions put it under .XRegExp
-var XRegExp = require('xregexp').XRegExp || require('xregexp');
+// xregexp 5 has no named XRegExp export: see ./xregexp for the shapes it can arrive in
+var xregexp = require('./xregexp');
+var XRegExp = xregexp.XRegExp;
+var exec = xregexp.exec;
 
 var REX_TIMEVAL = XRegExp.cache('^(?<year>\\d{4})(?<month>\\d{2})(?<date>\\d{2})(?<hour>\\d{2})(?<minute>\\d{2})(?<second>\\d+)(?:.\\d+)?$'),
     RE_PASV = /([\d]+),([\d]+),([\d]+),([\d]+),([-\d]+),([-\d]+)/,
@@ -832,7 +834,7 @@ FTP.prototype.lastMod = function(path, cb) {
       }, true);
     } else if (err)
       return cb(err);
-    var val = XRegExp.exec(text, REX_TIMEVAL), ret;
+    var val = exec(text, REX_TIMEVAL), ret;
     if (!val)
       return cb(new Error('Invalid date/time format from server'));
     ret = new Date(val.year + '-' + val.month + '-' + val.date + 'T' + val.hour
