@@ -1,7 +1,7 @@
 [
   {
     "command": "dbclient.refresh",
-    "when": "(viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/) || (viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/) || (viewItem == userGroup) || (viewItem == database) || (viewItem == tableGroup) || (viewItem == viewGroup) || (viewItem == procedureGroup) || (viewItem == functionGroup) || (viewItem == triggerGroup) || (view == activitybar.dbclient.sql && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/)",
+    "when": "(viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/) || (viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/) || (viewItem == userGroup) || (viewItem == database) || (viewItem == tableGroup) || (viewItem == viewGroup) || (viewItem == procedureGroup) || (viewItem == functionGroup) || (viewItem == triggerGroup) || (view == dbclient.connections && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/)",
     "group": "inline@-2",
     "icon": "refresh"
   },
@@ -289,73 +289,73 @@
   },
   {
     "command": "dbclient.kafka.topic.view",
-    "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+    "when": "view == dbclient.connections && viewItem == kafkaTopic",
     "group": "inline@0",
     "icon": "eye"
   },
   {
     "command": "dbclient.kafka.topic.send",
-    "when": "view == activitybar.dbclient.sql && viewItem == kafkaTopic",
+    "when": "view == dbclient.connections && viewItem == kafkaTopic",
     "group": "inline@1",
     "icon": "send"
   },
   {
     "command": "dbclient.rabbitmq.queue.view",
-    "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+    "when": "view == dbclient.connections && viewItem == rabbitmqQueue",
     "group": "inline@0",
     "icon": "eye"
   },
   {
     "command": "dbclient.rabbitmq.queue.send",
-    "when": "view == activitybar.dbclient.sql && viewItem == rabbitmqQueue",
+    "when": "view == dbclient.connections && viewItem == rabbitmqQueue",
     "group": "inline@1",
     "icon": "send"
   },
   {
     "command": "dbclient.s3.object.upload",
-    "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+    "when": "view == dbclient.connections && viewItem =~ /^(s3Bucket|s3Folder)$/",
     "group": "inline@0",
     "icon": "cloud-upload"
   },
   {
     "command": "dbclient.s3.folder.new",
-    "when": "view == activitybar.dbclient.sql && viewItem =~ /^(s3Bucket|s3Folder)$/",
+    "when": "view == dbclient.connections && viewItem =~ /^(s3Bucket|s3Folder)$/",
     "group": "s3@1",
     "icon": "new-folder"
   },
   {
     "command": "dbclient.s3.object.open",
-    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "when": "view == dbclient.connections && viewItem == s3Object",
     "group": "inline@0",
     "icon": "go-to-file"
   },
   {
     "command": "dbclient.s3.object.download",
-    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "when": "view == dbclient.connections && viewItem == s3Object",
     "group": "inline@1",
     "icon": "cloud-download"
   },
   {
     "command": "dbclient.s3.object.copy",
-    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "when": "view == dbclient.connections && viewItem == s3Object",
     "group": "s3@2",
     "icon": "copy"
   },
   {
     "command": "dbclient.s3.object.presign",
-    "when": "view == activitybar.dbclient.sql && viewItem == s3Object",
+    "when": "view == dbclient.connections && viewItem == s3Object",
     "group": "s3@3",
     "icon": "link"
   },
   {
     "command": "dbclient.s3.object.delete",
-    "when": "(view == activitybar.dbclient.sql && viewItem == s3Object) || (view == activitybar.dbclient.sql && viewItem == s3Folder)",
+    "when": "(view == dbclient.connections && viewItem == s3Object) || (view == dbclient.connections && viewItem == s3Folder)",
     "group": "s3@4",
     "icon": "trash"
   },
   {
     "command": "dbclient.zookeeper.znode.open",
-    "when": "view == activitybar.dbclient.sql && viewItem == zookeeperZnode",
+    "when": "view == dbclient.connections && viewItem == zookeeperZnode",
     "group": "inline@0",
     "icon": "go-to-file"
   },

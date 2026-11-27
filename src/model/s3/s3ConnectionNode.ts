@@ -1,16 +1,18 @@
-import { ConfigKey, ModelType } from "@/common/constants";
+import { ConfigKey, Constants, ModelType } from "@/common/constants";
 import { Global } from "@/common/global";
 import { Util } from "@/common/util";
 import { CommandKey, Node } from "@/model/interface/node";
 import { InfoNode } from "@/model/other/infoNode";
 import { S3BucketNode } from "@/model/s3/s3BucketNode";
 import { formatS3Error } from "@/service/connect/s3Connection";
+import * as path from "path";
 import * as vscode from "vscode";
 import { S3BaseNode } from "./s3BaseNode";
 
 export class S3ConnectionNode extends S3BaseNode {
     public contextValue: string = ModelType.S3_CONNECTION;
-    public iconPath: string | vscode.ThemeIcon = new vscode.ThemeIcon("cloud");
+    // the same box the connect form draws, not a cloud: this is a bucket, not a service
+    public iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, "icon/s3.svg");
 
     constructor(readonly key: string, readonly parent: Node) {
         super(key);
