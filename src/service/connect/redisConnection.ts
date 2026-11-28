@@ -69,6 +69,10 @@ export class RedisConnection extends NoTransactionConnection {
                 db: node.database == null ? undefined : Number(node.database),
             })
         }
+        // ioredis prints "Unhandled error event" for every failed handshake - a rejected
+        // self-signed certificate filled the console with the same stack. The connect
+        // callback already reports the failure, so the listener only keeps the noise out.
+        this.client.on("error", (err: Error) => Console.log(`redis: ${err.message}`))
     }
 
     /**

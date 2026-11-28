@@ -4,6 +4,7 @@ import { Client, ClientConfig, QueryResult, types } from "pg";
 import { FieldInfo } from "@/common/typeDef";
 import { Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { EventEmitter } from "events";
+import { Console } from "@/common/Console";
 
 /**
  * https://www.npmjs.com/package/pg
@@ -57,9 +58,22 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
         const params = Array.isArray(values) ? values : undefined;
         const handler = (err: Error | null, res: QueryResult<Row> | QueryResult<Row>[]) => {
             if (err) {
-                if(callback) callback(err)
-                this.end()
-                event.emit("error", err.message)
+                // A failing statement used to be reported twice: through the callback and
+                // through an "error" event nobody had subscribed to, and an EventEmitter
+                // without an error listener throws - one typo in a query took the whole
+                // extension host down. It also closed the connection, so every statement
+                // after the first mistake failed with "Client was closed and is not
+                // queryable". A bad statement is not a dead connection: report it once and
+                // keep the client.
+                if (callback) {
+                    callback(err)
+                    return
+                }
+                if (event.listenerCount("error") > 0) {
+                    event.emit("error", err.message)
+                } else {
+                    Console.reportError(err, "Query failed")
+                }
             } else if (!callback) {
                 const result = res as QueryResult<Row>;
                 if (result.rows.length == 0) {
@@ -96,14 +110,18 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
         this.client.connect((err: Error | undefined) => {
             callback(err ?? null)
             if (!err) {
-                this.client.on("error", this.end)
-                this.client.on("end", this.end)
+                // bound: the client calls these with no receiver, and an unbound method read
+                // this.client off the client object instead of the connection
+                this.client.on("error", () => this.end())
+                this.client.on("end", () => this.end())
             }
         })
     }
     end(): void {
         this.dead = true;
-        this.client.end()
+        // closing an already closed client throws; the panel closes a connection that a
+        // failed statement may have closed first
+        this.client?.end()
     }
 
 
