@@ -1,7 +1,7 @@
 import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
 import * as fs from "fs";
-import Redis from "ioredis";
+import Redis, { Cluster } from "ioredis";
 import type { RedisOptions } from "ioredis";
 import { Console } from "../../common/Console";
 
@@ -14,31 +14,136 @@ interface RedisCommandSender {
 }
 
 export class RedisConnection extends NoTransactionConnection {
-    private client: Redis;
+    private client: Redis | Cluster;
+    private readonly cluster: boolean;
+    private readonly sentinel: boolean;
+
     constructor(node: Node) {
         super("Redis")
-        let config = {
-            port: node.port,
-            host: node.host,
+        const tls = node.useSSL ? {
+            // a self-signed certificate is the common case, so verification is a choice;
+            // with it on, a certificate that does not match caPath is refused
+            rejectUnauthorized: node.sslVerify === true,
+            ca: (node.caPath) ? fs.readFileSync(node.caPath) : undefined,
+            cert: ( node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : undefined,
+            key: ( node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : undefined,
+            minVersion: 'TLSv1'
+        } : undefined
+        const options = {
             // Redis 6 and later authenticate as an ACL user: with only a password the
             // server answers as "default", so a user restricted to reads was able to write
             username: node.user || undefined,
             password: node.password,
             connectTimeout: node.connectTimeout || 5000,
-            db: node.database == null ? undefined : Number(node.database),
             family: 4,
-        } as RedisOptions;
-        if(node.useSSL){
-            config.tls={
-                rejectUnauthorized: false,
-                ca: (node.caPath) ? fs.readFileSync(node.caPath) : undefined,
-                cert: ( node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : undefined,
-                key: ( node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : undefined,
-                minVersion: 'TLSv1'
+            tls,
+        } as RedisOptions
+
+        const mode = (node.redisMode || "single").toLowerCase()
+        this.cluster = mode === "cluster"
+        this.sentinel = mode === "sentinel"
+
+        if (this.cluster) {
+            // every seed is tried, and the client follows MOVED redirects from then on
+            const seeds = RedisConnection.parseNodes(node.host, node.port)
+            this.client = new Cluster(seeds, {
+                redisOptions: { ...options, db: undefined },
+                scaleReads: "master",
+            })
+        } else if (this.sentinel) {
+            // the sentinels are asked for the address of the master by name; the client
+            // reconnects to the promoted replica when the master changes
+            const sentinels = RedisConnection.parseNodes(node.sentinels || node.host, node.port)
+            this.client = new Redis({
+                ...options,
+                sentinels,
+                name: node.sentinelMaster || "mymaster",
+                db: node.database == null ? undefined : Number(node.database),
+                sentinelPassword: node.password,
+            })
+        } else {
+            this.client = new Redis({
+                ...options,
+                port: node.port,
+                host: node.host,
+                db: node.database == null ? undefined : Number(node.database),
+            })
+        }
+    }
+
+    /**
+     * "10.0.0.1:6379,10.0.0.2" or "10.0.0.1,10.0.0.2" with a shared port.
+     */
+    public static parseNodes(host: string, port?: number | string): Array<{ host: string; port: number }> {
+        const fallback = Number(port) || 6379
+        const parts = String(host || "")
+            .split(/[,;\s]+/)
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0)
+        const nodes = parts.map((part) => {
+            const [name, explicitPort] = part.split(":")
+            return { host: name, port: Number(explicitPort) || fallback }
+        })
+        return nodes.length ? nodes : [{ host: "127.0.0.1", port: fallback }]
+    }
+
+    public get isCluster(): boolean {
+        return this.cluster
+    }
+
+    public get isSentinel(): boolean {
+        return this.sentinel
+    }
+
+    /**
+     * Every master's share of the keyspace.
+     *
+     * A cluster has no single keyspace: each master owns a range of slots, and SCAN on one
+     * node answers only for that node. Listing keys therefore walks the masters.
+     */
+    public async scanKeys(pattern: string, count: number): Promise<string[]> {
+        if (!this.cluster) {
+            const client = this.client as Redis
+            const [next, batch] = await client.scan("0", "MATCH", pattern, "COUNT", count)
+            this.lastCursor = next
+            return batch
+        }
+        const keys: string[] = []
+        const masters = (this.client as Cluster).nodes("master")
+        for (const node of masters) {
+            let cursor = "0"
+            do {
+                const [next, batch] = await node.scan(cursor, "MATCH", pattern, "COUNT", count)
+                cursor = next
+                keys.push(...batch)
+            } while (cursor !== "0" && keys.length < count)
+            if (keys.length >= count) {
+                break
             }
         }
-        this.client = new Redis(config);
+        this.lastCursor = "0"
+        return keys
     }
+
+    private lastCursor: string = "0"
+
+    public get cursor(): string {
+        return this.lastCursor
+    }
+
+    /**
+     * SELECT is a single-node command; a cluster only has database 0.
+     */
+    public async selectDatabase(database?: string | number): Promise<void> {
+        if (this.cluster) {
+            return
+        }
+        const db = Number(database)
+        if (!Number.isNaN(db)) {
+            await (this.client as Redis).select(db)
+        }
+    }
+
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
     query(sql: string, values?: unknown, callback?: queryCallback) {
@@ -62,7 +167,7 @@ export class RedisConnection extends NoTransactionConnection {
             }
         )
     }
-    run(callback: (client: Redis) => void) {
+    run(callback: (client: Redis | Cluster) => void) {
 
         callback(this.client)
     }

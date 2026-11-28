@@ -67,6 +67,12 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public caPath?: string;
     public clientCertPath?: string;
     public clientKeyPath?: string;
+    /**
+     * Verify the server certificate against caPath. Off by default: a self-signed
+     * certificate is the common case, and TLS that refuses to start is worse than TLS
+     * without verification. Turned on, a wrong or missing certificate is refused.
+     */
+    public sslVerify?: boolean;
 
     /**
      * sqlite only
@@ -129,6 +135,19 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public localDataCenter?: string;
 
     /**
+     * redis only: how to reach the deployment. "cluster" reads host as a comma separated
+     * list of nodes, "sentinel" asks the sentinels for the master.
+     */
+    public redisMode?: string;
+    public sentinelMaster?: string;
+    public sentinels?: string;
+
+    /**
+     * mongodb only: the replica set to join when host lists its members
+     */
+    public replicaSet?: string;
+
+    /**
      * snowflake only
      */
     public account?: string;
@@ -168,6 +187,12 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.password = source.password
         this.timezone = source.timezone
         this.useSSL = source.useSSL
+        this.sslVerify = source.sslVerify
+        this.caPath = source.caPath
+        this.redisMode = source.redisMode
+        this.sentinelMaster = source.sentinelMaster
+        this.sentinels = source.sentinels
+        this.replicaSet = source.replicaSet
         this.clientCertPath = source.clientCertPath
         this.clientKeyPath = source.clientKeyPath
         this.ssh = source.ssh

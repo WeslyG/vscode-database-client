@@ -48,6 +48,20 @@ export class RedisConnectionNode extends RedisBaseNode {
 
     async getDbList() {  
         try {
+            const connection = await this.getRedisConnection();
+            // A cluster has no numbered databases and no single keyspace: every master
+            // owns a range of slots, so the tree shows one db0 and the keys are listed
+            // from all masters at once.
+            if (connection?.isCluster) {
+                this.dbCount = 1;
+                let keys = 0;
+                try {
+                    keys = (await connection!.scanKeys("*", 10000)).length;
+                } catch (error) {
+                    Console.log(error);
+                }
+                return { 0: { name: 0, keys } };
+            }
             const client = (await this.getClient())!;
 
             const [keyspaceStr, dbs] = await Promise.all([

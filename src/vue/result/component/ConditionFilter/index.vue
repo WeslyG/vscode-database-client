@@ -6,7 +6,7 @@
       class="condition-filter__row"
       :class="{ 'condition-filter__row--disabled': !row.enabled }"
     >
-      <el-checkbox v-model="row.enabled" @change="emitFilters"></el-checkbox>
+      <el-checkbox v-model="row.enabled" @change="emitFiltersNow"></el-checkbox>
 
       <el-select
         v-model="row.field"
@@ -28,7 +28,7 @@
         v-model="row.operator"
         size="small"
         class="condition-filter__operator"
-        @change="emitFilters"
+        @change="emitFiltersNow"
       >
         <el-option
           v-for="operator in operators"
@@ -44,7 +44,7 @@
         size="small"
         class="condition-filter__value"
         :placeholder="row.field === RAW_SQL_FIELD ? 'Raw SQL' : $t('Value')"
-        @input="emitFilters"
+        @input="emitFiltersDebounced"
         @keyup.enter="applyRow(index)"
         @keyup.ctrl.enter="applyAll"
       ></el-input>
@@ -104,6 +104,12 @@ export default {
       RAW_SQL_FIELD,
       operators: ["=", "<>", ">", ">=", "<", "<=", "LIKE", "NOT LIKE", "IS NULL", "IS NOT NULL"],
       localFilters: [],
+      // Typing a value used to emit on every keystroke: the parent rebuilt the generated
+      // SQL each time and the rows re-rendered under the caret, which is the "каша" of a
+      // half-typed filter. Only the text input waits; picking a field, an operator or a
+      // checkbox is a single deliberate act and emits at once.
+      emitTimer: null,
+      lastEmitted: "",
     };
   },
   computed: {
@@ -121,6 +127,12 @@ export default {
       immediate: true,
       deep: true,
       handler(value) {
+        // Our own emit comes back as a prop. Rebuilding the rows from it would replace the
+        // objects the inputs are bound to while the user is still typing.
+        const incoming = JSON.stringify(value || []);
+        if (incoming === this.lastEmitted) {
+          return;
+        }
         this.localFilters = (value || []).map((row, index) => ({
           id: row.id || `${Date.now()}-${index}`,
           enabled: row.enabled !== false,
@@ -131,6 +143,12 @@ export default {
         }));
       },
     },
+  },
+  beforeUnmount() {
+    if (this.emitTimer) {
+      clearTimeout(this.emitTimer);
+      this.emitTimer = null;
+    }
   },
   methods: {
     makeRow() {
@@ -145,19 +163,34 @@ export default {
       const column = (this.columnList || []).find((item) => item.name === row.field);
       row.type = column ? (column.simpleType || column.type) : undefined;
     },
-    emitFilters() {
-      this.$emit("update:filters", this.localFilters.map((row) => ({ ...row })));
+    emitFiltersNow() {
+      if (this.emitTimer) {
+        clearTimeout(this.emitTimer);
+        this.emitTimer = null;
+      }
+      const rows = this.localFilters.map((row) => ({ ...row }));
+      this.lastEmitted = JSON.stringify(rows);
+      this.$emit("update:filters", rows);
+    },
+    emitFiltersDebounced() {
+      if (this.emitTimer) {
+        clearTimeout(this.emitTimer);
+      }
+      this.emitTimer = setTimeout(() => {
+        this.emitTimer = null;
+        this.emitFiltersNow();
+      }, 250);
     },
     addRow(index) {
       this.localFilters.splice(index, 0, this.makeRow());
-      this.emitFilters();
+      this.emitFiltersNow();
     },
     removeRow(index) {
       this.localFilters.splice(index, 1);
       if (this.localFilters.length === 0) {
         this.localFilters.push(this.makeRow());
       }
-      this.emitFilters();
+      this.emitFiltersNow();
     },
     onFieldChange(row) {
       if (row.field === RAW_SQL_FIELD) {
@@ -166,14 +199,14 @@ export default {
       } else {
         this.syncRowType(row);
       }
-      this.emitFilters();
+      this.emitFiltersNow();
     },
     applyRow(index) {
-      this.emitFilters();
+      this.emitFiltersNow();
       this.$emit("apply-row", index);
     },
     applyAll() {
-      this.emitFilters();
+      this.emitFiltersNow();
       this.$emit("apply-all");
     },
   },
