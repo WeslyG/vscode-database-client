@@ -24,9 +24,6 @@
         "tar": "^7.5.23"
     },
     "main": "./out/extension",
-    "activationEvents": [
-        "onCustomEditor:dbclient.result"
-    ],
     "contributes": {
         "languages": [
             {

@@ -5,7 +5,7 @@ import { DbTreeDataProvider } from "./treeDataProvider";
 // type only: importing the node model at runtime would close a cycle through
 // serviceManager and break module initialisation
 import type { Node } from "@/model/interface/node";
-import { ModelType, isConnectionContext } from "@/common/constants";
+import { isConnectionContext } from "@/common/constants";
 import { TagStore } from "@/service/tag/tagStore";
 import { evaluateWhen } from "@/common/whenClause";
 import MENU from "@/common/connectionMenu.json";
@@ -315,19 +315,14 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
      * visible after opening the connection. A row can afford a second column.
      */
     /**
-     * A database is where a query starts, so clicking one opens a query page bound to it
-     * instead of just unfolding it. Everything else keeps the node's own command, and a
-     * plain group has none: clicking it toggles.
+     * A row runs the node's own command; a group has none, so clicking it unfolds.
+     *
+     * A database used to open a query page here, and that page opened empty - a tab with
+     * nothing in it, which reads as a broken click. Unfolding is what the row is for; the
+     * query page stays one context-menu entry away, and the panel has its own button.
      */
     private clickCommandOf(node: Node): string | undefined {
-        if (node.command?.command) {
-            return node.command.command;
-        }
-        const contextValue = node.contextValue;
-        if (contextValue === ModelType.SCHEMA || contextValue === ModelType.CATALOG || contextValue === ModelType.ES_INDEX) {
-            return "dbclient.query.switch";
-        }
-        return undefined;
+        return node.command?.command;
     }
 
     private describe(node: Node): string | undefined {

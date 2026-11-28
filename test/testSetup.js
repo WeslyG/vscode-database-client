@@ -1,4 +1,5 @@
 const path = require("path");
+const fs = require("fs");
 const Module = require("module");
 
 const root = path.resolve(__dirname, "..");

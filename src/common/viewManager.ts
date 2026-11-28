@@ -202,44 +202,6 @@ export class ViewManager {
      * disposal bookkeeping. Without this the two paths drift apart and one of them loses
      * the first message a webview sends.
      */
-    public static attachToPanel(panel: WebviewPanel, viewOption: ViewOption): void {
-        const status: ViewState = { creating: true, instance: panel, eventEmitter: new EventEmitter() };
-        panel.onDidDispose(() => {
-            status.eventEmitter.removeAllListeners()
-            status.disposed = true
-        })
-        if (viewOption.eventHandler) {
-            viewOption.eventHandler(new Hanlder(panel, status.eventEmitter))
-        }
-        this.wireMessages(panel, status)
-        const targetPath = `${this.webviewPath}/${viewOption.path}.html`;
-        fs.readFile(targetPath, 'utf8', (err, data) => {
-            if (err) {
-                Console.log(err)
-                return
-            }
-            if (status.disposed) {
-                return
-            }
-            try {
-                if (viewOption.iconPath) {
-                    if (viewOption.iconPath instanceof Object) {
-                        panel.iconPath = viewOption.iconPath
-                    } else {
-                        panel.iconPath = vscode.Uri.file(viewOption.iconPath)
-                    }
-                }
-                const contextPath = path.resolve(targetPath, "..");
-                if (viewOption.handleHtml) {
-                    data = viewOption.handleHtml(data, panel)
-                }
-                panel.webview.html = this.buildPath(data, panel.webview, contextPath);
-            } catch (error) {
-                Console.log(error)
-            }
-        })
-    }
-
     private static wireMessages(panel: WebviewPanel, status: ViewState): void {
         panel.webview.onDidReceiveMessage((message) => {
             if (message.type == 'init') {

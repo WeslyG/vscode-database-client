@@ -10,7 +10,6 @@ import { Trans } from "@/common/trans"
 import { ConfigKey, DatabaseType, MessageType, ModelType } from "../../common/constants"
 import { Global } from "../../common/global"
 import { ViewManager, ViewOption } from "../../common/viewManager"
-import { ResultEditor } from "./resultEditor"
 import { Node } from "../../model/interface/node"
 import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
@@ -172,13 +171,9 @@ export class QueryPage {
             }
         };
 
-        // A table click opens the result as a preview editor: the next one replaces it, and
-        // pinning it (double-click, as everywhere in VS Code) makes the next one a new tab.
-        // Everything else keeps the webview panel it has always used.
-        if (queryParam.queryOption?.preview) {
-            await ResultEditor.open(option, (queryParam.res as RunResponse).sql || "");
-            return;
-        }
+        // A webview panel, as before. The custom editor gave real preview tabs, but it also
+        // put the result in a text document, and a result that opens as text is a query
+        // without a grid: the tab mechanics are not worth the interface.
         ViewManager.createWebviewPanel(option)
 
     }
