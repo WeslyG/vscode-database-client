@@ -636,3 +636,52 @@ input::-webkit-inner-spin-button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- legacy rows ------------------------------------------------------------
+   The sub-forms (SSH, SSL, SQL Server, Elasticsearch, S3, Kafka, RabbitMQ) still
+   mark up every row as `section > div.inline-block > label.w-32 + input.w-64`.
+   Restyling that shape, instead of rewriting every template, gives the whole form
+   the same two-column grid with the same 150px label column as .form-row. Only
+   sections that actually hold such rows are touched: the database picker and the
+   name/tags row keep their own layout. */
+.connect-container section:not(.form-grid):has(> .inline-block) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  align-items: center;
+  margin: 10px 0 6px;
+}
+
+.connect-container section:not(.form-grid) > .inline-block {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  min-width: 0;
+}
+
+.connect-container section:not(.form-grid) > .inline-block > label {
+  width: auto !important;
+  margin: 0 !important;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.connect-container section:not(.form-grid) > .inline-block > .field__input,
+.connect-container section:not(.form-grid) > .inline-block > .el-input,
+.connect-container section:not(.form-grid) > .inline-block > .el-select {
+  width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.connect-container section:not(.form-grid) > .inline-block > .el-switch {
+  justify-self: start;
+}
+
+/* a switch row may carry an explanation after the switch: keep it on the same line
+   instead of dropping it under the label */
+.connect-container section:not(.form-grid) > .inline-block:has(> .el-switch) {
+  grid-template-columns: 150px auto minmax(0, 1fr);
+}
