@@ -44,7 +44,7 @@
       class="rows"
       tabindex="0"
       @keydown="onKeydown"
-      @click="closeMenu"
+      @click="closeMenu($event)"
     >
       <template v-for="row in visible" :key="row.uid">
         <div
@@ -130,6 +130,8 @@ export default {
       loading: {},
       activeUid: null,
       menu: { visible: false, x: 0, y: 0, uid: null, items: [] },
+      /** when the open menu appeared, so the gesture that opened it cannot close it */
+      menuOpenedAt: 0,
       pendingMenu: null,
     };
   },
@@ -156,13 +158,17 @@ export default {
   },
   mounted() {
     window.addEventListener("message", this.onMessage);
-    document.addEventListener("click", this.closeMenu);
+    // mousedown, not click: a press anywhere else should dismiss the menu at once, and the
+    // press that opened it must not count
+    document.addEventListener("mousedown", this.onDocumentMouseDown, true);
+    document.addEventListener("contextmenu", this.onDocumentContextMenu, true);
     document.addEventListener("keydown", this.onGlobalKey);
     vscode.postMessage({ type: "ready" });
   },
   beforeUnmount() {
     window.removeEventListener("message", this.onMessage);
-    document.removeEventListener("click", this.closeMenu);
+    document.removeEventListener("mousedown", this.onDocumentMouseDown, true);
+    document.removeEventListener("contextmenu", this.onDocumentContextMenu, true);
     document.removeEventListener("keydown", this.onGlobalKey);
   },
   methods: {
@@ -302,6 +308,7 @@ export default {
     },
     openMenu(row, event) {
       this.activeUid = row.uid;
+      this.menuOpenedAt = Date.now();
       const items = this.menus[row.contextValue];
       if (items && items.length) {
         this.showMenuAt(items, { uid: row.uid, x: event.clientX, y: event.clientY });
@@ -335,7 +342,42 @@ export default {
       const y = Math.min(pending.y, Math.max(0, window.innerHeight - Math.min(items.length * 24 + 8, 320)));
       this.menu = { visible: true, x, y, uid: pending.uid, items };
     },
-    closeMenu() {
+    onDocumentMouseDown(event) {
+      if (!this.menu.visible) {
+        return;
+      }
+      // the press that opened the menu is the same gesture, and a press inside the menu is
+      // the user picking an item: neither dismisses it
+      if (Date.now() - this.menuOpenedAt < 250) {
+        return;
+      }
+      if (event.target && event.target.closest && event.target.closest(".menu")) {
+        return;
+      }
+      this.closeMenu();
+    },
+    onDocumentContextMenu(event) {
+      // a right click outside the menu opens a new one; the row handler stops its own
+      if (this.menu.visible && !(event.target && event.target.closest && event.target.closest(".menu"))) {
+        this.closeMenu();
+      }
+    },
+    /**
+     * Closes the menu, unless the event is the gesture that opened it.
+     *
+     * Control-click on macOS sends contextmenu and then click for the same press. The menu is
+     * shown during contextmenu now, so that click reached the rows container and closed the
+     * menu at once - it only survived while the items came back from the extension later.
+     */
+    closeMenu(event) {
+      if (event) {
+        if (Date.now() - this.menuOpenedAt < 300) {
+          return;
+        }
+        if (event.target && event.target.closest && event.target.closest(".menu")) {
+          return;
+        }
+      }
       if (this.menu.visible) {
         this.menu = { visible: false, x: 0, y: 0, uid: null, items: [] };
       }
@@ -378,8 +420,15 @@ export default {
         event.preventDefault();
         const row = rows[index];
         if (row) {
-          this.post({ type: "menu", uid: row.uid, x: 40, y: 40 });
-          this.pendingMenu = { uid: row.uid, x: 40, y: 40 };
+          this.activeUid = row.uid;
+          this.menuOpenedAt = Date.now();
+          const items = this.menus[row.contextValue];
+          if (items && items.length) {
+            this.showMenuAt(items, { uid: row.uid, x: 40, y: 40 });
+          } else {
+            this.pendingMenu = { uid: row.uid, x: 40, y: 40 };
+            this.post({ type: "menu", uid: row.uid, x: 40, y: 40 });
+          }
         }
         return;
       }
