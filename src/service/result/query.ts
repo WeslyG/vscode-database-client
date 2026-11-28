@@ -20,6 +20,7 @@ import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult,
 import { TableNode } from "../../model/main/tableNode"
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
+import { parseTableReference } from "@/common/tableReference"
 
 /** Payload of the "execute"/"count" messages sent by the result webview. */
 interface SqlMessage {
@@ -277,7 +278,15 @@ export class QueryPage {
             database = fields[0].schema || fields[0].db;
             queryParam.res.database = database;
         } else {
-            tableName = tableName.replace(/^"?(.+?)"?$/, '$1')
+            // The SQL may name the table as "keyspace"."customers", demo.customers or just
+            // customers. The tree looks a table up by its own label, so a qualified name has
+            // to be taken apart - stripping only the outer quotes left `demo"."customers`,
+            // which matched nothing, and the result fell back to the plain query view.
+            const reference = parseTableReference(tableName)
+            tableName = reference.table
+            if (reference.schema && !queryParam.res.database) {
+                queryParam.res.database = reference.schema
+            }
         }
 
         const tableNode = queryParam.connection.getByRegion(tableName)
