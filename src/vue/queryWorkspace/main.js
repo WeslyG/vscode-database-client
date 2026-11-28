@@ -4,6 +4,7 @@ import { i18n } from '../result/i18n/index';
 import { installUi } from '../bootstrap/installUi';
 
 import '@/../public/theme/auto.css';
+import '@/../public/theme/element-plus.css';
 import '../result/view.css';
 import '../result/icon/iconfont.css';
 

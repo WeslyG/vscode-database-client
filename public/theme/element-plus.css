@@ -1,0 +1,77 @@
+/*
+ * Element Plus fixes on top of the legacy theme.
+ *
+ * public/theme/auto.css is the old Element UI 2 theme and it is loaded after
+ * element-plus/dist/index.css, so its rules win. One of them is
+ *
+ *     .el-button { display: inline-block }
+ *
+ * which puts the icon on the text baseline: an icon inside a button sits a couple of pixels
+ * low, and an icon-only button is not centred at all. Element Plus draws buttons as flex
+ * containers; this file puts that back. Import it after auto.css in every webview.
+ */
+
+.el-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    line-height: 1;
+}
+
+/* Element Plus wraps the label in a span; without this the span keeps the baseline
+   alignment of the inline-block button */
+.el-button > span {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+
+.el-button .el-icon,
+.el-button .el-icon svg {
+    display: block;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* an icon-only round button is a circle only if its padding does not stretch it */
+.el-button.is-circle {
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.el-button.is-circle.el-button--small {
+    width: 24px;
+    height: 24px;
+}
+
+.el-button.is-circle:not(.el-button--small) {
+    width: 32px;
+    height: 32px;
+}
+
+/* the dialog's close button is an icon in a bare button */
+.el-dialog__headerbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.el-dialog__headerbtn .el-dialog__close {
+    display: block;
+    margin: 0;
+}
+
+/* input icons (clear, password eye, prefix) inherit the same baseline problem */
+.el-input__icon,
+.el-input__suffix-inner,
+.el-input__prefix-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.el-input__icon svg {
+    display: block;
+}

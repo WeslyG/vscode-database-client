@@ -1,4 +1,5 @@
 export default {
+    'Statement': '语句',
     'Connect to Database Server': '连接数据库',
     'Connection error!': '注意看，这个连接出错啦！',
     'Success!': '还得是你，连接成功了！',
@@ -30,7 +31,6 @@ export default {
     'Input To Search Data': '输入关键字搜索',
     'Insert': '插入',
     'delete': '删除',
-    'Execute Sql': '执行Sql',
     'Cost': '耗时',
     'export': '导出',
     'Export': '导出',

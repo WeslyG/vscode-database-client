@@ -1,4 +1,5 @@
 export default {
+    'Statement': 'Statement',
     'Run': 'Run',
     'Export': 'Export',
     'Value': 'Value',

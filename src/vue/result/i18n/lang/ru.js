@@ -1,4 +1,5 @@
 export default {
+    'Statement': 'Запрос',
     'Run': 'Выполнить',
     'Export': 'Экспорт',
     'Value': 'Значение',

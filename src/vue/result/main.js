@@ -5,6 +5,7 @@ import { i18n } from './i18n/index';
 import { installUi } from '../bootstrap/installUi';
 
 import '@/../public/theme/auto.css';
+import '@/../public/theme/element-plus.css';
 import './view.css';
 import './icon/iconfont.css';
 

@@ -62,8 +62,9 @@
           <el-button v-if="hasChanged" size="small" :title="$t('Save')" @click="save" type="warning">
             {{ $t('Save') }}{{ $t('Changes') }}
           </el-button>
-          <el-button v-if="!isTableResult" size="small" :title="$t('Execute Sql')" @click="result.data=[];info.message = false;execute(toolbar.sql);">
-            {{ $t('Execute Sql') }}
+          <!-- the statement is not always SQL: Mongo runs db('x').collection('y')... -->
+          <el-button v-if="!isTableResult" size="small" :title="$t('Run')" @click="result.data=[];info.message = false;execute(toolbar.sql);">
+            {{ $t('Run') }}
           </el-button>
           <span v-if="!isTableResult" class="result-cost-after-sql">
             {{ $t('Cost') }}: {{ result.costTime || 0 }}ms
@@ -80,7 +81,7 @@
           <div class="info-panel" style="color:red !important;line-height: 1.4;"
             :style="{color: info.error ? 'red !important' : 'green !important'}">
             <div v-html="info.message"></div>
-            <div style="margin-top: 10px;">SQL: {{ info.sql }}</div>
+            <div style="margin-top: 10px;">{{ $t('Statement') }}: {{ info.sql }}</div>
           </div>
         </div>
       </el-dialog>
