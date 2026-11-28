@@ -2,22 +2,19 @@
   <div id="app">
     <el-container direction="vertical" class="key-tab-container">
       <!-- key info -->
-      <el-form :inline="true" size="small">
-        <!-- key name -->
-        <el-form-item>
-          <el-input ref="keyNameInput" v-model="edit.name" @keyup.enter="rename" placeholder="set to rename key">
-            <template #prepend>
-              <span class="key-detail-type">{{ key.type }}</span>
-            </template>
+      <div class="key-toolbar">
+        <div class="key-identity">
+          <span class="key-type-badge">{{ key.type || 'key' }}</span>
+          <el-input ref="keyNameInput" v-model="edit.name" @keyup.enter="rename"
+                    class="key-name-input" placeholder="set to rename key">
             <template #suffix>
               <el-icon class="cursor-pointer" :title="'Click to rename'" @click="rename"><Check /></el-icon>
             </template>
           </el-input>
-        </el-form-item>
+        </div>
 
-        <!-- key ttl -->
-        <el-form-item>
-          <el-input v-model="edit.ttl" @keyup.enter="ttlKey" type='number'>
+        <div class="key-ttl">
+          <el-input v-model="edit.ttl" @keyup.enter="ttlKey" type="number">
             <template #prepend>
               <span>TTL</span>
             </template>
@@ -25,45 +22,37 @@
               <el-icon class="cursor-pointer" :title="'Click to change ttl'" @click="ttlKey"><Check /></el-icon>
             </template>
           </el-input>
-        </el-form-item>
+        </div>
 
-        <!-- del refresh key btn -->
-        <el-form-item>
-          <el-button type="danger" @click="deleteKey" :icon="Delete"></el-button>
-          <el-button type="success" @click="refresh" :icon="Refresh"></el-button>
+        <div class="key-actions">
+          <el-button type="danger" @click="deleteKey" :icon="Delete" title="Delete key"></el-button>
+          <el-button type="success" @click="refresh" :icon="Refresh" title="Reload key"></el-button>
           <template v-if="key.type=='string'">
-            <el-select v-model="selectedView" class='format-selector' :style='selectStyle' size='small'>
+            <el-select v-model="selectedView" class="format-selector" size="small">
               <template #prefix>
                 <span class="fa fa-sitemap"></span>
               </template>
               <el-option v-for="item in viewers" :key="item.value" :label="item.text" :value="item.value">
               </el-option>
             </el-select>
-            <!-- save btn -->
-            <el-form-item>
-              <el-button type="primary" @click="update()">Save</el-button>
-            </el-form-item>
+            <el-button type="primary" @click="update()">Save</el-button>
           </template>
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
 
       <!-- key content -->
-      <el-form class='key-content-string' v-if="key.type=='string'">
-        <!-- key content textarea -->
-        <el-form-item>
-
-          <span v-if='binary' class='formater-binary'>Hex</span>
-          <div class="value-panel" :style="'height:'+ dynamicHeight">
-            <div v-if="selectedView=='ViewerText'">
-              <el-input type='textarea' :autosize="{ minRows:6}" v-model='edit.content'></el-input>
-            </div>
-            <!-- Json -->
-            <div v-if="selectedView=='ViewerJson'">
-              <pre v-html="editTemp" contenteditable="true" class="json-panel" @input="changeByJson"></pre>
-            </div>
+      <div class="key-content-string" v-if="key.type=='string'">
+        <span v-if='binary' class='formater-binary'>Hex</span>
+        <div class="value-panel">
+          <div v-if="selectedView=='ViewerText'" class="value-fill">
+            <el-input class="value-textarea" type="textarea" resize="none" v-model='edit.content'></el-input>
           </div>
-        </el-form-item>
-      </el-form>
+          <!-- Json -->
+          <div v-if="selectedView=='ViewerJson'" class="value-fill">
+            <pre v-html="editTemp" contenteditable="true" class="json-panel" @input="changeByJson"></pre>
+          </div>
+        </div>
+      </div>
       <!-- array content -->
       <div v-if="key.type=='list' || key.type=='set' || key.type=='zset' || key.type=='hash' ">
         <div>
@@ -176,7 +165,7 @@ export default {
       editTemp: null,
       editDialogVisiable: false,
       binary: false,
-      selectStyle: { float: this.float },
+
       selectedView: "ViewerText",
       viewers: [
         { value: "ViewerText", text: "Text" },
@@ -200,9 +189,7 @@ export default {
       }
       return "";
     },
-    dynamicHeight() {
-      return window.innerHeight - 100 + "px";
-    },
+
   },
   methods: {
     changeByJson(event) {
@@ -303,12 +290,78 @@ body {
 }
 
 .value-panel {
-  overflow: scroll;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
+/* the panel is a column: toolbar on top, the value fills what is left */
 .key-tab-container {
-  margin-top: 10px;
-  padding-left: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100vh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.key-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.key-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 220px;
+}
+
+.key-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.key-ttl {
+  flex: 0 0 160px;
+}
+
+.key-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.key-content-string {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.value-fill {
+  height: 100%;
+}
+
+.value-textarea,
+.value-textarea .el-textarea__inner {
+  height: 100%;
+  font-family: var(--vscode-editor-font-family);
+}
+
+.json-panel {
+  margin: 0;
+  height: 100%;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--vscode-input-border, #3c3c3c);
+  border-radius: 2px;
+  box-sizing: border-box;
 }
 
 .el-form-item{
@@ -341,11 +394,17 @@ margin: 3px;
 }
 
 /* header */
-.key-detail-type {
+.key-type-badge {
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 0 8px;
   text-transform: capitalize;
   text-align: center;
-  width: 28px;
-  display: inline-block;
+  line-height: 24px;
+  border-radius: 2px;
+  font-size: 12px;
+  color: var(--vscode-badge-foreground, #fff);
+  background: var(--vscode-badge-background, #4d4d4d);
 }
 
 /* viewer */
