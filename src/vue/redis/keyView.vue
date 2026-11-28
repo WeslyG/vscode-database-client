@@ -349,6 +349,13 @@ body {
   justify-content: center;
 }
 
+/* every control in the toolbar is the same height as the inputs next to it */
+.key-toolbar .el-select,
+.key-toolbar .el-select__wrapper {
+  height: 32px;
+  min-height: 32px;
+}
+
 .key-save-btn {
   height: 32px;
   padding: 0 18px;
@@ -417,20 +424,21 @@ margin: 3px;
 .key-type-badge {
   flex: 0 0 auto;
   min-width: 56px;
+  height: 32px;
   padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-transform: capitalize;
   text-align: center;
-  line-height: 24px;
   border-radius: 2px;
   font-size: 12px;
   color: var(--vscode-badge-foreground, #fff);
   background: var(--vscode-badge-background, #4d4d4d);
 }
 
-/* viewer */
+/* viewer: the row is spaced by the toolbar's gap, not by margins on one control */
 .format-selector {
-  margin-left: 20px;
-  margin-right: 20px;
   width: 122px;
 }
 

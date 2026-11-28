@@ -282,6 +282,13 @@ export default {
   padding: 6px 8px;
 }
 
+/* the row's buttons are 28px; the controls next to them were 24px and sat higher */
+.condition-filter__row :deep(.el-input__wrapper),
+.condition-filter__row :deep(.el-select__wrapper) {
+  min-height: 28px;
+  box-sizing: border-box;
+}
+
 /* Icon-only row actions: override Element UI2 leftovers in auto.css */
 .condition-filter__row :deep(.el-button),
 .condition-filter__row :deep(.el-button.el-button--small) {
