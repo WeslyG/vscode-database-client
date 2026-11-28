@@ -177,7 +177,7 @@
           </label>
           <input
             class="w-64 field__input"
-            :placeholder="connectionOption.dbType == 'Cassandra' ? '127.0.0.1,127.0.0.2' : $t('The host of connection')"
+            :placeholder="hostPlaceholder"
             required
             v-model="connectionOption.host"
           />
@@ -201,6 +201,26 @@
         <div class="inline-block mb-2 mr-10">
           <label class="inline-block w-32 mr-5 font-bold">{{$t('Local Data Center')}}</label>
           <input class="w-64 field__input" placeholder="datacenter1" v-model="connectionOption.localDataCenter" />
+        </div>
+      </section>
+
+      <section v-if="connectionOption.dbType == 'Redis'">
+        <div class="inline-block mb-2 mr-10">
+          <label class="inline-block w-32 mr-5 font-bold">Mode</label>
+          <el-select v-model="connectionOption.redisMode" size="small" class="w-64">
+            <el-option label="Single node" value="single" />
+            <el-option label="Cluster" value="cluster" />
+            <el-option label="Sentinel" value="sentinel" />
+          </el-select>
+        </div>
+        <div class="inline-block mb-2 mr-10" v-if="connectionOption.redisMode == 'sentinel'">
+          <label class="inline-block w-32 mr-5 font-bold">Master Name</label>
+          <input class="w-64 field__input" placeholder="mymaster" v-model="connectionOption.sentinelMaster" />
+        </div>
+        <div class="inline-block mb-2 mr-10" v-if="connectionOption.redisMode == 'sentinel'">
+          <label class="inline-block w-32 mr-5 font-bold">Sentinels</label>
+          <input class="w-64 field__input" placeholder="127.0.0.1:26379,127.0.0.1:26380"
+                 v-model="connectionOption.sentinels" />
         </div>
       </section>
 
@@ -309,6 +329,10 @@
       <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType === 'MongoDB'">
         <label class="inline-block mr-5 font-bold w-18">Use Connection String</label>
         <el-switch v-model="connectionOption.useConnectionString"></el-switch>
+      </div>
+      <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType === 'MongoDB' && !connectionOption.useConnectionString">
+        <label class="inline-block mr-5 font-bold w-18">Replica Set</label>
+        <input class="w-64 field__input" placeholder="rs0" v-model="connectionOption.replicaSet" />
       </div>
     </section>
     <section class="flex items-center" v-if="connectionOption.useConnectionString">
@@ -531,6 +555,25 @@ export default {
     vscodeEvent.destroy();
   },
   computed: {
+    /**
+     * The host field means different things: one address, or a list of members.
+     */
+    hostPlaceholder() {
+      switch (this.connectionOption.dbType) {
+        case "Cassandra":
+          return "127.0.0.1,127.0.0.2";
+        case "MongoDB":
+          return this.connectionOption.useConnectionString
+            ? this.$t("The host of connection")
+            : "127.0.0.1:27017,127.0.0.1:27018";
+        case "Redis":
+          return this.connectionOption.redisMode === "cluster"
+            ? "127.0.0.1:6379,127.0.0.1:6380,127.0.0.1:6381"
+            : this.$t("The host of connection");
+        default:
+          return this.$t("The host of connection");
+      }
+    },
     isFileDatabase() {
       return this.connectionOption.dbType === 'SQLite' || this.connectionOption.dbType === 'DuckDB';
     },

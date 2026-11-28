@@ -30,7 +30,7 @@ function parseNumber(value: number | string | undefined, fallback: number): numb
 }
 
 function buildSslOptions(node: Node): tls.ConnectionOptions {
-    const sslOptions: tls.ConnectionOptions = { rejectUnauthorized: false };
+    const sslOptions: tls.ConnectionOptions = { rejectUnauthorized: node.sslVerify === true };
     if (node.caPath) sslOptions.ca = fs.readFileSync(node.caPath);
     if (node.clientCertPath) sslOptions.cert = fs.readFileSync(node.clientCertPath);
     if (node.clientKeyPath) sslOptions.key = fs.readFileSync(node.clientKeyPath);

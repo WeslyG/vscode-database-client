@@ -14,21 +14,43 @@ export class MongoConnection extends NoTransactionConnection {
             connectTimeoutMS: this.node.connectTimeout || 5000,
             waitQueueTimeoutMS: this.node.requestTimeout,
             tls: this.node.useSSL,
-            tlsAllowInvalidCertificates: true,
+            // a self-signed certificate is the common case; verification is a choice, and
+            // with it on the certificate is checked against caPath
+            tlsAllowInvalidCertificates: this.node.sslVerify !== true,
+            tlsCAFile: node.caPath || undefined,
             tlsCertificateKeyFile: node.clientCertPath || undefined,
         } as MongoClientOptions;
     }
 
-    connect(callback: (err: Error | null) => void): void {
-        let url = this.node.connectionUrl;
-        if (!url) {
-          url = `mongodb://${this.node.host}:${this.node.port}`;
-          if (this.node.user || this.node.password) {
-            const escapedUser = encodeURIComponent(String(this.node.user))
-            const escapedPassword = encodeURIComponent(String(this.node.password))
-            url = `mongodb://${escapedUser}:${escapedPassword}@${this.node.host}:${this.node.port}`;
-          }
+    /**
+     * The URL a replica set needs: every member, plus the set name.
+     *
+     * A single host cannot express a replica set, and the old connector only took a full
+     * connection string. The host field now accepts a comma separated list, the set name
+     * goes into replicaSet, and a connection string still wins over both.
+     */
+    public buildUrl(node: Node = this.node): string {
+        if (node.connectionUrl) {
+            return node.connectionUrl;
         }
+        const hosts = String(node.host || "")
+            .split(/[,;\s]+/)
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0);
+        const defaultPort = Number(node.port) || 27017;
+        const withPorts = (hosts.length ? hosts : ["127.0.0.1"]).map((part) => {
+            const [name, explicitPort] = part.split(":");
+            return explicitPort ? `${name}:${explicitPort}` : `${name}:${defaultPort}`;
+        });
+        const credentials = (node.user || node.password)
+            ? `${encodeURIComponent(String(node.user))}:${encodeURIComponent(String(node.password))}@`
+            : "";
+        const replicaSet = node.replicaSet ? `/?replicaSet=${encodeURIComponent(node.replicaSet)}` : "";
+        return `mongodb://${credentials}${withPorts.join(",")}${replicaSet}`;
+    }
+
+    connect(callback: (err: Error | null) => void): void {
+        const url = this.buildUrl();
         // driver 7 has no static connect(url, options, callback): the client is created
         // first and connect() is awaited
         this.client = new MongoClient(url, this.option);

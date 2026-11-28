@@ -34,7 +34,7 @@ export class MysqlConnection extends IConnection {
         if (node.useSSL) {
             // null is the driver's "not set" for the certificate fields
             config.ssl = {
-                rejectUnauthorized: false,
+                rejectUnauthorized: node.sslVerify === true,
                 ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
                 cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
                 key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,

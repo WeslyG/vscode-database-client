@@ -23,7 +23,7 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
             // pg treats null as "not set" for the certificate fields, and the ssl
             // options are passed through to tls as-is
             config.ssl = {
-                rejectUnauthorized: false,
+                rejectUnauthorized: node.sslVerify === true,
                 ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
                 cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
                 key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
