@@ -418,5 +418,23 @@
     "when": "(viewItem =~ /(folder|file|ftpFile)/) || (viewItem =~ /(file|ftpFile)/)",
     "group": "file@1",
     "icon": "cloud-download"
+  },
+  {
+    "command": "dbclient.refresh",
+    "when": "viewItem == redisDb",
+    "group": "0_refresh",
+    "icon": null
+  },
+  {
+    "command": "dbclient.name.copy",
+    "when": "viewItem == redisDb",
+    "group": "2_mysql@-5",
+    "icon": null
+  },
+  {
+    "command": "dbclient.refresh",
+    "when": "viewItem == redisFolder",
+    "group": "0_refresh",
+    "icon": null
   }
 ]

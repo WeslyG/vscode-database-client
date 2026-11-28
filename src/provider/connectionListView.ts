@@ -407,7 +407,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
     private menuFor(node: Node): { command: string; title: string; group: string; icon?: string }[] {
         const context = { viewItem: node.contextValue, view: ConnectionListView.viewType };
         const seen = new Set<string>();
-        return this.menu
+        const items = this.menu
             .filter((entry) => !entry.when || evaluateWhen(entry.when, context))
             .filter((entry) => {
                 if (seen.has(entry.command)) {
@@ -422,6 +422,19 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                 group: entry.group,
                 icon: entry.icon || undefined,
             }));
+        if (items.length > 0) {
+            return items;
+        }
+        // A context the manifest says nothing about still needs a menu: an empty one is drawn
+        // as a blank strip, which reads as a broken panel rather than as "nothing to do here".
+        return [
+            {
+                command: "dbclient.refresh",
+                title: ConnectionListView.resolveTitle(this.titles, "dbclient.refresh"),
+                group: "0_refresh",
+                icon: "refresh",
+            },
+        ];
     }
 
     /** Titles live in the nls bundles as `%command.foo%`. */

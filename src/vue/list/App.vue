@@ -325,6 +325,10 @@ export default {
       this.showMenuAt(message.items || [], pending);
     },
     showMenuAt(entries, pending) {
+      if (!entries || !entries.length) {
+        // an empty menu draws as a blank strip, which looks broken
+        return;
+      }
       const items = [];
       let lastGroup = null;
       for (const item of entries) {
