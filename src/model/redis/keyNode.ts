@@ -39,32 +39,32 @@ export default class KeyNode extends RedisBaseNode {
     }
 
 
-    public async detail() {
-
+    /** Everything the key page shows, read fresh: the page and the reload button both use it. */
+    private async readDetail(name: string): Promise<{ res: { content: unknown; type: string; name: string; ttl: number } }> {
         const client = (await this.getClient())!;
-        const type = await client.type(this.label)
+        const type = await client.type(name)
         let content: unknown;
         switch (type) {
             case RedisType.string:
-                content = await client.get(this.label)
+                content = await client.get(name)
                 break;
             case RedisType.hash:
-                const hall = await client.hgetall(this.label)
+                const hall = await client.hgetall(name)
                 content = Object.keys(hall).map(key => {
                     return { key, value: hall[key] }
                 })
                 break;
             case RedisType.list:
                 // -1 is the last element; passing the length asked for one past the end
-                content = await client.lrange(this.label, 0, -1)
+                content = await client.lrange(name, 0, -1)
                 break;
             case RedisType.set:
-                content = await client.smembers(this.label)
+                content = await client.smembers(name)
                 break;
             case RedisType.zset: {
                 // a sorted set is its scores: zrange alone drops them, which made a
                 // leaderboard look like a plain set
-                const withScores = await client.zrange(this.label, 0, -1, "WITHSCORES")
+                const withScores = await client.zrange(name, 0, -1, "WITHSCORES")
                 const rows: Array<{ member: string; score: number }> = []
                 for (let i = 0; i + 1 < withScores.length; i += 2) {
                     rows.push({ member: withScores[i], score: Number(withScores[i + 1]) })
@@ -73,9 +73,24 @@ export default class KeyNode extends RedisBaseNode {
                 break;
             }
             case RedisType.stream:
-                content = await client.xrange(this.label, "-", "+", "COUNT", 100)
+                content = await client.xrange(name, "-", "+", "COUNT", 100)
                 break;
         }
+        return { res: { content, type, name, ttl: await client.ttl(name) } }
+    }
+
+    /**
+     * The key changed under the tree: refresh the node that lists it, so the explorer
+     * shows the new name or drops a deleted key without the user pressing refresh.
+     */
+    private refreshParent(): void {
+        this.provider?.reload(this.parent)
+    }
+
+    public async detail() {
+
+        const client = (await this.getClient())!;
+        const type = await client.type(this.label)
         const title = `${type}:${this.label}`;
 
         ViewManager.createWebviewPanel({
@@ -86,14 +101,11 @@ export default class KeyNode extends RedisBaseNode {
                     handler.emit("route", 'keyView')
                 }).on("route-keyView", async () => {
                     handler.panel.title = title
-                    handler.emit("detail", {
-                        res: {
-                            content, type, name: this.label,
-                            ttl: await client.ttl(this.label)
-                        }
-                    })
-                }).on("refresh", () => {
-                    this.detail()
+                    handler.emit("detail", await this.readDetail(this.label))
+                }).on("refresh", async () => {
+                    // re-read into the same panel: detail() opens a new one, so the reload
+                    // button used to leave the old tab behind with stale contents
+                    handler.emit("detail", await this.readDetail(this.label))
                 }).on<{ key: { type: string; name: string; content: string } }>("update", async (content) => {
                     switch (content.key.type) {
                         case 'string':
@@ -103,9 +115,16 @@ export default class KeyNode extends RedisBaseNode {
                     }
                 }).on<{ key: { name: string; newName: string } }>("rename", async (content) => {
                     await client.rename(content.key.name, content.key.newName)
-                    this.detail()
+                    // the key is listed under a new name now
+                    this.refreshParent()
+                    const detail = await this.readDetail(content.key.newName)
+                    handler.panel.title = `${detail.res.type}:${content.key.newName}`
+                    handler.emit("detail", detail)
                 }).on<{ key: { name: string } }>("del", async (content) => {
                     await client.del(content.key.name)
+                    this.refreshParent()
+                    // the page has nothing left to show
+                    handler.panel.dispose()
                 }).on<{ key: { name: string; ttl: number } }>("ttl", async (content) => {
                     await client.expire(content.key.name, content.key.ttl)
                     handler.emit("msg", `Change TTL for key:${content.key.name} success!`)

@@ -570,7 +570,7 @@ input::-webkit-inner-spin-button {
 
 .form-row {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 172px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -583,6 +583,7 @@ input::-webkit-inner-spin-button {
 .form-row > label,
 .switch-row > label {
   font-weight: 600;
+  font-size: 13px;
   line-height: 1.3;
   color: var(--vscode-foreground);
 }
@@ -605,14 +606,14 @@ input::-webkit-inner-spin-button {
 
 .switch-row {
   display: grid;
-  grid-template-columns: 150px auto;
+  grid-template-columns: 172px auto;
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
 
 .switch-row--field {
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 172px minmax(0, 1fr);
 }
 
 .switch-row .field__input {
@@ -635,4 +636,13 @@ input::-webkit-inner-spin-button {
   .form-grid--switches {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* a raw input is 32px tall; the Element Plus controls next to it were 24px, so the
+   Password and Mode rows sat higher than the rest of their row */
+.form-row .el-input__wrapper,
+.form-row .el-select__wrapper,
+.switch-row .el-input__wrapper {
+  min-height: 32px;
+  box-sizing: border-box;
 }

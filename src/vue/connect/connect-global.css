@@ -54,12 +54,10 @@
    The sub-forms (SSH, SSL, SQL Server, Elasticsearch, S3, Kafka, RabbitMQ) render inside
    connect/index.vue but their markup is not in it, and connect.css is scoped to that
    component: the parent's scope attribute is only on a child's root node, so a scoped rule
-   cannot reach the rows inside. These rules live in the global sheet for that reason. */
-
-   The sub-forms mark up every row as `section > div.inline-block > label.w-32 +
-   input.w-64`. Restyling that shape, instead of rewriting four templates, gives them the
-   same two-column grid and the same 150px label column as the main form. Only sections that
-   hold such rows are touched. */
+   cannot reach the rows inside. These rules live in the global sheet for that reason.
+   A row is `section > div.inline-block > label.w-32 + input.w-64`; restyling that shape,
+   instead of rewriting four templates, gives them the same two-column grid and the same
+   label column as the main form. Only sections that hold such rows are touched. */
 .connect-container section:not(.form-grid):has(> .inline-block) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -70,7 +68,7 @@
 
 .connect-container section:not(.form-grid) > .inline-block {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 172px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   margin: 0 !important;
@@ -81,6 +79,7 @@
   width: auto !important;
   margin: 0 !important;
   font-weight: 600;
+  font-size: 13px;
   line-height: 1.3;
 }
 
@@ -99,5 +98,12 @@
 /* a switch row may carry an explanation after the switch: keep it on the same line
    instead of dropping it under the label */
 .connect-container section:not(.form-grid) > .inline-block:has(> .el-switch) {
-  grid-template-columns: 150px auto minmax(0, 1fr);
+  grid-template-columns: 172px auto minmax(0, 1fr);
+}
+
+/* same height as a raw .field__input, for the controls in the sub-forms */
+.connect-container section:not(.form-grid) > .inline-block > .el-input > .el-input__wrapper,
+.connect-container section:not(.form-grid) > .inline-block > .el-select > .el-select__wrapper {
+  min-height: 32px;
+  box-sizing: border-box;
 }
