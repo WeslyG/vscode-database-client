@@ -9,7 +9,8 @@ import { ViewColumn, window } from "vscode"
 import { Trans } from "@/common/trans"
 import { ConfigKey, DatabaseType, MessageType, ModelType } from "../../common/constants"
 import { Global } from "../../common/global"
-import { ViewManager } from "../../common/viewManager"
+import { ViewManager, ViewOption } from "../../common/viewManager"
+import { ResultEditor } from "./resultEditor"
 import { Node } from "../../model/interface/node"
 import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
@@ -51,9 +52,6 @@ class QueryParam<T> {
 
 export class QueryPage {
 
-    /** The tab a new query opens in, unless it has been pinned. */
-    private static readonly PREVIEW_TYPE = "Query";
-
     private static exportService: ExportService;
 
     private static getExportService(): ExportService {
@@ -78,19 +76,14 @@ export class QueryPage {
             return;
         }
         await QueryPage.adaptData(queryParam);
-        let type = this.keepSingle(queryParam);
-        // A query opens in the preview tab and replaces what is there, until that tab is
-        // pinned or something else is run from inside it - then it gets a tab of its own.
-        if (queryParam.queryOption?.preview) {
-            type = ViewManager.isPermanent(QueryPage.PREVIEW_TYPE) ? `Query:${Date.now()}` : QueryPage.PREVIEW_TYPE;
-        }
+        const type = this.keepSingle(queryParam);
         // the tab says what it holds: a table, a collection, an index, or the statement's
         // own target. "Query" for all of them made the tabs indistinguishable.
         const title = (queryParam.res as DataResponse).table
             || queryTitle((queryParam.res as RunResponse).sql)
             || vscode.l10n.t('Query');
 
-        ViewManager.createWebviewPanel({
+        const option: ViewOption = {
             singlePage: true,
             splitView: this.isActiveSql(queryParam.queryOption),
             path: 'result', title, type,
@@ -176,7 +169,16 @@ export class QueryPage {
                     (dbOption as TableNode).designTable()
                 })
             }
-        });
+        };
+
+        // A table click opens the result as a preview editor: the next one replaces it, and
+        // pinning it (double-click, as everywhere in VS Code) makes the next one a new tab.
+        // Everything else keeps the webview panel it has always used.
+        if (queryParam.queryOption?.preview) {
+            await ResultEditor.open(option, (queryParam.res as RunResponse).sql || "");
+            return;
+        }
+        ViewManager.createWebviewPanel(option)
 
     }
 

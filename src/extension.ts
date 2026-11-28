@@ -5,6 +5,7 @@ import { ConnectionNode } from "./model/database/connectionNode"
 import { installLocalOnlyGuard } from "./common/localOnly"
 // Don't change last order, it will occur circular reference
 import { ServiceManager } from "./service/serviceManager"
+import { ResultEditor } from "./service/result/resultEditor"
 
 import { ConnectionManager } from "./service/connectionManager"
 import { activeEs } from "./model/es/provider/main"
@@ -24,6 +25,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     activeEs(context)
 
+    ResultEditor.register(context)
     ConnectionNode.init()
     context.subscriptions.push(
         ...serviceManager.init(),

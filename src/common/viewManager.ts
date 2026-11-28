@@ -5,7 +5,7 @@ import { WebviewPanel } from "vscode"
 import { Console } from "./Console"
 import { EventEmitter } from 'events'
 
-class ViewOption {
+export class ViewOption {
     public iconPath?:  string|vscode.Uri | { light: vscode.Uri; dark: vscode.Uri };
     public path!: string;
     public title!: string;
@@ -59,34 +59,6 @@ export class ViewManager {
     private static webviewPath: string;
     public static initExtesnsionPath(extensionPath: string) {
         this.webviewPath = extensionPath + "/out/webview"
-    }
-
-    /** True when the tab holding this panel is pinned, or the panel stopped being a preview. */
-    public static isPermanent(type: string): boolean {
-        const groups = vscode.window.tabGroups?.all || [];
-        const tabs: Array<{ input?: unknown; isPinned?: boolean }> = [];
-        for (const group of groups) {
-            tabs.push(...group.tabs as unknown as Array<{ input?: unknown; isPinned?: boolean }>);
-        }
-        return ViewManager.isPinnedTab(tabs, type);
-    }
-
-    /**
-     * True when a tab of this webview type is pinned.
-     *
-     * Double-clicking a tab pins it in VS Code, and that applies to webview tabs too, so
-     * the pin is the user's way of saying "keep this one": the next query then opens a tab
-     * of its own instead of replacing the contents. A tab that is not pinned leaves the
-     * type as the reusable slot.
-     */
-    public static isPinnedTab(tabs: Array<{ input?: unknown; isPinned?: boolean }>, type: string): boolean {
-        for (const tab of tabs) {
-            const input = tab.input as { viewType?: string } | undefined;
-            if (input?.viewType === type) {
-                return tab.isPinned === true;
-            }
-        }
-        return false;
     }
 
     private static removeBusinessListeners(eventEmitter: EventEmitter) {
@@ -183,22 +155,7 @@ export class ViewManager {
             if (viewOption.eventHandler) {
                 viewOption.eventHandler(new Hanlder(webviewPanel, newStatus.eventEmitter))
             }
-            webviewPanel.webview.onDidReceiveMessage((message) => {
-                if (message.type == 'init') {
-                    if (newStatus.creating) {
-                        newStatus.eventEmitter.emit(message.type, message.content)
-                        newStatus.creating = false
-                    }
-
-                    webviewPanel.webview.postMessage({ type: 'syncState',
-                        content: {
-                            lang : vscode.env.language
-                        }
-                    })
-                } else {
-                    newStatus.eventEmitter.emit(message.type, message.content)
-                }
-            })
+            this.wireMessages(webviewPanel, newStatus)
 
             const targetPath = `${this.webviewPath}/${viewOption.path}.html`;
             fs.readFile(targetPath, 'utf8', async (err, data) => {
@@ -237,6 +194,67 @@ export class ViewManager {
 
         });
 
+    }
+
+    /**
+     * Wire a panel that someone else created - a custom editor hands us one - exactly the
+     * way createWebviewPanel does: the same init handshake, the same html, the same
+     * disposal bookkeeping. Without this the two paths drift apart and one of them loses
+     * the first message a webview sends.
+     */
+    public static attachToPanel(panel: WebviewPanel, viewOption: ViewOption): void {
+        const status: ViewState = { creating: true, instance: panel, eventEmitter: new EventEmitter() };
+        panel.onDidDispose(() => {
+            status.eventEmitter.removeAllListeners()
+            status.disposed = true
+        })
+        if (viewOption.eventHandler) {
+            viewOption.eventHandler(new Hanlder(panel, status.eventEmitter))
+        }
+        this.wireMessages(panel, status)
+        const targetPath = `${this.webviewPath}/${viewOption.path}.html`;
+        fs.readFile(targetPath, 'utf8', (err, data) => {
+            if (err) {
+                Console.log(err)
+                return
+            }
+            if (status.disposed) {
+                return
+            }
+            try {
+                if (viewOption.iconPath) {
+                    if (viewOption.iconPath instanceof Object) {
+                        panel.iconPath = viewOption.iconPath
+                    } else {
+                        panel.iconPath = vscode.Uri.file(viewOption.iconPath)
+                    }
+                }
+                const contextPath = path.resolve(targetPath, "..");
+                if (viewOption.handleHtml) {
+                    data = viewOption.handleHtml(data, panel)
+                }
+                panel.webview.html = this.buildPath(data, panel.webview, contextPath);
+            } catch (error) {
+                Console.log(error)
+            }
+        })
+    }
+
+    private static wireMessages(panel: WebviewPanel, status: ViewState): void {
+        panel.webview.onDidReceiveMessage((message) => {
+            if (message.type == 'init') {
+                if (status.creating) {
+                    status.eventEmitter.emit(message.type, message.content)
+                    status.creating = false
+                }
+                panel.webview.postMessage({
+                    type: 'syncState',
+                    content: { lang: vscode.env.language }
+                })
+            } else {
+                status.eventEmitter.emit(message.type, message.content)
+            }
+        })
     }
 
     private static buildPath(data: string, webview: vscode.Webview, contextPath: string): string {

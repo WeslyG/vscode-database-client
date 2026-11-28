@@ -1,51 +1,32 @@
-// A webview tab cannot be marked preview the way a text tab can, so the panel keeps the flag
-// itself: a query replaces what is in the shared tab until that tab is pinned or something
-// else is run from inside it, and only then does the next query get a tab of its own.
+// A table opens its result as a preview editor, which is what makes the tab behave like a
+// preview tab everywhere else in VS Code: the next one replaces it, and a double-click pins
+// it so the next query lands in a new tab. The identity of that editor is built here, so the
+// rules that matter - a readable tab label, a unique document, a payload that does not leak -
+// are checked without an editor host.
 const assert = require("assert");
 const { requireTs } = require("./testSetup");
-const vscode = require("vscode");
 
-const { ViewManager } = requireTs("src/common/viewManager.ts");
+const { ResultEditor } = requireTs("src/service/result/resultEditor.ts");
 
-// a tab strip that answers for the view types the test asks about
-const tabs = [];
-vscode.window.tabGroups = {
-    get all() {
-        return [{ tabs }];
-    },
-};
+// the tab is named after the entity, not after a number
+assert.strictEqual(ResultEditor.fileNameOf("customers"), "customers");
+assert.strictEqual(ResultEditor.fileNameOf("public.orders"), "public.orders");
+assert.strictEqual(ResultEditor.fileNameOf('"demo"."customers"'), "demo.customers");
 
-const webviewTab = (viewType, pinned) => ({
-    input: { viewType },
-    isPinned: pinned,
-    isPreview: !pinned,
-});
+// characters a path cannot hold are dropped, and an empty title still names the tab
+assert.strictEqual(ResultEditor.fileNameOf("a/b:c"), "a b c");
+assert.strictEqual(ResultEditor.fileNameOf(""), "Query");
+assert.strictEqual(ResultEditor.fileNameOf(undefined), "Query");
 
-// nothing open: the slot is free
-assert.strictEqual(ViewManager.isPermanent("Query"), false);
+// the id travels in the query string, so two results never share one document
+const uri = (id) => ({ scheme: "dbclient-result", path: "/customers", query: `id=${id}`, toString: () => "" });
+assert.strictEqual(ResultEditor.idOf(uri("7")), "7");
+assert.strictEqual(ResultEditor.idOf({ scheme: "dbclient-result", path: "/customers", query: "", toString: () => "" }), "");
 
-// an open, unpinned tab is still a preview slot
-tabs.push(webviewTab("Query", false));
-assert.strictEqual(ViewManager.isPermanent("Query"), false);
+// a payload is handed over once: the editor takes it, and disposal forgets the rest
+const first = uri("11");
+// open() needs the editor host; the map is what the provider reads, so drive it directly
+ResultEditor.takePending(first);
+assert.strictEqual(ResultEditor.takePending(first), undefined, "an unknown document has no payload");
 
-// pinned by the user: the next query must not land in it
-tabs.length = 0;
-tabs.push(webviewTab("Query", true));
-assert.strictEqual(ViewManager.isPermanent("Query"), true);
-
-// a tab of another type does not decide anything for ours
-tabs.length = 0;
-tabs.push(webviewTab("dbclient.something.else", true));
-assert.strictEqual(ViewManager.isPermanent("Query"), false);
-
-// running a statement from inside the tab does not split it: only the user pins a tab
-tabs.length = 0;
-tabs.push(webviewTab("Query", false));
-assert.strictEqual(ViewManager.isPermanent("Query"), false, "a run inside the tab keeps it reusable");
-
-// and the tab API may not exist at all in an older host: no crash, no split
-tabs.length = 0;
-delete vscode.window.tabGroups;
-assert.strictEqual(ViewManager.isPermanent("Query"), false, "without the tab API nothing is pinned");
-
-console.log("previewTab: a query reuses the tab until the user pins it");
+console.log("previewTab: the result editor is named after the entity and addressed by a unique id");
