@@ -371,7 +371,35 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                 sortType: vscode.l10n.t("Type"),
                 sortRecent: vscode.l10n.t("Recent"),
             },
+            // The webview used to ask for the items on every right click, and that request
+            // queued behind whatever the panel was loading: the menu arrived late or, if the
+            // selection had moved on, not at all. The items depend only on the context value,
+            // so they travel with the state and the menu opens at once.
+            menus: this.menuMap(),
         });
+    }
+
+    /**
+     * The menu of every context value the panel can show, keyed by context value.
+     */
+    private menuMap(): Record<string, ReturnType<ConnectionListView["menuFor"]>> {
+        const contexts = new Set<string>();
+        for (const node of this.nodes.values()) {
+            if (node.contextValue) {
+                contexts.add(node.contextValue);
+            }
+        }
+        for (const entry of this.menu) {
+            const match = String(entry.when || "").match(/viewItem\s*==\s*'([^']+)'/);
+            if (match) {
+                contexts.add(match[1]);
+            }
+        }
+        const menus: Record<string, ReturnType<ConnectionListView["menuFor"]>> = {};
+        for (const contextValue of contexts) {
+            menus[contextValue] = this.menuFor({ contextValue } as Node);
+        }
+        return menus;
     }
 
     // --- menu -----------------------------------------------------------------

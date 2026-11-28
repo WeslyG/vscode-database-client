@@ -124,6 +124,8 @@ export default {
       ],
       /** root rows, each with a children array filled on expand */
       rows: [],
+      /** menu items per context value, sent with the state so a right click never waits */
+      menus: {},
       expanded: {},
       loading: {},
       activeUid: null,
@@ -178,6 +180,9 @@ export default {
           this.sort = message.sort || "name";
           if (message.labels) {
             this.labels = message.labels;
+          }
+          if (message.menus) {
+            this.menus = message.menus;
           }
           return;
         case "rows": {
@@ -297,6 +302,11 @@ export default {
     },
     openMenu(row, event) {
       this.activeUid = row.uid;
+      const items = this.menus[row.contextValue];
+      if (items && items.length) {
+        this.showMenuAt(items, { uid: row.uid, x: event.clientX, y: event.clientY });
+        return;
+      }
       this.pendingMenu = { uid: row.uid, x: event.clientX, y: event.clientY };
       this.post({ type: "menu", uid: row.uid, x: event.clientX, y: event.clientY });
     },
@@ -305,9 +315,13 @@ export default {
       if (!pending || pending.uid !== message.uid) {
         return;
       }
+      this.pendingMenu = null;
+      this.showMenuAt(message.items || [], pending);
+    },
+    showMenuAt(entries, pending) {
       const items = [];
       let lastGroup = null;
-      for (const item of message.items || []) {
+      for (const item of entries) {
         const group = String(item.group || "").replace(/@.*$/, "");
         if (lastGroup !== null && group !== lastGroup) {
           items.push({ separator: true });
@@ -320,7 +334,6 @@ export default {
       const x = Math.min(pending.x, Math.max(0, window.innerWidth - width));
       const y = Math.min(pending.y, Math.max(0, window.innerHeight - Math.min(items.length * 24 + 8, 320)));
       this.menu = { visible: true, x, y, uid: pending.uid, items };
-      this.pendingMenu = null;
     },
     closeMenu() {
       if (this.menu.visible) {
