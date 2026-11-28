@@ -42,13 +42,13 @@ export default {
     this.removeListener();
   },
   methods: {
-    mouseClickListener(e) {
-      let el = e.target;
+    /**
+     * Whether the event happened inside the menu.
+     */
+    insideMenu(target) {
       const menus = getElementsByClassName(this.$style.menu);
       const menuItems = getElementsByClassName(this.$style.menu_item);
-      const unclickableMenuItems = getElementsByClassName(
-        this.$style.menu_item__unclickable
-      );
+      let el = target;
       while (
         !menus.find(m => m === el) &&
         !menuItems.find(m => m === el) &&
@@ -56,25 +56,48 @@ export default {
       ) {
         el = el.parentElement;
       }
-      if (menuItems.find(m => m === el)) {
+      return { inMenu: !!menus.find(m => m === el), inItem: !!menuItems.find(m => m === el), el };
+    },
+    /**
+     * A press outside the menu dismisses it.
+     *
+     * Closing on click looked right but broke control-click on macOS: one press sends
+     * contextmenu and then click, so the menu was opened during contextmenu and closed by the
+     * click of that same press. A press cannot do that, because the press that opens the menu
+     * happens before the menu exists.
+     */
+    mouseDownListener(e) {
+      const { inMenu } = this.insideMenu(e.target);
+      if (!inMenu) {
+        this.$emit('close');
+      }
+    },
+    mouseClickListener(e) {
+      const { inMenu, inItem, el } = this.insideMenu(e.target);
+      const unclickableMenuItems = getElementsByClassName(
+        this.$style.menu_item__unclickable
+      );
+      if (inItem) {
         if (e.button !== 0 || unclickableMenuItems.find(m => m === el)) {
           return;
         }
         this.$emit('close');
         return;
       }
-      if (!menus.find(m => m === el)) {
+      if (!inMenu) {
         this.$emit('close');
       }
     },
     addListener() {
       if (!this.mouseListening) {
+        document.addEventListener('mousedown', this.mouseDownListener);
         document.addEventListener('click', this.mouseClickListener);
         this.mouseListening = true;
       }
     },
     removeListener() {
       if (this.mouseListening) {
+        document.removeEventListener('mousedown', this.mouseDownListener);
         document.removeEventListener('click', this.mouseClickListener);
         this.mouseListening = false;
       }
