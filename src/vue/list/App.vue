@@ -44,7 +44,6 @@
       class="rows"
       tabindex="0"
       @keydown="onKeydown"
-      @click="closeMenu($event)"
     >
       <template v-for="row in visible" :key="row.uid">
         <div
@@ -342,13 +341,16 @@ export default {
       const y = Math.min(pending.y, Math.max(0, window.innerHeight - Math.min(items.length * 24 + 8, 320)));
       this.menu = { visible: true, x, y, uid: pending.uid, items };
     },
+    /**
+     * Dismisses the menu on a press outside it.
+     *
+     * Not on click: control-click on macOS sends contextmenu and then click for one press, and
+     * the menu is shown during contextmenu, so that click arrived after the menu was open and
+     * closed it at once. The press that opens the menu happens before it exists, so mousedown
+     * is safe; a press inside the menu is the user picking an item and is left alone.
+     */
     onDocumentMouseDown(event) {
       if (!this.menu.visible) {
-        return;
-      }
-      // the press that opened the menu is the same gesture, and a press inside the menu is
-      // the user picking an item: neither dismisses it
-      if (Date.now() - this.menuOpenedAt < 250) {
         return;
       }
       if (event.target && event.target.closest && event.target.closest(".menu")) {
@@ -362,22 +364,7 @@ export default {
         this.closeMenu();
       }
     },
-    /**
-     * Closes the menu, unless the event is the gesture that opened it.
-     *
-     * Control-click on macOS sends contextmenu and then click for the same press. The menu is
-     * shown during contextmenu now, so that click reached the rows container and closed the
-     * menu at once - it only survived while the items came back from the extension later.
-     */
-    closeMenu(event) {
-      if (event) {
-        if (Date.now() - this.menuOpenedAt < 300) {
-          return;
-        }
-        if (event.target && event.target.closest && event.target.closest(".menu")) {
-          return;
-        }
-      }
+    closeMenu() {
       if (this.menu.visible) {
         this.menu = { visible: false, x: 0, y: 0, uid: null, items: [] };
       }

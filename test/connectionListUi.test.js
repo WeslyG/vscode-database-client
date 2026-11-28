@@ -182,9 +182,13 @@ async function run() {
     );
     await ui.receive({ type: "menu", uid: "t1", x: 10, y: 10, items: [{ command: "dbclient.refresh", title: "Refresh", group: "g" }] });
     assert.ok(container.querySelector(".menu"));
-    click(container.querySelector(".rows"));
+    // a press outside closes it; a click is not used because control-click sends one for the
+    // same press that opened the menu
+    container.querySelector(".rows").dispatchEvent(
+        new window.MouseEvent("mousedown", { bubbles: true, cancelable: true })
+    );
     await ui.tick();
-    assert.ok(!container.querySelector(".menu"), "clicking the list closes the menu");
+    assert.ok(!container.querySelector(".menu"), "pressing outside closes the menu");
 
     // 17/18/19. keyboard
     click(rowByLabel(container, "alpha-sqlite"));
