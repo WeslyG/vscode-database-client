@@ -25,8 +25,8 @@
         </div>
 
         <div class="key-actions">
-          <el-button type="danger" @click="deleteKey" :icon="Delete" title="Delete key"></el-button>
-          <el-button type="success" @click="refresh" :icon="Refresh" title="Reload key"></el-button>
+          <el-button class="key-action-btn" type="danger" @click="deleteKey" :icon="Delete" title="Delete key"></el-button>
+          <el-button class="key-action-btn" type="success" @click="refresh" :icon="Refresh" title="Reload key"></el-button>
           <template v-if="key.type=='string'">
             <el-select v-model="selectedView" class="format-selector" size="small">
               <template #prefix>
@@ -35,7 +35,7 @@
               <el-option v-for="item in viewers" :key="item.value" :label="item.text" :value="item.value">
               </el-option>
             </el-select>
-            <el-button type="primary" @click="update()">Save</el-button>
+            <el-button class="key-save-btn" type="primary" @click="update()">Save</el-button>
           </template>
         </div>
       </div>
@@ -335,6 +335,26 @@ body {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+/* icon-only buttons: a square, with the icon in the middle. Without a size the legacy
+   theme's padding made them wide and left the icon off-centre. */
+.key-action-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.key-save-btn {
+  height: 32px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .key-content-string {

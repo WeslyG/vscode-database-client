@@ -553,3 +553,86 @@ input::-webkit-inner-spin-button {
   opacity: 0.5;
   cursor: default;
 }
+
+/* --- form grid --------------------------------------------------------------
+   The form used to be a run of inline-block boxes: a long label ("Connection
+   Timeout", "Use Connection String") wrapped to two lines and pushed its field
+   down, every row started at a different x, and the switches drifted because
+   their labels differ in length. One grid with a fixed label column keeps every
+   input on the same line, and two field columns per row use the width. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  align-items: center;
+  margin: 16px 0 6px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.form-row--wide {
+  grid-column: 1 / -1;
+}
+
+.form-row > label,
+.switch-row > label {
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--vscode-foreground);
+}
+
+/* a field fills its cell instead of carrying its own width */
+.form-row .field__input,
+.form-row .el-input,
+.form-row .el-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* switches: label and control on one line, every switch in the same column */
+.form-grid--switches {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  margin-top: 6px;
+}
+
+.switch-row {
+  display: grid;
+  grid-template-columns: 150px auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.switch-row--field {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.switch-row .field__input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.switch-row .el-switch {
+  margin: 0;
+}
+
+/* the actions are the same size and start where the labels start */
+.form-actions {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .form-grid,
+  .form-grid--switches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

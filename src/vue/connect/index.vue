@@ -169,136 +169,117 @@
     />
 
     <template v-else>
-      <section class="mt-5">
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">
+      <!-- one grid for every field: a fixed label column keeps inputs aligned, and two
+           columns per row use the width the form already has -->
+      <section class="form-grid">
+        <div class="form-row">
+          <label>
             <span>{{$t('Host')}}</span>
-            <span class="mr-1 text-red-600" title="required">*</span>
+            <span class="text-red-600" title="required">*</span>
           </label>
-          <input
-            class="w-64 field__input"
-            :placeholder="hostPlaceholder"
-            required
-            v-model="connectionOption.host"
-          />
+          <input class="field__input" :placeholder="hostPlaceholder" required v-model="connectionOption.host" />
         </div>
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">
+        <div class="form-row">
+          <label>
             {{$t('Port')}}
-            <span class="mr-1 text-red-600" title="required">*</span>
+            <span class="text-red-600" title="required">*</span>
           </label>
           <input
-            class="w-64 field__input"
+            class="field__input"
             :placeholder="$t('The port of connection')"
             required
             type="number"
             v-model="connectionOption.port"
           />
         </div>
-      </section>
 
-      <section v-if="connectionOption.dbType == 'Cassandra'">
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">{{$t('Local Data Center')}}</label>
-          <input class="w-64 field__input" placeholder="datacenter1" v-model="connectionOption.localDataCenter" />
+        <div class="form-row" v-if="connectionOption.dbType == 'Cassandra'">
+          <label>{{$t('Local Data Center')}}</label>
+          <input class="field__input" placeholder="datacenter1" v-model="connectionOption.localDataCenter" />
         </div>
-      </section>
 
-      <section v-if="connectionOption.dbType == 'Redis'">
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">Mode</label>
-          <el-select v-model="connectionOption.redisMode" size="small" class="w-64">
-            <el-option label="Single node" value="single" />
-            <el-option label="Cluster" value="cluster" />
-            <el-option label="Sentinel" value="sentinel" />
-          </el-select>
-        </div>
-        <div class="inline-block mb-2 mr-10" v-if="connectionOption.redisMode == 'sentinel'">
-          <label class="inline-block w-32 mr-5 font-bold">Master Name</label>
-          <input class="w-64 field__input" placeholder="mymaster" v-model="connectionOption.sentinelMaster" />
-        </div>
-        <div class="inline-block mb-2 mr-10" v-if="connectionOption.redisMode == 'sentinel'">
-          <label class="inline-block w-32 mr-5 font-bold">Sentinels</label>
-          <input class="w-64 field__input" placeholder="127.0.0.1:26379,127.0.0.1:26380"
-                 v-model="connectionOption.sentinels" />
-        </div>
-      </section>
+        <template v-if="connectionOption.dbType == 'Redis'">
+          <div class="form-row">
+            <label>Mode</label>
+            <el-select v-model="connectionOption.redisMode" size="small">
+              <el-option label="Single node" value="single" />
+              <el-option label="Cluster" value="cluster" />
+              <el-option label="Sentinel" value="sentinel" />
+            </el-select>
+          </div>
+          <div class="form-row" v-if="connectionOption.redisMode == 'sentinel'">
+            <label>Master Name</label>
+            <input class="field__input" placeholder="mymaster" v-model="connectionOption.sentinelMaster" />
+          </div>
+          <div class="form-row form-row--wide" v-if="connectionOption.redisMode == 'sentinel'">
+            <label>Sentinels</label>
+            <input class="field__input" placeholder="127.0.0.1:26379,127.0.0.1:26380"
+                   v-model="connectionOption.sentinels" />
+          </div>
+        </template>
 
-      <SQLServer :connectionOption="connectionOption" v-if="connectionOption.dbType == 'SqlServer'" />
-
-      <section>
-        <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType != 'Redis'">
-          <label class="inline-block w-32 mr-5 font-bold">
+        <div class="form-row" v-if="connectionOption.dbType != 'Redis'">
+          <label>
             {{$t('Username')}}
-            <span class="mr-1 text-red-600" v-if="connectionOption.dbType != 'MongoDB'" title="required">*</span>
+            <span class="text-red-600" v-if="connectionOption.dbType != 'MongoDB'" title="required">*</span>
           </label>
-          <input class="w-64 field__input" placeholder="Username"
+          <input class="field__input" placeholder="Username"
             :required="connectionOption.dbType != 'MongoDB'" v-model="connectionOption.user" />
         </div>
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold pa-0">{{$t('Password')}}</label>
-          <el-input size="small" class="w-64 border-0" :placeholder="$t('Password')"
-            type="password" v-model="connectionOption.password" show-password	/>
+        <div class="form-row">
+          <label>{{$t('Password')}}</label>
+          <el-input size="small" :placeholder="$t('Password')"
+            type="password" v-model="connectionOption.password" show-password />
         </div>
-      </section>
 
-      <section v-if="connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">
+        <div class="form-row" v-if="connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
+          <label>
             {{ connectionOption.dbType == 'Cassandra' ? $t('Keyspace') : (connectionOption.dbType == 'Oracle' ? 'Service Name' : $t('Databases')) }}
           </label>
           <input
-            class="w-64 field__input"
+            class="field__input"
             :placeholder="connectionOption.dbType == 'Oracle' ? 'FREEPDB1 / ORCLPDB1' : $t('Special connection database')"
             v-model="connectionOption.database"
           />
         </div>
-        <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType != 'Redis' && connectionOption.dbType != 'Cassandra'">
-          <label class="inline-block w-32 mr-5 font-bold">{{$t('Include Databases')}}</label>
+        <div class="form-row" v-if="connectionOption.dbType != 'Redis' && connectionOption.dbType != 'Cassandra' && connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
+          <label>{{$t('Include Databases')}}</label>
           <input
-            class="w-64 field__input"
+            class="field__input"
             :placeholder="$t('Example') + ': mysql,information_schema'"
             v-model="connectionOption.includeDatabases"
           />
         </div>
+
+        <div class="form-row">
+          <label>{{$t('Connection Timeout')}}</label>
+          <input class="field__input" placeholder="5000" v-model="connectionOption.connectTimeout" />
+        </div>
+        <div class="form-row">
+          <label>{{$t('Request Timeout')}}</label>
+          <input class="field__input" placeholder="10000" type="number" v-model="connectionOption.requestTimeout" />
+        </div>
+
+        <div class="form-row" v-if="connectionOption.dbType == 'MySQL'">
+          <label>{{$t('Timezone')}}</label>
+          <input class="field__input" placeholder="+HH:MM" v-model="connectionOption.timezone" />
+        </div>
       </section>
 
+      <SQLServer :connectionOption="connectionOption" v-if="connectionOption.dbType == 'SqlServer'" />
       <FTP v-if="connectionOption.dbType == 'FTP'" :connectionOption="connectionOption" />
-
-      <section>
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">{{$t('Connection Timeout')}}</label>
-          <input class="w-64 field__input" placeholder="5000" v-model="connectionOption.connectTimeout" />
-        </div>
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">{{$t('Request Timeout')}}</label>
-          <input
-            class="w-64 field__input"
-            placeholder="10000"
-            type="number"
-            v-model="connectionOption.requestTimeout"
-          />
-        </div>
-      </section>
-
-      <section class="flex items-center mb-2" v-if="connectionOption.dbType == 'MySQL'">
-        <div class="inline-block mb-2 mr-10">
-          <label class="inline-block w-32 mr-5 font-bold">{{$t('Timezone')}}</label>
-          <input class="w-64 field__input" placeholder="+HH:MM" v-model="connectionOption.timezone" />
-        </div>
-      </section>
     </template>
 
-    <section class="flex items-center">
-      <div
-        class="inline-block mb-2 mr-10"
+    <!-- switches line up in their own grid: their labels have different lengths, and a
+         free-flowing row put every switch at a different x -->
+    <section class="form-grid form-grid--switches">
+      <div class="switch-row"
         v-if="connectionOption.dbType != 'SSH' && connectionOption.dbType != 'SQLite' && connectionOption.dbType != 'DuckDB' && connectionOption.dbType != 'S3'"
       >
-        <label class="mr-2 font-bold">{{$t('SSH Tunnel')}}</label>
+        <label>{{$t('SSH Tunnel')}}</label>
         <el-switch v-model="connectionOption.usingSSH"></el-switch>
       </div>
-      <div
-        class="inline-block mb-2 mr-10"
+      <div class="switch-row"
         v-if="
           [
             'MySQL',
@@ -319,27 +300,29 @@
           ].includes(connectionOption.dbType)
         "
       >
-        <label class="inline-block mr-5 font-bold w-18">Use SSL</label>
+        <label>{{$t('Use SSL')}}</label>
         <el-switch v-model="connectionOption.useSSL"></el-switch>
       </div>
-      <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType === 'MongoDB'">
-        <label class="inline-block mr-5 font-bold w-18">SRV Record</label>
+      <div class="switch-row" v-if="connectionOption.dbType === 'MongoDB'">
+        <label>{{$t('SRV Record')}}</label>
         <el-switch v-model="connectionOption.srv"></el-switch>
       </div>
-      <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType === 'MongoDB'">
-        <label class="inline-block mr-5 font-bold w-18">Use Connection String</label>
+      <div class="switch-row" v-if="connectionOption.dbType === 'MongoDB'">
+        <label>{{$t('Use Connection String')}}</label>
         <el-switch v-model="connectionOption.useConnectionString"></el-switch>
       </div>
-      <div class="inline-block mb-2 mr-10" v-if="connectionOption.dbType === 'MongoDB' && !connectionOption.useConnectionString">
-        <label class="inline-block mr-5 font-bold w-18">Replica Set</label>
-        <input class="w-64 field__input" placeholder="rs0" v-model="connectionOption.replicaSet" />
+      <div class="switch-row switch-row--field"
+        v-if="connectionOption.dbType === 'MongoDB' && !connectionOption.useConnectionString">
+        <label>{{$t('Replica Set')}}</label>
+        <input class="field__input" placeholder="rs0" v-model="connectionOption.replicaSet" />
       </div>
     </section>
-    <section class="flex items-center" v-if="connectionOption.useConnectionString">
-      <div class="flex w-full mb-2 mr-10">
-        <label class="inline-block w-32 mr-5 font-bold">Connection String</label>
+
+    <section class="form-grid" v-if="connectionOption.useConnectionString">
+      <div class="form-row form-row--wide">
+        <label>{{$t('Connection String')}}</label>
         <input
-          class="w-4/5 field__input"
+          class="field__input"
           placeholder="e.g mongodb+srv://username:password@server-url/admin"
           v-model="connectionOption.connectionUrl"
         />
