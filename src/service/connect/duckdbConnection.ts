@@ -50,7 +50,10 @@ export class DuckDBConnection extends IConnection {
         const params = Array.isArray(values) ? values : [];
         const handler = (error: Error | null, rows: Row[]) => {
             if (error) {
-                if (callback) callback(error);
+                if (callback) {
+                    callback(error);
+                    return;
+                }
                 event.emit("error", error.message || String(error));
                 return;
             }

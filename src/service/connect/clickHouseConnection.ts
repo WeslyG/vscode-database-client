@@ -81,7 +81,10 @@ export class ClickHouseConnection extends NoTransactionConnection {
             }
             callback(null, rows, fieldsFromRows(rows));
         }).catch((error) => {
-            if (callback) callback(error instanceof Error ? error : new Error(String(error)));
+            if (callback) {
+                callback(error instanceof Error ? error : new Error(String(error)));
+                return;
+            }
             event.emit("error", error.message || String(error));
         });
         return event;

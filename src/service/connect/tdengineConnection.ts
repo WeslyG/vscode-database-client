@@ -183,10 +183,11 @@ async function adaptResult(result: unknown): Promise<TDengineQueryResult> {
     }
 
     if (candidate?.getData instanceof Function) {
-        const getData = candidate.getData as () => unknown;
-        const getMeta = candidate.getMeta as (() => unknown[]) | undefined;
-        const meta = getMeta instanceof Function ? getMeta() : [];
-        const rows = rowsFromData(getData(), meta);
+        // getMeta/getData read `this`, so they have to be called on the result object:
+        // extracted into a local and called bare, getMeta() threw "Cannot read properties
+        // of undefined (reading 'getTDengineMeta')" and every DDL and DML failed
+        const meta = candidate.getMeta instanceof Function ? (candidate.getMeta as () => unknown[])() : [];
+        const rows = rowsFromData(candidate.getData(), meta);
         const affectedRows = candidate.getAffectRows instanceof Function
             ? (candidate.getAffectRows as () => number)()
             : undefined;

@@ -8,6 +8,7 @@ import { QueryPage } from "./result/query"
 import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse } from "./result/queryResponse"
 import { ConnectionManager } from "./connectionManager"
 import { DelimiterHolder } from "./common/delimiterHolder"
+import { splitStatements } from "@/common/sqlStatements"
 import { describeQueryError } from "@/common/errorHints"
 import { isEsWrite } from "@/model/es/esRequest"
 
@@ -88,7 +89,9 @@ export class QueryUnit {
         let sqlList2 = [''];
         let viewId = new Date().getTime();
         if (!queryOption.viewId) {
-            let sqlList = sql.split(/;\s*/);
+            // a plain split on ';' cuts a literal in half: select ';' became three
+            // statements, and every one of them failed. The splitter knows the syntax.
+            let sqlList = splitStatements(sql, connectionNode.dbType);
             sqlList.forEach(element => {
                 if (element != '') {
                     if (sql.match(/select/i)) {

@@ -83,7 +83,9 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
                 encrypt: node.encrypt
             },
             authentication: {
-                type: node.authType,
+                // the form defaults this to "default"; a node that arrives without it
+                // (an older connection, a programmatic one) made tedious reject the config
+                type: node.authType || "default",
                 options: {
                     domain: node.domain,
                     userName: node.user,
@@ -107,8 +109,18 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
 
             let tempDatas: Row[] = [];
             let columnCount = 0;
-            // the pool only hands out connections whose driver connection is set
+            // the pool hands back an entry with no driver connection when every attempt
+            // failed; the reason is on the pool, and a TypeError here would hide it
             const connection = poolConnection.actual as TediousConnection;
+            if (!connection) {
+                const error = this.lastError || new Error("SqlServer connection is not available.");
+                if (callback) {
+                    callback(error, null);
+                } else {
+                    event.emit("error", error.message);
+                }
+                return;
+            }
 
             const isDML = sql.match(/^\s*\b(insert|update|delete)\b/i)
             connection.execSql(new Request(sql, err => {

@@ -94,6 +94,10 @@ export class MongoConnection extends NoTransactionConnection {
                     callback(null)
                 } else if (Number.isInteger(result)) {
                     callback(null, result)
+                } else if (typeof result === "boolean") {
+                    // drop() and friends answer true/false; without this they fell into the
+                    // document branch and the user got "finish the query with .toArray()"
+                    callback(null, { affectedRows: result ? 1 : 0 })
                 } else if (MongoConnection.affectedRowsOf(result) != undefined) {
                     callback(null, { affectedRows: MongoConnection.affectedRowsOf(result) })
                 } else {

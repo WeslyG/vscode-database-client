@@ -90,6 +90,7 @@ export class OracleConnection extends IConnection {
             const err = new Error("Oracle connection is not initialized");
             if (callback) {
                 callback(err);
+                return;
             }
             process.nextTick(() => event.emit("error", err.message));
             return event;
@@ -122,6 +123,7 @@ export class OracleConnection extends IConnection {
             }
             if (callback) {
                 callback(error);
+                return;
             }
             event.emit("error", error.message || error);
         });
