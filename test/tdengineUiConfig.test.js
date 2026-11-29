@@ -17,7 +17,7 @@ assert.match(readConnectSource.defaults(), /TDengine:[\s\S]*?database: ""/);
 assert.match(readConnectSource.defaults(), /TDengine:[\s\S]*?useSSL: false/);
 assert.match(readConnectSource.defaults(), /TDengine:[\s\S]*?connectTimeout: 5000/);
 assert.match(readConnectSource.defaults(), /TDengine:[\s\S]*?requestTimeout: 10000/);
-assert.match(vue, /'TDengine'[\s\S]*\.includes\(connectionOption\.dbType\)/);
+assert.match(vue, /TDengine: \{ showSsl: true \}/);
 
 const iconPath = path.resolve(__dirname, "..", "resources/icon/tdengine.svg");
 assert.ok(fs.existsSync(iconPath));

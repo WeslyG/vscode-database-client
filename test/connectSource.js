@@ -10,6 +10,7 @@ const files = [
     "catalog.js",
     "defaults.js",
     "connectionUrl.js",
+    "formSchema.js",
     "connect.css",
     "connect-global.css",
 ];

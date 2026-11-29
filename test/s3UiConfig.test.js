@@ -15,7 +15,7 @@ assert.match(readConnectSource.groups(), /'S3'/);
 assert.match(connect, /<S3\s+v-else-if="connectionOption\.dbType == 'S3'"/);
 assert.match(connect, /connectionOption\.dbType == 'S3'/);
 assert.match(readConnectSource.defaults(), /S3:[\s\S]*?region: "us\-east\-1"[\s\S]*?forcePathStyle: false[\s\S]*?requestTimeout: 30000/);
-assert.match(connect, /\[[^\]]*'S3'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
+assert.match(connect, /S3: \{[^}]*showSsl: true/);
 
 const component = read("src/vue/connect/component/S3.vue");
 assert.match(component, /Region/);

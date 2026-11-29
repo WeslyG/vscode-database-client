@@ -192,12 +192,12 @@
           />
         </div>
 
-        <div class="form-row" v-if="connectionOption.dbType == 'Cassandra'">
+        <div class="form-row" v-if="schema.showLocalDataCenter">
           <label>{{$t('Local Data Center')}}</label>
           <input class="field__input" placeholder="datacenter1" v-model="connectionOption.localDataCenter" />
         </div>
 
-        <template v-if="connectionOption.dbType == 'Redis'">
+        <template v-if="schema.showRedisMode">
           <div class="form-row">
             <label>Mode</label>
             <el-select v-model="connectionOption.redisMode" size="small">
@@ -217,13 +217,13 @@
           </div>
         </template>
 
-        <div class="form-row" v-if="connectionOption.dbType != 'Redis'">
+        <div class="form-row" v-if="schema.showUsername">
           <label>
             {{$t('Username')}}
-            <span class="text-red-600" v-if="connectionOption.dbType != 'MongoDB'" title="required">*</span>
+            <span class="text-red-600" v-if="schema.usernameRequired" title="required">*</span>
           </label>
           <input class="field__input" placeholder="Username"
-            :required="connectionOption.dbType != 'MongoDB'" v-model="connectionOption.user" />
+            :required="schema.usernameRequired" v-model="connectionOption.user" />
         </div>
         <div class="form-row">
           <label>{{$t('Password')}}</label>
@@ -231,17 +231,15 @@
             type="password" v-model="connectionOption.password" show-password />
         </div>
 
-        <div class="form-row" v-if="connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
-          <label>
-            {{ connectionOption.dbType == 'Cassandra' ? $t('Keyspace') : (connectionOption.dbType == 'Oracle' ? 'Service Name' : $t('Databases')) }}
-          </label>
+        <div class="form-row" v-if="schema.showDatabase">
+          <label>{{ $t(schema.databaseLabel) }}</label>
           <input
             class="field__input"
-            :placeholder="connectionOption.dbType == 'Oracle' ? 'FREEPDB1 / ORCLPDB1' : $t('Special connection database')"
+            :placeholder="schema.databasePlaceholder || $t('Special connection database')"
             v-model="connectionOption.database"
           />
         </div>
-        <div class="form-row" v-if="connectionOption.dbType != 'Redis' && connectionOption.dbType != 'Cassandra' && connectionOption.dbType != 'FTP' && connectionOption.dbType != 'MongoDB'">
+        <div class="form-row" v-if="schema.showIncludeDatabases">
           <label>{{$t('Include Databases')}}</label>
           <input
             class="field__input"
@@ -259,7 +257,7 @@
           <input class="field__input" placeholder="10000" type="number" v-model="connectionOption.requestTimeout" />
         </div>
 
-        <div class="form-row" v-if="connectionOption.dbType == 'MySQL'">
+        <div class="form-row" v-if="schema.showTimezone">
           <label>{{$t('Timezone')}}</label>
           <input class="field__input" placeholder="+HH:MM" v-model="connectionOption.timezone" />
         </div>
@@ -272,42 +270,24 @@
     <!-- switches line up in their own grid: their labels have different lengths, and a
          free-flowing row put every switch at a different x -->
     <section class="form-grid form-grid--switches">
-      <div class="switch-row"
-        v-if="connectionOption.dbType != 'SSH' && connectionOption.dbType != 'SQLite' && connectionOption.dbType != 'DuckDB' && connectionOption.dbType != 'S3'"
-      >
+      <div class="switch-row" v-if="schema.showSsh">
         <label>{{$t('SSH Tunnel')}}</label>
         <el-switch v-model="connectionOption.usingSSH"></el-switch>
       </div>
-      <div class="switch-row"
-        v-if="
-          [
-            'MySQL',
-            'TDengine',
-            'Cassandra',
-            'PostgreSQL',
-            'ClickHouse',
-            'MongoDB',
-            'Redis',
-            'Kafka',
-            'RabbitMQ',
-            'S3',
-            'Neo4j',
-          ].includes(connectionOption.dbType)
-        "
-      >
+      <div class="switch-row" v-if="schema.showSsl">
         <label>{{$t('Use SSL')}}</label>
         <el-switch v-model="connectionOption.useSSL"></el-switch>
       </div>
-      <div class="switch-row" v-if="connectionOption.dbType === 'MongoDB'">
+      <div class="switch-row" v-if="schema.showMongo">
         <label>{{$t('SRV Record')}}</label>
         <el-switch v-model="connectionOption.srv"></el-switch>
       </div>
-      <div class="switch-row" v-if="connectionOption.dbType === 'MongoDB'">
+      <div class="switch-row" v-if="schema.showMongo">
         <label>{{$t('Use Connection String')}}</label>
         <el-switch v-model="connectionOption.useConnectionString"></el-switch>
       </div>
       <div class="switch-row switch-row--field"
-        v-if="connectionOption.dbType === 'MongoDB' && !connectionOption.useConnectionString">
+        v-if="schema.showMongo && !connectionOption.useConnectionString">
         <label>{{$t('Replica Set')}}</label>
         <input class="field__input" placeholder="rs0" v-model="connectionOption.replicaSet" />
       </div>
@@ -324,14 +304,8 @@
       </div>
     </section>
 
-    <SSL
-      :connectionOption="connectionOption"
-      v-if="
-        connectionOption.useSSL &&
-        ['MySQL', 'TDengine', 'Cassandra', 'PostgreSQL', 'ClickHouse', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka', 'RabbitMQ', 'Neo4j'].includes(connectionOption.dbType)
-      "
-    />
-    <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && connectionOption.dbType != 'SSH'" />
+    <SSL :connectionOption="connectionOption" v-if="connectionOption.useSSL && schema.showSsl" />
+    <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && schema.showSsh" />
 
     <div class="form-actions">
       <button
@@ -380,6 +354,7 @@ import SSL from "./component/SSL.vue";
 import { getVscodeEvent } from "../util/vscode";
 import { databaseGroups, dbLogoMap, fallbackDbLogo } from "./catalog.js";
 import { defaultsFor } from "./defaults.js";
+import { formSchemaFor } from "./formSchema.js";
 import { parseConnectionUrl } from "./connectionUrl.js";
 let vscodeEvent;
 vscodeEvent = getVscodeEvent();
@@ -532,6 +507,10 @@ export default {
     vscodeEvent.destroy();
   },
   computed: {
+    // which rows this database type shows, and what the database field is called
+    schema() {
+      return formSchemaFor(this.connectionOption.dbType);
+    },
     /**
      * The host field means different things: one address, or a list of members.
      */

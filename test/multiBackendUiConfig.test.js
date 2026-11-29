@@ -21,8 +21,9 @@ assert.match(readConnectSource.groups(), /'ClickHouse'[\s\S]*?'DuckDB'[\s\S]*?'R
 assert.match(connect, /<RabbitMQ\s+v-else-if="connectionOption\.dbType == 'RabbitMQ'"/);
 assert.match(connect, /<DuckDB[\s\S]*v-else-if="connectionOption\.dbType == 'DuckDB'"[\s\S]*@choose="choose\('duckdb'\)"/);
 assert.match(connect, /case "duckdb":[\s\S]*filters\["DuckDB"\] = \["duckdb", "db"\]/);
-assert.match(connect, /connectionOption\.dbType != 'DuckDB'/);
-assert.match(connect, /\[[^\]]*'ClickHouse'[^\]]*'RabbitMQ'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
+assert.match(connect, /DuckDB: \{ showSsh: false \}/);
+assert.match(connect, /ClickHouse: \{ showSsl: true \}/);
+assert.match(connect, /RabbitMQ: \{ showSsl: true \}/);
 
 assert.match(readConnectSource.defaults(), /ClickHouse:[\s\S]*?user: "default"[\s\S]*?port: 8123[\s\S]*?database: "default"/);
 assert.match(readConnectSource.defaults(), /DuckDB:[\s\S]*?port: null[\s\S]*?dbPath: ""/);

@@ -14,7 +14,7 @@ assert.match(connect, /components: \{[\s\S]*Kafka/);
 assert.match(connect, /Kafka:\s*\{[\s\S]*icon: require\("@\/\.\.\/resources\/icon\/kafka\.svg"\)/);
 assert.match(readConnectSource.groups(), /'Kafka'/);
 assert.match(connect, /<Kafka\s+v-else-if="connectionOption\.dbType == 'Kafka'"/);
-assert.match(connect, /\[[^\]]*'Kafka'[^\]]*\]\.includes\(connectionOption\.dbType\)/);
+// the SSL switch comes from the form schema now, not from an array in the template\nassert.match(connect, /Kafka: \{[^}]*showSsl: true/);
 assert.match(readConnectSource.defaults(), /Kafka:[\s\S]*?host: "127[\s\S]*?brokers: "127[\s\S]*?clientId: "dbclient"[\s\S]*?kafkaAuth: "none"[\s\S]*?port: null/);
 
 assert.match(kafka, /Brokers/);

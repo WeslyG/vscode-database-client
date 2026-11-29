@@ -46,8 +46,8 @@ assert.match(vue, /Cassandra/);
 assert.match(vue, /resources\/icon\/cassandra\.svg/);
 assert.match(readConnectSource.defaults(), /Cassandra:[\s\S]*?port: 9042/);
 assert.match(readConnectSource.defaults(), /Cassandra:[\s\S]*?localDataCenter: "datacenter1"/);
-assert.match(vue, /connectionOption\.dbType == 'Cassandra'[\s\S]*localDataCenter/);
-assert.match(vue, /'TDengine', 'Cassandra', 'PostgreSQL'/);
+assert.match(vue, /Cassandra: \{[\s\S]*?showLocalDataCenter: true/);
+// the picker groups still list it next to the other clustered databases\nassert.match(readConnectSource.groups(), /'TDengine', 'Cassandra', 'PostgreSQL'/);
 
 const iconPath = path.resolve(__dirname, "..", "resources/icon/cassandra.svg");
 assert.ok(fs.existsSync(iconPath));
