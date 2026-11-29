@@ -108,31 +108,58 @@ export class RedisConnection extends NoTransactionConnection {
     public async scanKeys(pattern: string, count: number): Promise<string[]> {
         if (!this.cluster) {
             const client = this.client as Redis
-            const [next, batch] = await client.scan("0", "MATCH", pattern, "COUNT", count)
+            // the cursor is where the previous page stopped: scanning from "0" every time
+            // returned the same first page, so a second page repeated the first
+            const [next, batch] = await client.scan(this.lastCursor, "MATCH", pattern, "COUNT", count)
             this.lastCursor = next
             return batch
         }
         const keys: string[] = []
         const masters = (this.client as Cluster).nodes("master")
         for (const node of masters) {
-            let cursor = "0"
+            const nodeKey = `${node.options.host}:${node.options.port}`
+            // every master walks its own keyspace, so every master needs its own cursor
+            let cursor = this.clusterCursors.get(nodeKey) || "0"
             do {
                 const [next, batch] = await node.scan(cursor, "MATCH", pattern, "COUNT", count)
                 cursor = next
                 keys.push(...batch)
             } while (cursor !== "0" && keys.length < count)
+            this.clusterCursors.set(nodeKey, cursor)
             if (keys.length >= count) {
                 break
             }
         }
-        this.lastCursor = "0"
         return keys
     }
 
     private lastCursor: string = "0"
+    private clusterCursors: Map<string, string> = new Map()
 
     public get cursor(): string {
         return this.lastCursor
+    }
+
+    /**
+     * Whether the walk has more keys to give. A cluster is done only when every master's
+     * cursor is back to "0"; the tree asks this to decide whether to show "load more".
+     */
+    public get hasMore(): boolean {
+        if (!this.cluster) {
+            return this.lastCursor !== "0"
+        }
+        for (const cursor of this.clusterCursors.values()) {
+            if (cursor !== "0") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /** Start a fresh walk: a new pattern, or a refresh of the list. */
+    public resetCursor(): void {
+        this.lastCursor = "0"
+        this.clusterCursors.clear()
     }
 
     /**

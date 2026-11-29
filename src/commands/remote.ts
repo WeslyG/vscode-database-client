@@ -4,6 +4,7 @@ import { SSHConnectionNode } from "@/model/ssh/sshConnectionNode";
 import { FTPFileNode } from "@/model/ftp/ftpFileNode";
 import { RedisConnectionNode } from "@/model/redis/redisConnectionNode";
 import KeyNode from "@/model/redis/keyNode";
+import { RedisMoreNode } from "@/model/redis/moreNode";
 import { KafkaTopicNode } from "@/model/kafka/kafkaTopicNode";
 import { RabbitMQQueueNode } from "@/model/rabbitmq/rabbitmqQueueNode";
 import { S3BucketNode } from "@/model/s3/s3BucketNode";
@@ -31,6 +32,7 @@ export function remoteCommands(): CommandDefinition {
         'dbclient.redis.connection.status': (connectionNode: RedisConnectionNode) => connectionNode.showStatus(),
         'dbclient.redis.key.detail': (keyNode: KeyNode) => keyNode.detail(),
         'dbclient.redis.key.del': (keyNode: KeyNode) => keyNode.delete(),
+        'dbclient.redis.more': (moreNode: RedisMoreNode) => moreNode.getNextPage(),
         'dbclient.kafka.topic.view': (topicNode: KafkaTopicNode) => topicNode.viewMessages(),
         'dbclient.kafka.topic.send': (topicNode: KafkaTopicNode) => topicNode.sendMessage(),
         'dbclient.rabbitmq.queue.view': (queueNode: RabbitMQQueueNode) => queueNode.viewMessages(),

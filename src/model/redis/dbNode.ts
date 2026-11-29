@@ -6,6 +6,7 @@ import * as vscode from "vscode";
 
 import RedisBaseNode from "./redisBaseNode"
 import { RedisFolderNode } from "./folderNode"
+import { RedisMoreNode } from "./moreNode"
 
 export class DbNode extends RedisBaseNode {
 
@@ -25,16 +26,23 @@ export class DbNode extends RedisBaseNode {
     }
 
 
-    async getChildren(initialCall: boolean = true): Promise<Node[]> {  
-      if (initialCall || !this.keyList || this.keyList.length === 0) {  
-          this.currentCursor = 0;  
-          this.currentTemp = {};  
-          this.keyList = await this.getKeyList();
-      }  
+    async getChildren(force: boolean = false): Promise<Node[]> {
+      // the tree asks for the children on every expansion; a cached page is what makes
+      // "load more" survive that. Only an explicit refresh (getChildren(true)) rescans.
+      if (force || !this.keyList || this.keyList.length === 0) {
+          this.currentCursor = 0;
+          this.currentTemp = {};
+          this.keyList = await this.getKeyList(true);
+      }
 
-      let children = await RedisFolderNode.buildChilds(this, this.keyList!);  
-    
-      return children;  
+      const children: Node[] = await RedisFolderNode.buildChilds(this, this.keyList!);
+      // a database can hold more keys than one SCAN page: say so instead of pretending
+      // the list is complete
+      if (this.canLoadMore()) {
+          children.push(new RedisMoreNode(this));
+      }
+
+      return children;
     }
 
     async filter(): Promise<void> {
@@ -47,25 +55,18 @@ export class DbNode extends RedisBaseNode {
       }
       this.currentCursor = 0;
       this.pattern = pattern || '';
+      this.keyList = null;
 
       this.refresh();
   }
 
-    hasLeftData() {
-      for (let index in this.currentTemp) {
-        if (this.currentTemp[index] != "0") {
-          return !0;
-        }
-      }
-      return !1;
-    }
     async openTerminal() {
       this.parent.openTerminal.call(this);
     }
 
     async getNextPage() {
-      let list = await this.getKeyList();
-      this.keyList!.push(...list);
+      const list = await this.getKeyList(false);
+      this.keyList = [...(this.keyList || []), ...list];
       this.provider?.reload(this);
     }
 
