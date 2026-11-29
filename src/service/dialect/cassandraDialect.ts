@@ -36,7 +36,10 @@ export class CassandraDialect extends SqlDialect {
     }
 
     showUsers(): string {
-        return 'SELECT role AS "user" FROM system_auth.roles;';
+        // LIST ROLES is resolved by the server, so it works on Cassandra, which keeps the
+        // roles in system_auth.roles, and on ScyllaDB, which keeps them in system.roles.
+        // The column is `role` on both; UserGroup reads it.
+        return "LIST ROLES;";
     }
 
     createUser(): string {

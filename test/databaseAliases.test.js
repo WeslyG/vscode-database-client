@@ -27,8 +27,18 @@ assert.ok(typeMatches("MySQL", ""), "an empty query matches everything");
 assert.ok(typeMatches("MySQL", "   "));
 assert.ok(!typeMatches(undefined, "redis"), "a node without a type never matches");
 
-// the aliases live on the Redis entry only
-assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES).sort(), ["ElasticSearch", "Redis"]);
+// the aliases live on the three families that share a connector
+assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES).sort(), ["Cassandra", "ElasticSearch", "Redis"]);
+
+// ScyllaDB speaks CQL and the same driver, so it is Cassandra under another name
+assert.deepStrictEqual(aliasesOf("Cassandra"), ["ScyllaDB"]);
+for (const needle of ["scylla", "ScyllaDB", "SCYLLA"]) {
+  assert.ok(typeMatches("Cassandra", needle), `"${needle}" should find Cassandra`);
+}
+assert.strictEqual(displayTypeName("Cassandra"), "Cassandra / ScyllaDB");
+assert.ok(typeMatches("Cassandra", "cassandra"), "a Cassandra connection is still found by its own name");
+assert.ok(!typeMatches("Cassandra", "opensearch"), "Cassandra must not answer to OpenSearch");
+assert.ok(!typeMatches("ElasticSearch", "scylla"), "ElasticSearch must not answer to ScyllaDB");
 
 // ElasticSearch answers to OpenSearch with the same connector
 assert.deepStrictEqual(aliasesOf("ElasticSearch"), ["OpenSearch"]);
@@ -52,4 +62,4 @@ assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the ali
 assert.ok(form.includes("db-trigger__aliases"), "the selected type must keep its aliases in view");
 assert.ok(/db-trigger__aliases[\s\S]{0,200}aliasesOf\(connectionOption\.dbType\)/.test(form), "the trigger reads the aliases of the selected type");
 
-console.log("databaseAliases: Redis answers to KeyDB/Dragonfly/Valkey, ElasticSearch to OpenSearch");
+console.log("databaseAliases: Redis answers to KeyDB/Dragonfly/Valkey, ElasticSearch to OpenSearch, Cassandra to ScyllaDB");

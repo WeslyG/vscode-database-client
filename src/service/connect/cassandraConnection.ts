@@ -104,7 +104,7 @@ export class CassandraConnection extends IConnection {
         const params: unknown[] | null = Array.isArray(values) && values.length > 0 ? values : null;
         // the driver executes exactly one statement per call, so a script is cut first;
         // a bind list belongs to a single statement and is never split
-        const statements = params ? [sql] : splitStatements(sql);
+        const statements = params ? [sql] : splitStatements(sql, this.node.dbType || "Cassandra");
         if (statements.length > 1) {
             this.runScript(statements, callback, event);
             return callback ? undefined : event;

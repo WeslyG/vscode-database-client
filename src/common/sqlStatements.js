@@ -18,7 +18,7 @@ const DIALECTS = {
     clickhouse: { hashComment: true, backslashEscape: true, dollarQuote: false, qQuote: false },
     postgres: { hashComment: false, backslashEscape: false, dollarQuote: true, qQuote: false },
     oracle: { hashComment: false, backslashEscape: false, dollarQuote: false, qQuote: true },
-    cassandra: { hashComment: false, backslashEscape: false, dollarQuote: true, qQuote: false },
+    cassandra: { hashComment: false, backslashEscape: false, dollarQuote: true, qQuote: false, batch: true },
     sqlserver: { hashComment: false, backslashEscape: false, dollarQuote: false, qQuote: false },
     generic: { hashComment: false, backslashEscape: false, dollarQuote: false, qQuote: false },
 };
@@ -42,6 +42,11 @@ export function dialectOf(databaseType) {
         default:
             return DIALECTS.generic;
     }
+}
+
+/** True while a CQL batch has been opened and not yet applied. */
+function isOpenBatch(text) {
+    return /^\s*begin\s+(unlogged\s+|counter\s+)?batch\b/i.test(text) && !/apply\s+batch\s*$/i.test(text.trim());
 }
 
 /**
@@ -182,6 +187,12 @@ export function splitStatements(sql, databaseType) {
         if (char === ";") {
             // a trigger body holds statements of its own: it ends only after END
             if (isTrigger(current) && !/\bend\s*$/i.test(current)) {
+                current += char;
+                index++;
+                continue;
+            }
+            // a CQL batch is one statement: BEGIN BATCH ... APPLY BATCH holds semicolons
+            if (rules.batch && isOpenBatch(current)) {
                 current += char;
                 index++;
                 continue;

@@ -12,7 +12,7 @@ your machine — there is no account, no cloud sync and no telemetry.
 | Group | Types |
 |---|---|
 | SQL | MySQL / MariaDB, PostgreSQL, SQLite, DuckDB, Microsoft SQL Server, Oracle, ClickHouse, TDengine |
-| NoSQL and search | Redis, MongoDB, Cassandra, Elasticsearch / OpenSearch, Neo4j, ZooKeeper |
+| NoSQL and search | Redis / KeyDB / Dragonfly / Valkey, MongoDB, Cassandra / ScyllaDB, Elasticsearch / OpenSearch, Neo4j, ZooKeeper |
 | Brokers and storage | Kafka, RabbitMQ, S3 / MinIO |
 | Files and hosts | SSH, SFTP, FTP |
 

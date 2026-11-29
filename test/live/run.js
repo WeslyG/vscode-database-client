@@ -48,7 +48,7 @@ for (const key of selected) {
     }
 }
 
-const runQuery = (connection, sql) => new Promise((resolve) => {
+const runQuery = (connection, sql, values) => new Promise((resolve) => {
     if (!sql) {
         resolve({ ok: false, error: "no statement for this database" });
         return;
@@ -62,14 +62,20 @@ const runQuery = (connection, sql) => new Promise((resolve) => {
         }
     }, 30000);
     try {
-        connection.query(sql, (error, data) => {
+        // a step may carry bind values, as the Cassandra driver needs for a prepared statement
+        const done = (error, data) => {
             if (settled) {
                 return;
             }
             settled = true;
             clearTimeout(timer);
             resolve({ ok: !error, error: error ? String(error.message || error).split("\n")[0] : "", data, ms: Date.now() - started });
-        });
+        };
+        if (values && values.length) {
+            connection.query(sql, values, done);
+        } else {
+            connection.query(sql, done);
+        }
     } catch (error) {
         settled = true;
         clearTimeout(timer);
@@ -140,7 +146,7 @@ async function runSuite(key) {
             }
             continue;
         }
-        const result = await runQuery(connection, step.sql);
+        const result = await runQuery(connection, step.sql, step.values);
         let ok = result.ok;
         let detail = result.ok ? `${result.data === undefined ? "ok" : describe(result.data).slice(0, 100)}` : result.error;
 

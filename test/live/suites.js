@@ -362,6 +362,46 @@ module.exports = {
     },
     foreign: "GET /_cat/indices"
   },
+  scylla: {
+    name: "ScyllaDB 6.2",
+    module: "src/service/connect/cassandraConnection.ts",
+    export: "CassandraConnection",
+    dbType: "Cassandra",
+    dialectModule: "src/service/dialect/cassandraDialect.ts",
+    dialectExport: "CassandraDialect",
+    database: "airdb_scy",
+    table: "airdb_scy.items",
+    node: { host: "127.0.0.1", port: 59344, localDataCenter: "datacenter1" },
+    steps: () => [
+      { name: "drop keyspace", sql: "drop keyspace if exists airdb_scy", expect: "ok" },
+      { name: "create keyspace", sql: "create keyspace if not exists airdb_scy with replication = {'class':'SimpleStrategy','replication_factor':1}", expect: "ok" },
+      { name: "create table", sql: "create table airdb_scy.items (id int primary key, name text, amount double, tags list<text>, attrs map<text,int>)", expect: "ok" },
+      { name: "insert", sql: "insert into airdb_scy.items (id,name,amount,tags,attrs) values (1,'alpha',1.5,['a','b'],{'x':1})", expect: "ok" },
+      { name: "insert with bind parameters", sql: "insert into airdb_scy.items (id,name,amount) values (?,?,?)", values: [2, "beta", 2.5], expect: "ok" },
+      { name: "select rows", sql: "select * from airdb_scy.items", expect: "rows", min: 2 },
+      { name: "collections read back", sql: "select tags, attrs from airdb_scy.items where id = 1", expect: "rows", check: (rows) => rows[0].tags.join(",") === "a,b" && rows[0].attrs.x === 1 },
+      { name: "update", sql: "update airdb_scy.items set amount = 42.25 where id = 1", expect: "ok" },
+      { name: "read back", sql: "select amount from airdb_scy.items where id = 1", expect: "rows", check: (rows) => Number(rows[0].amount) === 42.25 },
+      { name: "batch is one statement", sql: "BEGIN BATCH\ninsert into airdb_scy.items (id,name) values (10,'x');\ninsert into airdb_scy.items (id,name) values (11,'y');\nAPPLY BATCH;", expect: "ok" },
+      { name: "batch wrote both rows", sql: "select count(*) as c from airdb_scy.items", expect: "rows", check: (rows) => String(rows[0].c) === "4" },
+      { name: "counter table", sql: "create table airdb_scy.hits (id int primary key, n counter)", expect: "ok" },
+      { name: "counter increment", sql: "update airdb_scy.hits set n = n + 1 where id = 1", expect: "ok" },
+      { name: "counter read", sql: "select n from airdb_scy.hits where id = 1", expect: "rows", check: (rows) => String(rows[0].n) === "1" },
+      { name: "delete", sql: "delete from airdb_scy.items where id = 2", expect: "ok" },
+      { name: "count", sql: "select count(*) as c from airdb_scy.items", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop keyspace if exists airdb_scy", expect: "ok" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("items")
+      }),
+      showColumns: ({ database, dialect }) => ({
+        sql: dialect.showColumns(database, "items"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    }
+  },
   cassandra41: {
     name: "Cassandra 4.1",
     module: "src/service/connect/cassandraConnection.ts",

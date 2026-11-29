@@ -32,6 +32,13 @@ one("select q'[it's; fine]' from dual", "Oracle");
 one("select Q'{a;b}' from dual", "Oracle");
 // CQL wraps a function body in $$
 one("create function f() returns int language java as $$ return 1; $$", "Cassandra");
+// CQL: a batch is one statement, its inner semicolons belong to it
+const batch = "BEGIN BATCH\ninsert into k.t (id) values (1);\ninsert into k.t (id) values (2);\nAPPLY BATCH;";
+assert.strictEqual(splitStatements(batch, "Cassandra").length, 1, "a batch must stay whole");
+assert.ok(splitStatements(batch, "Cassandra")[0].endsWith("APPLY BATCH"), "the batch keeps its APPLY");
+assert.strictEqual(splitStatements(batch, "MySQL").length, 3, "only CQL knows a batch");
+assert.strictEqual(splitStatements("BEGIN UNLOGGED BATCH\ninsert into k.t (id) values (1);\nAPPLY BATCH", "Cassandra").length, 1);
+assert.strictEqual(splitStatements("select 1; select 2;", "Cassandra").length, 2, "a plain script still splits");
 // SQL Server: N'...' and [bracketed; identifiers]
 one("select N'a;b'", "SqlServer");
 one("select [a;b] from t", "SqlServer");

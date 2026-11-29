@@ -26,7 +26,9 @@ export class UserGroup extends SchemaNode {
         return this.execute<Record<string, string>[]>(this.dialect!.showUsers())
             .then((tables) => {
                 userNodes = tables.map<UserNode>((table) => {
-                    return new UserNode(table.user, table.host, this);
+                    // `user` is what the SQL dialects alias the name to; CQL's LIST ROLES
+                    // calls the column `role`
+                    return new UserNode(table.user || table.role, table.host, this);
                 });
                 this.setChildCache(userNodes)
                 return userNodes;

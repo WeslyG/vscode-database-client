@@ -66,3 +66,18 @@ TLS is verified separately, because it needs certificates rather than another se
 handshake live in the same `test/live` directory as `tls.js` (PostgreSQL), `tls-mysql.js`,
 `tls-redis.js` and `tls-mongo.js`. They generate a throwaway CA and server certificate with
 `test/live/tls-certs.sh` and start a container per database, so they do not need the stand.
+
+A server that asks for a client certificate needs its own trust store. ScyllaDB, for one,
+ignores the CA in `certificate` for client verification and wants it named explicitly:
+
+```yaml
+client_encryption_options:
+   enabled: true
+   certificate: /certs/server.crt
+   keyfile: /certs/server.key
+   truststore: /certs/ca.crt          # without this a client certificate is "NOT trusted"
+   require_client_auth: true
+```
+
+It also answers on the plain CQL port once encryption is on; a separate
+`native_transport_port_ssl` only works when `native_transport_port` stays set too.

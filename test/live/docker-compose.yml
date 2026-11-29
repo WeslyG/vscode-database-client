@@ -135,6 +135,14 @@ services:
     ulimits:
       nofile: 262144
 
+  # ScyllaDB speaks CQL and answers the Cassandra driver, so it is the same connector under
+  # another name. It wants a reactor of its own here: the default AIO setup asks for more
+  # io_uring events than the docker VM allows once a second node is up.
+  scylla:
+    image: scylladb/scylla:6.2
+    command: --reactor-backend epoll --smp 1 --memory 1G --overprovisioned 1 --developer-mode 1
+    ports: ["127.0.0.1:59344:9042"]
+
   cassandra41:
     image: cassandra:4.1
     ports: ["127.0.0.1:59341:9042"]

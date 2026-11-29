@@ -26,6 +26,8 @@ export interface TlsNodeOptions {
 
 /** Everything a host/port/credentials connector needs. */
 export interface ConnectionTarget extends TlsNodeOptions {
+    /** The database type, which picks the statement syntax when a script is split. */
+    dbType?: string;
     host: string;
     port: number;
     user: string;
@@ -77,7 +79,7 @@ export interface S3NodeOptions extends TlsNodeOptions {
     forcePathStyle?: boolean;
 }
 
-/** Cassandra: the local data centre is required by the driver. */
+/** Cassandra and ScyllaDB: the local data centre is required by the driver. */
 export interface CassandraNodeOptions extends ConnectionTarget {
     localDataCenter?: string;
 }

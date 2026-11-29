@@ -31,7 +31,7 @@ export class SQLite {
     public async query(sql: string, values?: unknown[]): Promise<ResultNew | ResultNew[]> {
         const db = this.open();
         // a bind list belongs to one statement, so there is nothing to split
-        const statements = values && values.length ? [sql] : splitStatements(sql);
+        const statements = values && values.length ? [sql] : splitStatements(sql, "SQLite");
         const results = statements.map((statement) => this.run(db, statement, values));
         if (results.length === 1) {
             return results[0];

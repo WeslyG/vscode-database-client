@@ -29,6 +29,7 @@
 | Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
 | Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
 | Cassandra | `cassandra:4.1` | ✅ | connect, ping, `CREATE TABLE` + `INSERT` одним скриптом, `SELECT` с bind-параметрами, список keyspace, дерево keyspace → Table/View → таблицы → колонки с типами и признаком ключа, генерация `CREATE TABLE` из дерева проверена на сервере |
+| ScyllaDB | `scylladb/scylla:6.2` | ✅ | connect, ping, весь CQL из строки Cassandra, плюс `BEGIN BATCH … APPLY BATCH` (в том числе UNLOGGED), counter-таблица, коллекции list/map, вторичный индекс, авторизация (суперпользователь, своя роль, отказ по паролю и по правам), кластер из двух нод (RF=2, чтение с другой ноды, пропуск мёртвой точки), TLS с клиентским сертификатом и отказ без него |
 | ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево Index/Query, индексы видны |
 | TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц |
 | ClickHouse | `clickhouse/clickhouse-server:24-alpine` | ⚠️ | connect, ping, CREATE/INSERT/SELECT, список баз и таблиц, дерево. Мультизапросы не поддерживаются (ограничение ClickHouse по HTTP) — один statement за вызов |
