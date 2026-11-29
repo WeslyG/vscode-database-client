@@ -28,14 +28,56 @@ import { ClientManager } from "@/service/ssh/clientManager"
 import { SecretStore } from "@/service/secretStore"
 import { TagStore } from "@/service/tag/tagStore"
 import { errorText } from "./errorText"
+import { AvailabilityRegistry, AvailabilitySnapshot, messageOf } from "@/service/connect/availability"
+import { Global } from "@/common/global"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public _onDidChangeTreeData: vscode.EventEmitter<Node> = new vscode.EventEmitter<Node>();
     public readonly onDidChangeTreeData: vscode.Event<Node> = this._onDidChangeTreeData.event;
     public static instances: DbTreeDataProvider[] = []
 
+    /** Connection items by the key the availability registry uses. */
+    private static nodesByConnectId = new Map<string, Node>();
+    private static availabilityWired = false;
+
     constructor(protected context: vscode.ExtensionContext, public connectionKey: string) {
         DbTreeDataProvider.instances.push(this)
+        DbTreeDataProvider.wireAvailability()
+    }
+
+    /**
+     * One listener for the whole tree: when a connection changes state, redraw that item
+     * only. Redrawing the tree on every transition would collapse what the user has open,
+     * and a hundred failing connections would redraw it a hundred times.
+     */
+    private static wireAvailability(): void {
+        if (this.availabilityWired) {
+            return;
+        }
+        this.availabilityWired = true;
+        // Only a change the eye should notice redraws the item. A normal connect goes
+        // connecting -> online, and redrawing for that made the list rebuild a branch in
+        // the middle of expanding it, which looked like the tree collapsing on its own.
+        const lastState = new Map<string, string>();
+        AvailabilityRegistry.onDidChange((key: string, snapshot: AvailabilitySnapshot) => {
+            const node = this.nodesByConnectId.get(key);
+            const previous = lastState.get(key);
+            lastState.set(key, snapshot.state);
+            if (!node) {
+                return;
+            }
+            const worthRedrawing = snapshot.state === "offline" || (snapshot.state === "online" && previous === "offline");
+            if (!worthRedrawing) {
+                return;
+            }
+            node.applyAvailability(snapshot);
+            this.refresh(node);
+            // the status bar follows the connection that is active
+            const active = ConnectionManager.activeNode;
+            if (active && active.getConnectId() === key) {
+                Global.updateStatusBarItems(active);
+            }
+        });
     }
 
     public getTreeItem(element: Node): Promise<vscode.TreeItem> | vscode.TreeItem {
@@ -97,6 +139,23 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             }
         }
         connectionNode.disable = false;
+        try {
+            // the click is what may retry: a forced attempt gets its bounded tries, and the
+            // reason is shown here rather than in the tree, which only draws the state
+            await vscode.window.withProgress(
+                {
+                    location: vscode.ProgressLocation.Notification,
+                    title: vscode.l10n.t("Connecting to {0}…", String(connectionNode.label || connectionNode.host || "")),
+                    cancellable: false,
+                },
+                () => ConnectionManager.getConnection(connectionNode, { force: true }),
+            );
+        } catch (error) {
+            vscode.window.showErrorMessage(
+                vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
+            );
+            return;
+        }
         connectionNode.indent({ command: CommandKey.update })
     }
 
@@ -267,6 +326,9 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 Console.log(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
                 return false;
             });
+        for (const node of nodes) {
+            DbTreeDataProvider.nodesByConnectId.set(node.getConnectId(), node);
+        }
         // the memento holds no credentials any more: they come back from the keychain
         await Promise.all(nodes.map(async (node) => {
             const secret = await SecretStore.load(node.key);

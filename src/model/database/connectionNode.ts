@@ -22,6 +22,7 @@ export class ConnectionNode extends Node implements CopyAble {
 
     public iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, "icon/mysql.svg");
     public contextValue: string = ModelType.CONNECTION;
+
     constructor(readonly key: string, readonly parent: Node) {
         super(key)
         this.init(parent)
@@ -53,6 +54,7 @@ export class ConnectionNode extends Node implements CopyAble {
             this.description = (this.description || '') + " closed"
             return;
         }
+        this.applyAvailability();
         const lcp = ConnectionManager.activeNode;
         if (lcp && lcp.getConnectId().includes(this.getConnectId())) {
             this.description = (this.description || '') + " Active"

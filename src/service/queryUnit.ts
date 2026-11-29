@@ -120,7 +120,9 @@ export class QueryUnit {
 
                 let executeTime = new Date().getTime();
                 try {
-                    const connection = await ConnectionManager.getConnection(connectionNode)
+                    // running a statement is the user asking for this connection: it may
+                    // retry, and it may ignore the cooldown a failed attempt left behind
+                    const connection = await ConnectionManager.getConnection(connectionNode, { force: true })
                     connection.query(sql, (err: Error, data, fields, total) => {
                         if (err) {
                             QueryPage.send({ connection: connectionNode, type: MessageType.ERROR, queryOption: queryOptionCrt,
@@ -173,7 +175,14 @@ export class QueryUnit {
 
                     });
                 } catch (error) {
-                    Console.reportError(error)
+                    // the connection could not be reached: the grid says why, instead of the
+                    // statement looking as if it ran
+                    QueryPage.send({
+                        connection: connectionNode,
+                        type: MessageType.ERROR,
+                        queryOption: queryOptionCrt,
+                        res: { sql, message: describeQueryError(error, connectionNode) } as ErrorResponse,
+                    });
                 }
             }
         });

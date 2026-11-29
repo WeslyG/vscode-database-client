@@ -9,6 +9,7 @@ import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
 import { QueryUnit } from "@/service/queryUnit"
 import { ServiceManager } from "@/service/serviceManager"
+import { AvailabilityRegistry, AvailabilitySnapshot } from "@/service/connect/availability"
 import { platform } from "os"
 import * as vscode from "vscode";
 import { Memento } from "vscode"
@@ -258,6 +259,37 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public initKey() {
         if (this.key) return this.key;
         this.key = new Date().getTime() + "";
+    }
+
+    /** The description and icon before an availability badge was drawn on this item. */
+    private badgeBase: { description: string; iconPath: unknown } | null = null;
+
+    /**
+     * Draws reachability on the tree item: a spinner while a connect runs, a broken link and
+     * the reason once it failed. It only reads the registry - opening a socket is the
+     * ConnectionManager's job - so a tree full of unreachable connections costs nothing.
+     */
+    public applyAvailability(snapshot: AvailabilitySnapshot = AvailabilityRegistry.get(this.getConnectId())): void {
+        const target = this as unknown as { iconPath?: unknown; description?: string; tooltip?: unknown };
+        if (!this.badgeBase) {
+            this.badgeBase = { description: String(target.description ?? ""), iconPath: target.iconPath };
+        }
+        const base = this.badgeBase.description;
+        if (snapshot.state === "connecting") {
+            target.iconPath = new vscode.ThemeIcon("loading~spin");
+            target.description = `${base} connecting…`.trim();
+            target.tooltip = `${this.label || ""}: connecting`;
+            return;
+        }
+        if (snapshot.state === "offline") {
+            target.iconPath = new vscode.ThemeIcon("debug-disconnect", new vscode.ThemeColor("problemsErrorIcon.foreground"));
+            target.description = `${base} offline`.trim();
+            target.tooltip = `${this.label || ""}: unreachable\n${snapshot.lastError || "no answer"}\n\nClick to try again.`;
+            return;
+        }
+        target.iconPath = this.badgeBase.iconPath;
+        target.description = base;
+        target.tooltip = undefined;
     }
 
     public async refresh() {
