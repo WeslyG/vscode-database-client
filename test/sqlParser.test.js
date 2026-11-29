@@ -92,4 +92,8 @@ assert.strictEqual(placeholder("Oracle", 2), ":3");
 assert.strictEqual(placeholder("MySQL", 5), "?");
 assert.strictEqual(placeholder("ClickHouse", 0), null);
 
+// The dialect per database type is checked against a live server by the regression run
+// (each suite loads the dialect the type maps to and sends its own showTables/showColumns),
+// and pinned here only through the placeholder table above.
+
 console.log("sqlParser: statement splitting and per-database syntax");
