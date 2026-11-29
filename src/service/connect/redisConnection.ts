@@ -1,9 +1,10 @@
 import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
-import * as fs from "fs";
 import Redis, { Cluster } from "ioredis";
 import type { RedisOptions } from "ioredis";
 import { Console } from "../../common/Console";
+import { buildTlsOptions } from "./tls";
+import { answerError } from "./connectSupport";
 
 /**
  * The part of ioredis this connector uses for arbitrary commands: `call` takes the
@@ -20,15 +21,9 @@ export class RedisConnection extends NoTransactionConnection {
 
     constructor(node: Node) {
         super("Redis")
-        const tls = node.useSSL ? {
-            // a self-signed certificate is the common case, so verification is a choice;
-            // with it on, a certificate that does not match caPath is refused
-            rejectUnauthorized: node.sslVerify === true,
-            ca: (node.caPath) ? fs.readFileSync(node.caPath) : undefined,
-            cert: ( node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : undefined,
-            key: ( node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : undefined,
-            minVersion: 'TLSv1'
-        } : undefined
+        // a self-signed certificate is the common case, so verification is a choice;
+        // with it on, a certificate that does not match caPath is refused
+        const tls = buildTlsOptions(node, { minVersion: "TLSv1" })
         const options = {
             // Redis 6 and later authenticate as an ACL user: with only a password the
             // server answers as "default", so a user restricted to reads was able to write
@@ -190,11 +185,9 @@ export class RedisConnection extends NoTransactionConnection {
         sender.call(command, ...param).then(
             (result) => callback?.(null, RedisConnection.asRows(result)),
             (error: Error) => {
-                if (callback) {
-                    callback(error);
-                } else {
-                    Console.log(`Redis command failed: ${command} ${error.message}`);
-                }
+                answerError(undefined, callback, error, (failure) => {
+                    Console.log(`Redis command failed: ${command} ${failure.message}`);
+                });
             }
         )
     }

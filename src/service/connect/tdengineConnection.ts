@@ -2,6 +2,7 @@ import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, Row, queryCallback } from "./connection";
+import { answerError } from "./connectSupport";
 
 interface TDengineClientLike {
     query?(sql: string, reqId: number): Promise<unknown>;
@@ -254,11 +255,7 @@ export class TDengineConnection extends IConnection {
                 : (result.affectedRows != null ? { affectedRows: result.affectedRows } : []);
             callback(null, rows, result.fields);
         }).catch((error) => {
-            if (callback) {
-                callback(error instanceof Error ? error : new Error(String(error)));
-                return;
-            }
-            event.emit("error", error.message || String(error));
+            answerError(event, callback, error);
         });
         return callback ? undefined : event;
     }

@@ -1,5 +1,4 @@
 import axios, { AxiosRequestConfig } from "axios";
-import * as fs from "fs";
 import * as https from "https";
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
@@ -7,6 +6,7 @@ import { NoTransactionConnection, Row, queryCallback } from "./connection";
 import { buildEsRequest } from "./esRequest";
 import { EsIndexGroup } from "@/model/es/model/esIndexGroupNode";
 import { Console } from "@/common/Console";
+import { buildTlsOptions } from "./tls";
 
 interface EsHit {
     _index?: string;
@@ -41,12 +41,8 @@ export class EsConnection extends NoTransactionConnection {
             this.url = `${opt.useSSL ? "https" : (opt.scheme || "http")}://${this.url}`;
         }
         if (this.url.startsWith("https:")) {
-            this.httpsAgent = new https.Agent({
-                rejectUnauthorized: opt.sslVerify === true,
-                ca: opt.caPath ? fs.readFileSync(opt.caPath) : undefined,
-                cert: opt.clientCertPath ? fs.readFileSync(opt.clientCertPath) : undefined,
-                key: opt.clientKeyPath ? fs.readFileSync(opt.clientKeyPath) : undefined,
-            })
+            // the URL decides the scheme, so TLS is on whenever the agent is built
+            this.httpsAgent = new https.Agent(buildTlsOptions(opt, { enabled: true }) || {});
         }
     }
 

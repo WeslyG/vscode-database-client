@@ -44,8 +44,9 @@ assert.match(connection, /refreshTouchedIndexes/, "a write refreshes the index i
 assert.match(connection, /_refresh/, "the refresh request exists");
 // A cluster behind a self-signed certificate is the normal case.
 assert.match(connection, /https\.Agent/, "TLS uses an agent");
-assert.match(connection, /rejectUnauthorized: opt\.sslVerify === true/, "verification is a choice");
-assert.match(connection, /caPath/, "a CA certificate can be given");
+// the verification switch and the certificate files come from the one TLS builder,
+// which tlsOptions.test.js exercises directly
+assert.match(connection, /buildTlsOptions\(opt/, "the agent takes the shared TLS options");
 // OpenSearch numbers versions its own way: 2.x is a fork of Elasticsearch 7.10.
 assert.match(connection, /distribution !== "opensearch"/, "the distribution, not the number, decides");
 assert.match(connection, /bulkNeedsType/, "the bulk shape is decided once at connect");

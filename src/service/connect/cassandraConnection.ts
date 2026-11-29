@@ -1,11 +1,11 @@
 import { Node } from "@/model/interface/node";
 import { ArrayOrObject, auth, Client, ClientOptions, types } from "cassandra-driver";
 import { EventEmitter } from "events";
-import * as fs from "fs";
-import * as tls from "tls";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
 import { splitStatements } from "@/common/sqlStatements";
+import { buildTlsOptions } from "./tls";
+import { answerError } from "./connectSupport";
 
 type CassandraClientFactory = (options: ClientOptions) => Client;
 
@@ -29,13 +29,6 @@ function parseNumber(value: number | string | undefined, fallback: number): numb
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function buildSslOptions(node: Node): tls.ConnectionOptions {
-    const sslOptions: tls.ConnectionOptions = { rejectUnauthorized: node.sslVerify === true };
-    if (node.caPath) sslOptions.ca = fs.readFileSync(node.caPath);
-    if (node.clientCertPath) sslOptions.cert = fs.readFileSync(node.clientCertPath);
-    if (node.clientKeyPath) sslOptions.key = fs.readFileSync(node.clientKeyPath);
-    return sslOptions;
-}
 
 export function createCassandraClientOptions(node: Node): ClientOptions {
     const options: ClientOptions = {
@@ -51,7 +44,7 @@ export function createCassandraClientOptions(node: Node): ClientOptions {
         options.authProvider = new auth.PlainTextAuthProvider(node.user, node.password || "");
     }
     if (node.useSSL) {
-        options.sslOptions = buildSslOptions(node);
+        options.sslOptions = buildTlsOptions(node);
     }
     return options;
 }
@@ -128,11 +121,7 @@ export class CassandraConnection extends IConnection {
         sql = statements[0];
         const handler = (err: Error | null, result?: types.ResultSet) => {
             if (err) {
-                if (callback) {
-                    callback(err);
-                    return;
-                }
-                event.emit("error", err.message || String(err));
+                answerError(event, callback, err);
                 return;
             }
             const rows = (result?.rows || []).map((row) => normalizeRow(row as unknown as Record<string, unknown>));
@@ -163,12 +152,7 @@ export class CassandraConnection extends IConnection {
     private runScript(statements: string[], callback: queryCallback | undefined, event: EventEmitter): void {
         const client = this.client;
         if (!client) {
-            const error = new Error("Cassandra connection is not open.");
-            if (callback) {
-                callback(error);
-                return;
-            }
-            event.emit("error", error.message);
+            answerError(event, callback, new Error("Cassandra connection is not open."));
             return;
         }
         let index = 0;
@@ -185,11 +169,7 @@ export class CassandraConnection extends IConnection {
             const statement = statements[index++];
             client.execute(statement, [], { readTimeout: this.requestTimeout, prepare: false }, (err, result) => {
                 if (err) {
-                    if (callback) {
-                        callback(err);
-                    } else {
-                        event.emit("error", err.message || String(err));
-                    }
+                    answerError(event, callback, err);
                     return;
                 }
                 last = {

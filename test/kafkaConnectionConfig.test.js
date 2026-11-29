@@ -32,7 +32,9 @@ const plain = createKafkaConfig({
 
 assert.strictEqual(plain.clientId, "dbclient-ui");
 assert.deepStrictEqual(plain.brokers, ["kafka-a:9092", "kafka-b:9092"]);
-assert.strictEqual(plain.ssl, true);
+// the switch is on and verification was not asked for, so the certificate is accepted:
+// this used to be hardcoded to false whatever the form said
+assert.deepStrictEqual(plain.ssl, { rejectUnauthorized: false });
 assert.strictEqual(plain.sasl.mechanism, "plain");
 assert.strictEqual(plain.sasl.username, "alice");
 assert.strictEqual(plain.sasl.password, "secret");
@@ -49,5 +51,23 @@ assert.deepStrictEqual(scram.brokers, ["kafka-c:9094"]);
 assert.strictEqual(scram.clientId, "dbclient");
 assert.strictEqual(scram.sasl.mechanism, "scram-sha-512");
 assert.strictEqual(scram.ssl, undefined);
+
+// verification is a choice, and it is the one the form asked for
+const verified = createKafkaConfig({
+  host: "kafka-d",
+  port: 9095,
+  useSSL: true,
+  sslVerify: true,
+});
+assert.deepStrictEqual(verified.ssl, { rejectUnauthorized: true });
+
+// a certificate the user picked is read and handed to the driver
+const dir = require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "airdb-kafka-"));
+const caPath = require("path").join(dir, "ca.pem");
+require("fs").writeFileSync(caPath, "CA");
+const withCa = createKafkaConfig({ host: "kafka-e", port: 9096, useSSL: true, caPath });
+assert.ok(Buffer.isBuffer(withCa.ssl.ca), "the CA file is read");
+assert.strictEqual(withCa.ssl.rejectUnauthorized, false, "a self-signed cluster still connects");
+require("fs").rmSync(dir, { recursive: true, force: true });
 
 console.log("kafkaConnectionConfig tests passed");

@@ -3,6 +3,7 @@ import { EventEmitter } from "events";
 import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, Row, queryCallback } from "./connection";
+import { answerError } from "./connectSupport";
 
 interface DuckDbConnectionLike {
     all(...args: unknown[]): void;
@@ -50,11 +51,7 @@ export class DuckDBConnection extends IConnection {
         const params = Array.isArray(values) ? values : [];
         const handler = (error: Error | null, rows: Row[]) => {
             if (error) {
-                if (callback) {
-                    callback(error);
-                    return;
-                }
-                event.emit("error", error.message || String(error));
+                answerError(event, callback, error);
                 return;
             }
             rows = rows || [];

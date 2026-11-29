@@ -2,6 +2,7 @@ import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { EventEmitter } from "events";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
+import { answerError } from "./connectSupport";
 
 interface ClickHouseConfig {
     url: string;
@@ -81,11 +82,7 @@ export class ClickHouseConnection extends NoTransactionConnection {
             }
             callback(null, rows, fieldsFromRows(rows));
         }).catch((error) => {
-            if (callback) {
-                callback(error instanceof Error ? error : new Error(String(error)));
-                return;
-            }
-            event.emit("error", error.message || String(error));
+            answerError(event, callback, error);
         });
         return event;
     }

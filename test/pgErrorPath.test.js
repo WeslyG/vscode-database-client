@@ -9,8 +9,9 @@ const { root } = require("./testSetup");
 const source = fs.readFileSync(path.join(root, "src/service/connect/postgreSqlConnection.ts"), "utf8");
 
 const branch = source.slice(source.indexOf("if (err) {"), source.indexOf("} else if (!callback) {"));
-assert.match(branch, /if \(callback\) \{[\s\S]*?return/, "the callback path returns instead of falling through");
-assert.match(branch, /listenerCount\("error"\)/, "the event is emitted only when someone listens");
+// the ordering itself lives in answerError now, and its behaviour is covered by
+// connectSupport.test.js; here it is enough that the branch goes through it
+assert.match(branch, /answerError\(event, callback, err/, "the error is delivered through the shared path");
 assert.ok(!/this\.end\(\)/.test(branch), "a bad statement does not close the connection");
 
 const connect = source.slice(source.indexOf("connect(callback"), source.indexOf("enum TypeId"));

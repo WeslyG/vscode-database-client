@@ -1,10 +1,11 @@
-import * as fs from "fs";
 import { Node } from "@/model/interface/node";
 import { Client, ClientConfig, QueryResult, types } from "pg";
 import { FieldInfo } from "@/common/typeDef";
 import { Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { EventEmitter } from "events";
 import { Console } from "@/common/Console";
+import { buildTlsOptions } from "./tls";
+import { answerError } from "./connectSupport";
 
 /**
  * https://www.npmjs.com/package/pg
@@ -20,15 +21,10 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
             connectionTimeoutMillis: node.connectTimeout || 5000,
             statement_timeout: node.requestTimeout || 10000,
         } as ClientConfig;
-        if (node.useSSL) {
-            // pg treats null as "not set" for the certificate fields, and the ssl
-            // options are passed through to tls as-is
-            config.ssl = {
-                rejectUnauthorized: node.sslVerify === true,
-                ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
-                cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
-                key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
-            } as unknown as ClientConfig["ssl"]
+        const tlsOptions = buildTlsOptions(node);
+        if (tlsOptions) {
+            // pg passes the ssl options straight to tls.connect
+            config.ssl = tlsOptions as unknown as ClientConfig["ssl"];
         }
         this.client = this.createClient(config);
 
@@ -65,15 +61,7 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
                 // after the first mistake failed with "Client was closed and is not
                 // queryable". A bad statement is not a dead connection: report it once and
                 // keep the client.
-                if (callback) {
-                    callback(err)
-                    return
-                }
-                if (event.listenerCount("error") > 0) {
-                    event.emit("error", err.message)
-                } else {
-                    Console.reportError(err, "Query failed")
-                }
+                answerError(event, callback, err, (failure) => Console.reportError(failure, "Query failed"))
             } else if (!callback) {
                 const result = res as QueryResult<Row>;
                 if (result.rows.length == 0) {

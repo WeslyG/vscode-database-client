@@ -5,6 +5,7 @@ import { FieldInfo } from "@/common/typeDef"
 import { Row, queryCallback } from "./connection"
 import { ConnectionPool } from "./pool/connectionPool"
 import * as dateFormat from 'date-format';
+import { answerError } from "./connectSupport";
 
 /**
  * src/bin/tedious.js is a prebuilt bundle shipped without declarations, so the
@@ -113,12 +114,7 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             // failed; the reason is on the pool, and a TypeError here would hide it
             const connection = poolConnection.actual as TediousConnection;
             if (!connection) {
-                const error = this.lastError || new Error("SqlServer connection is not available.");
-                if (callback) {
-                    callback(error, null);
-                } else {
-                    event.emit("error", error.message);
-                }
+                answerError(event, callback, this.lastError || new Error("SqlServer connection is not available."));
                 return;
             }
 

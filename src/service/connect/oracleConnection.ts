@@ -2,6 +2,7 @@ import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { IConnection, queryCallback } from "./connection";
 import { adaptOracleResult, OracleExecuteResult } from "./oracleResultAdapter";
+import { answerError } from "./connectSupport";
 
 interface OracleConnectionLike {
     callTimeout?: number;
@@ -87,12 +88,7 @@ export class OracleConnection extends IConnection {
         const binds = values && !(values instanceof Function) ? values : {};
 
         if (!this.connection) {
-            const err = new Error("Oracle connection is not initialized");
-            if (callback) {
-                callback(err);
-                return;
-            }
-            process.nextTick(() => event.emit("error", err.message));
+            answerError(event, callback, new Error("Oracle connection is not initialized"));
             return event;
         }
 
@@ -121,11 +117,7 @@ export class OracleConnection extends IConnection {
             if (this.isFatalError(error)) {
                 this.dead = true;
             }
-            if (callback) {
-                callback(error);
-                return;
-            }
-            event.emit("error", error.message || error);
+            answerError(event, callback, error);
         });
 
         return event;

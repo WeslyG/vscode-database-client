@@ -3,6 +3,7 @@ import { EventEmitter } from "events";
 import { IConnection, queryCallback } from "./connection";
 import SQLite from "./sqlite";
 import * as vscode from "vscode";
+import { answerError } from "./connectSupport";
 
 export class SqliteConnection extends IConnection {
     private sqlite: SQLite;
@@ -33,14 +34,7 @@ export class SqliteConnection extends IConnection {
                 }
             }
         }).catch(err => {
-            // An "error" event with no listener throws ERR_UNHANDLED_ERROR and takes
-            // the whole extension host down, so only emit it on the streaming path,
-            // where the caller has subscribed.
-            if (callback) {
-                callback(err instanceof Error ? err : new Error(String(err)))
-                return
-            }
-            event.emit("error", err instanceof Error ? err.message : String(err))
+            answerError(event, callback, err)
         })
         return event;
     }

@@ -2,6 +2,7 @@ import EventEmitter = require("events");
 import { FieldInfo } from "@/common/typeDef";
 import { Node } from "@/model/interface/node";
 import { NonAtomicTransactionConnection, Row, queryCallback } from "./connection";
+import { answerError } from "./connectSupport";
 
 interface Neo4jConfig {
     uri: string;
@@ -286,7 +287,7 @@ export class Neo4jConnection extends NonAtomicTransactionConnection {
                 rows.forEach((row, index) => emitter.emit("result", row, index === rows.length - 1));
                 emitter.emit("end");
             })
-            .catch((error) => emitter.emit("error", error));
+            .catch((error) => answerError(emitter, undefined, error));
         return emitter;
     }
 

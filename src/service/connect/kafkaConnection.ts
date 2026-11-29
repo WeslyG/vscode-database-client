@@ -1,5 +1,4 @@
 import { Node } from "@/model/interface/node";
-import * as fs from "fs";
 import {
     Admin,
     GroupDescriptions,
@@ -16,6 +15,8 @@ import {
     logLevel,
 } from "kafkajs";
 import { NoTransactionConnection, queryCallback } from "./connection";
+import { buildTlsOptions } from "./tls";
+import { withTimeout } from "./connectSupport";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
@@ -85,16 +86,9 @@ export function createKafkaConfig(node: Node): KafkaConfig {
     };
 
     if (node.useSSL) {
-        if (node.caPath || node.clientCertPath || node.clientKeyPath) {
-            config.ssl = {
-                rejectUnauthorized: false,
-                ca: node.caPath ? [fs.readFileSync(node.caPath, "utf8")] : undefined,
-                cert: node.clientCertPath ? fs.readFileSync(node.clientCertPath, "utf8") : undefined,
-                key: node.clientKeyPath ? fs.readFileSync(node.clientKeyPath, "utf8") : undefined,
-            };
-        } else {
-            config.ssl = true;
-        }
+        // "Verify certificate" was ignored here: every Kafka connection accepted any
+        // certificate, whatever the form said
+        config.ssl = buildTlsOptions(node) || true;
     }
 
     if (node.kafkaAuth && node.kafkaAuth !== "none") {
@@ -192,11 +186,14 @@ export class KafkaConnection extends NoTransactionConnection {
         return new Promise<KafkaMessageRow[]>((resolve, reject) => {
             void (async () => {
                 try {
-                    await consumer.connect();
-                    await consumer.subscribe({
+                    // the group join had no bound of its own: a broker that accepts the
+                    // socket but never coordinates left the preview spinning
+                    const joinTimeout = parseInt(String(this.node.connectTimeout || 5000));
+                    await withTimeout(consumer.connect(), joinTimeout, "Kafka consumer connect");
+                    await withTimeout(consumer.subscribe({
                         topic: options.topic,
                         fromBeginning: options.startMode === "beginning" || options.startMode === "offset",
-                    });
+                    }), joinTimeout, "Kafka consumer subscribe");
                     if (options.startMode === "offset" && options.offset != null) {
                         consumer.seek({
                             topic: options.topic,

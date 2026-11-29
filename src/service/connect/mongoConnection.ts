@@ -2,6 +2,7 @@ import { Node } from "@/model/interface/node";
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
 import { FieldInfo } from "@/common/typeDef";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
+import { tlsPolicy } from "./tls";
 
 export class MongoConnection extends NoTransactionConnection {
     private client!: MongoClient;
@@ -9,16 +10,21 @@ export class MongoConnection extends NoTransactionConnection {
     constructor(private node: Node) {
         super("MongoDB")
         // driver 7 renamed the ssl* options to tls* and takes a single key file instead of
-        // a certificate plus a key; the old names are gone, not deprecated
+        // a certificate plus a key; the old names are gone, not deprecated. It also wants
+        // paths rather than the certificate bytes, so it takes the policy, not the options.
+        const policy = tlsPolicy(node);
         this.option = {
             connectTimeoutMS: this.node.connectTimeout || 5000,
+            // without this the driver keeps looking for a server for its own 30 s,
+            // whatever connect timeout the form says
+            serverSelectionTimeoutMS: this.node.connectTimeout || 5000,
             waitQueueTimeoutMS: this.node.requestTimeout,
-            tls: this.node.useSSL,
+            tls: policy.enabled,
             // a self-signed certificate is the common case; verification is a choice, and
             // with it on the certificate is checked against caPath
-            tlsAllowInvalidCertificates: this.node.sslVerify !== true,
-            tlsCAFile: node.caPath || undefined,
-            tlsCertificateKeyFile: node.clientCertPath || undefined,
+            tlsAllowInvalidCertificates: !policy.verify,
+            tlsCAFile: policy.caPath,
+            tlsCertificateKeyFile: policy.certPath,
         } as MongoClientOptions;
     }
 

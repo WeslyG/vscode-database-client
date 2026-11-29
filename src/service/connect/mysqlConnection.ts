@@ -4,6 +4,7 @@ import * as mysql from "mysql2";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
 import { dumpTypeCast } from './convert/mysqlTypeCast';
+import { buildTlsOptions } from "./tls";
 
 /**
  * mysql2 types do not know the local-infile stream hook, but the driver reads it
@@ -31,15 +32,9 @@ export class MysqlConnection extends IConnection {
                 return buf?.toString();
             }
         } as mysql.ConnectionConfig;
-        if (node.useSSL) {
-            // null is the driver's "not set" for the certificate fields
-            config.ssl = {
-                rejectUnauthorized: node.sslVerify === true,
-                ca: (node.caPath) ? fs.readFileSync(node.caPath) : null,
-                cert: (node.clientCertPath) ? fs.readFileSync(node.clientCertPath) : null,
-                key: (node.clientKeyPath) ? fs.readFileSync(node.clientKeyPath) : null,
-                minVersion: 'TLSv1'
-            } as unknown as mysql.ConnectionConfig["ssl"]
+        const tlsOptions = buildTlsOptions(node, { minVersion: "TLSv1" });
+        if (tlsOptions) {
+            config.ssl = tlsOptions as unknown as mysql.ConnectionConfig["ssl"];
         }
         this.con = mysql.createConnection(config);
     }
