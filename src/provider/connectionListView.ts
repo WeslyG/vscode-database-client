@@ -11,6 +11,7 @@ import { evaluateWhen } from "@/common/whenClause";
 import MENU from "@/common/connectionMenu.json";
 import { Console } from "@/common/Console";
 import { errorText } from "./errorText";
+import { AvailabilityRegistry } from "@/service/connect/availability";
 
 /** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
 interface ListRow {
@@ -28,6 +29,8 @@ interface ListRow {
     /** what a click on the row runs; absent means "just expand" */
     clickCommand?: string;
     disabled?: boolean;
+    /** the connection answered with a failure: the row says so in red */
+    offline?: boolean;
     dbType?: string;
 }
 
@@ -266,6 +269,9 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             expanded: this.expanded.has(uid),
             clickCommand: this.clickCommandOf(node),
             disabled: node.disable === true,
+            // a connection that just failed says so on the row itself; the description
+            // alone is easy to miss in a list of a hundred
+            offline: isConnectionContext(node.contextValue) && AvailabilityRegistry.get(node.getConnectId()).state === "offline",
             dbType: node.dbType,
         };
     }

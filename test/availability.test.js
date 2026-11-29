@@ -142,7 +142,17 @@ assert.strictEqual(AvailabilityRegistry.get(key).state, "idle");
     }, { forced: true, sleep: fakeSleep });
     assert.deepStrictEqual(second, { value: "connected", attempts: 3 }, "the loop stops on success");
 
-    // --- the manager uses all of it, and a background call never retries
+    // --- the connection list shows the same state on the row, not only in the description
+const listView = fs.readFileSync(path.join(__dirname, "..", "src", "provider", "connectionListView.ts"), "utf8");
+assert.match(listView, /offline: isConnectionContext\(node\.contextValue\)/,
+    "a failed connection is marked on its row");
+assert.match(listView, /AvailabilityRegistry\.get\(node\.getConnectId\(\)\)\.state === "offline"/,
+    "the row reads the same registry the tree does");
+const listApp = fs.readFileSync(path.join(__dirname, "..", "src", "vue", "list", "App.vue"), "utf8");
+assert.match(listApp, /row--offline/, "the row gets a class to colour it");
+assert.match(listApp, /row__offline/, "and a badge that says offline");
+
+// --- the manager uses all of it, and a background call never retries
     const source = fs.readFileSync(path.join(__dirname, "..", "src", "service", "connectionManager.ts"), "utf8");
     assert.ok(/pending\.get\(key\)/.test(source), "one attempt per connection is shared");
     assert.ok(/withRetries\(/.test(source), "the manager runs the shared retry loop");

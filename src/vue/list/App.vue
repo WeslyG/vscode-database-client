@@ -51,6 +51,7 @@
           :class="{
             'row--active': row.uid === activeUid,
             'row--inactive': row.disabled,
+            'row--offline': row.offline,
           }"
           :style="{ paddingLeft: 4 + row.depth * 12 + 'px' }"
           @click="onRowClick(row, $event)"
@@ -82,6 +83,9 @@
             >{{ tag.name }}</span>
           </span>
           <span v-if="row.busy" class="row__busy"><i class="codicon codicon-loading codicon-modifier-spin"></i></span>
+          <span v-if="row.offline" class="row__offline" title="Not reachable. Click to try again.">
+            <i class="codicon codicon-debug-disconnect"></i> offline
+          </span>
           <span class="row__description">{{ row.description }}</span>
         </div>
       </template>

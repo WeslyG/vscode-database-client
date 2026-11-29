@@ -239,6 +239,28 @@ body {
     text-overflow: ellipsis;
 }
 
+.row__offline {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--vscode-errorForeground, #f14c4c);
+    border: 1px solid var(--vscode-errorForeground, #f14c4c);
+    opacity: 0.9;
+}
+
+.row--offline .row__label {
+    color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.row--offline .row__icon .codicon {
+    color: var(--vscode-errorForeground, #f14c4c);
+}
+
 .row__busy {
     margin-left: 6px;
     font-size: 11px;
