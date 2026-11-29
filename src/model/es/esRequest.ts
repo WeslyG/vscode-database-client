@@ -17,8 +17,10 @@ export interface EsStatement {
  */
 export function parseEsStatement(sql: string): EsStatement {
     const splitIndex = sql.indexOf('\n');
-    const head = splitIndex == -1 ? sql : sql.substring(0, splitIndex);
-    let [type, path] = head.trim().split(' ');
+    // the runner terminates a statement with ';' too, and a bodyless one - GET /_cat/indices -
+    // kept it in the URL: the server answered "no handler found for uri [/_cat/indices;]"
+    const head = (splitIndex == -1 ? sql : sql.substring(0, splitIndex)).trim().replace(/;$/, '').trim();
+    let [type, path] = head.split(/\s+/);
     if (path && path.charAt(0) != "/") {
         path = "/" + path;
     }

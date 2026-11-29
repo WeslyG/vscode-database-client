@@ -1,4 +1,6 @@
 import axios, { AxiosRequestConfig } from "axios";
+import * as fs from "fs";
+import * as https from "https";
 import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
@@ -25,11 +27,26 @@ interface EsSearchResponse {
 export class EsConnection extends NoTransactionConnection {
 
     private url: string;
+    /** Elasticsearch 6 still has mapping types and wants `_type` in a bulk action */
+    private bulkNeedsType: boolean = false;
+    /** TLS settings the connection form already collects; a cluster behind a self-signed
+     * certificate is the normal case, and without this every request failed with
+     * "self signed certificate in certificate chain" */
+    private httpsAgent?: https.Agent;
     constructor(private opt: Node) {
         super("Elasticsearch")
         this.url = opt.esUrl || opt.host
         if (!this.url.match(/^(http|https):/)) {
-            this.url = `${opt.scheme || "http"}://${this.url}`;
+            // "Use SSL" picks the scheme when the URL field holds only host:port
+            this.url = `${opt.useSSL ? "https" : (opt.scheme || "http")}://${this.url}`;
+        }
+        if (this.url.startsWith("https:")) {
+            this.httpsAgent = new https.Agent({
+                rejectUnauthorized: opt.sslVerify === true,
+                ca: opt.caPath ? fs.readFileSync(opt.caPath) : undefined,
+                cert: opt.clientCertPath ? fs.readFileSync(opt.clientCertPath) : undefined,
+                key: opt.clientKeyPath ? fs.readFileSync(opt.clientKeyPath) : undefined,
+            })
         }
     }
 
@@ -43,18 +60,25 @@ export class EsConnection extends NoTransactionConnection {
             // results are only delivered through the callback, there is no streaming path
             return;
         }
-        const { config, path } = buildEsRequest(sql, this.url, this.opt.connectTimeout);
+        const { config, path } = buildEsRequest(sql, this.url, this.opt.connectTimeout, this.bulkNeedsType);
 
         this.bindAuth(config);
+        this.bindTls(config);
 
         axios(config).then(async ({ data }) => {
             if (values == "dontParse") {
                 callback(null, data)
                 return;
             }
-            if (data.count) {
+            // an empty index answers count 0, and 0 is falsy: the row was never built, the
+            // raw {count: 0} went to the grid, and the count came out as nothing
+            if (data.count !== undefined && data.count !== null) {
                 callback(null, [{ count: data.count }], [{ name: 'count', nullable: 'YES' } as unknown as FieldInfo])
             } else if (data.items || data?.result == 'created' || data?.result == 'updated' || data?.result == 'deleted') {
+                // Elasticsearch is near real time: a document is searchable about a second
+                // after the write. The grid reloads the moment the write returns, so it
+                // showed the old contents - an insert looked like it had not happened.
+                await this.refreshTouchedIndexes(path, data)
                 callback(null, { affectedRows: data.items ? data.items.length : 1 })
             } else if (data?.hits?.hits) {
                 this.handleSearch(path, data, callback);
@@ -71,6 +95,44 @@ export class EsConnection extends NoTransactionConnection {
             callback(err)
         })
     }
+    /**
+     * Ask the index a write touched to refresh, so the reload that follows sees the change.
+     * Best effort: a server that refuses the refresh must not turn a good write into an error.
+     */
+    private async refreshTouchedIndexes(path: string, data: unknown): Promise<void> {
+        const indexes = new Set<string>()
+        const fromPath = path.match(/^\/([^/_?][^/?]*)\//)
+        if (fromPath) {
+            indexes.add(fromPath[1])
+        }
+        const items = (data as { items?: Array<Record<string, { _index?: string }>> })?.items
+        for (const item of items || []) {
+            for (const action of Object.keys(item || {})) {
+                const index = item[action]?._index
+                if (index) {
+                    indexes.add(index)
+                }
+            }
+        }
+        for (const index of indexes) {
+            const config: AxiosRequestConfig = { method: 'post', url: `${this.url}/${index}/_refresh`, timeout: this.opt.connectTimeout }
+            this.bindAuth(config)
+            this.bindTls(config)
+            try {
+                await axios(config)
+            } catch (error) {
+                Console.log(`refresh of ${index} failed: ${error}`)
+            }
+        }
+    }
+
+    /** Hand axios the agent that trusts what the connection was told to trust. */
+    bindTls(config: AxiosRequestConfig): void {
+        if (this.httpsAgent) {
+            config.httpsAgent = this.httpsAgent;
+        }
+    }
+
     bindAuth(config: AxiosRequestConfig) {
         if (this.opt.esAuth == 'account' && this.opt.user && this.opt.password) {
             config.auth = {
@@ -129,9 +191,18 @@ export class EsConnection extends NoTransactionConnection {
     }
 
     connect(callback: (err: Error | null) => void): void {
-        const config = {};
+        const config: AxiosRequestConfig = {};
         this.bindAuth(config)
-        axios.get(`${this.url}/_cluster/health`, config).then(res => {
+        this.bindTls(config)
+        // the root endpoint answers with the version, and a bulk action's shape depends on
+        // it: 6 needs _type, 8 rejects it
+        axios.get(`${this.url}/`, config).then(res => {
+            // OpenSearch numbers its versions its own way: 2.x is a fork of Elasticsearch
+            // 7.10, so "major <= 6" says nothing about whether types exist. The
+            // distribution field is what tells them apart.
+            const version = res.data?.version || {}
+            const major = Number(String(version.number || "").split(".")[0]) || 0
+            this.bulkNeedsType = major === 6 && version.distribution !== "opensearch"
             this.connected = true;
             callback(null)
         }).catch(err => {
