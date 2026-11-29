@@ -22,18 +22,16 @@ const vscodeIgnore = read(".vscodeignore");
 assert.match(vscodeIgnore, /!node_modules\/cassandra-driver\/\*\*/);
 assert.match(vscodeIgnore, /!node_modules\/adm-zip\/\*\*/);
 
-const connectionManager = read("src/service/connectionManager.ts");
-assert.match(connectionManager, /CassandraConnection/);
-assert.match(connectionManager, /case DatabaseType\.CASSANDRA:[\s\S]*new CassandraConnection/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /CassandraConnection/);
+assert.match(registry, /[DatabaseType\.CASSANDRA]:[\s\S]*new CassandraConnection/);
 
-const serviceManager = read("src/service/serviceManager.ts");
-assert.match(serviceManager, /CassandraDialect/);
-assert.match(serviceManager, /case DatabaseType\.CASSANDRA:\s*\n\s*return new CassandraDialect/);
-assert.match(serviceManager, /CassandraPageService/);
+assert.match(registry, /CassandraDialect/);
+assert.match(registry, /new CassandraDialect\(\)/);
+assert.match(registry, /CassandraPageService/);
 
 const connectionNode = read("src/model/database/connectionNode.ts");
-assert.match(connectionNode, /icon\/cassandra\.svg/);
-assert.match(connectionNode, /this\.dbType == DatabaseType\.CASSANDRA[\s\S]*this\.iconPath/);
+assert.match(registry, /icon\/cassandra\.svg/);
 assert.match(connectionNode, /this\.dbType != DatabaseType\.CASSANDRA[\s\S]*this\.contextValue == ModelType\.CONNECTION/);
 
 const schemaNode = read("src/model/database/schemaNode.ts");

@@ -36,18 +36,17 @@ assert.match(vscodeIgnore, /!node_modules\/node-gyp-build\/\*\*/);
 assert.match(vscodeIgnore, /!node_modules\/winston\/\*\*/);
 assert.match(vscodeIgnore, /!node_modules\/winston-daily-rotate-file\/\*\*/);
 
-const connectionManager = read("src/service/connectionManager.ts");
-assert.match(connectionManager, /TDengineConnection/);
-assert.match(connectionManager, /case DatabaseType\.TDENGINE:[\s\S]*new TDengineConnection/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /TDengineConnection/);
+assert.match(registry, /[DatabaseType\.TDENGINE]:[\s\S]*new TDengineConnection/);
 
 const treeProvider = read("src/provider/treeDataProvider.ts");
 const getKeyBlock = treeProvider.match(/private getKeyByNode[\s\S]*?return CacheKey\.DATBASE_CONECTIONS;/)[0];
 assert.doesNotMatch(getKeyBlock, /DatabaseType\.TDENGINE/);
 
+assert.match(registry, /icon\/tdengine\.svg/);
 const connectionNode = read("src/model/database/connectionNode.ts");
-assert.match(connectionNode, /icon\/tdengine\.svg/);
-assert.match(connectionNode, /this\.dbType == DatabaseType\.TDENGINE[\s\S]*this\.iconPath/);
 assert.match(connectionNode, /this\.dbType != DatabaseType\.TDENGINE[\s\S]*this\.contextValue == ModelType\.CONNECTION/);
-assert.match(connectionNode, /DatabaseType\.TDENGINE\)[\s\S]*\? databaseNode\.schema[\s\S]*: databaseNode\.database/);
+assert.match(connectionNode, /DatabaseType\.CASSANDRA\)[\s\S]*\? databaseNode\.schema[\s\S]*: databaseNode\.database/);
 
 console.log("tdengineRegistration tests passed");

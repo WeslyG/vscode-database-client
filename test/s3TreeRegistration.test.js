@@ -36,9 +36,9 @@ assert.match(node, /public bucket\?: string/);
 assert.match(node, /public forcePathStyle\?: boolean/);
 assert.match(node, /this\.dbType != DatabaseType\.S3/);
 
-const connectionManager = read("src/service/connectionManager.ts");
-assert.match(connectionManager, /S3Connection/);
-assert.match(connectionManager, /case DatabaseType\.S3:[\s\S]*new S3Connection/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /S3Connection/);
+assert.match(registry, /\[DatabaseType\.S3\]:[\s\S]*?new S3Connection/);
 
 const treeProvider = read("src/provider/treeDataProvider.ts");
 assert.match(treeProvider, /S3ConnectionNode/);

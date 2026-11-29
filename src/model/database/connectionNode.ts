@@ -14,6 +14,7 @@ import { ViewGroup } from "../main/viewGroup"
 import { CatalogNode } from "./catalogNode"
 import { SchemaNode } from "./schemaNode"
 import { UserGroup } from "./userGroup"
+import { descriptorOf } from "@/service/databaseTypes";
 
 /**
  */
@@ -41,24 +42,11 @@ export class ConnectionNode extends Node implements CopyAble {
             }
         }
         // https://www.iloveimg.com/zh-cn/resize-image/resize-svg
-        if (this.dbType == DatabaseType.PG) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/pg_server.svg");
-        } else if (this.dbType == DatabaseType.MSSQL) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/mssql_server.png");
-        } else if (this.dbType == DatabaseType.SQLITE) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/sqlite-icon.svg");
-        } else if (this.dbType == DatabaseType.DUCKDB) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/duckdb.svg");
-        } else if (this.dbType == DatabaseType.CLICKHOUSE) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/clickhouse.svg");
-        } else if (this.dbType == DatabaseType.TDENGINE) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/tdengine.svg");
-        } else if (this.dbType == DatabaseType.ORACLE) {
-            this.iconPath = new vscode.ThemeIcon("database");
-        } else if (this.dbType == DatabaseType.MONGO_DB) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/mongodb-icon.svg");
-        } else if (this.dbType == DatabaseType.CASSANDRA) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/cassandra.svg");
+        const descriptor = descriptorOf(this.dbType);
+        if (descriptor.icon) {
+            this.iconPath = path.join(Constants.RES_PATH, descriptor.icon);
+        } else if (descriptor.themeIcon) {
+            this.iconPath = new vscode.ThemeIcon(descriptor.themeIcon);
         }
         if (this.disable || this.disable == undefined) {
             this.collapsibleState = vscode.TreeItemCollapsibleState.None;

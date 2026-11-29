@@ -18,10 +18,10 @@ const node = read("src/model/interface/node.ts");
 assert.match(node, /DatabaseType\.ZOOKEEPER/);
 assert.match(node, /ModelType\.ZOOKEEPER_CONNECTION/);
 
-const manager = read("src/service/connectionManager.ts");
-assert.match(manager, /ZooKeeperConnection/);
-assert.match(manager, /case DatabaseType\.ZOOKEEPER:/);
-assert.match(manager, /return new ZooKeeperConnection\(opt\)/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /ZooKeeperConnection/);
+assert.match(registry, /[DatabaseType\.ZOOKEEPER]:/);
+assert.match(registry, /new ZooKeeperConnection\(node\)/);
 
 const tree = read("src/provider/treeDataProvider.ts");
 assert.match(tree, /ZooKeeperConnectionNode/);

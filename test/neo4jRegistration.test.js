@@ -23,10 +23,10 @@ const node = read("src/model/interface/node.ts");
 assert.match(node, /DatabaseType\.NEO4J/);
 assert.match(node, /ModelType\.NEO4J_CONNECTION/);
 
-const manager = read("src/service/connectionManager.ts");
-assert.match(manager, /Neo4jConnection/);
-assert.match(manager, /case DatabaseType\.NEO4J:/);
-assert.match(manager, /return new Neo4jConnection\(opt\)/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /Neo4jConnection/);
+assert.match(registry, /\[DatabaseType\.NEO4J\]:/);
+assert.match(registry, /new Neo4jConnection\(node\)/);
 
 const tree = read("src/provider/treeDataProvider.ts");
 assert.match(tree, /Neo4jConnectionNode/);

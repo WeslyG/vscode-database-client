@@ -9,23 +9,8 @@ import { NodeUtil } from "../model/nodeUtil";
 import { SSHTunnelService } from "./tunnel/sshTunnelService";
 import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { IConnection } from "./connect/connection";
-import { DatabaseType } from "@/common/constants";
-import { EsConnection } from "./connect/esConnection";
-import { MysqlConnection } from "./connect/mysqlConnection";
-import { OracleConnection } from "./connect/oracleConnection";
-import { PostgreSqlConnection } from "./connect/postgreSqlConnection";
-import { RedisConnection } from "./connect/redisConnection";
-import { FTPConnection } from "./connect/ftpConnection";
-import { SqliteConnection } from "./connect/sqliteConnection";
 import { Console } from "@/common/Console";
-import { ClickHouseConnection } from "./connect/clickHouseConnection";
-import { TDengineConnection } from "./connect/tdengineConnection";
-import { DuckDBConnection } from "./connect/duckdbConnection";
-import { RabbitMQConnection } from "./connect/rabbitmqConnection";
-import { S3Connection } from "./connect/s3Connection";
-import { Neo4jConnection } from "./connect/neo4jConnection";
-import { ZooKeeperConnection } from "./connect/zookeeperConnection";
-import { CassandraConnection } from "./connect/cassandraConnection";
+import { createConnection } from "./databaseTypes";
 
 interface ConnectionWrapper {
     connection: IConnection;
@@ -159,56 +144,13 @@ export class ConnectionManager {
     }
 
     private static async create(opt: Node): Promise<IConnection> {
-        switch (opt.dbType) {
-            case DatabaseType.MYSQL:
-                return new MysqlConnection(opt)
-            case DatabaseType.MSSQL: {
-                const { MSSqlConnnection } = await import("./connect/mssqlConnection");
-                return new MSSqlConnnection(opt)
-            }
-            case DatabaseType.PG:
-                return new PostgreSqlConnection(opt)
-            case DatabaseType.ORACLE:
-                return new OracleConnection(opt);
-            case DatabaseType.SQLITE:
-                return new SqliteConnection(opt);
-            case DatabaseType.CLICKHOUSE:
-                return new ClickHouseConnection(opt);
-            case DatabaseType.TDENGINE:
-                return new TDengineConnection(opt);
-            case DatabaseType.DUCKDB:
-                return new DuckDBConnection(opt);
-            case DatabaseType.ES:
-                return new EsConnection(opt);
-            case DatabaseType.MONGO_DB: {
-                const { MongoConnection } = await import("./connect/mongoConnection");
-                return new MongoConnection(opt);
-            }
-            case DatabaseType.CASSANDRA:
-                return new CassandraConnection(opt);
-            case DatabaseType.REDIS:
-                return new RedisConnection(opt);
-            case DatabaseType.KAFKA: {
-                const { KafkaConnection } = await import("./connect/kafkaConnection");
-                return new KafkaConnection(opt);
-            }
-            case DatabaseType.RABBITMQ:
-                return new RabbitMQConnection(opt);
-            case DatabaseType.S3:
-                return new S3Connection(opt);
-            case DatabaseType.NEO4J:
-                return new Neo4jConnection(opt);
-            case DatabaseType.ZOOKEEPER:
-                return new ZooKeeperConnection(opt);
-            case DatabaseType.FTP:
-                return new FTPConnection(opt);
-            default:
-                // Log the type only: opt is the full node, so stringifying it wrote
-                // the password, SSH credentials and access keys into the output
-                // channel -- which Console.log also reveals, and which users paste
-                // into bug reports.
-                Console.log(`create connection failed: unsupported dbType ${opt?.dbType}`)
-                throw new Error(vscode.l10n.t('no dbType'))
+        try {
+            return await createConnection(opt);
+        } catch (error) {
+            // Log the type only: opt is the full node, so stringifying it wrote the
+            // password, SSH credentials and access keys into the output channel.
+            Console.log(`create connection failed: unsupported dbType ${opt?.dbType}`)
+            throw error instanceof Error ? error : new Error(vscode.l10n.t('no dbType'))
         }
     }
 

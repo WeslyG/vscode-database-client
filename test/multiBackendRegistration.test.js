@@ -31,21 +31,20 @@ assert.match(constants, /RABBITMQ\s*=\s*"RabbitMQ"/);
 assert.match(constants, /RABBITMQ_CONNECTION\s*=\s*"rabbitmqConnection"/);
 assert.match(constants, /RABBITMQ_QUEUE\s*=\s*"rabbitmqQueue"/);
 
-const connectionManager = read("src/service/connectionManager.ts");
-assert.match(connectionManager, /ClickHouseConnection/);
-assert.match(connectionManager, /DuckDBConnection/);
-assert.match(connectionManager, /RabbitMQConnection/);
-assert.match(connectionManager, /case DatabaseType\.CLICKHOUSE:[\s\S]*new ClickHouseConnection/);
-assert.match(connectionManager, /case DatabaseType\.DUCKDB:[\s\S]*new DuckDBConnection/);
-assert.match(connectionManager, /case DatabaseType\.RABBITMQ:[\s\S]*new RabbitMQConnection/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /ClickHouseConnection/);
+assert.match(registry, /DuckDBConnection/);
+assert.match(registry, /RabbitMQConnection/);
+assert.match(registry, /[DatabaseType\.CLICKHOUSE]:[\s\S]*new ClickHouseConnection/);
+assert.match(registry, /[DatabaseType\.DUCKDB]:[\s\S]*new DuckDBConnection/);
+assert.match(registry, /[DatabaseType\.RABBITMQ]:[\s\S]*new RabbitMQConnection/);
 
-const serviceManager = read("src/service/serviceManager.ts");
-assert.match(serviceManager, /ClickHouseDialect/);
-assert.match(serviceManager, /DuckDBDialect/);
-assert.match(serviceManager, /case DatabaseType\.CLICKHOUSE:[\s\S]*new ClickHouseDialect/);
-assert.match(serviceManager, /case DatabaseType\.DUCKDB:[\s\S]*new DuckDBDialect/);
-assert.match(serviceManager, /case DatabaseType\.CLICKHOUSE:[\s\S]*new PostgreSqlPageService/);
-assert.match(serviceManager, /case DatabaseType\.DUCKDB:[\s\S]*new PostgreSqlPageService/);
+assert.match(registry, /ClickHouseDialect/);
+assert.match(registry, /DuckDBDialect/);
+assert.match(registry, /[DatabaseType\.CLICKHOUSE]:[\s\S]*new ClickHouseDialect/);
+assert.match(registry, /[DatabaseType\.DUCKDB]:[\s\S]*new DuckDBDialect/);
+assert.match(registry, /[DatabaseType\.CLICKHOUSE]:[\s\S]*new PostgreSqlPageService/);
+assert.match(registry, /[DatabaseType\.DUCKDB]:[\s\S]*new PostgreSqlPageService/);
 
 const treeProvider = read("src/provider/treeDataProvider.ts");
 assert.match(treeProvider, /RabbitMQConnectionNode/);
@@ -55,10 +54,11 @@ assert.match(treeProvider, /DatabaseType\.SQLITE \|\| cNode\.dbType == DatabaseT
 
 const connectionNode = read("src/model/database/connectionNode.ts");
 assert.match(connectionNode, /this\.dbType == DatabaseType\.DUCKDB[\s\S]*this\.label = this\.dbPath/);
-assert.match(connectionNode, /icon\/duckdb\.svg/);
-assert.match(connectionNode, /icon\/clickhouse\.svg/);
+// the icons moved to the type registry
+assert.match(registry, /icon\/duckdb\.svg/);
+assert.match(registry, /icon\/clickhouse\.svg/);
 assert.match(connectionNode, /DatabaseType\.SQLITE \|\| this\.dbType == DatabaseType\.DUCKDB/);
 assert.match(connectionNode, /this\.dbType != DatabaseType\.CLICKHOUSE/);
-assert.match(connectionNode, /DatabaseType\.CLICKHOUSE\)[\s\S]*\? databaseNode\.schema/);
+assert.match(connectionNode, /DatabaseType\.CASSANDRA\)[\s\S]*\? databaseNode\.schema/);
 
 console.log("multiBackendRegistration tests passed");

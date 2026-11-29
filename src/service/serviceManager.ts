@@ -15,41 +15,18 @@ import { StatusService } from "./status/statusService";
 import { ViewManager } from "../common/viewManager";
 import { DatabaseCache } from "./common/databaseCache";
 import { HistoryRecorder } from "./common/historyRecorder";
-import { EsDialect } from "./dialect/esDialect";
-import { MongoDialect } from "./dialect/mongoDialect";
-import { MssqlDIalect } from "./dialect/mssqlDIalect";
-import { MysqlDialect } from "./dialect/mysqlDialect";
-import { OracleDialect } from "./dialect/oracleDialect";
-import { ClickHouseDialect } from "./dialect/clickHouseDialect";
-import { TDengineDialect } from "./dialect/tdengineDialect";
-import { CassandraDialect } from "./dialect/cassandraDialect";
-import { DuckDBDialect } from "./dialect/duckdbDialect";
-import { PostgreSqlDialect } from "./dialect/postgreSqlDialect";
 import { SqlDialect } from "./dialect/sqlDialect";
+import { descriptorOf } from "./databaseTypes";
 import { DumpService } from "./dump/dumpService";
 import { ImportService } from "./import/importService";
-import { MysqlImportService } from "./import/mysqlImportService";
-import { PostgresqlImortService } from "./import/postgresqlImortService";
-import { SqlServerImportService } from "./import/sqlServerImportService";
 import { MockRunner } from "./mock/mockRunner";
-import { EsPageService } from "./page/esPageService";
-import { MssqlPageService } from "./page/mssqlPageService";
-import { MysqlPageSerivce } from "./page/mysqlPageSerivce";
-import { OraclePageService } from "./page/oraclePageService";
 import { PageService } from "./page/pageService";
-import { PostgreSqlPageService } from "./page/postgreSqlPageService";
-import { CassandraPageService } from "./page/cassandraPageService";
 import { MysqlSettingService } from "./setting/MysqlSettingService";
 import { SettingService } from "./setting/settingService";
 import ConnectionProvider from "@/model/ssh/connectionProvider";
-import { SqliTeDialect } from "./dialect/sqliteDialect";
-import { MongoPageService } from "./page/mongoPageService";
 import { HighlightCreator } from "@/provider/codelen/highlightCreator";
 import { SQLSymbolProvide } from "@/provider/sqlSymbolProvide";
-import { MysqlDumpService } from "./dump/mysqlDumpService";
 import { ConnectionListView } from "@/provider/connectionListView";
-
-class GenericImportService extends ImportService { }
 
 export class ServiceManager {
 
@@ -112,80 +89,19 @@ export class ServiceManager {
     }
 
     public static getDumpService(dbType?: DatabaseType): DumpService {
-        if (!dbType) dbType = DatabaseType.MYSQL
-        switch (dbType) {
-            case DatabaseType.MYSQL:
-                return new MysqlDumpService()
-            case DatabaseType.TDENGINE:
-                return new DumpService()
-        }
-        return new DumpService()
+        return descriptorOf(dbType).dump();
     }
 
-    public static getImportService(dbType?: DatabaseType) {
-        if (!dbType) dbType = DatabaseType.MYSQL
-        switch (dbType) {
-            case DatabaseType.TDENGINE:
-                return new GenericImportService();
-            case DatabaseType.MSSQL:
-                return new SqlServerImportService()
-            case DatabaseType.PG:
-                return new PostgresqlImortService();
-        }
-        return new MysqlImportService()
+    public static getImportService(dbType?: DatabaseType): ImportService {
+        return descriptorOf(dbType).import();
     }
 
     public static getDialect(dbType?: DatabaseType): SqlDialect {
-        if (!dbType) dbType = DatabaseType.MYSQL
-        switch (dbType) {
-            case DatabaseType.MSSQL:
-                return new MssqlDIalect()
-            case DatabaseType.SQLITE:
-                return new SqliTeDialect()
-            case DatabaseType.CLICKHOUSE:
-                return new ClickHouseDialect();
-            case DatabaseType.TDENGINE:
-                return new TDengineDialect();
-            case DatabaseType.CASSANDRA:
-                return new CassandraDialect();
-            case DatabaseType.DUCKDB:
-                return new DuckDBDialect();
-            case DatabaseType.PG:
-                return new PostgreSqlDialect();
-            case DatabaseType.ORACLE:
-                return new OracleDialect();
-            case DatabaseType.ES:
-                return new EsDialect();
-            case DatabaseType.MONGO_DB:
-                return new MongoDialect();
-        }
-        return new MysqlDialect()
+        return descriptorOf(dbType).dialect();
     }
 
     public static getPageService(databaseType?: DatabaseType): PageService {
-        if (!databaseType) databaseType = DatabaseType.MYSQL
-        switch (databaseType) {
-            case DatabaseType.MSSQL:
-                return new MssqlPageService();
-            case DatabaseType.PG:
-                return new PostgreSqlPageService();
-            case DatabaseType.CLICKHOUSE:
-                return new PostgreSqlPageService();
-            case DatabaseType.TDENGINE:
-                return new PostgreSqlPageService();
-            case DatabaseType.CASSANDRA:
-                return new CassandraPageService();
-            case DatabaseType.DUCKDB:
-                return new PostgreSqlPageService();
-            case DatabaseType.ORACLE:
-                return new OraclePageService();
-            case DatabaseType.MONGO_DB:
-                return new MongoPageService();
-            case DatabaseType.ES:
-                return new EsPageService();
-        }
-
-        return new MysqlPageSerivce();
+        return descriptorOf(databaseType).page();
     }
 
 }

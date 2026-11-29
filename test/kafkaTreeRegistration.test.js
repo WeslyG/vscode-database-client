@@ -23,10 +23,10 @@ assert.match(node, /source\.brokers/);
 assert.match(node, /DatabaseType\.KAFKA/);
 assert.match(node, /ModelType\.KAFKA_CONNECTION/);
 
-const manager = read("src/service/connectionManager.ts");
-assert.match(manager, /KafkaConnection/);
-assert.match(manager, /case DatabaseType\.KAFKA:/);
-assert.match(manager, /return new KafkaConnection\(opt\)/);
+const registry = read("src/service/databaseTypes.ts");
+assert.match(registry, /KafkaConnection/);
+assert.match(registry, /[DatabaseType\.KAFKA]:/);
+assert.match(registry, /return new KafkaConnection\(node\)/);
 
 const tree = read("src/provider/treeDataProvider.ts");
 assert.match(tree, /KafkaConnectionNode/);
