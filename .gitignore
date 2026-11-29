@@ -15,3 +15,7 @@ worktrees/
 logs/
 .tmp-*.log
 .smoke/
+
+# the live stand writes its databases and throwaway certificates here
+test/live/.tmp/
+test/live/.tls/

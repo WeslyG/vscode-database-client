@@ -1,0 +1,790 @@
+// One suite per database: the connection module, the node config, and the statements the
+// extension itself would send. `dialect` entries are called with the real SqlDialect so the
+// SQL the tree generates is what runs.
+//
+// The servers come from docker-compose.yml in this directory; the ports here are the ports
+// it publishes. `node test/live/run.js` runs every suite whose server answers.
+const sqlCrud = (t, ddl) => (t2) => [
+  { name: "select 1", sql: "select 1 as one", expect: "rows" },
+  { name: "drop table", sql: `drop table if exists ${t2.table}` },
+  { name: "create table", sql: ddl.create(t2.table) },
+  { name: "insert", sql: ddl.insert(t2.table) },
+  { name: "select rows", sql: `select * from ${t2.table}`, expect: "rows", min: 2 },
+  { name: "semicolon in literal", sql: "select ';' as sep", expect: "rows" },
+  { name: "update", sql: ddl.update(t2.table) },
+  { name: "read back", sql: `select * from ${t2.table}`, expect: "rows", min: 2 },
+  { name: "delete", sql: ddl.delete(t2.table) },
+  { name: "count", sql: ddl.count(t2.table), expect: "rows" }
+];
+
+module.exports = {
+  mysql80: {
+    name: "MySQL 8.0",
+    module: "src/service/connect/mysqlConnection.ts",
+    export: "MysqlConnection",
+    dbType: "MySQL",
+    dialectModule: "src/service/dialect/mysqlDialect.ts",
+    dialectExport: "MysqlDialect",
+    database: "airdb_reg",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59301, user: "root", password: "airdb", database: "airdb_reg" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount decimal(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ database, table, dialect }) => ({
+        sql: dialect.countSql(database, table),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  mysql9: {
+    name: "MySQL 9.7",
+    module: "src/service/connect/mysqlConnection.ts",
+    export: "MysqlConnection",
+    dbType: "MySQL",
+    dialectModule: "src/service/dialect/mysqlDialect.ts",
+    dialectExport: "MysqlDialect",
+    database: "airdb_reg",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59304, user: "root", password: "airdb", database: "airdb_reg" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount decimal(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ database, table, dialect }) => ({
+        sql: dialect.countSql(database, table),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  mysql57: {
+    name: "MySQL 5.7",
+    module: "src/service/connect/mysqlConnection.ts",
+    export: "MysqlConnection",
+    dbType: "MySQL",
+    dialectModule: "src/service/dialect/mysqlDialect.ts",
+    dialectExport: "MysqlDialect",
+    database: "airdb_reg",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59303, user: "root", password: "airdb", database: "airdb_reg" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount decimal(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ database, table, dialect }) => ({
+        sql: dialect.countSql(database, table),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  mysql84: {
+    name: "MySQL 8.4",
+    module: "src/service/connect/mysqlConnection.ts",
+    export: "MysqlConnection",
+    dbType: "MySQL",
+    dialectModule: "src/service/dialect/mysqlDialect.ts",
+    dialectExport: "MysqlDialect",
+    database: "airdb_reg",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59302, user: "root", password: "airdb", database: "airdb_reg" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount decimal(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ database, table, dialect }) => ({
+        sql: dialect.countSql(database, table),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  mongo7: {
+    name: "MongoDB 7.0",
+    module: "src/service/connect/mongoConnection.ts",
+    export: "MongoConnection",
+    dbType: "MongoDB",
+    dialectModule: "src/service/dialect/mongoDialect.ts",
+    dialectExport: "MongoDialect",
+    database: "airdb_reg",
+    table: "items",
+    node: { host: "127.0.0.1", port: 59321, database: "airdb_reg" },
+    steps: () => [
+      { name: "drop collection", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" },
+      { name: "insertOne", sql: "db('airdb_reg').collection(\"items\").insertOne({\"name\":\"alpha\",\"amount\":1.5})", expect: "ok" },
+      { name: "insertMany", sql: "db('airdb_reg').collection(\"items\").insertMany([{\"name\":\"beta\",\"amount\":2.5},{\"name\":\"gamma\",\"amount\":3.5}])", expect: "ok" },
+      { name: "find toArray", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"alpha\"}).toArray()", expect: "rows" },
+      { name: "find without toArray is a clear error", sql: "db('airdb_reg').collection(\"items\").find({})", expect: "error" },
+      { name: "updateOne", sql: "db('airdb_reg').collection(\"items\").updateOne({\"name\":\"alpha\"},{$set:{\"amount\":42}})", expect: "ok" },
+      { name: "read back", sql: "db('airdb_reg').collection(\"items\").find({\"amount\":42}).toArray()", expect: "rows" },
+      { name: "deleteOne", sql: "db('airdb_reg').collection(\"items\").deleteOne({\"name\":\"beta\"})", expect: "ok" },
+      { name: "count", sql: "db('airdb_reg').collection(\"items\").countDocuments({})", expect: "number" },
+      { name: "semicolon in literal", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"a;b\"}).toArray()", expect: "rows", min: 0 }
+    ],
+    cleanup: () => [{ name: "drop", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" }],
+    dialect: {},
+    foreign: "GET /_cat/indices"
+  },
+  clickhouse25: {
+    name: "ClickHouse 25.3",
+    module: "src/service/connect/clickHouseConnection.ts",
+    export: "ClickHouseConnection",
+    dbType: "ClickHouse",
+    dialectModule: "src/service/dialect/clickHouseDialect.ts",
+    dialectExport: "ClickHouseDialect",
+    database: "default",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59333, user: "airdb", password: "airdb", database: "default" },
+    steps: () => [
+      { name: "select 1", sql: "select 1 as one", expect: "rows" },
+      { name: "drop table", sql: "drop table if exists airdb_reg" },
+      { name: "create table", sql: "create table airdb_reg (id Int32, name String, amount Float64) engine = MergeTree order by id" },
+      { name: "insert", sql: "insert into airdb_reg values (1,'alpha',1.5),(2,'beta',2.5)" },
+      { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "select ';' as sep", expect: "rows" },
+      { name: "update", sql: "alter table airdb_reg update amount = 42.25 where id = 1" },
+      { name: "delete", sql: "alter table airdb_reg delete where id = 2" },
+      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop table if exists airdb_reg" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  cassandra5: {
+    name: "Cassandra 5.0",
+    module: "src/service/connect/cassandraConnection.ts",
+    export: "CassandraConnection",
+    dbType: "Cassandra",
+    dialectModule: "src/service/dialect/cassandraDialect.ts",
+    dialectExport: "CassandraDialect",
+    database: "airdb_reg",
+    table: "airdb_reg.items",
+    node: { host: "127.0.0.1", port: 59342, localDataCenter: "datacenter1" },
+    steps: () => [
+      { name: "drop keyspace", sql: "drop keyspace if exists airdb_reg", expect: "ok" },
+      { name: "create keyspace", sql: "create keyspace if not exists airdb_reg with replication = {'class':'SimpleStrategy','replication_factor':1}", expect: "ok" },
+      { name: "create table", sql: "create table airdb_reg.items (id int primary key, name text, amount double)", expect: "ok" },
+      { name: "insert", sql: "insert into airdb_reg.items (id, name, amount) values (1,'alpha',1.5)", expect: "ok" },
+      { name: "insert second", sql: "insert into airdb_reg.items (id, name, amount) values (2,'beta',2.5)", expect: "ok" },
+      { name: "select rows", sql: "select * from airdb_reg.items", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "insert into airdb_reg.items (id, name, amount) values (3,'a;b',3.5)", expect: "ok" },
+      { name: "literal kept whole", sql: "select name from airdb_reg.items where id = 3", expect: "rows" },
+      { name: "update", sql: "update airdb_reg.items set amount = 42.25 where id = 1", expect: "ok" },
+      { name: "read back", sql: "select amount from airdb_reg.items where id = 1", expect: "rows" },
+      { name: "delete", sql: "delete from airdb_reg.items where id = 2", expect: "ok" },
+      { name: "count", sql: "select count(*) as c from airdb_reg.items", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop keyspace if exists airdb_reg", expect: "ok" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("items")
+      }),
+      showColumns: ({ database, dialect }) => ({
+        sql: dialect.showColumns(database, "items"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  neo4j5: {
+    name: "Neo4j 5",
+    module: "src/service/connect/neo4jConnection.ts",
+    export: "Neo4jConnection",
+    dbType: "Neo4j",
+    dialectModule: "src/service/dialect/sqlDialect.ts",
+    dialectExport: "SqlDialect",
+    database: "neo4j",
+    table: "AirDBReg",
+    node: { host: "127.0.0.1", port: 59361, user: "neo4j", password: "airdbpass", database: "neo4j" },
+    steps: () => [
+      { name: "clean", sql: "MATCH (n:AirDBReg) DETACH DELETE n", expect: "ok" },
+      { name: "create node", sql: "CREATE (n:AirDBReg {name:'alpha', amount:1.5}) RETURN n", expect: "rows" },
+      { name: "create second", sql: "CREATE (n:AirDBReg {name:'beta', amount:2.5})", expect: "ok" },
+      { name: "match", sql: "MATCH (n:AirDBReg) RETURN n.name AS name, n.amount AS amount ORDER BY name", expect: "rows", min: 2 },
+      { name: "update", sql: "MATCH (n:AirDBReg {name:'alpha'}) SET n.amount = 42.25 RETURN n.amount AS amount", expect: "rows" },
+      { name: "read back", sql: "MATCH (n:AirDBReg {name:'alpha'}) RETURN n.amount AS amount", expect: "rows" },
+      { name: "semicolon in literal", sql: "CREATE (n:AirDBReg {name:'a;b'}) RETURN n.name AS name", expect: "rows" },
+      { name: "delete", sql: "MATCH (n:AirDBReg {name:'beta'}) DELETE n", expect: "ok" },
+      { name: "count", sql: "MATCH (n:AirDBReg) RETURN count(n) AS c", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "MATCH (n:AirDBReg) DETACH DELETE n", expect: "ok" }],
+    dialect: {},
+    foreign: "GET /_cat/indices"
+  },
+  mongo44: {
+    name: "MongoDB 4.4",
+    module: "src/service/connect/mongoConnection.ts",
+    export: "MongoConnection",
+    dbType: "MongoDB",
+    dialectModule: "src/service/dialect/mongoDialect.ts",
+    dialectExport: "MongoDialect",
+    database: "airdb_reg",
+    table: "items",
+    node: { host: "127.0.0.1", port: 59323, database: "airdb_reg" },
+    steps: () => [
+      { name: "drop collection", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" },
+      { name: "insertOne", sql: "db('airdb_reg').collection(\"items\").insertOne({\"name\":\"alpha\",\"amount\":1.5})", expect: "ok" },
+      { name: "insertMany", sql: "db('airdb_reg').collection(\"items\").insertMany([{\"name\":\"beta\",\"amount\":2.5},{\"name\":\"gamma\",\"amount\":3.5}])", expect: "ok" },
+      { name: "find toArray", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"alpha\"}).toArray()", expect: "rows" },
+      { name: "find without toArray is a clear error", sql: "db('airdb_reg').collection(\"items\").find({})", expect: "error" },
+      { name: "updateOne", sql: "db('airdb_reg').collection(\"items\").updateOne({\"name\":\"alpha\"},{$set:{\"amount\":42}})", expect: "ok" },
+      { name: "read back", sql: "db('airdb_reg').collection(\"items\").find({\"amount\":42}).toArray()", expect: "rows" },
+      { name: "deleteOne", sql: "db('airdb_reg').collection(\"items\").deleteOne({\"name\":\"beta\"})", expect: "ok" },
+      { name: "count", sql: "db('airdb_reg').collection(\"items\").countDocuments({})", expect: "number" },
+      { name: "semicolon in literal", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"a;b\"}).toArray()", expect: "rows", min: 0 }
+    ],
+    cleanup: () => [{ name: "drop", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" }],
+    dialect: {},
+    foreign: "GET /_cat/indices"
+  },
+  mongo8: {
+    name: "MongoDB 8.3",
+    module: "src/service/connect/mongoConnection.ts",
+    export: "MongoConnection",
+    dbType: "MongoDB",
+    dialectModule: "src/service/dialect/mongoDialect.ts",
+    dialectExport: "MongoDialect",
+    database: "airdb_reg",
+    table: "items",
+    node: { host: "127.0.0.1", port: 59322, database: "airdb_reg" },
+    steps: () => [
+      { name: "drop collection", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" },
+      { name: "insertOne", sql: "db('airdb_reg').collection(\"items\").insertOne({\"name\":\"alpha\",\"amount\":1.5})", expect: "ok" },
+      { name: "insertMany", sql: "db('airdb_reg').collection(\"items\").insertMany([{\"name\":\"beta\",\"amount\":2.5},{\"name\":\"gamma\",\"amount\":3.5}])", expect: "ok" },
+      { name: "find toArray", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"alpha\"}).toArray()", expect: "rows" },
+      { name: "find without toArray is a clear error", sql: "db('airdb_reg').collection(\"items\").find({})", expect: "error" },
+      { name: "updateOne", sql: "db('airdb_reg').collection(\"items\").updateOne({\"name\":\"alpha\"},{$set:{\"amount\":42}})", expect: "ok" },
+      { name: "read back", sql: "db('airdb_reg').collection(\"items\").find({\"amount\":42}).toArray()", expect: "rows" },
+      { name: "deleteOne", sql: "db('airdb_reg').collection(\"items\").deleteOne({\"name\":\"beta\"})", expect: "ok" },
+      { name: "count", sql: "db('airdb_reg').collection(\"items\").countDocuments({})", expect: "number" },
+      { name: "semicolon in literal", sql: "db('airdb_reg').collection(\"items\").find({\"name\":\"a;b\"}).toArray()", expect: "rows", min: 0 }
+    ],
+    cleanup: () => [{ name: "drop", sql: "db('airdb_reg').collection(\"items\").drop()", expect: "ok" }],
+    dialect: {},
+    foreign: "GET /_cat/indices"
+  },
+  clickhouse: {
+    name: "ClickHouse 24.8",
+    module: "src/service/connect/clickHouseConnection.ts",
+    export: "ClickHouseConnection",
+    dbType: "ClickHouse",
+    dialectModule: "src/service/dialect/clickHouseDialect.ts",
+    dialectExport: "ClickHouseDialect",
+    database: "default",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59331, user: "airdb", password: "airdb", database: "default" },
+    steps: () => [
+      { name: "select 1", sql: "select 1 as one", expect: "rows" },
+      { name: "drop table", sql: "drop table if exists airdb_reg" },
+      { name: "create table", sql: "create table airdb_reg (id Int32, name String, amount Float64) engine = MergeTree order by id" },
+      { name: "insert", sql: "insert into airdb_reg values (1,'alpha',1.5),(2,'beta',2.5)" },
+      { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "select ';' as sep", expect: "rows" },
+      { name: "update", sql: "alter table airdb_reg update amount = 42.25 where id = 1" },
+      { name: "delete", sql: "alter table airdb_reg delete where id = 2" },
+      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop table if exists airdb_reg" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ database, table, dialect }) => ({
+        sql: dialect.showColumns(database, table),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  cassandra41: {
+    name: "Cassandra 4.1",
+    module: "src/service/connect/cassandraConnection.ts",
+    export: "CassandraConnection",
+    dbType: "Cassandra",
+    dialectModule: "src/service/dialect/cassandraDialect.ts",
+    dialectExport: "CassandraDialect",
+    database: "airdb_reg",
+    table: "airdb_reg.items",
+    node: { host: "127.0.0.1", port: 59341, localDataCenter: "datacenter1" },
+    steps: () => [
+      { name: "drop keyspace", sql: "drop keyspace if exists airdb_reg", expect: "ok" },
+      { name: "create keyspace", sql: "create keyspace if not exists airdb_reg with replication = {'class':'SimpleStrategy','replication_factor':1}", expect: "ok" },
+      { name: "create table", sql: "create table airdb_reg.items (id int primary key, name text, amount double)", expect: "ok" },
+      { name: "insert", sql: "insert into airdb_reg.items (id, name, amount) values (1,'alpha',1.5)", expect: "ok" },
+      { name: "insert second", sql: "insert into airdb_reg.items (id, name, amount) values (2,'beta',2.5)", expect: "ok" },
+      { name: "select rows", sql: "select * from airdb_reg.items", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "insert into airdb_reg.items (id, name, amount) values (3,'a;b',3.5)", expect: "ok" },
+      { name: "literal kept whole", sql: "select name from airdb_reg.items where id = 3", expect: "rows" },
+      { name: "update", sql: "update airdb_reg.items set amount = 42.25 where id = 1", expect: "ok" },
+      { name: "read back", sql: "select amount from airdb_reg.items where id = 1", expect: "rows" },
+      { name: "delete", sql: "delete from airdb_reg.items where id = 2", expect: "ok" },
+      { name: "count", sql: "select count(*) as c from airdb_reg.items", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop keyspace if exists airdb_reg", expect: "ok" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("items")
+      }),
+      showColumns: ({ database, dialect }) => ({
+        sql: dialect.showColumns(database, "items"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  tdengine: {
+    name: "TDengine 3.3",
+    module: "src/service/connect/tdengineConnection.ts",
+    export: "TDengineConnection",
+    dbType: "TDengine",
+    dialectModule: "src/service/dialect/tdengineDialect.ts",
+    dialectExport: "TDengineDialect",
+    database: "airdb_reg",
+    table: "airdb_reg.meters",
+    node: { host: "127.0.0.1", port: 59352, user: "root", password: "taosdata" },
+    steps: () => [
+      { name: "select 1", sql: "select 1 as one", expect: "rows" },
+      { name: "drop database", sql: "drop database if exists airdb_reg", expect: "ok" },
+      { name: "create database", sql: "create database airdb_reg", expect: "ok" },
+      { name: "create table", sql: "create table airdb_reg.meters (ts timestamp, current double, name varchar(20))", expect: "ok" },
+      { name: "insert", sql: "insert into airdb_reg.meters values (now, 1.5, 'alpha')", expect: "ok" },
+      { name: "select rows", sql: "select * from airdb_reg.meters", expect: "rows" },
+      { name: "semicolon in literal", sql: "insert into airdb_reg.meters values (now, 2.5, 'a;b')", expect: "ok" },
+      { name: "count", sql: "select count(*) as c from airdb_reg.meters", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop database if exists airdb_reg", expect: "ok" }],
+    dialect: {
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("meters")
+      }),
+      showColumns: ({ database, dialect }) => ({
+        sql: dialect.showColumns(database, "meters"),
+        check: (rows) => ["ts", "current", "name"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  neo4j44: {
+    name: "Neo4j 4.4",
+    module: "src/service/connect/neo4jConnection.ts",
+    export: "Neo4jConnection",
+    dbType: "Neo4j",
+    dialectModule: "src/service/dialect/sqlDialect.ts",
+    dialectExport: "SqlDialect",
+    database: "neo4j",
+    table: "AirDBReg",
+    node: { host: "127.0.0.1", port: 59362, user: "neo4j", password: "airdbpass", database: "neo4j" },
+    steps: () => [
+      { name: "clean", sql: "MATCH (n:AirDBReg) DETACH DELETE n", expect: "ok" },
+      { name: "create node", sql: "CREATE (n:AirDBReg {name:'alpha', amount:1.5}) RETURN n", expect: "rows" },
+      { name: "create second", sql: "CREATE (n:AirDBReg {name:'beta', amount:2.5})", expect: "ok" },
+      { name: "match", sql: "MATCH (n:AirDBReg) RETURN n.name AS name, n.amount AS amount ORDER BY name", expect: "rows", min: 2 },
+      { name: "update", sql: "MATCH (n:AirDBReg {name:'alpha'}) SET n.amount = 42.25 RETURN n.amount AS amount", expect: "rows" },
+      { name: "read back", sql: "MATCH (n:AirDBReg {name:'alpha'}) RETURN n.amount AS amount", expect: "rows" },
+      { name: "semicolon in literal", sql: "CREATE (n:AirDBReg {name:'a;b'}) RETURN n.name AS name", expect: "rows" },
+      { name: "delete", sql: "MATCH (n:AirDBReg {name:'beta'}) DELETE n", expect: "ok" },
+      { name: "count", sql: "MATCH (n:AirDBReg) RETURN count(n) AS c", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "MATCH (n:AirDBReg) DETACH DELETE n", expect: "ok" }],
+    dialect: {},
+    foreign: "GET /_cat/indices"
+  },
+  oracle23: {
+    name: "Oracle Free 23",
+    module: "src/service/connect/oracleConnection.ts",
+    export: "OracleConnection",
+    dbType: "Oracle",
+    dialectModule: "src/service/dialect/oracleDialect.ts",
+    dialectExport: "OracleDialect",
+    database: "FREEPDB1",
+    table: "AIRDB_REG",
+    node: { host: "127.0.0.1", port: 59371, user: "airdb", password: "airdb", database: "FREEPDB1" },
+    steps: () => [
+      { name: "select 1", sql: "select 1 as one from dual", expect: "rows" },
+      { name: "drop table", sql: "begin execute immediate 'drop table airdb_reg'; exception when others then null; end;", expect: "ok" },
+      { name: "create table", sql: "create table airdb_reg (id number primary key, name varchar2(50), amount number(10,2))", expect: "ok" },
+      { name: "insert", sql: "insert into airdb_reg values (1,'alpha',1.5)", expect: "ok" },
+      { name: "insert second", sql: "insert into airdb_reg values (2,'beta',2.5)", expect: "ok" },
+      { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "select q'[a;b]' as sep from dual", expect: "rows" },
+      { name: "update", sql: "update airdb_reg set amount = 42.25 where id = 1", expect: "ok" },
+      { name: "read back", sql: "select amount from airdb_reg where id = 1", expect: "rows" },
+      { name: "delete", sql: "delete from airdb_reg where id = 2", expect: "ok" },
+      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop table airdb_reg", expect: "ok" }],
+    dialect: {
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("AIRDB"),
+        check: (rows) => JSON.stringify(rows).toUpperCase().includes("AIRDB_REG")
+      }),
+      showColumns: ({ dialect }) => ({
+        sql: dialect.showColumns("AIRDB", "AIRDB_REG"),
+        check: (rows) => ["ID", "NAME", "AMOUNT"].every((c) => JSON.stringify(rows).toUpperCase().includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  redis6: {
+    name: "Redis 6.2",
+    module: "src/service/connect/redisConnection.ts",
+    export: "RedisConnection",
+    dbType: "Redis",
+    dialectModule: "src/service/dialect/sqlDialect.ts",
+    dialectExport: "SqlDialect",
+    database: "0",
+    table: "airdb:reg",
+    node: { host: "127.0.0.1", port: 59391, database: "0" },
+    steps: () => [
+      { name: "flush", sql: "flushdb", expect: "ok" },
+      { name: "set", sql: "set airdb:reg alpha", expect: "ok" },
+      { name: "get", sql: "get airdb:reg", expect: "rows" },
+      { name: "type", sql: "type airdb:reg", expect: "rows" },
+      { name: "expire", sql: "expire airdb:reg 100", expect: "ok" },
+      { name: "ttl", sql: "ttl airdb:reg", expect: "rows" },
+      { name: "hset", sql: "hset airdb:hash f1 v1 f2 v2", expect: "ok" },
+      { name: "hgetall", sql: "hgetall airdb:hash", expect: "rows" },
+      { name: "lpush", sql: "lpush airdb:list a b c", expect: "ok" },
+      { name: "lrange", sql: "lrange airdb:list 0 -1", expect: "rows" },
+      { name: "sadd", sql: "sadd airdb:set x y", expect: "ok" },
+      { name: "smembers", sql: "smembers airdb:set", expect: "rows" },
+      { name: "scan", sql: "scan 0 count 100", expect: "rows" },
+      { name: "dbsize", sql: "dbsize", expect: "rows" },
+      { name: "del", sql: "del airdb:reg", expect: "ok" }
+    ],
+    cleanup: () => [{ name: "flush", sql: "flushdb", expect: "ok" }],
+    dialect: {},
+    foreign: "SELECT * FROM t"
+  },
+  redis7: {
+    name: "Redis 7.4",
+    module: "src/service/connect/redisConnection.ts",
+    export: "RedisConnection",
+    dbType: "Redis",
+    dialectModule: "src/service/dialect/sqlDialect.ts",
+    dialectExport: "SqlDialect",
+    database: "0",
+    table: "airdb:reg",
+    node: { host: "127.0.0.1", port: 59392, database: "0" },
+    steps: () => [
+      { name: "flush", sql: "flushdb", expect: "ok" },
+      { name: "set", sql: "set airdb:reg alpha", expect: "ok" },
+      { name: "get", sql: "get airdb:reg", expect: "rows" },
+      { name: "type", sql: "type airdb:reg", expect: "rows" },
+      { name: "expire", sql: "expire airdb:reg 100", expect: "ok" },
+      { name: "ttl", sql: "ttl airdb:reg", expect: "rows" },
+      { name: "hset", sql: "hset airdb:hash f1 v1 f2 v2", expect: "ok" },
+      { name: "hgetall", sql: "hgetall airdb:hash", expect: "rows" },
+      { name: "lpush", sql: "lpush airdb:list a b c", expect: "ok" },
+      { name: "lrange", sql: "lrange airdb:list 0 -1", expect: "rows" },
+      { name: "sadd", sql: "sadd airdb:set x y", expect: "ok" },
+      { name: "smembers", sql: "smembers airdb:set", expect: "rows" },
+      { name: "scan", sql: "scan 0 count 100", expect: "rows" },
+      { name: "dbsize", sql: "dbsize", expect: "rows" },
+      { name: "del", sql: "del airdb:reg", expect: "ok" }
+    ],
+    cleanup: () => [{ name: "flush", sql: "flushdb", expect: "ok" }],
+    dialect: {},
+    foreign: "SELECT * FROM t"
+  },
+  valkey8: {
+    name: "Valkey 8.1",
+    module: "src/service/connect/redisConnection.ts",
+    export: "RedisConnection",
+    dbType: "Redis",
+    dialectModule: "src/service/dialect/sqlDialect.ts",
+    dialectExport: "SqlDialect",
+    database: "0",
+    table: "airdb:reg",
+    node: { host: "127.0.0.1", port: 59393, database: "0" },
+    steps: () => [
+      { name: "flush", sql: "flushdb", expect: "ok" },
+      { name: "set", sql: "set airdb:reg alpha", expect: "ok" },
+      { name: "get", sql: "get airdb:reg", expect: "rows" },
+      { name: "type", sql: "type airdb:reg", expect: "rows" },
+      { name: "expire", sql: "expire airdb:reg 100", expect: "ok" },
+      { name: "ttl", sql: "ttl airdb:reg", expect: "rows" },
+      { name: "hset", sql: "hset airdb:hash f1 v1 f2 v2", expect: "ok" },
+      { name: "hgetall", sql: "hgetall airdb:hash", expect: "rows" },
+      { name: "lpush", sql: "lpush airdb:list a b c", expect: "ok" },
+      { name: "lrange", sql: "lrange airdb:list 0 -1", expect: "rows" },
+      { name: "sadd", sql: "sadd airdb:set x y", expect: "ok" },
+      { name: "smembers", sql: "smembers airdb:set", expect: "rows" },
+      { name: "scan", sql: "scan 0 count 100", expect: "rows" },
+      { name: "dbsize", sql: "dbsize", expect: "rows" },
+      { name: "del", sql: "del airdb:reg", expect: "ok" }
+    ],
+    cleanup: () => [{ name: "flush", sql: "flushdb", expect: "ok" }],
+    dialect: {},
+    foreign: "SELECT * FROM t"
+  },
+  sqlite: {
+    name: "SQLite 3",
+    module: "src/service/connect/sqliteConnection.ts",
+    export: "SqliteConnection",
+    dbType: "SQLite",
+    dialectModule: "src/service/dialect/sqliteDialect.ts",
+    dialectExport: "SqliTeDialect",
+    database: "main",
+    table: "airdb_reg",
+    node: { dbPath: require("path").join(__dirname, ".tmp", "sqlite.db") },
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id integer primary key, name text, amount real)`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    cleanup: () => [{ name: "drop", sql: "drop table if exists airdb_reg" }],
+    dialect: {
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("main"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  duckdb: {
+    name: "DuckDB",
+    module: "src/service/connect/duckdbConnection.ts",
+    export: "DuckDBConnection",
+    dbType: "DuckDB",
+    dialectModule: "src/service/dialect/duckdbDialect.ts",
+    dialectExport: "DuckDBDialect",
+    database: "main",
+    table: "airdb_reg",
+    node: { dbPath: require("path").join(__dirname, ".tmp", "duckdb.db") },
+    steps: sqlCrud("airdb_reg", {
+      create: (t) => `create table ${t} (id integer primary key, name varchar, amount double)`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    cleanup: () => [{ name: "drop", sql: "drop table if exists airdb_reg" }],
+    dialect: {
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("main"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  mssql2022: {
+    name: "SQL Server 2022",
+    module: "src/service/connect/mssqlConnection.ts",
+    export: "MSSqlConnnection",
+    dbType: "SqlServer",
+    dialectModule: "src/service/dialect/mssqlDIalect.ts",
+    dialectExport: "MssqlDIalect",
+    database: "master",
+    table: "airdb_reg",
+    node: { host: "127.0.0.1", port: 59381, user: "sa", password: "AirDBpass1!", database: "master" },
+    steps: () => [
+      { name: "select 1", sql: "select 1 as one", expect: "rows" },
+      { name: "drop table", sql: "if object_id('airdb_reg') is not null drop table airdb_reg" },
+      { name: "create table", sql: "create table airdb_reg (id int primary key, name nvarchar(50), amount decimal(10,2))" },
+      { name: "insert", sql: "insert into airdb_reg values (1,N'alpha',1.5),(2,N'beta',2.5)" },
+      { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
+      { name: "semicolon in literal", sql: "select N'a;b' as sep", expect: "rows" },
+      { name: "update", sql: "update airdb_reg set amount = 42.25 where id = 1" },
+      { name: "read back", sql: "select amount from airdb_reg where id = 1", expect: "rows" },
+      { name: "delete", sql: "delete from airdb_reg where id = 2" },
+      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop table airdb_reg" }],
+    dialect: {
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("dbo"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ dialect }) => ({
+        sql: dialect.showColumns("dbo", "airdb_reg"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    },
+    foreign: "GET /_cat/indices"
+  },
+  pg17: {
+    name: "PostgreSQL 17",
+    module: "src/service/connect/postgreSqlConnection.ts",
+    export: "PostgreSqlConnection",
+    dbType: "PostgreSQL",
+    dialectModule: "src/service/dialect/postgreSqlDialect.ts",
+    dialectExport: "PostgreSqlDialect",
+    database: "airdb",
+    table: "public.airdb_reg",
+    node: { host: "127.0.0.1", port: 59311, user: "airdb", password: "airdb", database: "airdb" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("public.airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount numeric(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showSchemas: ({ dialect }) => ({
+        sql: dialect.showSchemas(),
+        check: (rows) => JSON.stringify(rows).includes("public")
+      }),
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("public"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ dialect }) => ({
+        sql: dialect.showColumns("public", "airdb_reg"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ dialect }) => ({
+        sql: dialect.countSql("public", "airdb_reg"),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "db('airdb').collection('x').find()"
+  },
+  pg13: {
+    name: "PostgreSQL 13",
+    module: "src/service/connect/postgreSqlConnection.ts",
+    export: "PostgreSqlConnection",
+    dbType: "PostgreSQL",
+    dialectModule: "src/service/dialect/postgreSqlDialect.ts",
+    dialectExport: "PostgreSqlDialect",
+    database: "airdb",
+    table: "public.airdb_reg",
+    node: { host: "127.0.0.1", port: 59313, user: "airdb", password: "airdb", database: "airdb" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("public.airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount numeric(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showSchemas: ({ dialect }) => ({
+        sql: dialect.showSchemas(),
+        check: (rows) => JSON.stringify(rows).includes("public")
+      }),
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("public"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ dialect }) => ({
+        sql: dialect.showColumns("public", "airdb_reg"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ dialect }) => ({
+        sql: dialect.countSql("public", "airdb_reg"),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "db('airdb').collection('x').find()"
+  },
+  pg16: {
+    name: "PostgreSQL 16",
+    module: "src/service/connect/postgreSqlConnection.ts",
+    export: "PostgreSqlConnection",
+    dbType: "PostgreSQL",
+    dialectModule: "src/service/dialect/postgreSqlDialect.ts",
+    dialectExport: "PostgreSqlDialect",
+    database: "airdb",
+    table: "public.airdb_reg",
+    node: { host: "127.0.0.1", port: 59312, user: "airdb", password: "airdb", database: "airdb" },
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
+    steps: sqlCrud("public.airdb_reg", {
+      create: (t) => `create table ${t} (id int primary key, name varchar(50), amount numeric(10,2))`,
+      insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
+      update: (t) => `update ${t} set amount = 42.25 where id = 1`,
+      delete: (t) => `delete from ${t} where id = 2`,
+      count: (t) => `select count(*) as c from ${t}`
+    }),
+    dialect: {
+      showSchemas: ({ dialect }) => ({
+        sql: dialect.showSchemas(),
+        check: (rows) => JSON.stringify(rows).includes("public")
+      }),
+      showTables: ({ dialect }) => ({
+        sql: dialect.showTables("public"),
+        check: (rows) => JSON.stringify(rows).includes("airdb_reg")
+      }),
+      showColumns: ({ dialect }) => ({
+        sql: dialect.showColumns("public", "airdb_reg"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(`"${c}"`))
+      }),
+      countSql: ({ dialect }) => ({
+        sql: dialect.countSql("public", "airdb_reg"),
+        check: (rows) => Array.isArray(rows) && rows.length === 1
+      })
+    },
+    foreign: "db('airdb').collection('x').find()"
+  }
+};

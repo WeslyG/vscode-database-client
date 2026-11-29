@@ -713,6 +713,7 @@
         "typecheck": "tsc --noEmit",
         "check": "npm run lint && npm run typecheck && npm run typecheck:webview && npm test",
         "test": "node test/run.js",
+    "test:live": "node test/live/run.js",
         "typecheck:webview": "tsc -p src/vue/jsconfig.json"
     },
     "devDependencies": {

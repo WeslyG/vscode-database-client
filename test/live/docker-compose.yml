@@ -1,0 +1,202 @@
+# The live stand: one container per database the extension supports, on the ports the
+# suites in suites.js expect. Bring it up, run `npm run test:live`, bring it down.
+#
+#   docker compose -f test/live/docker-compose.yml up -d
+#   npm run test:live
+#   docker compose -f test/live/docker-compose.yml down -v
+#
+# Only the suites whose server answers are run, so starting a subset is fine:
+#
+#   docker compose -f test/live/docker-compose.yml up -d pg17 mysql80 redis7
+#   npm run test:live -- --only pg17,mysql80,redis7
+#
+# The versions are the ones tested.md lists as verified. Credentials are throwaway and
+# bound to 127.0.0.1 only; nothing here is meant to face a network.
+name: airdb-live
+
+services:
+  mysql80:
+    image: mysql:8.0
+    ports: ["127.0.0.1:59301:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: airdb
+      MYSQL_DATABASE: airdb_reg
+    command: --default-authentication-plugin=caching_sha2_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pairdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mysql84:
+    image: mysql:8.4
+    ports: ["127.0.0.1:59302:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: airdb
+      MYSQL_DATABASE: airdb_reg
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pairdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mysql57:
+    image: mysql:5.7
+    ports: ["127.0.0.1:59303:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: airdb
+      MYSQL_DATABASE: airdb_reg
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pairdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mysql9:
+    image: mysql:9
+    ports: ["127.0.0.1:59304:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: airdb
+      MYSQL_DATABASE: airdb_reg
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pairdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  pg17:
+    image: postgres:17
+    ports: ["127.0.0.1:59311:5432"]
+    environment:
+      POSTGRES_USER: airdb
+      POSTGRES_PASSWORD: airdb
+      POSTGRES_DB: airdb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  pg16:
+    image: postgres:16
+    ports: ["127.0.0.1:59312:5432"]
+    environment:
+      POSTGRES_USER: airdb
+      POSTGRES_PASSWORD: airdb
+      POSTGRES_DB: airdb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  pg13:
+    image: postgres:13
+    ports: ["127.0.0.1:59313:5432"]
+    environment:
+      POSTGRES_USER: airdb
+      POSTGRES_PASSWORD: airdb
+      POSTGRES_DB: airdb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mongo7:
+    image: mongo:7
+    ports: ["127.0.0.1:59321:27017"]
+
+  mongo8:
+    image: mongo:8
+    ports: ["127.0.0.1:59322:27017"]
+
+  mongo44:
+    image: mongo:4.4
+    ports: ["127.0.0.1:59323:27017"]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    ports: ["127.0.0.1:59331:8123"]
+    environment:
+      CLICKHOUSE_USER: airdb
+      CLICKHOUSE_PASSWORD: airdb
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile: 262144
+
+  clickhouse25:
+    image: clickhouse/clickhouse-server:25.3
+    ports: ["127.0.0.1:59333:8123"]
+    environment:
+      CLICKHOUSE_USER: airdb
+      CLICKHOUSE_PASSWORD: airdb
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile: 262144
+
+  cassandra41:
+    image: cassandra:4.1
+    ports: ["127.0.0.1:59341:9042"]
+    environment:
+      CASSANDRA_CLUSTER_NAME: airdb
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      HEAP_NEWSIZE: 100M
+      MAX_HEAP_SIZE: 512M
+
+  cassandra5:
+    image: cassandra:5.0
+    ports: ["127.0.0.1:59342:9042"]
+    environment:
+      CASSANDRA_CLUSTER_NAME: airdb
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      HEAP_NEWSIZE: 100M
+      MAX_HEAP_SIZE: 512M
+
+  tdengine:
+    image: tdengine/tdengine:3.3.6.0
+    ports: ["127.0.0.1:59352:6041"]
+    # no TAOS_FIRST_EP: that is for joining a cluster, and with it set the entrypoint
+    # waits for a host of that name instead of starting a standalone taosd
+
+  neo4j5:
+    image: neo4j:5
+    ports: ["127.0.0.1:59361:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/airdbpass
+
+  neo4j44:
+    image: neo4j:4.4
+    ports: ["127.0.0.1:59362:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/airdbpass
+
+  oracle23:
+    image: gvenzl/oracle-free:23-slim
+    ports: ["127.0.0.1:59371:1521"]
+    environment:
+      ORACLE_PASSWORD: airdb
+      APP_USER: airdb
+      APP_USER_PASSWORD: airdb
+
+  mssql2022:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports: ["127.0.0.1:59381:1433"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "AirDBpass1!"
+      MSSQL_PID: Developer
+
+  redis6:
+    image: redis:6.2
+    ports: ["127.0.0.1:59391:6379"]
+
+  redis7:
+    image: redis:7.4
+    ports: ["127.0.0.1:59392:6379"]
+
+  valkey8:
+    image: valkey/valkey:8.1
+    ports: ["127.0.0.1:59393:6379"]

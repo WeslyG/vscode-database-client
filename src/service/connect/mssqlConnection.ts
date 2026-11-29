@@ -45,6 +45,7 @@ interface ConnectionConfig {
         connectTimeout: number;
         requestTimeout: number;
         encrypt?: boolean;
+        validateBulkLoadParameters?: boolean;
     };
     authentication: {
         type?: string;
@@ -81,7 +82,10 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
                 database: node.database || undefined,
                 connectTimeout: node.connectTimeout ? parseInt(String(node.connectTimeout)) : 5000,
                 requestTimeout: node.requestTimeout ? parseInt(String(node.requestTimeout)) : 10000,
-                encrypt: node.encrypt
+                encrypt: node.encrypt,
+                // tedious warns that its default will flip in the next major version; say
+                // which one we mean instead of printing a deprecation on every connect
+                validateBulkLoadParameters: false
             },
             authentication: {
                 // the form defaults this to "default"; a node that arrives without it
