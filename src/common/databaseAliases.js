@@ -2,14 +2,16 @@
  * Extra names a connector answers to.
  *
  * Redis speaks to KeyDB, Dragonfly and Valkey over the same protocol and through the same
- * connector, OpenSearch answers the ElasticSearch API with the same connector, and ScyllaDB
- * speaks CQL the way Cassandra does, so each family is one database type with extra names:
- * the picker shows them together and search finds a connection by any of them.
+ * connector, OpenSearch answers the ElasticSearch API with the same connector, ScyllaDB
+ * speaks CQL the way Cassandra does, and Greenplum speaks the PostgreSQL wire protocol with
+ * the same catalog, so each family is one database type with extra names: the picker shows
+ * them together and search finds a connection by any of them.
  */
 export const DB_TYPE_ALIASES = {
     Redis: ["KeyDB", "Dragonfly", "Valkey"],
     ElasticSearch: ["OpenSearch"],
     Cassandra: ["ScyllaDB"],
+    PostgreSQL: ["Greenplum"],
 };
 
 /** The other names this type is known by, empty for most of them. */

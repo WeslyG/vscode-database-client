@@ -123,3 +123,8 @@ export interface ZooKeeperNodeOptions extends ConnectionTarget {
     connectionUrl?: string;
     zookeeperAuthScheme?: string;
 }
+
+/** etcd: host:port, or a full http(s) URL; user and password enable token auth. */
+export interface EtcdNodeOptions extends ConnectionTarget {
+    connectionUrl?: string;
+}

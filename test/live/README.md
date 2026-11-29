@@ -29,17 +29,18 @@ loads, the connection settings, and the statements to run. SQL suites run the sa
 the tree uses, so a change to the SQL the extension generates shows up here.
 
 Covered: MySQL 5.7 / 8.0 / 8.4 / 9, PostgreSQL 13 / 16 / 17, MongoDB 4.4 / 7 / 8,
-ClickHouse 24.8 / 25.3, Cassandra 4.1 / 5.0, TDengine 3.3, Neo4j 4.4 / 5, Oracle Free 23,
-SQL Server 2022, Redis 6.2 / 7.4, Valkey 8.1, SQLite, DuckDB.
+ClickHouse 24.8 / 25.3, Cassandra 4.1 / 5.0, ScyllaDB 6.2, TDengine 3.3, Neo4j 4.4 / 5,
+Oracle Free 23, SQL Server 2022, Redis 6.2 / 7.4, Valkey 8.1, SQLite, DuckDB, Greenplum 6.8,
+etcd 3.5.
 
 Redis, Valkey, SQLite and DuckDB need no container beyond the ones above; SQLite and DuckDB
 write to `test/live/.tmp/`, which is created on demand and ignored by git.
 
 ## Memory
 
-Oracle, SQL Server and the two Cassandra versions are heavy: bringing the whole file up at
-once wants about 8 GB and Oracle is the first thing the kernel kills. Start the heavy ones
-alone when you need them:
+Oracle, SQL Server, the two Cassandra versions, ScyllaDB and Greenplum are heavy: bringing the
+whole file up at once wants about 8 GB and Oracle is the first thing the kernel kills. Start the
+heavy ones alone when you need them:
 
 ```bash
 docker compose -f test/live/docker-compose.yml up -d oracle23

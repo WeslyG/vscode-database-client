@@ -78,6 +78,15 @@ const overrides = {
   DuckDB: { showSsh: false },
   SSH: { showSsh: false },
   ElasticSearch: { showSsh: false, showSsl: true },
+  // etcd keeps a flat keyspace: no database to pick, and authentication is optional
+  Etcd: {
+    showDatabase: false,
+    showIncludeDatabases: false,
+    showUsername: true,
+    usernameRequired: false,
+    showSsl: true,
+    showSsh: true,
+  },
 };
 
 /**

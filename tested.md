@@ -26,6 +26,8 @@
 | RabbitMQ | `rabbitmq:3-management-alpine` | ✅ | connect, ping, дерево Queues/Exchanges, объявленная очередь видна |
 | S3 | `bitnamilegacy/minio:latest` — MinIO DEVELOPMENT.2025-05-24T17-08-30Z, arm64 | ✅ | connect, ping, дерево бакетов и объектов, **полный оборот файла**: создание бакета, upload, листинг, download с побайтовым совпадением, чтение в память, copy, delete |
 | ZooKeeper | `zookeeper:3.9` | ✅ | connect, ping, дерево от `/`, созданный znode виден |
+| Greenplum | `datagrip/greenplum:6.8` (Greenplum 6.8.1, PostgreSQL 9.4) | ✅ | тот же коннектор и диалект, что у PostgreSQL: connect, ping, DDL+INSERT, INSERT с bind-параметрами, SELECT, UPDATE, DELETE, скрипт из двух statement'ов, список таблиц и колонок, `pg_stat_activity`, `pg_settings` (327 параметров), текст ошибки сервера. Оговорка: в Greenplum база `postgres` помечена `datistemplate`, поэтому в списке баз её нет — это правило диалекта, а не дефект |
+| etcd | `quay.io/coreos/etcd:v3.5.17` | ✅ | connect через v3 JSON-gateway, `/health`, `/version`, `put`/`get`/`del`/`keys` в редакторе, запись и чтение с base64-ключами, префиксный диапазон, перезапись ключа с ростом revision, внятная ошибка на SQL-запрос, отсутствующий ключ — пустой результат |
 | Neo4j | `neo4j:5` | ✅ | connect, ping, CREATE/SELECT (Cypher), дерево Databases/Labels/Relationship Types |
 | Kafka | `apache/kafka:3.7.0` (KRaft) | ✅ | connect, ping, дерево Topics/Consumer Groups, созданный топик виден |
 | Cassandra | `cassandra:4.1` | ✅ | connect, ping, `CREATE TABLE` + `INSERT` одним скриптом, `SELECT` с bind-параметрами, список keyspace, дерево keyspace → Table/View → таблицы → колонки с типами и признаком ключа, генерация `CREATE TABLE` из дерева проверена на сервере |

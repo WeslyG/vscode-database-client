@@ -28,7 +28,7 @@ assert.deepStrictEqual(unknown, [], "every rule names a type the picker offers")
 // type that is genuinely plain (host, port, no TLS switch), so it uses the defaults
 const needsRules = ["MySQL", "PostgreSQL", "SqlServer", "Oracle", "Cassandra", "Redis", "MongoDB",
     "ClickHouse", "TDengine", "Kafka", "RabbitMQ", "S3", "Neo4j", "FTP", "SQLite", "DuckDB", "SSH",
-    "ElasticSearch"];
+    "ElasticSearch", "Etcd"];
 const uncovered = needsRules.filter((type) => !ruleTypes.includes(type));
 assert.deepStrictEqual(uncovered, [], "the types with special rows have a rule set");
 assert.deepStrictEqual(pickerTypes.filter((type) => !ruleTypes.includes(type)), ["ZooKeeper"],

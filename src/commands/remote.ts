@@ -11,6 +11,7 @@ import { S3BucketNode } from "@/model/s3/s3BucketNode";
 import { S3FolderNode } from "@/model/s3/s3FolderNode";
 import { S3ObjectNode } from "@/model/s3/s3ObjectNode";
 import { ZooKeeperZnodeNode } from "@/model/zookeeper/zookeeperZnodeNode";
+import { EtcdKeyNode } from "@/model/etcd/etcdKeyNode";
 import type { CommandDefinition } from "./registry";
 
 /**
@@ -45,5 +46,8 @@ export function remoteCommands(): CommandDefinition {
         'dbclient.s3.object.upload': (parentNode: S3BucketNode | S3FolderNode) => parentNode.upload(),
         'dbclient.s3.folder.new': (parentNode: S3BucketNode | S3FolderNode) => parentNode.newFolder(),
         'dbclient.zookeeper.znode.open': (znodeNode: ZooKeeperZnodeNode) => znodeNode.open(),
+        'dbclient.etcd.key.open': (keyNode: EtcdKeyNode) => keyNode.open(),
+        'dbclient.etcd.key.put': (keyNode: EtcdKeyNode) => keyNode.put(),
+        'dbclient.etcd.key.delete': (keyNode: EtcdKeyNode) => keyNode.remove(),
     };
 }

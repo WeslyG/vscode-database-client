@@ -28,7 +28,7 @@ assert.ok(typeMatches("MySQL", "   "));
 assert.ok(!typeMatches(undefined, "redis"), "a node without a type never matches");
 
 // the aliases live on the three families that share a connector
-assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES).sort(), ["Cassandra", "ElasticSearch", "Redis"]);
+assert.deepStrictEqual(Object.keys(DB_TYPE_ALIASES).sort(), ["Cassandra", "ElasticSearch", "PostgreSQL", "Redis"]);
 
 // ScyllaDB speaks CQL and the same driver, so it is Cassandra under another name
 assert.deepStrictEqual(aliasesOf("Cassandra"), ["ScyllaDB"]);
@@ -49,6 +49,15 @@ assert.ok(!typeMatches("ElasticSearch", "redis"), "OpenSearch must not drag Redi
 assert.ok(!typeMatches("Redis", "opensearch"), "Redis must not answer to OpenSearch");
 assert.strictEqual(displayTypeName("ElasticSearch"), "ElasticSearch / OpenSearch");
 
+// Greenplum speaks the PostgreSQL wire protocol, so it is PostgreSQL under another name
+assert.deepStrictEqual(aliasesOf("PostgreSQL"), ["Greenplum"]);
+for (const needle of ["greenplum", "Greenplum", "green"]) {
+  assert.ok(typeMatches("PostgreSQL", needle), `"${needle}" should find PostgreSQL`);
+}
+assert.strictEqual(displayTypeName("PostgreSQL"), "PostgreSQL / Greenplum");
+assert.ok(!typeMatches("MySQL", "greenplum"), "MySQL must not answer to Greenplum");
+assert.ok(typeMatches("PostgreSQL", "postgres"), "a PostgreSQL connection is still found by its own name");
+
 // the tree filter and the picker both go through the shared helpers
 const fs = require("fs");
 const path = require("path");
@@ -62,4 +71,4 @@ assert.ok(form.includes("aliasesOf(dbType)"), "the type picker must show the ali
 assert.ok(form.includes("db-trigger__aliases"), "the selected type must keep its aliases in view");
 assert.ok(/db-trigger__aliases[\s\S]{0,200}aliasesOf\(connectionOption\.dbType\)/.test(form), "the trigger reads the aliases of the selected type");
 
-console.log("databaseAliases: Redis answers to KeyDB/Dragonfly/Valkey, ElasticSearch to OpenSearch, Cassandra to ScyllaDB");
+console.log("databaseAliases: Redis answers to KeyDB/Dragonfly/Valkey, ElasticSearch to OpenSearch, Cassandra to ScyllaDB, PostgreSQL to Greenplum");

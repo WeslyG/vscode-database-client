@@ -7,19 +7,19 @@
   },
   {
     "command": "dbclient.connection.edit",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
     "group": "1_mysql@2",
     "icon": null
   },
   {
     "command": "dbclient.connection.open",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
     "group": "1_mysql@3",
     "icon": null
   },
   {
     "command": "dbclient.connection.disable",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
     "group": "1_mysql@4",
     "icon": null
   },
@@ -67,7 +67,7 @@
   },
   {
     "command": "dbclient.connection.delete",
-    "when": "(viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection)$/) || (viewItem =~ /(sshConnection|ftpConnection)/)",
+    "when": "(viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/) || (viewItem =~ /(sshConnection|ftpConnection)/)",
     "group": "10mysql@2",
     "icon": "trash"
   },
@@ -435,6 +435,24 @@
     "command": "dbclient.refresh",
     "when": "viewItem == redisFolder",
     "group": "0_refresh",
+    "icon": null
+  },
+  {
+    "command": "dbclient.etcd.key.open",
+    "when": "view == dbclient.connections && viewItem == etcdKey",
+    "group": "inline@1",
+    "icon": "go-to-file"
+  },
+  {
+    "command": "dbclient.etcd.key.put",
+    "when": "view == dbclient.connections && viewItem == etcdKey",
+    "group": "2_mysql@1",
+    "icon": null
+  },
+  {
+    "command": "dbclient.etcd.key.delete",
+    "when": "view == dbclient.connections && viewItem == etcdKey",
+    "group": "3_mysql@1",
     "icon": null
   }
 ]

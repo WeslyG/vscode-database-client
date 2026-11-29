@@ -16,6 +16,7 @@ import { SqliteConnection } from "./connect/sqliteConnection";
 import { TDengineConnection } from "./connect/tdengineConnection";
 import { MysqlConnection } from "./connect/mysqlConnection";
 import { ZooKeeperConnection } from "./connect/zookeeperConnection";
+import { EtcdConnection } from "./connect/etcdConnection";
 import { CassandraDialect } from "./dialect/cassandraDialect";
 import { ClickHouseDialect } from "./dialect/clickHouseDialect";
 import { DuckDBDialect } from "./dialect/duckdbDialect";
@@ -226,6 +227,14 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
     [DatabaseType.ZOOKEEPER]: {
         label: "ZooKeeper",
         connector: (node) => new ZooKeeperConnection(node),
+        dialect: () => new MysqlDialect(),
+        page: () => new MysqlPageSerivce(),
+        ...defaults,
+    },
+    [DatabaseType.ETCD]: {
+        label: "etcd",
+        icon: "icon/etcd.svg",
+        connector: (node) => new EtcdConnection(node),
         dialect: () => new MysqlDialect(),
         page: () => new MysqlPageSerivce(),
         ...defaults,

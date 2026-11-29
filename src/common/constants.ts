@@ -69,7 +69,7 @@ export enum DatabaseType {
     MYSQL = "MySQL", PG = "PostgreSQL", SQLITE = "SQLite",
     MSSQL = "SqlServer", ORACLE = "Oracle", MONGO_DB="MongoDB", CASSANDRA = "Cassandra",
     CLICKHOUSE = "ClickHouse", TDENGINE = "TDengine", DUCKDB = "DuckDB",
-    ES = "ElasticSearch", REDIS = "Redis", KAFKA = "Kafka", RABBITMQ = "RabbitMQ", S3 = "S3", NEO4J = "Neo4j", ZOOKEEPER = "ZooKeeper", SSH="SSH",FTP="FTP"
+    ES = "ElasticSearch", REDIS = "Redis", KAFKA = "Kafka", RABBITMQ = "RabbitMQ", S3 = "S3", NEO4J = "Neo4j", ZOOKEEPER = "ZooKeeper", ETCD = "Etcd", SSH="SSH",FTP="FTP"
 }
 
 export enum ModelType {
@@ -85,6 +85,7 @@ export enum ModelType {
     /**
      * redis
      */
+    ETCD_CONNECTION = "etcdConnection", ETCD_KEY = "etcdKey",
     REDIS_CONNECTION = "redisConnection", REDIS_DB = "redisDb", REDIS_FOLDER = "redisFolder", REDIS_KEY = "redisKey", REDIS_MORE = "redisMore",
     /**
      * ElasticSearch

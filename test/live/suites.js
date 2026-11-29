@@ -362,6 +362,58 @@ module.exports = {
     },
     foreign: "GET /_cat/indices"
   },
+  etcd: {
+    name: "etcd 3.5",
+    module: "src/service/connect/etcdConnection.ts",
+    export: "EtcdConnection",
+    dbType: "Etcd",
+    node: { host: "127.0.0.1", port: 59346 },
+    steps: () => [
+      { name: "put", sql: "put /airdb/config/db postgres:5432", expect: "ok" },
+      { name: "get", sql: "get /airdb/config/db", expect: "rows", check: (rows) => rows[0].value === "postgres:5432" },
+      { name: "keys under a prefix", sql: "keys /airdb", expect: "rows", check: (rows) => JSON.stringify(rows).includes("/airdb/config/db") },
+      { name: "put a second key", sql: "put /airdb/app/name airdb", expect: "ok" },
+      { name: "keys again", sql: "keys /airdb", expect: "rows", min: 2 },
+      { name: "delete", sql: "del /airdb/app/name", expect: "ok" },
+      { name: "deleted key is gone", sql: "get /airdb/app/name", expect: "ok", check: (rows) => rows.length === 0 },
+      { name: "a SQL statement is refused clearly", sql: "select 1", expect: "error" },
+      { name: "cleanup", sql: "del /airdb/config/db", expect: "ok" }
+    ]
+  },
+  greenplum: {
+    name: "Greenplum 6.8",
+    module: "src/service/connect/postgreSqlConnection.ts",
+    export: "PostgreSqlConnection",
+    dbType: "PostgreSQL",
+    dialectModule: "src/service/dialect/postgreSqlDialect.ts",
+    dialectExport: "PostgreSqlDialect",
+    database: "postgres",
+    table: "public.gp_items",
+    node: { host: "127.0.0.1", port: 59345, user: "gpadmin", password: "", database: "postgres" },
+    steps: () => [
+      { name: "drop table", sql: "drop table if exists gp_items", expect: "ok" },
+      { name: "create table", sql: "create table gp_items (id int primary key, name text, amount numeric)", expect: "ok" },
+      { name: "insert", sql: "insert into gp_items (id,name,amount) values (1,'alpha',1.5)", expect: "ok" },
+      { name: "insert with bind parameters", sql: "insert into gp_items (id,name,amount) values ($1,$2,$3)", values: [2, "beta", 2.5], expect: "ok" },
+      { name: "select rows", sql: "select * from gp_items order by id", expect: "rows", min: 2 },
+      { name: "update", sql: "update gp_items set amount = 42.25 where id = 1", expect: "ok" },
+      { name: "read back", sql: "select amount from gp_items where id = 1", expect: "rows", check: (rows) => Number(rows[0].amount) === 42.25 },
+      { name: "delete", sql: "delete from gp_items where id = 2", expect: "ok" },
+      { name: "count", sql: "select count(*)::int as c from gp_items", expect: "rows", check: (rows) => rows[0].c === 1 }
+    ],
+    cleanup: () => [{ name: "drop", sql: "drop table if exists gp_items", expect: "ok" }],
+    dialect: {
+      showDatabases: ({ dialect }) => ({ sql: dialect.showDatabases(), check: (rows) => JSON.stringify(rows).includes("testdb") }),
+      showTables: ({ database, dialect }) => ({
+        sql: dialect.showTables(database),
+        check: (rows) => JSON.stringify(rows).includes("gp_items")
+      }),
+      showColumns: ({ database, dialect }) => ({
+        sql: dialect.showColumns(database, "gp_items"),
+        check: (rows) => ["id", "name", "amount"].every((c) => JSON.stringify(rows).includes(c))
+      })
+    }
+  },
   scylla: {
     name: "ScyllaDB 6.2",
     module: "src/service/connect/cassandraConnection.ts",

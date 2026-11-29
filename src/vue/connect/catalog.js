@@ -81,6 +81,12 @@ export const dbLogoMap = {
     bg: "#eaf6ff",
     color: "#1d4ed8",
   },
+  Etcd: {
+    icon: require("@/../resources/icon/etcd.svg"),
+    text: "ET",
+    bg: "#eef2ff",
+    color: "#0f172a",
+  },
   Redis: {
     icon: require("@/../resources/icon/redis.svg"),
     text: "RD",
@@ -136,7 +142,7 @@ export const databaseGroups = [
   },
   {
     title: 'NoSQL',
-    items: ['MongoDB', 'Cassandra', 'Redis', 'ElasticSearch', 'Neo4j', 'ZooKeeper'],
+    items: ['MongoDB', 'Cassandra', 'Redis', 'ElasticSearch', 'Neo4j', 'ZooKeeper', 'Etcd'],
   },
   {
     title: 'Message brokers',

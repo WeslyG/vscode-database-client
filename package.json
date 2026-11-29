@@ -530,6 +530,24 @@
                 "title": "%command.log.show%",
                 "category": "DB Client",
                 "icon": "$(output)"
+            },
+            {
+                "command": "dbclient.etcd.key.open",
+                "title": "%command.etcd.key.open%",
+                "category": "DB Client",
+                "icon": "$(go-to-file)"
+            },
+            {
+                "command": "dbclient.etcd.key.put",
+                "title": "%command.etcd.key.put%",
+                "category": "DB Client",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "dbclient.etcd.key.delete",
+                "title": "%command.etcd.key.delete%",
+                "category": "DB Client",
+                "icon": "$(trash)"
             }
         ],
         "keybindings": [
@@ -713,7 +731,7 @@
         "typecheck": "tsc --noEmit",
         "check": "npm run lint && npm run typecheck && npm run typecheck:webview && npm test",
         "test": "node test/run.js",
-    "test:live": "node test/live/run.js",
+        "test:live": "node test/live/run.js",
         "typecheck:webview": "tsc -p src/vue/jsconfig.json"
     },
     "devDependencies": {

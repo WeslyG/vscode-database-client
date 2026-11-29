@@ -97,5 +97,8 @@
 	"view.welcome.noConnections": "No database connections yet.\n[Add database](command:dbclient.connection.add)",
 	"command.log.show": "Show Log",
 	"command.tree.sort": "Sort connections",
-	"config.logLevel": "How much AirDB writes to the Database Client output channel. Off by default; set debug when something is not working."
+	"config.logLevel": "How much AirDB writes to the Database Client output channel. Off by default; set debug when something is not working.",
+	"command.etcd.key.open": "Open etcd Value",
+	"command.etcd.key.put": "Put etcd Value",
+	"command.etcd.key.delete": "Delete etcd Key"
 }
