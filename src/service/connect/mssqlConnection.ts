@@ -1,4 +1,3 @@
-import { Node } from "@/model/interface/node"
 
 import { EventEmitter } from "events"
 import { FieldInfo } from "@/common/typeDef"
@@ -6,6 +5,7 @@ import { Row, queryCallback } from "./connection"
 import { ConnectionPool } from "./pool/connectionPool"
 import * as dateFormat from 'date-format';
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
  * src/bin/tedious.js is a prebuilt bundle shipped without declarations, so the
@@ -69,7 +69,7 @@ const { Connection, Request } = require("@/bin/tedious") as TediousModule;
  */
 export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
     private config: ConnectionConfig;
-    constructor(node: Node) {
+    constructor(node: SqlNodeOptions) {
         super()
         this.config = {
             server: node.host,

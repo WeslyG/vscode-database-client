@@ -1,8 +1,8 @@
-import { Node } from "@/model/interface/node";
 import { FieldInfo } from "@/common/typeDef";
 import { EventEmitter } from "events";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface ClickHouseConfig {
     url: string;
@@ -31,7 +31,7 @@ function createDefaultClickHouseClient(config: ClickHouseConfig): ClickHouseClie
     return createClient(config);
 }
 
-function buildUrl(node: Node): string {
+function buildUrl(node: SqlNodeOptions): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.scheme || (node.useSSL ? "https" : "http");
     const host = node.host || "127.0.0.1";
@@ -39,7 +39,7 @@ function buildUrl(node: Node): string {
     return `${protocol}://${host}:${port}`;
 }
 
-export function createClickHouseConfig(node: Node): ClickHouseConfig {
+export function createClickHouseConfig(node: SqlNodeOptions): ClickHouseConfig {
     const config: ClickHouseConfig = {
         url: buildUrl(node),
         username: node.user || "default",
@@ -60,7 +60,7 @@ function fieldsFromRows(rows: Row[]): FieldInfo[] {
 export class ClickHouseConnection extends NoTransactionConnection {
     private client: ClickHouseClientLike;
 
-    constructor(private node: Node, private clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
+    constructor(private node: SqlNodeOptions, private clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
         super("ClickHouse");
         this.client = clientFactory(createClickHouseConfig(node));
     }

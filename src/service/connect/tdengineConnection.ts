@@ -1,8 +1,8 @@
-import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface TDengineClientLike {
     query?(sql: string, reqId: number): Promise<unknown>;
@@ -67,13 +67,13 @@ function parseBoolean(value: unknown, defaultValue: boolean): boolean {
     return String(value).toLowerCase() === "true";
 }
 
-function buildTDengineUrl(node: Node): string {
+function buildTDengineUrl(node: SqlNodeOptions): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "wss" : "ws";
     return `${protocol}://${node.host}:${node.port}`;
 }
 
-function buildTDengineDsn(node: Node): string {
+function buildTDengineDsn(node: SqlNodeOptions): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "wss" : "ws";
     const user = encodeURIComponent(node.user || "root");
@@ -99,7 +99,7 @@ function createDefaultTDengineClient(config: TDengineConfig): TDengineClientLike
     return tdengine.sqlConnect(wsConfig);
 }
 
-export function createTDengineConfig(node: Node): TDengineConfig {
+export function createTDengineConfig(node: SqlNodeOptions): TDengineConfig {
     const normalized = TDengineConnection.normalizeNode(node);
     return {
         url: buildTDengineUrl(normalized),
@@ -214,11 +214,11 @@ export class TDengineConnection extends IConnection {
     public client!: TDengineClientLike;
     private requestId = 1;
 
-    constructor(private node: Node, private clientFactory: TDengineClientFactory = createDefaultTDengineClient) {
+    constructor(private node: SqlNodeOptions, private clientFactory: TDengineClientFactory = createDefaultTDengineClient) {
         super();
     }
 
-    public static normalizeNode(node: Node): Node {
+    public static normalizeNode(node: SqlNodeOptions): SqlNodeOptions {
         return {
             ...node,
             host: node.host || "127.0.0.1",
@@ -229,7 +229,7 @@ export class TDengineConnection extends IConnection {
             useSSL: parseBoolean(node.useSSL, false),
             connectTimeout: parseNumber(node.connectTimeout, 5000),
             requestTimeout: parseNumber(node.requestTimeout, 10000),
-        } as Node;
+        } as SqlNodeOptions;
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;

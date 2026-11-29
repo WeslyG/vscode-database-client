@@ -1,4 +1,3 @@
-import { Node } from "@/model/interface/node";
 import { ArrayOrObject, auth, Client, ClientOptions, types } from "cassandra-driver";
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
@@ -6,6 +5,7 @@ import { IConnection, queryCallback } from "./connection";
 import { splitStatements } from "@/common/sqlStatements";
 import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
+import { CassandraNodeOptions } from "@/model/interface/nodeOptions";
 
 type CassandraClientFactory = (options: ClientOptions) => Client;
 
@@ -30,7 +30,7 @@ function parseNumber(value: number | string | undefined, fallback: number): numb
 }
 
 
-export function createCassandraClientOptions(node: Node): ClientOptions {
+export function createCassandraClientOptions(node: CassandraNodeOptions): ClientOptions {
     const options: ClientOptions = {
         contactPoints: parseContactPoints(node.host),
         localDataCenter: node.localDataCenter || DEFAULT_LOCAL_DATA_CENTER,
@@ -87,7 +87,7 @@ export class CassandraConnection extends IConnection {
     public client: Client | null = null;
     private requestTimeout: number;
 
-    constructor(private node: Node, private clientFactory: CassandraClientFactory = createDefaultClient) {
+    constructor(private node: CassandraNodeOptions, private clientFactory: CassandraClientFactory = createDefaultClient) {
         super();
         this.requestTimeout = parseNumber(node.requestTimeout, 10000);
     }

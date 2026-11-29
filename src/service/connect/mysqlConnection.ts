@@ -1,10 +1,10 @@
-import { Node } from "@/model/interface/node";
 import * as fs from "fs";
 import * as mysql from "mysql2";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
 import { dumpTypeCast } from './convert/mysqlTypeCast';
 import { buildTlsOptions } from "./tls";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
  * mysql2 types do not know the local-infile stream hook, but the driver reads it
@@ -16,7 +16,7 @@ interface InfileQueryOptions extends mysql.QueryOptions {
 
 export class MysqlConnection extends IConnection {
     private con: mysql.Connection;
-    constructor(node: Node) {
+    constructor(node: SqlNodeOptions) {
         super()
         let config = {
             host: node.host, port: node.port, user: node.user, password: node.password, database: node.database,

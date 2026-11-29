@@ -1,8 +1,8 @@
-import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { IConnection, queryCallback } from "./connection";
 import { adaptOracleResult, OracleExecuteResult } from "./oracleResultAdapter";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface OracleConnectionLike {
     callTimeout?: number;
@@ -36,7 +36,7 @@ export class OracleConnection extends IConnection {
     private readonly requestTimeout: number;
     private oracleDb!: OracleDbModule;
 
-    constructor(node: Node, private readonly oracleDbLoader: () => OracleDbModule = loadOracleDb) {
+    constructor(node: SqlNodeOptions, private readonly oracleDbLoader: () => OracleDbModule = loadOracleDb) {
         super();
         const port = node.port || 1521;
         const serviceName = node.database || "";

@@ -1,6 +1,6 @@
 import EventEmitter = require("events");
-import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
+import { ZooKeeperNodeOptions } from "@/model/interface/nodeOptions";
 
 const zookeeper = require("node-zookeeper-client");
 
@@ -56,7 +56,7 @@ export function joinZooKeeperPath(parentPath: string, childName: string): string
     return normalizeZooKeeperPath(`${normalizeZooKeeperPath(parentPath)}/${child}`);
 }
 
-function createConnectionString(node: Node, port: number): string {
+function createConnectionString(node: ZooKeeperNodeOptions, port: number): string {
     const connectionUrl = String(node.connectionUrl || "").trim();
     if (connectionUrl) return connectionUrl;
 
@@ -69,7 +69,7 @@ function createConnectionString(node: Node, port: number): string {
         .join(",");
 }
 
-export function createZooKeeperConfig(node: Node): ZooKeeperConfig {
+export function createZooKeeperConfig(node: ZooKeeperNodeOptions): ZooKeeperConfig {
     const port = parseNumber(node.port, 2181);
     const user = node.user || "";
     const password = node.password || "";
@@ -88,7 +88,7 @@ export class ZooKeeperConnection extends NoTransactionConnection {
     private readonly client: ZooKeeperClientLike;
 
     constructor(
-        private node: Node,
+        private node: ZooKeeperNodeOptions,
         private clientFactory: ZooKeeperClientFactory = (connectionString, options) => zookeeper.createClient(connectionString, options)
     ) {
         super("ZooKeeper");

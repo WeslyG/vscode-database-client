@@ -1,13 +1,13 @@
-import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import { IConnection, queryCallback } from "./connection";
 import SQLite from "./sqlite";
 import * as vscode from "vscode";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 export class SqliteConnection extends IConnection {
     private sqlite: SQLite;
-    constructor(node: Node) {
+    constructor(node: SqlNodeOptions) {
         super()
         this.sqlite = new SQLite(node.dbPath || "");
     }

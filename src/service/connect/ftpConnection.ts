@@ -1,6 +1,6 @@
-import { Node } from "@/model/interface/node";
 import EventEmitter = require("events");
 import { NoTransactionConnection, queryCallback } from "./connection";
+import { ConnectionTarget } from "@/model/interface/nodeOptions";
 
 /**
  * src/model/ftp/lib/connection.js ships without declarations, so the surface used
@@ -29,7 +29,7 @@ const FtpClient = require("@/model/ftp/lib/connection") as new () => FtpClientLi
 export class FTPConnection extends NoTransactionConnection {
 
     private client: FtpClientLike;
-    constructor(private node: Node) {
+    constructor(private node: ConnectionTarget) {
         super("FTP")
         this.client = new FtpClient();
     }
@@ -74,7 +74,7 @@ export class FTPConnection extends NoTransactionConnection {
             port: this.node.port,
             user: this.node.user,
             password: this.node.password,
-            encoding:this.node.encoding,
+            encoding: this.node.encoding || "utf8",
             secure: false,
             connTimeout: this.node.connectTimeout||3000,
             pasvTimeout: this.node.requestTimeout

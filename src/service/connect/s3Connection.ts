@@ -12,8 +12,8 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createReadStream, createWriteStream, promises as fsPromises } from "fs";
-import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
+import { S3NodeOptions } from "@/model/interface/nodeOptions";
 
 /** The response body shapes the SDK hands back for GetObject. */
 interface S3StreamBody {
@@ -84,7 +84,7 @@ export interface S3ListResult {
     objects: S3ObjectSummary[];
 }
 
-export function normalizeS3Endpoint(node: Node): string | undefined {
+export function normalizeS3Endpoint(node: S3NodeOptions): string | undefined {
     const endpoint = String(node.endpoint || "").trim();
     if (endpoint) {
         if (/^https?:\/\//i.test(endpoint)) return endpoint.replace(/\/+$/, "");
@@ -100,7 +100,7 @@ export function normalizeS3Endpoint(node: Node): string | undefined {
     return `${scheme}://${host}${port}`;
 }
 
-export function createS3ClientConfig(node: Node): S3ClientConfig {
+export function createS3ClientConfig(node: S3NodeOptions): S3ClientConfig {
     const credentials = node.accessKeyId || node.secretAccessKey || node.sessionToken
         ? {
             accessKeyId: node.accessKeyId || "",
@@ -197,7 +197,7 @@ export class S3Connection extends NoTransactionConnection {
     private client: S3ClientLike;
 
     constructor(
-        private node: Node,
+        private node: S3NodeOptions,
         private clientFactory: S3ClientFactory = (config) => new S3Client(config),
         private presigner: S3Presigner = getSignedUrl as unknown as S3Presigner
     ) {

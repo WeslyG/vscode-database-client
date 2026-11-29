@@ -1,13 +1,13 @@
-import { Node } from "@/model/interface/node";
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
 import { FieldInfo } from "@/common/typeDef";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
 import { tlsPolicy } from "./tls";
+import { MongoNodeOptions } from "@/model/interface/nodeOptions";
 
 export class MongoConnection extends NoTransactionConnection {
     private client!: MongoClient;
     private option: MongoClientOptions;
-    constructor(private node: Node) {
+    constructor(private node: MongoNodeOptions) {
         super("MongoDB")
         // driver 7 renamed the ssl* options to tls* and takes a single key file instead of
         // a certificate plus a key; the old names are gone, not deprecated. It also wants
@@ -35,7 +35,7 @@ export class MongoConnection extends NoTransactionConnection {
      * connection string. The host field now accepts a comma separated list, the set name
      * goes into replicaSet, and a connection string still wins over both.
      */
-    public buildUrl(node: Node = this.node): string {
+    public buildUrl(node: MongoNodeOptions = this.node): string {
         if (node.connectionUrl) {
             return node.connectionUrl;
         }

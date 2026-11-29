@@ -1,4 +1,3 @@
-import { Node } from "@/model/interface/node";
 import { Client, ClientConfig, QueryResult, types } from "pg";
 import { FieldInfo } from "@/common/typeDef";
 import { Row, StatementTransactionConnection, queryCallback } from "./connection";
@@ -6,13 +5,14 @@ import { EventEmitter } from "events";
 import { Console } from "@/common/Console";
 import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
  * https://www.npmjs.com/package/pg
  */
 export class PostgreSqlConnection extends StatementTransactionConnection {
     private client: Client;
-    constructor(node: Node) {
+    constructor(node: SqlNodeOptions) {
         super()
         let config = {
             host: node.host, port: node.port,

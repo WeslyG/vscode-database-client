@@ -1,9 +1,9 @@
-import { Node } from "@/model/interface/node";
 import { EventEmitter } from "events";
 import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface DuckDbConnectionLike {
     all(...args: unknown[]): void;
@@ -34,7 +34,7 @@ export class DuckDBConnection extends IConnection {
     private db!: DuckDbDatabaseLike;
     private connection!: DuckDbConnectionLike;
 
-    constructor(private node: Node, private databaseFactory: DuckDbFactory = createDuckDbDatabase) {
+    constructor(private node: SqlNodeOptions, private databaseFactory: DuckDbFactory = createDuckDbDatabase) {
         super();
     }
 

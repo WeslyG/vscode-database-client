@@ -1,8 +1,8 @@
 import EventEmitter = require("events");
 import { FieldInfo } from "@/common/typeDef";
-import { Node } from "@/model/interface/node";
 import { NonAtomicTransactionConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
+import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface Neo4jConfig {
     uri: string;
@@ -91,7 +91,7 @@ function defaultAuthProvider(): Neo4jAuthProvider {
     return require("neo4j-driver").auth;
 }
 
-export function createNeo4jConfig(node: Node): Neo4jConfig {
+export function createNeo4jConfig(node: SqlNodeOptions): Neo4jConfig {
     const host = node.host || "127.0.0.1";
     const port = parseNumber(node.port, 7687);
     const encrypted = !!node.useSSL;
@@ -256,7 +256,7 @@ export class Neo4jConnection extends NonAtomicTransactionConnection {
     private driver: Neo4jDriverLike;
 
     constructor(
-        private node: Node,
+        private node: SqlNodeOptions,
         private driverFactory: Neo4jDriverFactory = defaultDriverFactory,
         private authProvider: Neo4jAuthProvider = defaultAuthProvider()
     ) {

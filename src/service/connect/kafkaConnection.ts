@@ -1,4 +1,3 @@
-import { Node } from "@/model/interface/node";
 import {
     Admin,
     GroupDescriptions,
@@ -17,6 +16,7 @@ import {
 import { NoTransactionConnection, queryCallback } from "./connection";
 import { buildTlsOptions } from "./tls";
 import { withTimeout } from "./connectSupport";
+import { KafkaNodeOptions } from "@/model/interface/nodeOptions";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
@@ -76,7 +76,7 @@ export function normalizeKafkaBrokers(node: { brokers?: string; host?: string; p
         });
 }
 
-export function createKafkaConfig(node: Node): KafkaConfig {
+export function createKafkaConfig(node: KafkaNodeOptions): KafkaConfig {
     const config: KafkaConfig = {
         clientId: node.clientId || "dbclient",
         brokers: normalizeKafkaBrokers(node),
@@ -107,7 +107,7 @@ export function createKafkaConfig(node: Node): KafkaConfig {
 export class KafkaConnection extends NoTransactionConnection {
     private kafka: Kafka;
 
-    constructor(private node: Node, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
+    constructor(private node: KafkaNodeOptions, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
         super("Kafka");
         this.kafka = kafkaFactory(createKafkaConfig(node));
     }

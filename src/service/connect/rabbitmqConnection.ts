@@ -1,6 +1,6 @@
 import axios, { AxiosInstance } from "axios";
-import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
+import { RabbitMQNodeOptions } from "@/model/interface/nodeOptions";
 
 interface RabbitMQMessage {
     payload: string;
@@ -50,7 +50,7 @@ function encodeVhost(vhost: string): string {
     return encodeURIComponent(vhost || "/");
 }
 
-export function createRabbitMQAmqpUrl(node: Node): string {
+export function createRabbitMQAmqpUrl(node: RabbitMQNodeOptions): string {
     if (node.connectionUrl) return node.connectionUrl;
     const protocol = node.useSSL ? "amqps" : "amqp";
     const host = node.host || "127.0.0.1";
@@ -61,7 +61,7 @@ export function createRabbitMQAmqpUrl(node: Node): string {
     return `${protocol}://${user}:${password}@${host}:${port}/${vhost}`;
 }
 
-export function createRabbitMQManagementUrl(node: Node): string {
+export function createRabbitMQManagementUrl(node: RabbitMQNodeOptions): string {
     if (node.managementUrl) return trimSlash(node.managementUrl);
     const protocol = node.managementUseSSL ? "https" : "http";
     const host = node.host || "127.0.0.1";
@@ -75,7 +75,7 @@ export class RabbitMQConnection extends NoTransactionConnection {
     private managementClient: AxiosInstance;
 
     constructor(
-        private node: Node,
+        private node: RabbitMQNodeOptions,
         private amqpConnect: AmqpConnect = connectRabbitMQ,
         managementClient?: AxiosInstance
     ) {

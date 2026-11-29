@@ -1,10 +1,10 @@
-import { Node } from "@/model/interface/node";
 import { NoTransactionConnection, queryCallback } from "./connection";
 import Redis, { Cluster } from "ioredis";
 import type { RedisOptions } from "ioredis";
 import { Console } from "../../common/Console";
 import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
+import { RedisNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
  * The part of ioredis this connector uses for arbitrary commands: `call` takes the
@@ -19,7 +19,7 @@ export class RedisConnection extends NoTransactionConnection {
     private readonly cluster: boolean;
     private readonly sentinel: boolean;
 
-    constructor(node: Node) {
+    constructor(node: RedisNodeOptions) {
         super("Redis")
         // a self-signed certificate is the common case, so verification is a choice;
         // with it on, a certificate that does not match caPath is refused

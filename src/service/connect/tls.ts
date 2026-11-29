@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as tls from "tls";
-import { Node } from "@/model/interface/node";
+import { TlsNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
  * What the connection form asked for, without any driver's spelling of it.
@@ -20,7 +20,7 @@ export interface TlsPolicy {
     keyPath?: string;
 }
 
-export function tlsPolicy(node: Node): TlsPolicy {
+export function tlsPolicy(node: TlsNodeOptions): TlsPolicy {
     return {
         enabled: node.useSSL === true,
         verify: node.sslVerify === true,
@@ -44,7 +44,7 @@ export interface TlsOptionOverrides {
  * Unset certificate fields are left out rather than set to null: the drivers treat a
  * missing key and an explicit null the same, and omitting keeps the object printable.
  */
-export function buildTlsOptions(node: Node, overrides: TlsOptionOverrides = {}): tls.ConnectionOptions | undefined {
+export function buildTlsOptions(node: TlsNodeOptions, overrides: TlsOptionOverrides = {}): tls.ConnectionOptions | undefined {
     const policy = tlsPolicy(node);
     if (!(overrides.enabled ?? policy.enabled)) {
         return undefined;
