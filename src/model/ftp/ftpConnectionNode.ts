@@ -151,6 +151,10 @@ export class FTPConnectionNode extends FtpBaseNode {
 
         const folderList: Node[] = []
         const fileList: Node[] = []
+        // the listing parser knows files, folders and links; a character or block device
+        // comes back without a name, and one such line in /dev was enough to throw out of
+        // the whole branch and leave the folder empty
+        list = list.filter(item => item.name)
         if (!this.showHidden) {
             list = list.filter(item => !item.name.startsWith("."))
         }

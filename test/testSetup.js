@@ -169,11 +169,18 @@ require.extensions[".js"] = function transpileJsIfEsm(module, filename) {
 
 require.extensions[".ts"] = function transpileWithEsbuild(module, filename) {
   const source = require("fs").readFileSync(filename, "utf8");
+  // import() is downlevelled to require() here. Left alone it goes through node's ESM
+  // resolver, which refuses the extensionless "./connect/kafkaConnection" that the lazily
+  // loaded connectors use, so a test that expands a Kafka, Mongo or SQL Server connection
+  // died with "Cannot find module" while the bundled extension was fine.
   const { code } = esbuild.transformSync(source, {
     loader: "ts",
-    target: "node18",
+    target: "node14",
     format: "cjs",
     sourcefile: filename,
+    // import() has to become require() here: node resolves the dynamic form as ESM, which
+    // refuses an extensionless "./connect/kafkaConnection"
+    supported: { "dynamic-import": false },
   });
   module._compile(code, filename);
 };
