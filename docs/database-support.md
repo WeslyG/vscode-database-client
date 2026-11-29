@@ -8,9 +8,46 @@
 (подключение, список, чтение, вставка, изменение, чтение обратно, удаление, структура).
 Где «в коде» — реализация есть, живьём в этом прогоне не проверялась.
 
-Версии на стенде: PostgreSQL 16, Cassandra 5.0.9, MongoDB 7 (replica set), Redis 7, KeyDB,
-SQLite 3, Elasticsearch 6.8.23 / 7.17.29 / 8.17.10 / 9.1.4, OpenSearch 1.3.20 / 2.19.3 /
-3.3.2 (плюс кластеры и TLS — см. «Кластеры и TLS»).
+Версии на стенде: PostgreSQL 13.23 / 16.12 / 17.12, MySQL 5.7.44 / 8.0.46 / 8.4.13 / 9.7.4,
+Cassandra 4.1 / 5.0, MongoDB 4.4.30 / 7.0.48 / 8.3.17, Redis 6.2.24 / 7.4.12, Valkey 8.1,
+SQLite 3, DuckDB, ClickHouse 24.8 / 25.3, TDengine 3.3.6, Neo4j 4.4 / 5, Oracle Free 23,
+SQL Server 2022, Kafka 3.7, RabbitMQ 3, MinIO, ZooKeeper 3.9, Elasticsearch 6.8.23 / 7.17.29 /
+8.17.10 / 9.1.4, OpenSearch 1.3.20 / 2.19.3 / 3.3.2 (плюс кластеры и TLS — см. «Кластеры
+и TLS»).
+
+---
+
+## Регресс: что и на чём прогнано
+
+Один и тот же набор шагов на каждом инстансе: подключение, `select`, create / insert /
+select / update / чтение обратно / delete / count / drop, литерал с `;` внутри, SQL самого
+диалекта (`showTables`, `showColumns`, `countSql` — то, что отправляет дерево), и «чужой»
+запрос (`GET /_cat/indices`) — он должен вернуть ошибку, а не уронить хост.
+
+| База | Версии | Чем проверено |
+|---|---|---|
+| MySQL | 5.7.44, 8.0.46, 8.4.13, 9.7.4 | `MysqlConnection` + `MysqlDialect` |
+| PostgreSQL | 13.23, 16.12, 17.12 | `PostgreSqlConnection` + `PostgreSqlDialect` |
+| MongoDB | 4.4.30, 7.0.48, 8.3.17 | `MongoConnection`; replica set — в коде |
+| Cassandra | 4.1, 5.0 | `CassandraConnection` + `CassandraDialect` |
+| ClickHouse | 24.8.14, 25.3.14 | `ClickHouseConnection` + `ClickHouseDialect` |
+| TDengine | 3.3.6.0 | `TDengineConnection` + `TDengineDialect` |
+| Neo4j | 4.4, 5 | `Neo4jConnection` |
+| Oracle Free | 23 | `OracleConnection` + `OracleDialect` |
+| SQL Server | 2022 | `MSSqlConnnection` + `MssqlDIalect` |
+| Redis | 6.2.24, 7.4.12, Valkey 8.1 | `RedisConnection`, строковые/хеш/список/множество/scan/ttl |
+| SQLite, DuckDB | — | `SqliteConnection`, `DuckDBConnection` |
+| Kafka | 3.7 | `KafkaConnection`: темы, отправка, чтение с начала, группы |
+| RabbitMQ | 3 | `RabbitMQConnection`: очереди, обменники, публикация, чтение |
+| S3 / MinIO | 2025-05 | `S3Connection`: бакеты, загрузка/скачивание, папки, копирование, presign |
+| ZooKeeper | 3.9 | `ZooKeeperConnection`: дерево, данные, stat, отсутствующий путь |
+| PostgreSQL TLS | 16.12 | CA, клиентский сертификат, отказ при проверке, обычное соединение |
+| MySQL TLS | 8.0.46 | CA, клиентский сертификат, отказ при проверке |
+| Redis TLS | 7.4.12 | CA, set/get, отказ при проверке |
+
+Не проверялось: KingbaseES, Dameng, Snowflake, Redshift, Doris — их нельзя поднять в
+docker; многоузловой replica set MongoDB и кластеры Cassandra/Redis в этом прогоне не
+пересобирались (кластеры Elasticsearch и OpenSearch — проверены).
 
 ---
 

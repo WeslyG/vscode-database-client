@@ -206,10 +206,16 @@ export class RedisConnection extends NoTransactionConnection {
     connect(callback: (err: Error | null) => void): void {
         Console.log('start connect redis')
         let timeout = true;
+        // ioredis retries with a backoff, so a rejected certificate does not reject ping():
+        // the driver reports it as an error event and keeps trying. Without keeping that
+        // error the user waited five seconds and was told "time out" instead of what was
+        // actually wrong with the certificate.
+        let lastError: Error | null = null;
+        this.client.on("error", (err: Error) => { lastError = err; });
         setTimeout(() => {
             if (timeout) {
                 timeout = false;
-                callback(new Error("Connect to redis server time out."))
+                callback(lastError || new Error("Connect to redis server time out."))
             }
         }, 5000);
         // ioredis 6 dropped the callback form: ping() is a promise now

@@ -176,15 +176,17 @@ export class KafkaConnection extends NoTransactionConnection {
         let completed = false;
         let timer: NodeJS.Timeout;
 
-        const finish = async (resolve: (rows: KafkaMessageRow[]) => void) => {
+        // Disconnecting from inside eachMessage deadlocks: kafkajs waits for the batch to
+        // finish, and the batch is waiting for this call. The caller is answered first and
+        // the consumer is let go in the background.
+        const finish = (resolve: (rows: KafkaMessageRow[]) => void) => {
             if (completed) return;
             completed = true;
             clearTimeout(timer);
-            try {
-                await consumer.disconnect();
-            } finally {
-                resolve(messages);
-            }
+            resolve(messages);
+            consumer.disconnect().catch(() => {
+                // leaving a group that already dropped us is not an error worth reporting
+            });
         };
 
         return new Promise<KafkaMessageRow[]>((resolve, reject) => {
@@ -215,7 +217,7 @@ export class KafkaConnection extends NoTransactionConnection {
                                 value: bufferToText(message.value),
                                 headers: normalizeHeaders(message.headers),
                             });
-                            if (messages.length >= limit) await finish(resolve);
+                            if (messages.length >= limit) finish(resolve);
                         },
                     });
                 } catch (error) {

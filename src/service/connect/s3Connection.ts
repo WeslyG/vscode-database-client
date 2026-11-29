@@ -86,10 +86,18 @@ export interface S3ListResult {
 
 export function normalizeS3Endpoint(node: Node): string | undefined {
     const endpoint = String(node.endpoint || "").trim();
-    if (!endpoint) return undefined;
-    if (/^https?:\/\//i.test(endpoint)) return endpoint.replace(/\/+$/, "");
+    if (endpoint) {
+        if (/^https?:\/\//i.test(endpoint)) return endpoint.replace(/\/+$/, "");
+        const scheme = node.useSSL === false ? "http" : "https";
+        return `${scheme}://${endpoint.replace(/\/+$/, "")}`;
+    }
+    // The form asks for host and port as well as endpoint, and only endpoint was read:
+    // filling in host and port (the obvious fields) silently sent every request to AWS.
+    const host = String(node.host || "").trim();
+    if (!host) return undefined;
     const scheme = node.useSSL === false ? "http" : "https";
-    return `${scheme}://${endpoint.replace(/\/+$/, "")}`;
+    const port = node.port && !/:\d+$/.test(host) ? `:${node.port}` : "";
+    return `${scheme}://${host}${port}`;
 }
 
 export function createS3ClientConfig(node: Node): S3ClientConfig {
