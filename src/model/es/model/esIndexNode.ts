@@ -6,17 +6,7 @@ import { Range, ThemeIcon } from "vscode";
 import { Node } from "../../interface/node";
 import { EsColumnNode, EsProperty } from "./esColumnNode";
 import { EsTemplate } from "./esTemplate";
-
-
-interface EsMapping {
-    properties?: Record<string, EsProperty>;
-    [type: string]: unknown;
-}
-
-interface EsMappings {
-    properties?: Record<string, EsProperty>;
-    [type: string]: unknown;
-}
+import { parseCatIndexLine, parseMappingProperties } from "../esTree";
 
 export class ESIndexNode extends Node {
 
@@ -25,11 +15,11 @@ export class ESIndexNode extends Node {
     public properties!: Record<string, EsProperty>;
     constructor(readonly info: string, readonly parent: Node) {
         super("")
-        const [, , index, , , , docsCount, , storeSize] = info.split(/\s+/)
-        this.label = index
+        const parsed = parseCatIndexLine(info)
+        this.label = parsed?.index || info.trim()
         this.init(parent)
         this.cacheSelf()
-        this.description = `${storeSize} Docs ${docsCount}`
+        this.description = parsed ? `${parsed.storeSize} Docs ${parsed.docsCount}` : ""
         this.command = {
             command: "dbclient.show.esIndex",
             title: "Show ES Index Data",
@@ -39,21 +29,13 @@ export class ESIndexNode extends Node {
 
     async getChildren(): Promise<Node[]> {
 
-        return this.execute<Record<string, { mappings?: EsMappings }>>(`get /${this.label}/_mapping`).then(data => {
-            const mappings = data[this.label]?.mappings
-            if (mappings!=null && Object.keys(mappings).length>0) {
-                // since es7, mappings don't have type.
-                const firstMapping = mappings[Object.keys(mappings)[0]] as EsMapping | undefined;
-                const properties: Record<string, EsProperty> | undefined = mappings.properties || firstMapping?.properties;
-                this.properties = properties!;
-                return Object.keys(properties!).map(name => {
-                    const property = properties![name];
-                    return new EsColumnNode(name, property, this)
-                })
-
+        return this.execute<Record<string, { mappings?: unknown }>>(`get /${this.label}/_mapping`).then(data => {
+            const properties = parseMappingProperties(data[this.label]?.mappings)
+            if (!properties) {
+                return []
             }
-
-            return []
+            this.properties = properties;
+            return Object.keys(properties).map(name => new EsColumnNode(name, properties[name], this))
         })
 
     }
