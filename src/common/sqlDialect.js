@@ -7,7 +7,7 @@
  * `values` argument and drop it.
  */
 
-/** `?` positional placeholders (mysql2, dameng, snowflake, duckdb). */
+/** `?` positional placeholders (mysql2, duckdb). */
 const QUESTION = 'question';
 /** `$1`-style ordinals (node-postgres and its forks). */
 const ORDINAL = 'ordinal';
@@ -18,13 +18,8 @@ const NONE = 'none';
 
 const DIALECTS = {
     MySQL: QUESTION,
-    Doris: QUESTION,
-    DaMeng: QUESTION,
-    Snowflake: QUESTION,
     DuckDB: QUESTION,
     PostgreSQL: ORDINAL,
-    Redshift: ORDINAL,
-    KingbaseES: ORDINAL,
     Oracle: COLON,
 
     SQLite: QUESTION,

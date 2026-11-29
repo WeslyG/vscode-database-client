@@ -94,7 +94,7 @@ export abstract class NonAtomicTransactionConnection extends IConnection {
 
 /**
  * Connectors that speak the transaction as ordinary statements: BEGIN, COMMIT, ROLLBACK.
- * The three subclasses that share this (postgres, kingbase, snowflake) used to spell the
+ * The subclasses that share this (postgres) used to spell the
  * same three lines out on their own.
  */
 export abstract class StatementTransactionConnection extends IConnection {

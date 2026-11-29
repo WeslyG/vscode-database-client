@@ -29,8 +29,6 @@ export class ConnectionNode extends Node implements CopyAble {
             this.label = this.dbPath!;
         } else if (this.dbType == DatabaseType.DUCKDB) {
             this.label = this.dbPath!;
-        } else if (this.dbType == DatabaseType.SNOWFLAKE) {
-            this.label = this.account || this.host;
         }
         this.cacheSelf()
         if (parent.name) {
@@ -45,14 +43,6 @@ export class ConnectionNode extends Node implements CopyAble {
         // https://www.iloveimg.com/zh-cn/resize-image/resize-svg
         if (this.dbType == DatabaseType.PG) {
             this.iconPath = path.join(Constants.RES_PATH, "icon/pg_server.svg");
-        } else if (this.dbType == DatabaseType.REDSHIFT) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/redshift.svg");
-        } else if (this.dbType == DatabaseType.SNOWFLAKE) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/snowflake.svg");
-        } else if (this.dbType == DatabaseType.KINGBASE) {
-            this.iconPath = new vscode.ThemeIcon("database");
-        } else if (this.dbType == DatabaseType.DAMENG) {
-            this.iconPath = new vscode.ThemeIcon("database");
         } else if (this.dbType == DatabaseType.MSSQL) {
             this.iconPath = path.join(Constants.RES_PATH, "icon/mssql_server.png");
         } else if (this.dbType == DatabaseType.SQLITE) {
@@ -61,8 +51,6 @@ export class ConnectionNode extends Node implements CopyAble {
             this.iconPath = path.join(Constants.RES_PATH, "icon/duckdb.svg");
         } else if (this.dbType == DatabaseType.CLICKHOUSE) {
             this.iconPath = path.join(Constants.RES_PATH, "icon/clickhouse.svg");
-        } else if (this.dbType == DatabaseType.DORIS) {
-            this.iconPath = path.join(Constants.RES_PATH, "icon/doris.svg");
         } else if (this.dbType == DatabaseType.TDENGINE) {
             this.iconPath = path.join(Constants.RES_PATH, "icon/tdengine.svg");
         } else if (this.dbType == DatabaseType.ORACLE) {
@@ -109,9 +97,7 @@ export class ConnectionNode extends Node implements CopyAble {
 
         const hasCatalog = this.dbType != DatabaseType.MYSQL
             && this.dbType != DatabaseType.ORACLE
-            && this.dbType != DatabaseType.DAMENG
             && this.dbType != DatabaseType.CLICKHOUSE
-            && this.dbType != DatabaseType.DORIS
             && this.dbType != DatabaseType.TDENGINE
             && this.dbType != DatabaseType.CASSANDRA
             && this.contextValue == ModelType.CONNECTION;
@@ -151,7 +137,7 @@ export class ConnectionNode extends Node implements CopyAble {
         const childMap: Record<string, Node> = {};
         const dbNameList = (await this.getChildren()).filter((databaseNode) => (databaseNode instanceof SchemaNode || databaseNode instanceof CatalogNode)).map((databaseNode) => {
             childMap[databaseNode.uid] = databaseNode
-            return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA)
+            return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA)
                 ? databaseNode.schema
                 : databaseNode.database!;
         });

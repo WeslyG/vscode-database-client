@@ -255,8 +255,18 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     public async getConnectionNodes(): Promise<Node[]> {
         const connetKey = this.connectionKey;
         const connections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
+        const supported = Object.values(DatabaseType) as string[];
         const nodes: Node[] = Object.keys(connections)
-            .map(key => this.getNode(connections[key], key, connetKey));
+            .map(key => this.getNode(connections[key], key, connetKey))
+            // a connection saved by a build that shipped a type this one no longer has
+            // would be opened with the MySQL fallback against whatever host it points at
+            .filter((node) => {
+                if (node.dbType && supported.includes(node.dbType)) {
+                    return true;
+                }
+                Console.log(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
+                return false;
+            });
         // the memento holds no credentials any more: they come back from the keychain
         await Promise.all(nodes.map(async (node) => {
             const secret = await SecretStore.load(node.key);
@@ -329,7 +339,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             }
 
             let schemaList: Node[];
-            if (cNode.dbType == DatabaseType.MSSQL || cNode.dbType == DatabaseType.PG || cNode.dbType == DatabaseType.KINGBASE) {
+            if (cNode.dbType == DatabaseType.MSSQL || cNode.dbType == DatabaseType.PG) {
                 const tempList = DatabaseCache.getSchemaListOfConnection(cNode.uid);
                 schemaList = [];
                 for (const catalogNode of tempList) {
@@ -343,7 +353,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             for (const schemaNode of schemaList) {
                 if (schemaNode instanceof UserGroup || schemaNode instanceof CatalogNode) { continue }
                 let uid = `${cNode.label}#${schemaNode.schema}`
-                if (cNode.dbType == DatabaseType.PG || cNode.dbType == DatabaseType.MSSQL || cNode.dbType == DatabaseType.KINGBASE) {
+                if (cNode.dbType == DatabaseType.PG || cNode.dbType == DatabaseType.MSSQL) {
                     uid = `${cNode.label}#${schemaNode.database}#${schemaNode.schema}`
                 }
                 dbIdList.push(uid)

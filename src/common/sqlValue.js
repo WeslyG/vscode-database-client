@@ -105,7 +105,6 @@ export function escapeStringBody(text, databaseType) {
  */
 export function usesBackslashEscapes(databaseType) {
     return databaseType === 'MySQL'
-        || databaseType === 'Doris'
         || databaseType === 'TDengine'
         || databaseType === 'ClickHouse';
 }

@@ -45,9 +45,8 @@ select / update / чтение обратно / delete / count / drop, лите�
 | MySQL TLS | 8.0.46 | CA, клиентский сертификат, отказ при проверке |
 | Redis TLS | 7.4.12 | CA, set/get, отказ при проверке |
 
-Не проверялось: KingbaseES, Dameng, Snowflake, Redshift, Doris — их нельзя поднять в
-docker; многоузловой replica set MongoDB и кластеры Cassandra/Redis в этом прогоне не
-пересобирались (кластеры Elasticsearch и OpenSearch — проверены).
+Не проверялось: многоузловой replica set MongoDB и кластеры Cassandra/Redis в этом прогоне
+не пересобирались (кластеры Elasticsearch и OpenSearch — проверены).
 
 ---
 

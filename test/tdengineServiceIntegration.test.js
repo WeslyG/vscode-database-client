@@ -30,15 +30,10 @@ mockModule("src/service/import/importService.ts", { ImportService: MockImportSer
 mockModule("src/service/import/mysqlImportService.ts", { MysqlImportService: EmptyDisposableProvider });
 mockModule("src/service/import/postgresqlImortService.ts", { PostgresqlImortService: EmptyDisposableProvider });
 mockModule("src/service/import/sqlServerImportService.ts", { SqlServerImportService: EmptyDisposableProvider });
-mockModule("src/service/import/kingbaseImportService.ts", { KingbaseImportService: EmptyDisposableProvider });
-mockModule("src/service/import/damengImportService.ts", { DamengImportService: EmptyDisposableProvider });
-mockModule("src/service/dump/kingbaseDumpService.ts", { KingbaseDumpService: EmptyDisposableProvider });
-mockModule("src/service/dump/damengDumpService.ts", { DamengDumpService: EmptyDisposableProvider });
 mockModule("src/service/page/postgreSqlPageService.ts", { PostgreSqlPageService: MockPostgreSqlPageService });
 mockModule("src/service/page/mysqlPageSerivce.ts", { MysqlPageSerivce: EmptyDisposableProvider });
 mockModule("src/service/page/esPageService.ts", { EsPageService: EmptyDisposableProvider });
 mockModule("src/service/page/mongoPageService.ts", { MongoPageService: EmptyDisposableProvider });
-mockModule("src/service/page/damengPageService.ts", { DamengPageService: EmptyDisposableProvider });
 mockModule("src/service/common/historyRecorder.ts", { HistoryRecorder: EmptyDisposableProvider });
 mockModule("src/service/common/databaseCache.ts", { DatabaseCache: { initCache() {}, storeElementState() {} } });
 mockModule("src/common/filesManager.ts", { FileManager: { init() {} } });

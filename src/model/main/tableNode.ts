@@ -88,7 +88,7 @@ export class TableNode extends Node implements CopyAble {
 
     public async showSource(open = true): Promise<string | null> {
         let sql: string;
-        if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.SQLITE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE) {
+        if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.SQLITE || this.dbType == DatabaseType.TDENGINE) {
             const sourceResule = await this.execute<Record<string, unknown>[]>(this.dialect!.showTableSource(this.schema, this.table))
             const sourceRow: Record<string, unknown> = sourceResule[0] || {};
             const sourceKey = Object.keys(sourceRow).find((key) => /create.*table/i.test(key));

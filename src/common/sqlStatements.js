@@ -27,16 +27,11 @@ const DIALECTS = {
 export function dialectOf(databaseType) {
     switch (databaseType) {
         case "MySQL":
-        case "Doris":
-        case "DaMeng":
         case "TDengine":
             return DIALECTS.mysql;
         case "ClickHouse":
             return DIALECTS.clickhouse;
         case "PostgreSQL":
-        case "Redshift":
-        case "KingbaseES":
-        case "Snowflake":
             return DIALECTS.postgres;
         case "Oracle":
             return DIALECTS.oracle;

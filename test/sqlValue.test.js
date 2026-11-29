@@ -67,7 +67,6 @@ assert.ok(
 // 4. Backslashes: escaped on the MySQL family, left alone on standard SQL.
 // ---------------------------------------------------------------------------
 assert.strictEqual(usesBackslashEscapes("MySQL"), true);
-assert.strictEqual(usesBackslashEscapes("Doris"), true);
 assert.strictEqual(usesBackslashEscapes("PostgreSQL"), false);
 assert.strictEqual(usesBackslashEscapes("SqlServer"), false);
 {
@@ -116,7 +115,6 @@ assert.strictEqual(placeholder("SQLite", 0), "?");
 
 assert.strictEqual(supportsBindParameters("MySQL"), true);
 assert.strictEqual(supportsBindParameters("PostgreSQL"), true);
-assert.strictEqual(supportsBindParameters("Redshift"), true);
 assert.strictEqual(supportsBindParameters("DuckDB"), true);
 // node:sqlite binds ? like mysql does
 assert.strictEqual(supportsBindParameters("SQLite"), true);

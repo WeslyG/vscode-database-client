@@ -21,29 +21,11 @@ export const dbLogoMap = {
     bg: "#e8f0ff",
     color: "#2563eb",
   },
-  Redshift: {
-    icon: require("@/../resources/icon/redshift.svg"),
-    text: "RS",
-    bg: "#f5edff",
-    color: "#6d28d9",
-  },
-  Snowflake: {
-    icon: require("@/../resources/icon/snowflake.svg"),
-    text: "SF",
-    bg: "#e0f7ff",
-    color: "#0284c7",
-  },
   ClickHouse: {
     icon: require("@/../resources/icon/clickhouse.svg"),
     text: "CH",
     bg: "#fef9c3",
     color: "#ca8a04",
-  },
-  Doris: {
-    icon: require("@/../resources/icon/doris.svg"),
-    text: "DO",
-    bg: "#ecfdf5",
-    color: "#0f766e",
   },
   TDengine: {
     icon: require("@/../resources/icon/tdengine.svg"),
@@ -62,18 +44,6 @@ export const dbLogoMap = {
     text: "DK",
     bg: "#fff7ed",
     color: "#f59e0b",
-  },
-  KingbaseES: {
-    icon: require("@/../resources/icon/kingbase.svg"),
-    text: "KB",
-    bg: "#ecfeff",
-    color: "#0891b2",
-  },
-  Dameng: {
-    icon: require("@/../resources/icon/dameng.svg"),
-    text: "DM",
-    bg: "#f0fdf4",
-    color: "#15803d",
   },
   Oracle: {
     icon: require("@/../resources/icon/oracle.svg"),
@@ -158,11 +128,11 @@ export const dbLogoMap = {
 export const databaseGroups = [
   {
     title: 'SQL',
-    items: ['MySQL', 'PostgreSQL', 'SqlServer', 'Oracle', 'SQLite', 'KingbaseES', 'Dameng'],
+    items: ['MySQL', 'PostgreSQL', 'SqlServer', 'Oracle', 'SQLite'],
   },
   {
     title: 'Analytics / OLAP',
-    items: ['ClickHouse', 'Doris', 'TDengine', 'Snowflake', 'Redshift', 'DuckDB'],
+    items: ['ClickHouse', 'TDengine', 'DuckDB'],
   },
   {
     title: 'NoSQL',

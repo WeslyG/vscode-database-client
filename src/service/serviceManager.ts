@@ -20,32 +20,22 @@ import { MongoDialect } from "./dialect/mongoDialect";
 import { MssqlDIalect } from "./dialect/mssqlDIalect";
 import { MysqlDialect } from "./dialect/mysqlDialect";
 import { OracleDialect } from "./dialect/oracleDialect";
-import { KingbaseDialect } from "./dialect/kingbaseDialect";
-import { DamengDialect } from "./dialect/damengDialect";
 import { ClickHouseDialect } from "./dialect/clickHouseDialect";
-import { DorisDialect } from "./dialect/dorisDialect";
 import { TDengineDialect } from "./dialect/tdengineDialect";
 import { CassandraDialect } from "./dialect/cassandraDialect";
 import { DuckDBDialect } from "./dialect/duckdbDialect";
 import { PostgreSqlDialect } from "./dialect/postgreSqlDialect";
-import { RedshiftDialect } from "./dialect/redshiftDialect";
-import { SnowflakeDialect } from "./dialect/snowflakeDialect";
 import { SqlDialect } from "./dialect/sqlDialect";
 import { DumpService } from "./dump/dumpService";
-import { KingbaseDumpService } from "./dump/kingbaseDumpService";
-import { DamengDumpService } from "./dump/damengDumpService";
 import { ImportService } from "./import/importService";
 import { MysqlImportService } from "./import/mysqlImportService";
 import { PostgresqlImortService } from "./import/postgresqlImortService";
 import { SqlServerImportService } from "./import/sqlServerImportService";
-import { KingbaseImportService } from "./import/kingbaseImportService";
-import { DamengImportService } from "./import/damengImportService";
 import { MockRunner } from "./mock/mockRunner";
 import { EsPageService } from "./page/esPageService";
 import { MssqlPageService } from "./page/mssqlPageService";
 import { MysqlPageSerivce } from "./page/mysqlPageSerivce";
 import { OraclePageService } from "./page/oraclePageService";
-import { DamengPageService } from "./page/damengPageService";
 import { PageService } from "./page/pageService";
 import { PostgreSqlPageService } from "./page/postgreSqlPageService";
 import { CassandraPageService } from "./page/cassandraPageService";
@@ -126,14 +116,8 @@ export class ServiceManager {
         switch (dbType) {
             case DatabaseType.MYSQL:
                 return new MysqlDumpService()
-            case DatabaseType.DORIS:
-                return new MysqlDumpService()
             case DatabaseType.TDENGINE:
                 return new DumpService()
-            case DatabaseType.KINGBASE:
-                return new KingbaseDumpService()
-            case DatabaseType.DAMENG:
-                return new DamengDumpService()
         }
         return new DumpService()
     }
@@ -141,22 +125,12 @@ export class ServiceManager {
     public static getImportService(dbType?: DatabaseType) {
         if (!dbType) dbType = DatabaseType.MYSQL
         switch (dbType) {
-            case DatabaseType.DORIS:
-                return new MysqlImportService();
             case DatabaseType.TDENGINE:
                 return new GenericImportService();
             case DatabaseType.MSSQL:
                 return new SqlServerImportService()
             case DatabaseType.PG:
                 return new PostgresqlImortService();
-            case DatabaseType.REDSHIFT:
-                return new PostgresqlImortService();
-            case DatabaseType.SNOWFLAKE:
-                return new PostgresqlImortService();
-            case DatabaseType.KINGBASE:
-                return new KingbaseImportService();
-            case DatabaseType.DAMENG:
-                return new DamengImportService();
         }
         return new MysqlImportService()
     }
@@ -170,8 +144,6 @@ export class ServiceManager {
                 return new SqliTeDialect()
             case DatabaseType.CLICKHOUSE:
                 return new ClickHouseDialect();
-            case DatabaseType.DORIS:
-                return new DorisDialect();
             case DatabaseType.TDENGINE:
                 return new TDengineDialect();
             case DatabaseType.CASSANDRA:
@@ -180,14 +152,6 @@ export class ServiceManager {
                 return new DuckDBDialect();
             case DatabaseType.PG:
                 return new PostgreSqlDialect();
-            case DatabaseType.REDSHIFT:
-                return new RedshiftDialect();
-            case DatabaseType.SNOWFLAKE:
-                return new SnowflakeDialect();
-            case DatabaseType.KINGBASE:
-                return new KingbaseDialect();
-            case DatabaseType.DAMENG:
-                return new DamengDialect();
             case DatabaseType.ORACLE:
                 return new OracleDialect();
             case DatabaseType.ES:
@@ -205,24 +169,14 @@ export class ServiceManager {
                 return new MssqlPageService();
             case DatabaseType.PG:
                 return new PostgreSqlPageService();
-            case DatabaseType.REDSHIFT:
-                return new PostgreSqlPageService();
-            case DatabaseType.SNOWFLAKE:
-                return new PostgreSqlPageService();
             case DatabaseType.CLICKHOUSE:
                 return new PostgreSqlPageService();
-            case DatabaseType.DORIS:
-                return new MysqlPageSerivce();
             case DatabaseType.TDENGINE:
                 return new PostgreSqlPageService();
             case DatabaseType.CASSANDRA:
                 return new CassandraPageService();
             case DatabaseType.DUCKDB:
                 return new PostgreSqlPageService();
-            case DatabaseType.KINGBASE:
-                return new PostgreSqlPageService();
-            case DatabaseType.DAMENG:
-                return new DamengPageService();
             case DatabaseType.ORACLE:
                 return new OraclePageService();
             case DatabaseType.MONGO_DB:

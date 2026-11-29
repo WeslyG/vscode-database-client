@@ -75,9 +75,9 @@ function requireTsDialect() {
     return requireTs("src/common/sqlDialect.js");
 }
 const expected = {
-    MySQL: "question", Doris: "question", DaMeng: "question", Snowflake: "question", DuckDB: "question",
+    MySQL: "question", DuckDB: "question",
     SQLite: "question", Cassandra: "question",
-    PostgreSQL: "ordinal", Redshift: "ordinal", KingbaseES: "ordinal",
+    PostgreSQL: "ordinal",
     Oracle: "colon",
     TDengine: "none", ClickHouse: "none", SqlServer: "none", ElasticSearch: "none", MongoDB: "none",
 };

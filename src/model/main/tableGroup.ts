@@ -23,14 +23,14 @@ export class TableGroup extends Node {
         super(vscode.l10n.t("Table"));
         this.init(parent);
 
-        if (parent.dbType == DatabaseType.MYSQL || parent.dbType == DatabaseType.ORACLE || parent.dbType == DatabaseType.DAMENG || parent.dbType == DatabaseType.CLICKHOUSE || parent.dbType == DatabaseType.DORIS || parent.dbType == DatabaseType.TDENGINE || parent.dbType == DatabaseType.CASSANDRA) {
+        if (parent.dbType == DatabaseType.MYSQL || parent.dbType == DatabaseType.ORACLE || parent.dbType == DatabaseType.CLICKHOUSE || parent.dbType == DatabaseType.TDENGINE || parent.dbType == DatabaseType.CASSANDRA) {
             this.stateKey = this.key + '-default-' + this.parent.label + '-TableFilterKeyword'
             const pinedTablesMap = parent.pinedTablesMap as Record<string, string[]> | undefined;
             if (pinedTablesMap != null && pinedTablesMap['default-' + this.parent.label] != null) {
                 // schemeNode
                 this.pinedTables = pinedTablesMap['default-' + this.parent.label];
             }
-        } else if(parent.dbType == DatabaseType.MSSQL || parent.dbType == DatabaseType.PG || parent.dbType == DatabaseType.REDSHIFT || parent.dbType == DatabaseType.SNOWFLAKE || parent.dbType == DatabaseType.KINGBASE) {
+        } else if(parent.dbType == DatabaseType.MSSQL || parent.dbType == DatabaseType.PG) {
             // this.parent.parent is catalog
             // this.parent is schema
             this.stateKey = this.key + '-' + this.parent.parent!.label + '-' + this.parent.label + '-TableFilterKeyword'
@@ -52,7 +52,7 @@ export class TableGroup extends Node {
             const connectionKey = this.connectionKey;
             const key = this.key
             const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
-            if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.DAMENG || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.DORIS || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
+            if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
                 Console.log(this.pinedTables)
                 if (this.pinedTables != null) {
                     // schemeNode
@@ -61,7 +61,7 @@ export class TableGroup extends Node {
                     pinedTablesMap['default-' + this.parent.label] = this.pinedTables;
                 }
                 connections[key] = await Node.serializeConnection(this.parent.parent!) as unknown as Node;
-            } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG || this.parent.dbType == DatabaseType.REDSHIFT || this.parent.dbType == DatabaseType.SNOWFLAKE || this.parent.dbType == DatabaseType.KINGBASE) {
+            } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG) {
                 if (this.pinedTables != null) {
                     // schemeNode
                     const connectionNode = this.parent.parent!.parent!;

@@ -150,7 +150,6 @@
     <Kafka v-else-if="connectionOption.dbType == 'Kafka'" :connectionOption="connectionOption" />
     <RabbitMQ v-else-if="connectionOption.dbType == 'RabbitMQ'" :connectionOption="connectionOption" />
     <S3 v-else-if="connectionOption.dbType == 'S3'" :connectionOption="connectionOption" />
-    <Snowflake v-else-if="connectionOption.dbType == 'Snowflake'" :connectionOption="connectionOption" />
     <DuckDB
       v-else-if="connectionOption.dbType == 'DuckDB'"
       :connectionOption="connectionOption"
@@ -283,14 +282,10 @@
         v-if="
           [
             'MySQL',
-            'Doris',
             'TDengine',
             'Cassandra',
             'PostgreSQL',
-            'Redshift',
-            'Snowflake',
             'ClickHouse',
-            'KingbaseES',
             'MongoDB',
             'Redis',
             'Kafka',
@@ -333,7 +328,7 @@
       :connectionOption="connectionOption"
       v-if="
         connectionOption.useSSL &&
-        ['MySQL', 'Doris', 'TDengine', 'Cassandra', 'PostgreSQL', 'Redshift', 'ClickHouse', 'KingbaseES', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka', 'RabbitMQ', 'Neo4j'].includes(connectionOption.dbType)
+        ['MySQL', 'TDengine', 'Cassandra', 'PostgreSQL', 'ClickHouse', 'MongoDB', 'Redis', 'ElasticSearch', 'Kafka', 'RabbitMQ', 'Neo4j'].includes(connectionOption.dbType)
       "
     />
     <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && connectionOption.dbType != 'SSH'" />
@@ -377,7 +372,6 @@ import Kafka from "./component/Kafka.vue";
 import DuckDB from "./component/DuckDB.vue";
 import RabbitMQ from "./component/RabbitMQ.vue";
 import S3 from "./component/S3.vue";
-import Snowflake from "./component/Snowflake.vue";
 import SQLite from "./component/SQLite.vue";
 import SQLServer from "./component/SQLServer.vue";
 import SSH from "./component/SSH.vue";
@@ -391,7 +385,7 @@ let vscodeEvent;
 vscodeEvent = getVscodeEvent();
 export default {
   name: "Connect",
-  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, Snowflake, SQLite, SQLServer, SSH, SSL, FTP },
+  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, SQLite, SQLServer, SSH, SSL, FTP },
   data() {
     return {
       connectionOption: {

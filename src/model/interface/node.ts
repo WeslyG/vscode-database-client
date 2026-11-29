@@ -148,14 +148,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public replicaSet?: string;
 
     /**
-     * snowflake only
-     */
-    public account?: string;
-    public warehouse?: string;
-    public role?: string;
-    public authenticator?: string;
-
-    /**
      * encoding, ftp only
      */
     public encoding!: string;
@@ -216,10 +208,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.forcePathStyle = source.forcePathStyle
         this.zookeeperAuthScheme = source.zookeeperAuthScheme
         this.localDataCenter = source.localDataCenter
-        this.account = source.account
-        this.warehouse = source.warehouse
-        this.role = source.role
-        this.authenticator = source.authenticator
         this.encoding = source.encoding
         this.showHidden = source.showHidden
         this.tags = source.tags ? [...source.tags] : undefined
@@ -399,10 +387,6 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public getConnectId(opt?: SwitchOpt): string {
 
         let uid = (this.usingSSH && this.ssh) ? `${this.ssh.host}@${this.ssh.port}` : `${this.host}@${this.instanceName ? this.instanceName : this.port}`;
-        if (this.dbType == DatabaseType.SNOWFLAKE) {
-            uid = `${this.account || this.host}@${this.port || 443}`;
-        }
-
         uid = `${this.key}@@${uid}`
 
         const database = this.database;

@@ -14,15 +14,11 @@ import { EsConnection } from "./connect/esConnection";
 import { MysqlConnection } from "./connect/mysqlConnection";
 import { OracleConnection } from "./connect/oracleConnection";
 import { PostgreSqlConnection } from "./connect/postgreSqlConnection";
-import { RedshiftConnection } from "./connect/redshiftConnection";
-import { SnowflakeConnection } from "./connect/snowflakeConnection";
 import { RedisConnection } from "./connect/redisConnection";
 import { FTPConnection } from "./connect/ftpConnection";
 import { SqliteConnection } from "./connect/sqliteConnection";
 import { Console } from "@/common/Console";
-import { KingbaseConnection } from "./connect/kingbaseConnection";
 import { ClickHouseConnection } from "./connect/clickHouseConnection";
-import { DorisConnection } from "./connect/dorisConnection";
 import { TDengineConnection } from "./connect/tdengineConnection";
 import { DuckDBConnection } from "./connect/duckdbConnection";
 import { RabbitMQConnection } from "./connect/rabbitmqConnection";
@@ -172,24 +168,12 @@ export class ConnectionManager {
             }
             case DatabaseType.PG:
                 return new PostgreSqlConnection(opt)
-            case DatabaseType.REDSHIFT:
-                return new RedshiftConnection(opt)
-            case DatabaseType.SNOWFLAKE:
-                return new SnowflakeConnection(opt)
-            case DatabaseType.KINGBASE:
-                return new KingbaseConnection(opt)
-            case DatabaseType.DAMENG: {
-                const { DamengConnection } = await import("./connect/damengConnection");
-                return new DamengConnection(opt)
-            }
             case DatabaseType.ORACLE:
                 return new OracleConnection(opt);
             case DatabaseType.SQLITE:
                 return new SqliteConnection(opt);
             case DatabaseType.CLICKHOUSE:
                 return new ClickHouseConnection(opt);
-            case DatabaseType.DORIS:
-                return new DorisConnection(opt);
             case DatabaseType.TDENGINE:
                 return new TDengineConnection(opt);
             case DatabaseType.DUCKDB:
