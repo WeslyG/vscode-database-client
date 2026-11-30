@@ -134,10 +134,15 @@ export class ConnectionManager {
      */
     private static async open(connectionNode: Node, key: string, getRequest: GetRequest, forced: boolean): Promise<IConnection> {
         let lastAttempt = 0;
+        // a connection that is red stays red while something retries it in the background:
+        // only the user asking again may clear it
+        const wasOffline = AvailabilityRegistry.get(key).state === "offline";
         try {
             const { value } = await withRetries(
                 (attempt) => {
-                    AvailabilityRegistry.markConnecting(key, attempt);
+                    if (forced || !wasOffline) {
+                        AvailabilityRegistry.markConnecting(key, attempt);
+                    }
                     return AttemptLimiter.run(() => this.connectOnce(connectionNode, key, getRequest, attempt, forced), forced);
                 },
                 {
@@ -148,7 +153,11 @@ export class ConnectionManager {
                     },
                 },
             );
-            AvailabilityRegistry.markOnline(key);
+            // only the user clears the red: a background call that quietly found the socket
+            // alive again must not make a dead connection look healthy on its own
+            if (forced || !wasOffline) {
+                AvailabilityRegistry.markOnline(key);
+            }
             return value;
         } catch (error) {
             Console.log(`connect ${key} failed: ${messageOf(error)}`);

@@ -183,6 +183,15 @@ assert.match(ftpClient, /AvailabilityRegistry\.markOffline\(connectKey/, "a dead
 assert.match(ftpClient, /the row keeps saying so until the user opens it again/,
     "a fresh login does not clear the red on its own");
 
+// --- a background call cannot clear the red, only the user can
+const manager = fs.readFileSync(path.join(__dirname, "..", "src", "service", "connectionManager.ts"), "utf8");
+assert.match(manager, /const wasOffline = AvailabilityRegistry\.get\(key\)\.state === "offline"/,
+    "the manager remembers that the connection was red");
+assert.match(manager, /if \(forced \|\| !wasOffline\) \{\s*AvailabilityRegistry\.markOnline\(key\)/,
+    "a background success leaves the red in place");
+assert.match(manager, /if \(forced \|\| !wasOffline\) \{\s*AvailabilityRegistry\.markConnecting\(key, attempt\)/,
+    "and does not repaint it as connecting either");
+
 // --- the manager uses all of it, and a background call never retries
     const source = fs.readFileSync(path.join(__dirname, "..", "src", "service", "connectionManager.ts"), "utf8");
     assert.ok(/pending\.get\(key\)/.test(source), "one attempt per connection is shared");
