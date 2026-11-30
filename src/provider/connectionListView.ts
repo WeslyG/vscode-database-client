@@ -257,7 +257,9 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             uid,
             label: ConnectionListView.labelOf(node),
             description: this.describe(node),
-            tooltip: typeof node.tooltip === "string" ? node.tooltip : undefined,
+            // a share row deep in the tree is clipped by the indentation long before its name
+            // ends, so it says where it is when the pointer rests on it
+            tooltip: typeof node.tooltip === "string" ? node.tooltip : this.pathOf(node),
             contextValue: node.contextValue,
             icon,
             iconSrc,
@@ -331,12 +333,24 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         return node.command?.command;
     }
 
+    /** Where a share item sits, in its own spelling; database nodes have no such path. */
+    private pathOf(node: Node): string | undefined {
+        if (isConnectionContext(node.contextValue)) {
+            return undefined;
+        }
+        const path = (node as unknown as { folderPath?: unknown }).folderPath;
+        return typeof path === "string" && path ? path : undefined;
+    }
+
     private describe(node: Node): string | undefined {
         const label = ConnectionListView.labelOf(node);
         const dbPath = (node as unknown as { dbPath?: string }).dbPath;
         // a host may already carry its port (Elasticsearch, S3), and those connections
         // have no port of their own: appending it printed "127.0.0.1:59200:null"
-        const endpoint = dbPath || (node.host ? (node.port ? `${node.host}:${node.port}` : node.host) : "");
+        // every row of a share belongs to the same connection, and repeating its address on
+        // each one takes the width a deep row needs for its own name
+        const inShare = this.pathOf(node) !== undefined;
+        const endpoint = inShare ? "" : (dbPath || (node.host ? (node.port ? `${node.host}:${node.port}` : node.host) : ""));
         const extra = (node.description || "").trim();
         const parts = [endpoint && endpoint !== label ? endpoint : "", extra].filter(Boolean);
         return parts.length ? parts.join(" · ") : undefined;

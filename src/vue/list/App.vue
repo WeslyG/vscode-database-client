@@ -54,6 +54,7 @@
             'row--offline': row.offline,
           }"
           :style="{ paddingLeft: 4 + row.depth * 12 + 'px' }"
+          :title="row.tooltip || ''"
           @click="onRowClick(row, $event)"
           @dblclick="onRowDoubleClick(row)"
           @contextmenu.prevent.stop="openMenu(row, $event)"

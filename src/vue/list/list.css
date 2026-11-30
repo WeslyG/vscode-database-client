@@ -198,7 +198,10 @@ body {
 }
 
 .row__label {
-    flex: 0 0 auto;
+    /* shrink and ellipsize instead of running under the panel edge: a deep row has little
+       room left, and half a name with an ellipsis beats a name cut off mid-letter */
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -208,7 +211,7 @@ body {
 }
 
 .row__description {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     margin-left: 6px;
     opacity: 0.6;
     overflow: hidden;
