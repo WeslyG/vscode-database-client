@@ -17,6 +17,7 @@ import { NoTransactionConnection, queryCallback } from "./connection";
 import { buildTlsOptions } from "./tls";
 import { withTimeout } from "./connectSupport";
 import { KafkaNodeOptions } from "@/model/interface/nodeOptions";
+import { silenceKafkaTimeoutWarning } from "./kafkaWarnings";
 
 export type KafkaReadStartMode = "beginning" | "latest" | "offset";
 
@@ -76,13 +77,27 @@ export function normalizeKafkaBrokers(node: { brokers?: string; host?: string; p
         });
 }
 
+/**
+ * A timeout is a number of milliseconds, and kafkajs turns it into timer delays: a negative or
+ * zero value from the form would ask for a negative delay, which node silently clamps to 1 ms
+ * and the client then reads as "already expired". The form is the only source of these numbers,
+ * so they are clamped here once.
+ */
+function timeoutOf(value: unknown, fallback: number): number {
+    const parsed = parseInt(String(value === undefined || value === null || value === "" ? fallback : value), 10);
+    if (!Number.isFinite(parsed) || parsed < 1000) {
+        return fallback;
+    }
+    return parsed;
+}
+
 export function createKafkaConfig(node: KafkaNodeOptions): KafkaConfig {
     const config: KafkaConfig = {
         clientId: node.clientId || "dbclient",
         brokers: normalizeKafkaBrokers(node),
         logLevel: logLevel.ERROR,
-        connectionTimeout: parseInt(String(node.connectTimeout || 5000)),
-        requestTimeout: parseInt(String(node.requestTimeout || 30000)),
+        connectionTimeout: timeoutOf(node.connectTimeout, 5000),
+        requestTimeout: timeoutOf(node.requestTimeout, 30000),
     };
 
     if (node.useSSL) {
@@ -109,6 +124,9 @@ export class KafkaConnection extends NoTransactionConnection {
 
     constructor(private node: KafkaNodeOptions, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
         super("Kafka");
+        // kafkajs raises TimeoutNegativeWarning about its own clamped safety timer; see the
+        // comment in kafkaWarnings.ts for why it is noise and why it is dropped
+        silenceKafkaTimeoutWarning();
         this.kafka = kafkaFactory(createKafkaConfig(node));
     }
 

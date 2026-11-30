@@ -21,6 +21,16 @@ assert.deepStrictEqual(
   ["127.0.0.1:19092"]
 );
 
+// a timeout from the form becomes a timer delay inside kafkajs, so it is never negative
+const zeroTimeout = createKafkaConfig({ host: "kafka-z", port: 9092, connectTimeout: -1, requestTimeout: 0 });
+assert.strictEqual(zeroTimeout.connectionTimeout, 5000, "a negative connect timeout falls back to the default");
+assert.strictEqual(zeroTimeout.requestTimeout, 30000, "a zero request timeout falls back to the default");
+const junkTimeout = createKafkaConfig({ host: "kafka-j", port: 9092, connectTimeout: "soon", requestTimeout: "12000" });
+assert.strictEqual(junkTimeout.connectionTimeout, 5000, "a timeout that is not a number falls back");
+assert.strictEqual(junkTimeout.requestTimeout, 12000, "a timeout from the form is used as it is");
+const tightTimeout = createKafkaConfig({ host: "kafka-t", port: 9092, connectTimeout: 1500, requestTimeout: 2000 });
+assert.strictEqual(tightTimeout.connectionTimeout, 1500, "a short but sane timeout is kept");
+
 const plain = createKafkaConfig({
   brokers: "kafka-a:9092,kafka-b:9092",
   clientId: "dbclient-ui",
