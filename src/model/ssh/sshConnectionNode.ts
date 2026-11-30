@@ -34,7 +34,11 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     }
 
     protected labelOf(): string {
-        return `${this.sshConfig.username}@${this.sshConfig.host}`;
+        // the constructor parameter property is assigned after super(), and the label is
+        // built during it, so this reads the fields the node copied from the saved record
+        const user = this.user || this.sshConfig?.username;
+        const host = this.host || this.sshConfig?.host;
+        return `${user}@${host}`;
     }
 
     public openTerminal(): void {
