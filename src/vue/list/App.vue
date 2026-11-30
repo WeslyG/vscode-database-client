@@ -147,7 +147,7 @@ export default {
       const flat = [];
       const walk = (nodes, depth) => {
         for (const node of nodes) {
-          flat.push({ ...node, depth });
+          flat.push({ ...node, depth, busy: !!this.loading[node.uid] });
           if (node.collapsible && this.expanded[node.uid] && node.children) {
             walk(node.children, depth + 1);
           }
@@ -235,9 +235,12 @@ export default {
         }
         case "children": {
           const node = this.findNode(message.uid);
+          const answersOurExpand = !!this.loading[message.uid];
           if (node) {
             node.children = message.rows || [];
-            this.expanded[message.uid] = true;
+            if (answersOurExpand) {
+              this.expanded[message.uid] = true;
+            }
           }
           delete this.loading[message.uid];
           return;
@@ -321,13 +324,17 @@ export default {
       // a single click already does the useful thing; a double click must not repeat it
     },
     toggle(row) {
-      if (this.expanded[row.uid]) {
+      if (this.isExpanded(row)) {
         this.expanded[row.uid] = false;
+        // a listing already on its way must not reopen what was just closed
+        delete this.loading[row.uid];
         this.post({ type: "collapse", uid: row.uid });
         return;
       }
+      // the arrow turns now: waiting for the listing made a slow share look like a dead click,
+      // and a branch that never answered never turned at all
+      this.expanded[row.uid] = true;
       if (row.children) {
-        this.expanded[row.uid] = true;
         return;
       }
       this.loading[row.uid] = true;
