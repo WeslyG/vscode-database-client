@@ -3,7 +3,7 @@ import { Console } from "@/common/Console"
 import { DatabaseType, ModelType, isConnectionContext } from "@/common/constants"
 import { getKey, GlobalState } from "@/common/state"
 import { Util } from "@/common/util"
-import type { DbTreeDataProvider } from "@/provider/treeDataProvider"
+import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { ConnectionManager } from "@/service/connectionManager"
 import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
@@ -342,11 +342,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             await GlobalState.update(connectionKey, connections);
 
             if (command.refresh !== false) {
-                // required here, not at the top: the provider builds the tree nodes, and
-                // importing it from this module closed a cycle that left Node undefined
-                // for the first file tree class that loaded
-                const provider = require("@/provider/treeDataProvider") as typeof import("@/provider/treeDataProvider");
-                provider.DbTreeDataProvider.refresh();
+                DbTreeDataProvider.refresh();
             }
         } catch (error) {
             Console.log(error)
