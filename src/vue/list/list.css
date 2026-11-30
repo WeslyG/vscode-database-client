@@ -256,8 +256,18 @@ body {
     opacity: 0.9;
 }
 
+.row--offline {
+    background: color-mix(in srgb, var(--vscode-errorForeground, #f14c4c) 12%, transparent);
+    box-shadow: inset 2px 0 0 var(--vscode-errorForeground, #f14c4c);
+}
+
 .row--offline .row__label {
     color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.row--offline .row__description {
+    color: var(--vscode-errorForeground, #f14c4c);
+    opacity: 0.75;
 }
 
 .row--offline .row__icon .codicon {

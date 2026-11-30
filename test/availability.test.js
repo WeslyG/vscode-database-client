@@ -142,15 +142,46 @@ assert.strictEqual(AvailabilityRegistry.get(key).state, "idle");
     }, { forced: true, sleep: fakeSleep });
     assert.deepStrictEqual(second, { value: "connected", attempts: 3 }, "the loop stops on success");
 
-    // --- the connection list shows the same state on the row, not only in the description
+    // --- anything that is dead is red, on every row of that connection
 const listView = fs.readFileSync(path.join(__dirname, "..", "src", "provider", "connectionListView.ts"), "utf8");
-assert.match(listView, /offline: isConnectionContext\(node\.contextValue\)/,
-    "a failed connection is marked on its row");
-assert.match(listView, /AvailabilityRegistry\.get\(node\.getConnectId\(\)\)\.state === "offline"/,
-    "the row reads the same registry the tree does");
+assert.match(listView, /offline: this\.isDead\(node\)/,
+    "every row asks whether its connection is dead");
+assert.match(listView, /AvailabilityRegistry\.get\(key\)\.state === "offline"/,
+    "a failed attempt marks the connection dead");
+assert.match(listView, /ConnectionManager\.peek\(key\)/,
+    "a connection that died quietly is caught by its own socket, not only by a failed attempt");
+assert.match(listView, /connection\.isAlive\(\) === false/,
+    "the socket check is the driver's own isAlive");
+assert.match(listView, /offlineBadge: isConnectionContext\(node\.contextValue\)/,
+    "only the connection row carries the badge, its children are red without one");
+assert.match(listView, /AvailabilityRegistry\.onDidChange\(\(\) => this\.scheduleRepaint\(\)\)/,
+    "the list repaints when a connection dies or comes back");
+assert.match(listView, /AvailabilityRegistry\.markOffline\(node\.getConnectId\(\), error, 1, 0\)/,
+    "a branch that cannot be listed turns its connection red");
+assert.match(listView, /AvailabilityRegistry\.markOnline\(node\.getConnectId\(\)\)/,
+    "and a branch that answers clears it");
+
+assert.match(listView, /private startDeathWatch\(view: vscode\.WebviewView\)/,
+    "the panel watches for connections that die quietly");
+assert.match(listView, /setInterval\(tick, 15000\)/, "and looks again every fifteen seconds");
+assert.match(listView, /view\.onDidDispose\?\.\(\(\) => \{/, "and stops when the panel is gone");
+assert.match(listView, /void this\.pushRoot\(\);/, "a death repaints the rows without re-listing branches");
+assert.match(listView, /private async pushChildren\(uid: string, byUser = false\)/,
+    "only a branch the user opened may clear the red");
+assert.match(listView, /await this\.pushChildren\(uid, true\)/, "expanding a branch is that user action");
+
 const listApp = fs.readFileSync(path.join(__dirname, "..", "src", "vue", "list", "App.vue"), "utf8");
 assert.match(listApp, /row--offline/, "the row gets a class to colour it");
-assert.match(listApp, /row__offline/, "and a badge that says offline");
+assert.match(listApp, /row\.offline && row\.offlineBadge/, "the badge is for the connection row only");
+const listCss = fs.readFileSync(path.join(__dirname, "..", "src", "vue", "list", "list.css"), "utf8");
+assert.match(listCss, /\.row--offline \{[^}]*background:/, "a dead row is not just red text, it is tinted");
+assert.match(listCss, /\.row--offline \{[^}]*box-shadow: inset/, "and carries a red edge");
+
+// --- the FTP tree says so too, because an idle FTP session is exactly how a connection dies
+const ftpClient = fs.readFileSync(path.join(__dirname, "..", "src", "model", "fileTree", "ftpFileTreeClient.ts"), "utf8");
+assert.match(ftpClient, /AvailabilityRegistry\.markOffline\(connectKey/, "a dead FTP socket marks the connection red");
+assert.match(ftpClient, /the row keeps saying so until the user opens it again/,
+    "a fresh login does not clear the red on its own");
 
 // --- the manager uses all of it, and a background call never retries
     const source = fs.readFileSync(path.join(__dirname, "..", "src", "service", "connectionManager.ts"), "utf8");

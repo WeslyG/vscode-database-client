@@ -12,6 +12,7 @@ import MENU from "@/common/connectionMenu.json";
 import { Console } from "@/common/Console";
 import { errorText } from "./errorText";
 import { AvailabilityRegistry, messageOf } from "@/service/connect/availability";
+import { ConnectionManager } from "@/service/connectionManager";
 import { InfoNode } from "@/model/other/infoNode";
 
 /** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
@@ -30,8 +31,10 @@ interface ListRow {
     /** what a click on the row runs; absent means "just expand" */
     clickCommand?: string;
     disabled?: boolean;
-    /** the connection answered with a failure: the row says so in red */
+    /** the connection this row belongs to is dead: the row is red */
     offline?: boolean;
+    /** only the connection row carries the "offline" badge; its children are red without it */
+    offlineBadge?: boolean;
     dbType?: string;
 }
 
@@ -111,11 +114,76 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
 
         DbTreeDataProvider.onFilterChanged(() => this.pushState());
 
+        // a connection that dies or comes back changes the colour of its rows, and nothing
+        // else would ask for a repaint: the tree did not change, the socket did
+        AvailabilityRegistry.onDidChange(() => this.scheduleRepaint());
+        this.startDeathWatch(view);
+
         // the node tree is the data source: when it changes, the visible rows follow
         const provider = DbTreeDataProvider.instances[0];
         provider?.onDidChangeTreeData((element?: Node) => {
             void this.refreshRows(element);
         });
+    }
+
+    private repaintTimer: NodeJS.Timeout | undefined;
+    private deathWatch: NodeJS.Timeout | undefined;
+    private deadKeys = new Set<string>();
+
+    /**
+     * Watches the connections the panel is showing for the quiet kind of death.
+     *
+     * A socket that the server closed does not raise anything on our side, and the list would
+     * keep a dead connection looking alive until the user tried it. This only reads local
+     * state - a socket flag, a pool flag - never the network, so it costs nothing.
+     */
+    private startDeathWatch(view: vscode.WebviewView): void {
+        const tick = () => {
+            if (!this.view || this.view.visible === false) {
+                return;
+            }
+            let changed = false;
+            for (const node of this.nodes.values()) {
+                if (!isConnectionContext(node.contextValue)) {
+                    continue;
+                }
+                const key = node.getConnectId();
+                const dead = this.isDead(node);
+                const before = this.deadKeys.has(key);
+                if (dead !== before) {
+                    if (dead) {
+                        this.deadKeys.add(key);
+                    } else {
+                        this.deadKeys.delete(key);
+                    }
+                    changed = true;
+                }
+            }
+            if (changed) {
+                // the rows, not the branches: a dead connection has nothing new to list
+                void this.pushRoot();
+            }
+        };
+        this.deathWatch = setInterval(tick, 15000);
+        // a timer must not keep the extension host (or a test) alive on its own
+        this.deathWatch.unref?.();
+        view.onDidDispose?.(() => {
+            if (this.deathWatch) {
+                clearInterval(this.deathWatch);
+                this.deathWatch = undefined;
+            }
+        });
+    }
+
+    /** Availability can change in bursts; one repaint per burst is enough. */
+    private scheduleRepaint(): void {
+        if (this.repaintTimer) {
+            return;
+        }
+        this.repaintTimer = setTimeout(() => {
+            this.repaintTimer = undefined;
+            void this.refreshRows();
+        }, 150);
     }
 
     private async handle(message: { type: string; [key: string]: unknown }): Promise<void> {
@@ -135,7 +203,8 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                 }
                 this.expanded.add(uid);
                 await this.saveExpanded();
-                await this.pushChildren(uid);
+                // the user asked: a connection that answers here is alive again
+                await this.pushChildren(uid, true);
                 return;
             }
             case "collapse": {
@@ -237,7 +306,15 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         return [...this.expanded].sort((a, b) => depth(a) - depth(b));
     }
 
-    private async pushChildren(uid: string): Promise<void> {
+    /**
+     * Asks a node for its children and shows them.
+     *
+     * `byUser` is what separates "the user just opened this branch" from "the panel is
+     * repainting". Only the first may clear the red: a connection that died stays red until
+     * somebody asks it again, so a background repaint cannot quietly make the list look
+     * healthy again.
+     */
+    private async pushChildren(uid: string, byUser = false): Promise<void> {
         const node = this.nodes.get(uid);
         if (!node) {
             return;
@@ -245,11 +322,21 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         let children: Node[];
         try {
             children = await node.getChildren();
+            // the branch answered: its connection is alive, whatever it was before
+            if (byUser && isConnectionContext(node.contextValue)) {
+                AvailabilityRegistry.markOnline(node.getConnectId());
+            }
         } catch (error) {
             // a branch that cannot be listed says so in its own row: a server that is down,
             // an index that was deleted, a share that lost its permission. Letting it throw
             // out of here left the branch empty and the rejection unhandled
             children = [new InfoNode(messageOf(error))];
+            // and the connection turns red: something that cannot answer is dead, no matter
+            // whether the failure was handled
+            if (isConnectionContext(node.contextValue)) {
+                // no cooldown: the colour is a statement about now, not a ban on retrying
+                AvailabilityRegistry.markOffline(node.getConnectId(), error, 1, 0);
+            }
         }
         for (const child of children) {
             child.parent = node;
@@ -280,11 +367,38 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             expanded: this.expanded.has(uid),
             clickCommand: this.clickCommandOf(node),
             disabled: node.disable === true,
-            // a connection that just failed says so on the row itself; the description
-            // alone is easy to miss in a list of a hundred
-            offline: isConnectionContext(node.contextValue) && AvailabilityRegistry.get(node.getConnectId()).state === "offline",
+            // anything that is dead is red: the whole subtree of a dead connection, not just
+            // its root row, because a stale share or database under a dead socket is just as
+            // dead and the list must not look alive when it is not
+            offline: this.isDead(node),
+            offlineBadge: isConnectionContext(node.contextValue),
             dbType: node.dbType,
         };
+    }
+
+    /**
+     * Whether the connection this row belongs to is dead.
+     *
+     * Two answers: the availability registry knows about failed attempts, and the open
+     * connection itself knows whether its socket is still there. The second one catches a
+     * connection that died quietly after it was opened - an idle FTP session, a server that
+     * restarted - which no failed attempt has reported yet.
+     */
+    private isDead(node: Node): boolean {
+        const key = node.getConnectId();
+        if (AvailabilityRegistry.get(key).state === "offline") {
+            return true;
+        }
+        const connection = ConnectionManager.peek(key);
+        if (!connection) {
+            return false;
+        }
+        try {
+            return connection.dead === true || connection.isAlive() === false;
+        } catch (_error) {
+            // a driver that cannot answer is not evidence of death
+            return false;
+        }
     }
 
     /**

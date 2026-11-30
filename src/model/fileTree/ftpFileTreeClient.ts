@@ -1,4 +1,5 @@
 import { FTPConnection } from "@/service/connect/ftpConnection";
+import { AvailabilityRegistry } from "@/service/connect/availability";
 import { createWriteStream } from "fs";
 import * as Client from "@/model/ftp/lib/connection";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "./fileTree";
@@ -67,7 +68,7 @@ function toEntry(item: Client.ListingElement): FileTreeEntry {
     };
 }
 
-export function createFtpFileTreeClient(connection: FTPConnection): FileTreeClient {
+export function createFtpFileTreeClient(connection: FTPConnection, connectKey?: string): FileTreeClient {
     const client = connection.getClient() as Client.FtpClient;
 
     const list = (path: string) => attempt<Client.ListingElement[]>("listing", (done) => {
@@ -78,12 +79,19 @@ export function createFtpFileTreeClient(connection: FTPConnection): FileTreeClie
      * A connection the server closed mid-life answers nothing at all; one fresh login is
      * usually all it takes, and repeating a listing or an upload is harmless.
      */
+    // a fresh login fixes the link but does not clear the red on its own: the connection did
+    // die, and the row keeps saying so until the user opens it again
     const reconnect = () => new Promise<void>((resolve, reject) => {
         connection.connect((error) => (error ? reject(error) : resolve()));
     });
     async function retrying<T>(operation: () => Promise<T>): Promise<T> {
         // the socket is already known to be gone: no point waiting for a timeout first
         if (typeof connection.isAlive === "function" && !connection.isAlive()) {
+            if (connectKey) {
+                // the row turns red before anything is retried: the connection really is dead,
+                // and the user asked to see that, not to have it hidden behind a silent retry
+                AvailabilityRegistry.markOffline(connectKey, new Error("FTP server closed the connection."), 1, 0);
+            }
             await reconnect();
         }
         try {

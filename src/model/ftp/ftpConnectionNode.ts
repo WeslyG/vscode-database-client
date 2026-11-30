@@ -17,7 +17,7 @@ export class FTPConnectionNode extends FileTreeConnectionNode {
 
     protected async openClient(): Promise<FileTreeClient> {
         const connection = await ConnectionManager.getConnection(this) as FTPConnection;
-        return createFtpFileTreeClient(connection);
+        return createFtpFileTreeClient(connection, this.getConnectId());
     }
 
     protected descriptionOf(): string {

@@ -54,6 +54,17 @@ export class ConnectionManager {
         return this.alivedConnection[key] as ConnectionWrapper
     }
 
+    /**
+     * The connection if it is already open, without opening one.
+     *
+     * The list asks this to draw a row: a socket that died since the last refresh is the
+     * difference between a row that looks fine and one that is red because it is dead.
+     */
+    public static peek(key: string): IConnection | undefined {
+        const wrapper = this.alivedConnection[key] as ConnectionWrapper | null | undefined;
+        return wrapper ? wrapper.connection : undefined;
+    }
+
     public static removeConnection(uid: string) {
 
         try {
