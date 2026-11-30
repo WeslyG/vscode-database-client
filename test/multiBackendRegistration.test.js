@@ -46,11 +46,11 @@ assert.match(registry, /[DatabaseType\.DUCKDB]:[\s\S]*new DuckDBDialect/);
 assert.match(registry, /[DatabaseType\.CLICKHOUSE]:[\s\S]*new PostgreSqlPageService/);
 assert.match(registry, /[DatabaseType\.DUCKDB]:[\s\S]*new PostgreSqlPageService/);
 
-const treeProvider = read("src/provider/treeDataProvider.ts");
+const treeProvider = read("src/provider/nodeFactory.ts");
 assert.match(treeProvider, /RabbitMQConnectionNode/);
-assert.match(treeProvider, /dbType == DatabaseType\.RABBITMQ/);
+assert.match(treeProvider, /DatabaseType\.RABBITMQ/);
 assert.match(treeProvider, /new RabbitMQConnectionNode/);
-assert.match(treeProvider, /DatabaseType\.SQLITE \|\| cNode\.dbType == DatabaseType\.DUCKDB/);
+assert.match(read("src/provider/treeDataProvider.ts"), /DatabaseType\.SQLITE \|\| cNode\.dbType == DatabaseType\.DUCKDB/);
 
 const connectionNode = read("src/model/database/connectionNode.ts");
 assert.match(connectionNode, /this\.dbType == DatabaseType\.DUCKDB[\s\S]*this\.label = this\.dbPath/);

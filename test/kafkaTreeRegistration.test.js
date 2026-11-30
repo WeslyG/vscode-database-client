@@ -28,10 +28,10 @@ assert.match(registry, /KafkaConnection/);
 assert.match(registry, /[DatabaseType\.KAFKA]:/);
 assert.match(registry, /return new KafkaConnection\(node\)/);
 
-const tree = read("src/provider/treeDataProvider.ts");
-assert.match(tree, /KafkaConnectionNode/);
-assert.match(tree, /DatabaseType\.KAFKA/);
-assert.match(tree, /new KafkaConnectionNode\(key, connectInfo\)/);
+const factory = read("src/provider/nodeFactory.ts");
+assert.match(factory, /KafkaConnectionNode/);
+assert.match(factory, /DatabaseType\.KAFKA/);
+assert.match(factory, /new KafkaConnectionNode\(key, connectInfo\)/);
 
 for (const file of [
   "src/model/kafka/kafkaBase.ts",

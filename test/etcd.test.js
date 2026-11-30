@@ -62,7 +62,7 @@ assert.match(constants, /ETCD = "Etcd"/, "the type is in the enum");
 const registry = fs.readFileSync(path.join(root, "src/service/databaseTypes.ts"), "utf8");
 assert.match(registry, /\[DatabaseType\.ETCD\]/, "the registry has a record for it");
 assert.match(registry, /new EtcdConnection\(node\)/, "with its connector");
-const tree = fs.readFileSync(path.join(root, "src/provider/treeDataProvider.ts"), "utf8");
-assert.match(tree, /DatabaseType\.ETCD\) \{\s*node = new EtcdConnectionNode/, "the tree builds its connection node");
+const tree = fs.readFileSync(path.join(root, "src/provider/nodeFactory.ts"), "utf8");
+assert.match(tree, /DatabaseType\.ETCD\]: \(key, connectInfo\) => new EtcdConnectionNode/, "the factory builds its connection node");
 
 console.log("etcd: base64 keys, a correct prefix range, token auth and four verbs");

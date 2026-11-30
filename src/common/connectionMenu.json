@@ -391,7 +391,7 @@
   },
   {
     "command": "dbclient.ssh.path.copy",
-    "when": "viewItem =~ /(folder|file|link)/",
+    "when": "viewItem =~ /(folder|file|link|ftpFolder|ftpFile|smbFolder|smbFile)/",
     "group": "ssh@1",
     "icon": null
   },
@@ -415,7 +415,7 @@
   },
   {
     "command": "dbclient.ssh.file.download",
-    "when": "(viewItem =~ /(folder|file|ftpFile|smbFolder|smbFile)/) || (viewItem =~ /(file|ftpFile)/)",
+    "when": "viewItem =~ /(file|ftpFile|smbFile)/",
     "group": "file@1",
     "icon": "cloud-download"
   },

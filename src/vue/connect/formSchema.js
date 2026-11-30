@@ -29,6 +29,13 @@ const defaults = {
   /** Switches. */
   showSsh: true,
   showSsl: false,
+  /**
+   * Rows only this type has: `{ key, label, placeholder, required }` for a text field and
+   * `{ key, label }` for a switch. They are drawn by the form itself, so a new share type
+   * adds a row of data here instead of a component and a v-if in the template.
+   */
+  fields: [],
+  switches: [],
 };
 
 const overrides = {
@@ -68,10 +75,15 @@ const overrides = {
   RabbitMQ: { showSsl: true },
   S3: { showSsh: false, showSsl: true },
   Neo4j: { showSsl: true },
+  // FTP is a file tree: the host/port grid, the encoding the server speaks, and no SSH
+  // tunnel - the connector never read usingSSH, so the switch promised a tunnel that the
+  // connection did not open
   FTP: {
     showDatabase: false,
     showIncludeDatabases: false,
-    showSsh: true,
+    showSsh: false,
+    fields: [{ key: "encoding", label: "Encoding", placeholder: "UTF8", required: true }],
+    switches: [{ key: "showHidden", label: "Show Hidden File" }],
   },
   // file and tunnel types draw their own fields and have no host/port grid
   SQLite: { showSsh: false },
@@ -86,6 +98,8 @@ const overrides = {
     showIncludeDatabases: false,
     showSsl: false,
     showSsh: false,
+    fields: [{ key: "domain", label: "Domain", placeholder: "WORKGROUP" }],
+    switches: [{ key: "showHidden", label: "Show Hidden File" }],
   },
   // etcd keeps a flat keyspace: no database to pick, and authentication is optional
   Etcd: {

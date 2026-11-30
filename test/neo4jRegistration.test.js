@@ -28,9 +28,9 @@ assert.match(registry, /Neo4jConnection/);
 assert.match(registry, /\[DatabaseType\.NEO4J\]:/);
 assert.match(registry, /new Neo4jConnection\(node\)/);
 
-const tree = read("src/provider/treeDataProvider.ts");
+const tree = read("src/provider/nodeFactory.ts");
 assert.match(tree, /Neo4jConnectionNode/);
-assert.match(tree, /dbType == DatabaseType\.NEO4J/);
+assert.match(tree, /DatabaseType\.NEO4J/);
 assert.match(tree, /new Neo4jConnectionNode\(key, connectInfo\)/);
 
 assert.ok(fs.existsSync(path.resolve(__dirname, "../resources/icon/neo4j.svg")), "neo4j icon exists");

@@ -261,11 +261,25 @@
           <label>{{$t('Timezone')}}</label>
           <input class="field__input" placeholder="+HH:MM" v-model="connectionOption.timezone" />
         </div>
+
+        <!-- a share type's own fields, in the same grid as host and port: they used to be
+             drawn by a component with its own inline-block layout, so their labels never
+             lined up with the rest of the form -->
+        <div class="form-row" v-for="field in schema.fields" :key="field.key">
+          <label>
+            {{$t(field.label)}}
+            <span class="text-red-600" v-if="field.required" title="required">*</span>
+          </label>
+          <input
+            class="field__input"
+            :placeholder="field.placeholder"
+            :required="field.required"
+            v-model="connectionOption[field.key]"
+          />
+        </div>
       </section>
 
       <SQLServer :connectionOption="connectionOption" v-if="connectionOption.dbType == 'SqlServer'" />
-      <FTP v-if="connectionOption.dbType == 'FTP'" :connectionOption="connectionOption" />
-      <SMB v-if="connectionOption.dbType == 'SMB'" :connectionOption="connectionOption" />
     </template>
 
     <!-- switches line up in their own grid: their labels have different lengths, and a
@@ -291,6 +305,10 @@
         v-if="schema.showMongo && !connectionOption.useConnectionString">
         <label>{{$t('Replica Set')}}</label>
         <input class="field__input" placeholder="rs0" v-model="connectionOption.replicaSet" />
+      </div>
+      <div class="switch-row" v-for="item in schema.switches" :key="item.key">
+        <label>{{$t(item.label)}}</label>
+        <el-switch v-model="connectionOption[item.key]"></el-switch>
       </div>
     </section>
 
@@ -350,8 +368,6 @@ import S3 from "./component/S3.vue";
 import SQLite from "./component/SQLite.vue";
 import SQLServer from "./component/SQLServer.vue";
 import SSH from "./component/SSH.vue";
-import FTP from "./component/FTP.vue";
-import SMB from "./component/SMB.vue";
 import SSL from "./component/SSL.vue";
 import { getVscodeEvent } from "../util/vscode";
 import { databaseGroups, dbLogoMap, fallbackDbLogo } from "./catalog.js";
@@ -362,7 +378,7 @@ let vscodeEvent;
 vscodeEvent = getVscodeEvent();
 export default {
   name: "Connect",
-  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, SQLite, SQLServer, SSH, SSL, FTP, SMB },
+  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, SQLite, SQLServer, SSH, SSL },
   data() {
     return {
       connectionOption: {

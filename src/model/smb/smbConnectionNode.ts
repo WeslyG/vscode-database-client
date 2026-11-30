@@ -1,63 +1,40 @@
-import { ConfigKey, Constants, ModelType } from "@/common/constants";
-import { Global } from "@/common/global";
-import { Util } from "@/common/util";
-import { sharePathOf } from "@/service/connect/smbConnection";
-import { Node } from "../interface/node";
+import { Constants } from "@/common/constants";
+import { sharePathOf, SmbConnection } from "@/service/connect/smbConnection";
+import { ConnectionManager } from "@/service/connectionManager";
 import * as path from "path";
 import * as vscode from "vscode";
-import { SmbBaseNode, messageOf } from "./smbBaseNode";
-import { InfoNode } from "../other/infoNode";
-import { SmbFolderNode } from "./smbFolderNode";
+import { Node } from "../interface/node";
+import { FileTreeClient, FileTreeProfile } from "../fileTree/fileTree";
+import { FileTreeConnectionNode } from "../fileTree/fileTreeConnectionNode";
+import { createSmbFileTreeClient, SMB_PROFILE } from "../fileTree/smbFileTreeClient";
 
 /**
- * The connection node is the root of the share, so it carries the folder actions as well as
- * the connection ones: a person who opens a share wants to upload into it right away.
+ * One share of one server: the share name is the connection's "database" field, so two shares
+ * of the same host are two connections.
  */
-export class SmbConnectionNode extends SmbBaseNode {
-    public contextValue: string = ModelType.SMB_CONNECTION;
+export class SmbConnectionNode extends FileTreeConnectionNode {
+
     public iconPath: string | vscode.ThemeIcon = path.join(Constants.RES_PATH, "icon/smb.svg");
-    public fullPath: string = "";
 
-    constructor(readonly key: string, readonly parent: Node) {
-        super(key);
-        this.init(parent);
-        this.label = this.usingSSH ? `${this.ssh!.host}@${this.ssh!.port}` : `${this.host}@${this.port}`;
-        this.description = this.database || "";
-        if (parent.name) {
-            this.name = parent.name;
-            const preferName = Global.getConfig(ConfigKey.PREFER_CONNECTION_NAME, true);
-            if (preferName) {
-                this.label = parent.name;
-                this.description = this.database || "";
-            } else {
-                this.description = `${parent.name} ${this.database || ""}`.trim();
-            }
-        }
-        this.cacheSelf();
-        if (this.disable || this.disable == undefined) {
-            this.collapsibleState = vscode.TreeItemCollapsibleState.None;
-            this.description = `${this.description || ""} closed`.trim();
-            return;
-        }
-        this.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
-        this.tooltip = `${sharePathOf(this)}${this.domain ? `\n${this.domain}` : ""}`;
-        this.applyAvailability();
+    protected get ownProfile(): FileTreeProfile {
+        return SMB_PROFILE;
     }
 
-    async getChildren(): Promise<Node[]> {
-        try {
-            const entries = await this.readEntries("", this.showHidden === true);
-            return SmbFolderNode.build(entries, this, "");
-        } catch (error) {
-            return [new InfoNode(messageOf(error))];
+    protected async openClient(): Promise<FileTreeClient> {
+        const connection = await ConnectionManager.getConnection(this) as SmbConnection;
+        return createSmbFileTreeClient(connection);
+    }
+
+    protected descriptionOf(): string {
+        return this.database || "";
+    }
+
+    constructor(key: string, parent: Node) {
+        super(key, parent);
+        const lines = [sharePathOf(this)];
+        if (this.domain) {
+            lines.push(this.domain);
         }
-    }
-
-    public copyIP(): void {
-        Util.copyToBoard(`${this.host}@${this.port}`);
-    }
-
-    public copyName(): void {
-        Util.copyToBoard(sharePathOf(this));
+        this.tooltip = lines.join("\n");
     }
 }

@@ -1,7 +1,7 @@
 import { Node } from "@/model/interface/node";
-import { FileNode } from "@/model/ssh/fileNode";
 import { SSHConnectionNode } from "@/model/ssh/sshConnectionNode";
-import { FTPFileNode } from "@/model/ftp/ftpFileNode";
+import { FileTreeBaseNode } from "@/model/fileTree/fileTreeBaseNode";
+import { FileTreeFileNode } from "@/model/fileTree/fileTreeNodes";
 import { RedisConnectionNode } from "@/model/redis/redisConnectionNode";
 import KeyNode from "@/model/redis/keyNode";
 import { RedisMoreNode } from "@/model/redis/moreNode";
@@ -27,9 +27,9 @@ export function remoteCommands(): CommandDefinition {
         'dbclient.ssh.folder.open': (parentNode: SSHConnectionNode) => parentNode.openInTeriminal(),
         'dbclient.ssh.path.copy': (node: Node) => node.copyName(),
         'dbclient.ssh.socks.port': (parentNode: SSHConnectionNode) => parentNode.startSocksProxy(),
-        'dbclient.ssh.file.delete': (fileNode: FileNode | SSHConnectionNode) => fileNode.delete(),
-        'dbclient.ssh.file.open': (fileNode: FileNode | FTPFileNode) => fileNode.open(),
-        'dbclient.ssh.file.download': (fileNode: FileNode) => fileNode.download(),
+        'dbclient.ssh.file.delete': (fileNode: FileTreeBaseNode) => fileNode.delete(),
+        'dbclient.ssh.file.open': (fileNode: FileTreeFileNode) => fileNode.open(),
+        'dbclient.ssh.file.download': (fileNode: FileTreeFileNode) => fileNode.download(),
         'dbclient.redis.connection.status': (connectionNode: RedisConnectionNode) => connectionNode.showStatus(),
         'dbclient.redis.key.detail': (keyNode: KeyNode) => keyNode.detail(),
         'dbclient.redis.key.del': (keyNode: KeyNode) => keyNode.delete(),

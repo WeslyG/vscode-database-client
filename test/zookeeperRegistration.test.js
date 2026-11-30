@@ -23,9 +23,9 @@ assert.match(registry, /ZooKeeperConnection/);
 assert.match(registry, /[DatabaseType\.ZOOKEEPER]:/);
 assert.match(registry, /new ZooKeeperConnection\(node\)/);
 
-const tree = read("src/provider/treeDataProvider.ts");
+const tree = read("src/provider/nodeFactory.ts");
 assert.match(tree, /ZooKeeperConnectionNode/);
-assert.match(tree, /dbType == DatabaseType\.ZOOKEEPER/);
+assert.match(tree, /DatabaseType\.ZOOKEEPER/);
 assert.match(tree, /new ZooKeeperConnectionNode\(key, connectInfo\)/);
 
 // the command table moved out of commands.ts into src/commands/*

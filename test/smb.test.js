@@ -66,17 +66,17 @@ assert.match(source, /FileDispositionInformation/, "the delete-on-close flag is 
 assert.match(source, /client\.unlink\(filePath, \(error\)/, "a server that wants the broad mask still gets it");
 
 // --- deleting a folder walks it depth first, because SMB refuses a folder with anything in it
-const folderNode = read("src/model/smb/smbFolderNode.ts");
-assert.match(folderNode, /export async function removeRecursively/, "folders are removed recursively");
-assert.match(folderNode, /await removeRecursively\(client, childPath\)/, "a subfolder is entered before it is removed");
-assert.match(folderNode, /await removeSmbFile\(client, childPath\)/, "files are deleted first, through the working delete");
+const fileTree = read("src/model/fileTree/fileTreeBaseNode.ts");
+assert.match(fileTree, /export async function removeFolderRecursively/, "folders are removed recursively");
+assert.match(fileTree, /await removeFolderRecursively\(client, profile, childPath\)/, "a subfolder is entered before it is removed");
+assert.match(read("src/model/fileTree/smbFileTreeClient.ts"), /await removeSmbFile\(client, path\)/, "files are deleted first, through the working delete");
 
 // --- the tree and the registry know the type
 const constants = read("src/common/constants.ts");
 assert.match(constants, /SMB="SMB"/, "the type is in the enum");
 assert.match(constants, /"ftpConnection", "sshConnection", "smbConnection",/, "a connection is recognised as one");
 assert.match(read("src/service/databaseTypes.ts"), /\[DatabaseType\.SMB\][\s\S]{0,200}new SmbConnection\(node\)/, "the registry has a connector for it");
-assert.match(read("src/provider/treeDataProvider.ts"), /DatabaseType\.SMB\) \{\s*node = new SmbConnectionNode/, "the tree builds its node");
+assert.match(read("src/provider/nodeFactory.ts"), /DatabaseType\.SMB\]: \(key, connectInfo\) => new SmbConnectionNode/, "the factory builds its node");
 assert.match(read("src/model/interface/node.ts"), /this\.dbType != DatabaseType\.SMB/, "SMB gets no SQL dialect");
 
 // --- the form and the picker offer it
@@ -98,12 +98,12 @@ for (const command of ["dbclient.connection.edit", "dbclient.connection.open", "
 }
 
 // a click on a file opens it, through the same command the other file trees use
-assert.match(read("src/model/smb/smbFileNode.ts"), /command: "dbclient\.ssh\.file\.open"/, "a file opens on click");
+assert.match(read("src/model/fileTree/fileTreeBaseNode.ts"), /command: "dbclient\.ssh\.file\.open"/, "a file opens on click");
 
 // --- the same file icons as the other file trees
 assert.strictEqual(fileIconFor("dump.sql"), fileIconFor("dump.sql"));
 assert.ok(fileIconFor("dump.sql").endsWith("/ssh/sql.svg"), "a .sql file looks like SQL");
 assert.ok(fileIconFor("readme.unknown").endsWith("/ssh/file.svg"), "anything else is a plain file");
-assert.match(read("src/model/ftp/ftpFileNode.ts"), /return fileIconFor\(fileName\)/, "FTP uses the same helper");
+assert.match(read("src/model/fileTree/fileTreeBaseNode.ts"), /fileIconFor\(name\)/, "every file tree uses the same helper");
 
 console.log("smb: a share is a UNC path, paths have no leading slash, and NTLM gets its MD4 back");

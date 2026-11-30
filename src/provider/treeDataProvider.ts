@@ -1,24 +1,13 @@
 import { Console } from "@/common/Console"
 import { GlobalState } from "@/common/state"
 import { CatalogNode } from "@/model/database/catalogNode"
-import { EsConnectionNode } from "@/model/es/model/esConnectionNode"
-import { FTPConnectionNode } from "@/model/ftp/ftpConnectionNode"
 import { InfoNode } from "@/model/other/infoNode"
-import { RedisConnectionNode } from "@/model/redis/redisConnectionNode"
-import { SSHConnectionNode } from "@/model/ssh/sshConnectionNode"
-import { KafkaConnectionNode } from "@/model/kafka/kafkaConnectionNode"
-import { Neo4jConnectionNode } from "@/model/neo4j/neo4jConnectionNode"
-import { RabbitMQConnectionNode } from "@/model/rabbitmq/rabbitmqConnectionNode"
-import { S3ConnectionNode } from "@/model/s3/s3ConnectionNode"
-import { ZooKeeperConnectionNode } from "@/model/zookeeper/zookeeperConnectionNode"
-import { EtcdConnectionNode } from "@/model/etcd/etcdConnectionNode"
-import { SmbConnectionNode } from "@/model/smb/smbConnectionNode"
 import { CacheKey, DatabaseType } from "../common/constants"
-import { ConnectionNode } from "../model/database/connectionNode"
 
 import { UserGroup } from "../model/database/userGroup"
 import { CommandKey, Node } from "../model/interface/node"
-import { SSHConfig } from "../model/interface/sshConfig"
+import { ConnectionNode } from "../model/database/connectionNode"
+import { createTreeNode } from "./nodeFactory"
 import type { SortMode } from "./sortMode"
 import { aliasesOf } from "../common/databaseAliases"
 import { DatabaseCache } from "../service/common/databaseCache"
@@ -344,42 +333,9 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     private getNode(connectInfo: Node, key: string, connectionKey: string) {
         if (!connectInfo.dbType) connectInfo.dbType = DatabaseType.MYSQL
-        let node: Node;
-        if (connectInfo.dbType == DatabaseType.ES) {
-            node = new EsConnectionNode(key, connectInfo);
-        } else if (connectInfo.dbType == DatabaseType.REDIS) {
-            node = new RedisConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.KAFKA) {
-            node = new KafkaConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.RABBITMQ) {
-            node = new RabbitMQConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.S3) {
-            node = new S3ConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.NEO4J) {
-            node = new Neo4jConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.ZOOKEEPER) {
-            node = new ZooKeeperConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.ETCD) {
-            node = new EtcdConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.SMB) {
-            node = new SmbConnectionNode(key, connectInfo)
-        } else if (connectInfo.dbType == DatabaseType.SSH) {
-            // a plain SSH connection keeps its host, port and user at the top level and
-            // has no nested ssh config: reading connectInfo.ssh here crashed the whole
-            // tree as soon as one was saved
-            const sshConfig: SSHConfig = connectInfo.ssh || {
-                host: connectInfo.host,
-                port: connectInfo.port,
-                username: connectInfo.user,
-                password: connectInfo.password,
-            } as SSHConfig
-            sshConfig.key = connectInfo.key
-            node = new SSHConnectionNode(key, connectInfo, sshConfig, connectInfo.name!)
-        } else if (connectInfo.dbType == DatabaseType.FTP) {
-            node = new FTPConnectionNode(key, connectInfo)
-        } else {
-            node = new ConnectionNode(key, connectInfo)
-        }
+        // which class a saved connection becomes lives in nodeFactory, so this stays put
+        // whatever types are added or removed
+        const node = createTreeNode(key, connectInfo);
         node.connectionKey = connectionKey;
         node.provider = this
         node.context = this.context.globalState

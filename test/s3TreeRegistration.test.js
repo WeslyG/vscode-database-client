@@ -40,11 +40,11 @@ const registry = read("src/service/databaseTypes.ts");
 assert.match(registry, /S3Connection/);
 assert.match(registry, /\[DatabaseType\.S3\]:[\s\S]*?new S3Connection/);
 
-const treeProvider = read("src/provider/treeDataProvider.ts");
+const treeProvider = read("src/provider/nodeFactory.ts");
 assert.match(treeProvider, /S3ConnectionNode/);
 assert.match(treeProvider, /DatabaseType\.S3/);
 assert.match(treeProvider, /new S3ConnectionNode/);
-assert.match(treeProvider, /this\.connectionKey/);
+assert.match(read("src/provider/treeDataProvider.ts"), /this\.connectionKey/);
 
 [
   "src/service/connect/s3Connection.ts",

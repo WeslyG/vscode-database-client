@@ -43,6 +43,22 @@ const vscodeStub = {
     registerTreeDataProvider() {
       return { dispose() {} };
     },
+    // the file trees report uploads and downloads through this
+    withProgress(_options, task) {
+      return Promise.resolve(task({ report() {} }));
+    },
+    showOpenDialog() {
+      return Promise.resolve(undefined);
+    },
+    showSaveDialog() {
+      return Promise.resolve(undefined);
+    },
+    showQuickPick() {
+      return Promise.resolve(undefined);
+    },
+    showInputBox() {
+      return Promise.resolve(undefined);
+    },
   },
   env: { remoteName: undefined },
   EventEmitter: class EventEmitter {
@@ -88,6 +104,7 @@ const vscodeStub = {
     bundle: undefined,
   },
   StatusBarAlignment: { Left: 1 },
+  ProgressLocation: { SourceControl: 1, Window: 10, Notification: 15 },
   TreeItem: class TreeItem {
     constructor(label) {
       this.label = label;
