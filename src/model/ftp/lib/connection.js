@@ -443,8 +443,7 @@ FTP.prototype.list = function(path, zcomp, cb) {
     }
 
     source.on('data', function(chunk) {
-       buffer += chunk.toString(self.options.encoding); 
-       console.log(buffer)
+       buffer += chunk.toString(self.options.encoding);
       });
     source.once('error', function(err) {
       if (!sock.aborting)
