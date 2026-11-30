@@ -14,24 +14,25 @@ const { Global } = requireTs("src/common/global.ts");
 
 const saved = {
     "1795900000001": {
-        key: "1795900000001", name: "demo-smb", dbType: "SMB", host: "127.0.0.1", port: 59445,
+        key: "1795900000001", name: "alpha-smb", dbType: "SMB", host: "127.0.0.1", port: 59445, lastUsedAt: 300,
         user: "airdb", password: "airdb", database: "share", domain: "WORKGROUP",
         showHidden: false, disable: false,
     },
     "1795900000002": {
-        key: "1795900000002", name: "demo-ftp", dbType: "FTP", host: "127.0.0.1", port: 59231,
+        key: "1795900000002", name: "zeta-ftp", dbType: "FTP", host: "127.0.0.1", port: 59231, lastUsedAt: 200,
         user: "airdb", password: "airdb", encoding: "utf8", showHidden: false, disable: false,
     },
     "1795900000003": {
-        key: "1795900000003", name: "demo-ssh", dbType: "SSH", host: "127.0.0.1", port: 59222,
+        key: "1795900000003", name: "mike-ssh", dbType: "SSH", host: "127.0.0.1", port: 59222, lastUsedAt: 100,
         user: "airdb", password: "airdb", showHidden: false, disable: false,
     },
 };
 
+const store = new Map([["dbclient.connections", saved]]);
 const memento = {
-    get: (key, fallback) => (key === "dbclient.connections" ? saved : fallback),
-    update: async () => undefined,
-    keys: () => ["dbclient.connections"],
+    get: (key, fallback) => (store.has(key) ? store.get(key) : fallback),
+    update: async (key, value) => { store.set(key, value); },
+    keys: () => [...store.keys()],
 };
 const context = {
     globalState: memento,
@@ -66,14 +67,15 @@ const last = (type) => posted.filter((message) => message.type === type).pop();
     // --- the root: one row per saved connection, each one openable
     const rows = last("rows").rows;
     assert.strictEqual(rows.length, 3, "every saved file connection is a row");
-    assert.deepStrictEqual(rows.map((row) => row.label).sort(), ["demo-ftp", "demo-smb", "demo-ssh"]);
+    // by name, which is the default
+    assert.deepStrictEqual(rows.map((row) => row.label), ["alpha-smb", "mike-ssh", "zeta-ftp"]);
     for (const row of rows) {
         assert.strictEqual(row.collapsible, true, `${row.label} must have a chevron, or it cannot be opened`);
         assert.match(row.contextValue, /Connection$/, "the menu finds the connection actions by context value");
     }
 
     // --- expanding a connection asks the transport for the root listing
-    const smb = rows.find((row) => row.label === "demo-smb");
+    const smb = rows.find((row) => row.label === "alpha-smb");
     await send({ type: "expand", uid: smb.uid });
     const children = last("children");
     assert.strictEqual(children.uid, smb.uid, "the children answer carries the uid that asked");
@@ -104,10 +106,27 @@ const last = (type) => posted.filter((message) => message.type === type).pop();
     await send({ type: "collapse", uid: "no/such/row" });
     assert.strictEqual(posted.filter((message) => message.type === "error").length, 0, "nothing to expand is not an error");
 
+    // --- the three sort modes order the same three connections differently
+    await send({ type: "sort", mode: "type" });
+    assert.deepStrictEqual(
+        last("rows").rows.map((row) => row.label),
+        ["zeta-ftp", "alpha-smb", "mike-ssh"],
+        "by type: FTP, SMB, SSH - not the name order",
+    );
+    assert.strictEqual(store.get("dbclient.sort"), "type", "the choice is remembered");
+    await send({ type: "sort", mode: "recent" });
+    assert.deepStrictEqual(
+        last("rows").rows.map((row) => row.label),
+        ["alpha-smb", "zeta-ftp", "mike-ssh"],
+        "by last use, newest first",
+    );
+    await send({ type: "sort", mode: "name" });
+    assert.deepStrictEqual(last("rows").rows.map((row) => row.label), ["alpha-smb", "mike-ssh", "zeta-ftp"], "back to by name");
+
     // --- filter and sort go through the provider and come back as rows
-    await send({ type: "filter", text: "demo-smb" });
+    await send({ type: "filter", text: "alpha-smb" });
     const filtered = last("rows").rows;
-    assert.deepStrictEqual(filtered.map((row) => row.label), ["demo-smb"], "the filter narrows the list");
+    assert.deepStrictEqual(filtered.map((row) => row.label), ["alpha-smb"], "the filter narrows the list");
     await send({ type: "filter", text: "" });
     await send({ type: "sort", mode: "type" });
     assert.strictEqual(last("rows").rows.length, 3, "sorting keeps every row");

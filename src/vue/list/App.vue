@@ -65,7 +65,7 @@
           >
             <i
               class="codicon"
-              :class="row.expanded ? 'codicon-chevron-down' : 'codicon-chevron-right'"
+              :class="isExpanded(row) ? 'codicon-chevron-down' : 'codicon-chevron-right'"
             ></i>
           </span>
           <span class="row__icon">
@@ -206,6 +206,16 @@ export default {
           // root after every action, and replacing the rows outright dropped their children:
           // the tree collapsed and scrolled back to the top each time. Rows are matched by
           // uid, so the children of a row that is still there survive the refresh.
+          const remember = (nodes) => {
+            for (const node of nodes || []) {
+              // the extension's answer is the truth unless this panel has already moved on
+              if (this.expanded[node.uid] === undefined) {
+                this.expanded[node.uid] = !!node.expanded;
+              }
+              if (node.children) remember(node.children);
+            }
+          };
+          remember(message.rows);
           const loaded = new Map();
           const collect = (nodes) => {
             for (const node of nodes) {
@@ -289,6 +299,10 @@ export default {
     },
     iconName(icon) {
       return String(icon).replace(/^\$\(|\)$/g, "");
+    },
+    /** A branch is open if this panel opened it, or, until then, if the extension says so. */
+    isExpanded(row) {
+      return this.expanded[row.uid] === undefined ? !!row.expanded : !!this.expanded[row.uid];
     },
     onRowClick(row) {
       this.activeUid = row.uid;
@@ -407,7 +421,7 @@ export default {
         if (!row || !row.collapsible) {
           return;
         }
-        const isExpanded = !!this.expanded[row.uid];
+        const isExpanded = this.isExpanded(row);
         if (event.key === "ArrowRight" && !isExpanded) {
           this.toggle(row);
         } else if (event.key === "ArrowLeft" && isExpanded) {
