@@ -143,6 +143,27 @@ async function test() {
     assert.strictEqual(folder.contextValue, "smbFolder");
     assert.strictEqual(folder.collapsibleState, vscodeStub.TreeItemCollapsibleState.Collapsed, "a folder expands");
 
+    // --- the connection nodes are built by the factory, and each one knows its own type
+    const { createTreeNode } = requireTs("src/provider/nodeFactory.ts");
+    // no `name` on the record: a named one would take over the label, which is what the
+    // "prefer connection name" setting asks for and is checked elsewhere
+    const saved = (fields) => Object.assign(Object.create(null), { key: "k", disable: false }, fields);
+    const ssh = createTreeNode("k", saved({ dbType: "SSH", host: "example", port: 22, user: "vlila" }));
+    assert.strictEqual(ssh.constructor.name, "SSHConnectionNode");
+    assert.strictEqual(ssh.contextValue, "sshConnection", "the menu finds the SSH connection actions");
+    assert.strictEqual(ssh.label, "vlila@example", "the label is built while the node is constructed");
+    assert.strictEqual(ssh.profile, SSH_PROFILE, "and the node carries the SFTP path rules");
+
+    const ftp = createTreeNode("k", saved({ dbType: "FTP", host: "example", port: 21, encoding: "utf8" }));
+    assert.strictEqual(ftp.constructor.name, "FTPConnectionNode");
+    assert.strictEqual(ftp.contextValue, "ftpConnection");
+    assert.strictEqual(ftp.profile.rootPath, "/");
+
+    const smb = createTreeNode("k", saved({ dbType: "SMB", host: "example", port: 445, database: "share" }));
+    assert.strictEqual(smb.constructor.name, "SmbConnectionNode");
+    assert.strictEqual(smb.contextValue, "smbConnection");
+    assert.strictEqual(smb.description, "share", "the row says which share it is");
+
     // --- the base refuses to guess when it has no connection above it
     const orphan = new FileTreeFileNode("x", parent, { name: "x", isDirectory: false, size: 1 }, "");
     assert.strictEqual(orphan.profile, SMB_PROFILE, "a node takes the profile of the tree it is in");
