@@ -21,6 +21,24 @@ npm run test:live -- --only pg17
 is what a full run on a complete stand should do. `AIRDB_LIVE_JSON=/tmp/live.json` writes
 the per-step results as JSON.
 
+## The file servers
+
+SMB, FTP and SFTP are not in the compose file: two of them are third-party images with their
+own volumes, and all three want the same seeded folder to compare against.
+
+```bash
+test/live/file-servers.sh up     # start and seed: SMB 59445, FTP 59231, SSH 59222
+test/live/file-servers.sh down
+```
+
+Each share gets the same tree - `docs/sql/dump.sql`, `logs/`, `scripts/deploy.sh`,
+`images/dot.svg`, `readme.md`, `notes.txt`, an empty folder and a dotfile - so the three
+trees can be opened side by side and should look identical apart from the server's own
+quirks (vsftpd does not list dotfiles, Samba hides `.deleted`).
+
+The script keeps the stands in the local engine (`docker -c desktop-linux`) because the
+default CLI context here points at a remote test VM; it does not change the active context.
+
 ## What a suite is
 
 `suites.js` holds one record per database version: the module and export the extension
