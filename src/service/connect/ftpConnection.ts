@@ -63,9 +63,13 @@ export class FTPConnection extends NoTransactionConnection {
             settled = true;
             callback(err || null);
         };
-        client.on('ready', () => settle());
+        client.on('ready', () => {
+            this.connected = true;
+            settle();
+        });
         client.on('error', (err: Error) => settle(err));
         client.on('close', () => {
+            this.connected = false;
             this.dead = true;
             settle(new Error("FTP server closed the connection."))
         })
@@ -83,7 +87,14 @@ export class FTPConnection extends NoTransactionConnection {
     end(): void {
     }
     isAlive(): boolean {
-        return true;
+        // the server drops an idle session and the library never notices: the socket is gone,
+        // and the next command would wait for a reply that cannot come
+        const client = this.client as FtpClientLike & { connected?: boolean; _socket?: { destroyed?: boolean; writable?: boolean } };
+        if (!client.connected || this.dead) {
+            return false;
+        }
+        const socket = client._socket;
+        return !!socket && !socket.destroyed && !!socket.writable;
     }
 
 }

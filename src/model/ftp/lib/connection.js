@@ -171,6 +171,10 @@ FTP.prototype.connect = function(options) {
   function onconnect() {
     clearTimeout(timer);
     clearTimeout(self._keepalive);
+    // the keepalive used to be scheduled only from a NOOP reply, and the first NOOP was
+    // never sent: the timer was dead code, the connection idled out, and the next command
+    // waited forever for a reply from a socket the server had already closed
+    self._keepalive = setTimeout(donoop, self.options.aliveTimeout);
     self.connected = true;
     self._socket = socket; // re-assign for implicit secure connections
 

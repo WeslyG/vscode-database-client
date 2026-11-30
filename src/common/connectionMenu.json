@@ -403,7 +403,7 @@
   },
   {
     "command": "dbclient.ssh.file.upload",
-    "when": "viewItem =~ /(folder|ftpFolder|smbFolder)/",
+    "when": "(viewItem =~ /(sshConnection|ftpConnection|smbConnection)/) || (viewItem =~ /(folder|ftpFolder|smbFolder)/)",
     "group": "inline@-2",
     "icon": "cloud-upload"
   },

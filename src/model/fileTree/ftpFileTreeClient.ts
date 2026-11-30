@@ -16,6 +16,47 @@ export const FTP_PROFILE: FileTreeProfile = {
     },
 };
 
+/** How long one FTP command may take before the connection is considered lost. */
+export const FTP_OPERATION_TIMEOUT_MS = 30000;
+/** A transfer is limited by the link, not by the server's attention: give it room. */
+export const FTP_TRANSFER_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
+ * Runs one FTP command and gives up after `timeoutMs`.
+ *
+ * The client library reports an answer through a callback and nothing else: when the server
+ * has dropped the control connection, the callback simply never runs, so every action that
+ * touched the server looked like it did nothing at all - no file, no error, no way to tell.
+ */
+export function attempt<T>(
+    label: string,
+    run: (done: (error: Error | null, value?: T) => void) => void,
+    timeoutMs: number = FTP_OPERATION_TIMEOUT_MS,
+): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            reject(new Error(`FTP ${label} got no answer within ${Math.round(timeoutMs / 1000)} s: the server may have closed the connection.`));
+        }, timeoutMs);
+        run((error, value) => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            clearTimeout(timer);
+            if (error) {
+                reject(error);
+            } else {
+                resolve(value as T);
+            }
+        });
+    });
+}
+
 /** The listing parser knows files, folders and links; a device entry has no name to show. */
 function toEntry(item: Client.ListingElement): FileTreeEntry {
     return {
@@ -29,39 +70,62 @@ function toEntry(item: Client.ListingElement): FileTreeEntry {
 export function createFtpFileTreeClient(connection: FTPConnection): FileTreeClient {
     const client = connection.getClient() as Client.FtpClient;
 
-    const list = (path: string) => new Promise<Client.ListingElement[]>((resolve, reject) => {
-        client.list(path, (error, items) => (error ? reject(error) : resolve(items || [])));
+    const list = (path: string) => attempt<Client.ListingElement[]>("listing", (done) => {
+        client.list(path, (error, items) => done(error, items || []));
     });
+
+    /**
+     * A connection the server closed mid-life answers nothing at all; one fresh login is
+     * usually all it takes, and repeating a listing or an upload is harmless.
+     */
+    const reconnect = () => new Promise<void>((resolve, reject) => {
+        connection.connect((error) => (error ? reject(error) : resolve()));
+    });
+    async function retrying<T>(operation: () => Promise<T>): Promise<T> {
+        // the socket is already known to be gone: no point waiting for a timeout first
+        if (typeof connection.isAlive === "function" && !connection.isAlive()) {
+            await reconnect();
+        }
+        try {
+            return await operation();
+        } catch (error) {
+            if (!(error instanceof Error) || !/no answer within/.test(error.message)) {
+                throw error;
+            }
+            await reconnect();
+            return operation();
+        }
+    }
 
     return {
         async list(path: string): Promise<FileTreeEntry[]> {
-            const items = await list(path);
+            const items = await retrying(() => list(path));
             // the parser leaves device files without a name, and one of those in /dev was
             // enough to throw out of the whole branch
             return items.filter((item) => item && item.name).map(toEntry);
         },
 
         async read(path: string): Promise<Buffer> {
-            return new Promise<Buffer>((resolve, reject) => {
+            return retrying(() => attempt<Buffer>("read", (done) => {
                 client.get(path, (error, stream) => {
                     if (error) {
-                        reject(error);
+                        done(error);
                         return;
                     }
                     const chunks: Buffer[] = [];
                     stream.on("data", (chunk: Buffer) => chunks.push(chunk));
-                    stream.on("error", (streamError: Error) => reject(streamError));
-                    stream.on("end", () => resolve(Buffer.concat(chunks)));
+                    stream.on("error", (streamError: Error) => done(streamError));
+                    stream.on("end", () => done(null, Buffer.concat(chunks)));
                 });
-            });
+            }, FTP_TRANSFER_TIMEOUT_MS));
         },
 
         async download(path: string, localPath: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
             const size = await sizeOf(path);
-            return new Promise<void>((resolve, reject) => {
+            return retrying(() => attempt<void>("download", (done) => {
                 client.get(path, (error, stream) => {
                     if (error) {
-                        reject(error);
+                        done(error);
                         return;
                     }
                     const out = createWriteStream(localPath);
@@ -70,35 +134,37 @@ export function createFtpFileTreeClient(connection: FTPConnection): FileTreeClie
                         transferred += chunk.length;
                         onProgress?.(transferred, size);
                     });
-                    stream.on("error", (streamError: Error) => reject(streamError));
-                    out.on("error", (writeError: Error) => reject(writeError));
-                    out.on("close", () => resolve());
+                    stream.on("error", (streamError: Error) => done(streamError));
+                    out.on("error", (writeError: Error) => done(writeError));
+                    out.on("close", () => done(null));
                     stream.pipe(out);
                 });
-            });
+            }, FTP_TRANSFER_TIMEOUT_MS));
         },
 
         async upload(localPath: string, path: string): Promise<void> {
-            return new Promise<void>((resolve, reject) => {
-                client.put(localPath, path, (error) => (error ? reject(error) : resolve()));
-            });
+            // an upload is a rewrite: repeating it after a lost connection is harmless, and
+            // that is exactly the case where the user saw a new file never appear
+            return retrying(() => attempt<void>("upload", (done) => {
+                client.put(localPath, path, (error) => done(error));
+            }, FTP_TRANSFER_TIMEOUT_MS));
         },
 
         async mkdir(path: string): Promise<void> {
-            return new Promise<void>((resolve, reject) => {
-                client.mkdir(path, (error) => (error ? reject(error) : resolve()));
+            return attempt<void>("create folder", (done) => {
+                client.mkdir(path, (error) => done(error));
             });
         },
 
         async removeFile(path: string): Promise<void> {
-            return new Promise<void>((resolve, reject) => {
-                client.delete(path, (error) => (error ? reject(error) : resolve()));
+            return attempt<void>("delete", (done) => {
+                client.delete(path, (error) => done(error));
             });
         },
 
         async removeFolder(path: string): Promise<void> {
-            return new Promise<void>((resolve, reject) => {
-                client.rmdir(path, (error) => (error ? reject(error) : resolve()));
+            return attempt<void>("remove folder", (done) => {
+                client.rmdir(path, (error) => done(error));
             });
         },
     };
@@ -107,7 +173,7 @@ export function createFtpFileTreeClient(connection: FTPConnection): FileTreeClie
     async function sizeOf(path: string): Promise<number> {
         const parent = path.slice(0, path.lastIndexOf("/") + 1) || "/";
         const name = path.slice(path.lastIndexOf("/") + 1);
-        const items = await list(parent);
+        const items = await retrying(() => list(parent));
         const found = items.find((item) => item.name === name);
         return found?.size || 0;
     }
