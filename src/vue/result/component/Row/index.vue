@@ -9,12 +9,20 @@
     <template v-else-if="!scope.row.isFilter && result.dbType=='ElasticSearch'">
       <div class="edit-column" :contenteditable="editable"
         style="height: 100%; line-height: 33px;" @input="editListen($event,scope)"
-        @contextmenu.prevent="onContextmenu($event,scope)"
-        v-html='dataformat(scope.row[scope.column.title])'></div>
+        :title="cellTitle(scope.row[scope.column.title])"
+        @contextmenu.prevent="onContextmenu($event,scope)">
+        <template v-if="scope.row[scope.column.title]==null || scope.row[scope.column.title]==undefined">
+          <span class='null-column'>(NULL)</span>
+        </template>
+        <template v-else>
+          <span v-html='markupSafe(dataformat(scope.row[scope.column.title]))'></span>
+        </template>
+      </div>
     </template>
     <template v-else>
       <div class="edit-column" :contenteditable="editable"
         style="height: 100%; line-height: 33px;" @input="editListen($event,scope)"
+        :title="cellTitle(scope.row[scope.column.title])"
         @contextmenu.prevent="onContextmenu($event,scope)">
         <template v-if="scope.row[scope.column.title]==null || scope.row[scope.column.title]==undefined">
           <span class='null-column'>(NULL)</span>
@@ -29,6 +37,7 @@
 
 <script>
 import { wrapByDb } from "@/common/wrapper";
+import { cellTitle, markupSafe } from "../../util/markupSafe";
 
 /** Text shown for NULL cells; must match the template below. */
 const NULL_PLACEHOLDER = "(NULL)";
@@ -36,6 +45,8 @@ const NULL_PLACEHOLDER = "(NULL)";
 export default {
   props: ["result", "scope", "editList","filterObj"],
   methods: {
+    markupSafe,
+    cellTitle,
     dataformat(origin) {
       if (origin == undefined || origin == null) {
         return "<span class='null-column'>(NULL)</span>";

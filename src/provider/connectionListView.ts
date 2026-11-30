@@ -11,7 +11,8 @@ import { evaluateWhen } from "@/common/whenClause";
 import MENU from "@/common/connectionMenu.json";
 import { Console } from "@/common/Console";
 import { errorText } from "./errorText";
-import { AvailabilityRegistry } from "@/service/connect/availability";
+import { AvailabilityRegistry, messageOf } from "@/service/connect/availability";
+import { InfoNode } from "@/model/other/infoNode";
 
 /** One row as the webview needs it: plain data, no TreeItem and no ThemeIcon. */
 interface ListRow {
@@ -241,7 +242,15 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         if (!node) {
             return;
         }
-        const children = await node.getChildren();
+        let children: Node[];
+        try {
+            children = await node.getChildren();
+        } catch (error) {
+            // a branch that cannot be listed says so in its own row: a server that is down,
+            // an index that was deleted, a share that lost its permission. Letting it throw
+            // out of here left the branch empty and the rejection unhandled
+            children = [new InfoNode(messageOf(error))];
+        }
         for (const child of children) {
             child.parent = node;
         }
