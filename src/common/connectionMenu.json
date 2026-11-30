@@ -1,25 +1,25 @@
 [
   {
     "command": "dbclient.refresh",
-    "when": "(viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/) || (viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder)$/) || (viewItem == userGroup) || (viewItem == database) || (viewItem == tableGroup) || (viewItem == viewGroup) || (viewItem == procedureGroup) || (viewItem == functionGroup) || (viewItem == triggerGroup) || (view == dbclient.connections && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/)",
+    "when": "(viewItem =~ /^(catalog|esConnection|sshConnection|folder|redisConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|connection|tableGroup|viewGroup|systemViewGroup|triggerGroup|procedureGroup|functionGroup|table)$/) || (viewItem =~ /^(esConnection|kafkaConnection|kafkaTopicGroup|kafkaTopic|kafkaConsumerGroup|rabbitmqConnection|rabbitmqQueueGroup|rabbitmqQueue|rabbitmqExchangeGroup|ftpConnection|ftpFolder|smbConnection|smbFolder)$/) || (viewItem == userGroup) || (viewItem == database) || (viewItem == tableGroup) || (viewItem == viewGroup) || (viewItem == procedureGroup) || (viewItem == functionGroup) || (viewItem == triggerGroup) || (view == dbclient.connections && viewItem =~ /^(s3Connection|s3Bucket|s3Folder)$/)",
     "group": "inline@-2",
     "icon": "refresh"
   },
   {
     "command": "dbclient.connection.edit",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection|smbConnection)$/",
     "group": "1_mysql@2",
     "icon": null
   },
   {
     "command": "dbclient.connection.open",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection|smbConnection)$/",
     "group": "1_mysql@3",
     "icon": null
   },
   {
     "command": "dbclient.connection.disable",
-    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/",
+    "when": "viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection|smbConnection)$/",
     "group": "1_mysql@4",
     "icon": null
   },
@@ -67,7 +67,7 @@
   },
   {
     "command": "dbclient.connection.delete",
-    "when": "(viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection)$/) || (viewItem =~ /(sshConnection|ftpConnection)/)",
+    "when": "(viewItem =~ /^(connection|esConnection|redisConnection|kafkaConnection|rabbitmqConnection|s3Connection|ftpConnection|sshConnection|zookeeperConnection|etcdConnection|smbConnection)$/) || (viewItem =~ /(sshConnection|ftpConnection|smbConnection)/)",
     "group": "10mysql@2",
     "icon": "trash"
   },
@@ -361,7 +361,7 @@
   },
   {
     "command": "dbclient.ssh.host.copy",
-    "when": "viewItem =~ /(sshConnection|ftpConnection)/",
+    "when": "viewItem =~ /(sshConnection|ftpConnection|smbConnection)/",
     "group": "0_connection@-2",
     "icon": null
   },
@@ -379,13 +379,13 @@
   },
   {
     "command": "dbclient.ssh.file.new",
-    "when": "(viewItem =~ /(sshConnection|ftpConnection)/) || (viewItem =~ /(folder|ftpFolder)/)",
+    "when": "(viewItem =~ /(sshConnection|ftpConnection|smbConnection)/) || (viewItem =~ /(folder|ftpFolder|smbFolder)/)",
     "group": "2_connection@2",
     "icon": null
   },
   {
     "command": "dbclient.ssh.folder.new",
-    "when": "(viewItem =~ /(sshConnection|ftpConnection)/) || (viewItem =~ /(folder|ftpFolder)/)",
+    "when": "(viewItem =~ /(sshConnection|ftpConnection|smbConnection)/) || (viewItem =~ /(folder|ftpFolder|smbFolder)/)",
     "group": "2_connection@4",
     "icon": null
   },
@@ -403,19 +403,19 @@
   },
   {
     "command": "dbclient.ssh.file.upload",
-    "when": "viewItem =~ /(folder|ftpFolder)/",
+    "when": "viewItem =~ /(folder|ftpFolder|smbFolder)/",
     "group": "inline@-2",
     "icon": "cloud-upload"
   },
   {
     "command": "dbclient.ssh.file.delete",
-    "when": "viewItem =~ /^(folder|ftpFolder|file|ftpFile|redisFolder)$/",
+    "when": "viewItem =~ /^(folder|ftpFolder|smbFolder|file|ftpFile|smbFile|redisFolder)$/",
     "group": "folder@4",
     "icon": null
   },
   {
     "command": "dbclient.ssh.file.download",
-    "when": "(viewItem =~ /(folder|file|ftpFile)/) || (viewItem =~ /(file|ftpFile)/)",
+    "when": "(viewItem =~ /(folder|file|ftpFile|smbFolder|smbFile)/) || (viewItem =~ /(file|ftpFile)/)",
     "group": "file@1",
     "icon": "cloud-download"
   },

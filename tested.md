@@ -35,6 +35,7 @@
 | ElasticSearch / OpenSearch | `opensearchproject/opensearch:2` | ✅ | connect, ping, дерево Index/Query, индексы видны |
 | TDengine | `tdengine/tdengine:3.3.6.0` | ✅ | connect, ping, CREATE DATABASE, список баз и таблиц |
 | ClickHouse | `clickhouse/clickhouse-server:24-alpine` | ⚠️ | connect, ping, CREATE/INSERT/SELECT, список баз и таблиц, дерево. Мультизапросы не поддерживаются (ограничение ClickHouse по HTTP) — один statement за вызов |
+| SMB | `dperson/samba` (Samba 4.13) | ✅ | connect по NTLMv2 (логин, неверный пароль, несуществующая шара, мёртвый порт — все четыре случая дают внятную ошибку в ветке), листинг шары и вложенной папки, создание папки, запись и чтение файла, потоковая запись и вычитка, `stat` с размером и признаком каталога, удаление файла и папки, отказ на SQL-запрос, бейдж offline на недоступном хосте |
 | FTP | `stilliard/pure-ftpd` (amd64) | ✅ | connect, ping, листинг каталога, файл виден в дереве |
 | SSH | `linuxserver/openssh-server` | ✅ | connect через ClientManager, листинг `/` (28 записей), вход в каталог |
 

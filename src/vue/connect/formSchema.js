@@ -78,6 +78,15 @@ const overrides = {
   DuckDB: { showSsh: false },
   SSH: { showSsh: false },
   ElasticSearch: { showSsh: false, showSsl: true },
+  // SMB: the "database" field is the share, and there is no TLS switch - SMB3 negotiates
+  // encryption itself, which this client does not drive
+  SMB: {
+    databaseLabel: "Share",
+    databasePlaceholder: "share name",
+    showIncludeDatabases: false,
+    showSsl: false,
+    showSsh: false,
+  },
   // etcd keeps a flat keyspace: no database to pick, and authentication is optional
   Etcd: {
     showDatabase: false,

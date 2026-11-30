@@ -148,6 +148,15 @@ export const connectionDefaults = {
     port: 21,
     user: null,
   },
+  SMB: {
+    port: 445,
+    user: null,
+    database: "",
+    domain: "",
+    showHidden: false,
+    connectTimeout: 5000,
+    requestTimeout: 30000,
+  },
 };
 
 /**

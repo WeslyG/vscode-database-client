@@ -31,7 +31,7 @@ the tree uses, so a change to the SQL the extension generates shows up here.
 Covered: MySQL 5.7 / 8.0 / 8.4 / 9, PostgreSQL 13 / 16 / 17, MongoDB 4.4 / 7 / 8,
 ClickHouse 24.8 / 25.3, Cassandra 4.1 / 5.0, ScyllaDB 6.2, TDengine 3.3, Neo4j 4.4 / 5,
 Oracle Free 23, SQL Server 2022, Redis 6.2 / 7.4, Valkey 8.1, SQLite, DuckDB, Greenplum 6.8,
-etcd 3.5.
+etcd 3.5, SMB (Samba).
 
 Redis, Valkey, SQLite and DuckDB need no container beyond the ones above; SQLite and DuckDB
 write to `test/live/.tmp/`, which is created on demand and ignored by git.

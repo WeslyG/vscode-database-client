@@ -14,7 +14,7 @@ your machine — there is no account, no cloud sync and no telemetry.
 | SQL | MySQL / MariaDB, PostgreSQL / Greenplum, SQLite, DuckDB, Microsoft SQL Server, Oracle, ClickHouse, TDengine |
 | NoSQL and search | Redis / KeyDB / Dragonfly / Valkey, MongoDB, Cassandra / ScyllaDB, Elasticsearch / OpenSearch, Neo4j, ZooKeeper, etcd |
 | Brokers and storage | Kafka, RabbitMQ, S3 / MinIO |
-| Files and hosts | SSH, SFTP, FTP |
+| Files and hosts | SSH, SFTP, FTP, SMB |
 
 Which of them were actually run against a live server, and with which image, is in
 [tested.md](tested.md).

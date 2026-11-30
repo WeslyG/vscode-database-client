@@ -12,6 +12,7 @@ import { RabbitMQConnectionNode } from "@/model/rabbitmq/rabbitmqConnectionNode"
 import { S3ConnectionNode } from "@/model/s3/s3ConnectionNode"
 import { ZooKeeperConnectionNode } from "@/model/zookeeper/zookeeperConnectionNode"
 import { EtcdConnectionNode } from "@/model/etcd/etcdConnectionNode"
+import { SmbConnectionNode } from "@/model/smb/smbConnectionNode"
 import { CacheKey, DatabaseType } from "../common/constants"
 import { ConnectionNode } from "../model/database/connectionNode"
 
@@ -360,6 +361,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             node = new ZooKeeperConnectionNode(key, connectInfo)
         } else if (connectInfo.dbType == DatabaseType.ETCD) {
             node = new EtcdConnectionNode(key, connectInfo)
+        } else if (connectInfo.dbType == DatabaseType.SMB) {
+            node = new SmbConnectionNode(key, connectInfo)
         } else if (connectInfo.dbType == DatabaseType.SSH) {
             // a plain SSH connection keeps its host, port and user at the top level and
             // has no nested ssh config: reading connectInfo.ssh here crashed the whole

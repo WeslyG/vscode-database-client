@@ -123,7 +123,8 @@ async function runSuite(key) {
         return { key, name: spec.name, status: unreachable(error) ? "skipped" : "failed", detail, steps: [] };
     }
 
-    const context = { ...spec, node, dialect: null };
+    // a suite with no query language drives its own client, so it gets the connection
+    const context = { ...spec, node, connection, dialect: null };
     if (spec.dialectModule) {
         const dialectModule = requireTs(spec.dialectModule);
         const Dialect = dialectModule[spec.dialectExport];

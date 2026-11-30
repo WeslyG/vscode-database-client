@@ -236,7 +236,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         if (!this.provider) this.provider = source.provider
         if (!this.context) this.context = source.context
         // init dialect
-        if (!this.dialect && this.dbType && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER && this.dbType != DatabaseType.ETCD) {
+        if (!this.dialect && this.dbType && this.dbType != DatabaseType.REDIS && this.dbType != DatabaseType.KAFKA && this.dbType != DatabaseType.RABBITMQ && this.dbType != DatabaseType.S3 && this.dbType != DatabaseType.NEO4J && this.dbType != DatabaseType.ZOOKEEPER && this.dbType != DatabaseType.ETCD && this.dbType != DatabaseType.SMB) {
             this.dialect = ServiceManager.getDialect(this.dbType)
         }
         // A connection that was never opened is not "disable = false" but undefined, and

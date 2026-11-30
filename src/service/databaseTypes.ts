@@ -17,6 +17,7 @@ import { TDengineConnection } from "./connect/tdengineConnection";
 import { MysqlConnection } from "./connect/mysqlConnection";
 import { ZooKeeperConnection } from "./connect/zookeeperConnection";
 import { EtcdConnection } from "./connect/etcdConnection";
+import { SmbConnection } from "./connect/smbConnection";
 import { CassandraDialect } from "./dialect/cassandraDialect";
 import { ClickHouseDialect } from "./dialect/clickHouseDialect";
 import { DuckDBDialect } from "./dialect/duckdbDialect";
@@ -235,6 +236,14 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
         label: "etcd",
         icon: "icon/etcd.svg",
         connector: (node) => new EtcdConnection(node),
+        dialect: () => new MysqlDialect(),
+        page: () => new MysqlPageSerivce(),
+        ...defaults,
+    },
+    [DatabaseType.SMB]: {
+        label: "SMB",
+        icon: "icon/smb.svg",
+        connector: (node) => new SmbConnection(node),
         dialect: () => new MysqlDialect(),
         page: () => new MysqlPageSerivce(),
         ...defaults,

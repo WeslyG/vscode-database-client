@@ -81,6 +81,12 @@ export const dbLogoMap = {
     bg: "#eaf6ff",
     color: "#1d4ed8",
   },
+  SMB: {
+    icon: require("@/../resources/icon/smb.svg"),
+    text: "SMB",
+    bg: "#eef2ff",
+    color: "#0f172a",
+  },
   Etcd: {
     icon: require("@/../resources/icon/etcd.svg"),
     text: "ET",
@@ -154,6 +160,6 @@ export const databaseGroups = [
   },
   {
     title: 'Remote access & files',
-    items: ['SSH', 'FTP'],
+    items: ['SSH', 'FTP', 'SMB'],
   },
 ];

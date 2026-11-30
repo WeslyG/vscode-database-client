@@ -1,4 +1,4 @@
-import { CodeCommand, Constants, ModelType } from '@/common/constants';
+import { CodeCommand, ModelType } from '@/common/constants';
 import { FileManager, FileModel } from '@/common/filesManager';
 import { createWriteStream } from 'fs';
 import * as path from 'path';
@@ -23,6 +23,7 @@ interface ProgressStream extends NodeJS.ReadWriteStream {
 const progressStream: (options: { length: number; time: number }) => ProgressStream = require('progress-stream');
 
 import { formatBytes } from "@/common/formatBytes";
+import { fileIconFor } from "@/model/fileIcon";
 
 export class FTPFileNode extends FtpBaseNode {
     contextValue = ModelType.FILE;
@@ -131,31 +132,7 @@ export class FTPFileNode extends FtpBaseNode {
     }
 
     getIcon(fileName: string): string {
-
-        const extPath = `${Constants.RES_PATH}`;
-
-        const ext = path.extname(fileName).replace(".", "").toLowerCase()
-        let fileIcon;
-        switch (ext) {
-            case 'pub': case 'pem': fileIcon = "key.svg"; break;
-            case 'ts': fileIcon = "typescript.svg"; break;
-            case 'log': fileIcon = "log.svg"; break;
-            case 'sql': fileIcon = "sql.svg"; break;
-            case 'xml': fileIcon = "xml.svg"; break;
-            case 'html': fileIcon = "html.svg"; break;
-            case 'java': case 'class': fileIcon = "java.svg"; break;
-            case 'js': case 'map': fileIcon = "javascript.svg"; break;
-            case 'yml': case 'yaml': fileIcon = "yaml.svg"; break;
-            case 'json': fileIcon = "json.svg"; break;
-            case 'sh': fileIcon = "console.svg"; break;
-            case 'cfg': case 'conf': fileIcon = "settings.svg"; break;
-            case 'rar': case 'zip': case '7z': case 'gz': case 'tar': fileIcon = "zip.svg"; break;
-            default: fileIcon = "file.svg"; break;
-
-        }
-
-        return `${extPath}/ssh/${fileIcon}`
+        return fileIconFor(fileName);
     }
-
 
 }

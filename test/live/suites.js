@@ -380,6 +380,104 @@ module.exports = {
       { name: "cleanup", sql: "del /airdb/config/db", expect: "ok" }
     ]
   },
+  smb: {
+    name: "SMB (Samba 4.13)",
+    module: "src/service/connect/smbConnection.ts",
+    export: "SmbConnection",
+    dbType: "SMB",
+    node: { host: "127.0.0.1", port: 59445, user: "airdb", password: "airdb", database: "share", domain: "WORKGROUP" },
+    // SMB has no query language on purpose, so the steps drive the client the tree drives
+    steps: (context) => {
+      const call = (client, method, ...args) => new Promise((resolve, reject) => {
+        client[method](...args, (error, data) => (error ? reject(error) : resolve(data)));
+      });
+      const client = () => context.connection.getClient();
+      // the tree deletes through this helper, so the suite does too
+      const { removeSmbFile } = require("../testSetup").requireTs("src/service/connect/smbConnection.ts");
+      return [
+        { name: "list the share root", run: async () => `${(await call(client(), "readdir", "", { stats: true })).length} entries` },
+        { name: "make a folder", run: () => call(client(), "mkdir", "airdb-reg") },
+        { name: "write a file", run: () => call(client(), "writeFile", "airdb-reg/one.txt", "alpha") },
+        { name: "write a second file", run: () => call(client(), "writeFile", "airdb-reg/two.txt", "beta") },
+        { name: "list the folder", run: async () => {
+          const entries = await call(client(), "readdir", "airdb-reg", { stats: true });
+          if (entries.length !== 2) {
+            throw new Error(`expected 2 entries, got ${entries.length}`);
+          }
+          return entries.map((entry) => entry.name).sort().join(", ");
+        } },
+        { name: "read a file back", run: async () => {
+          const data = await call(client(), "readFile", "airdb-reg/one.txt");
+          if (data.toString() !== "alpha") {
+            throw new Error(`expected alpha, got ${data.toString()}`);
+          }
+          return "alpha";
+        } },
+        { name: "stat a file", run: async () => {
+          const stats = await call(client(), "stat", "airdb-reg/two.txt");
+          if (stats.isDirectory() || stats.size !== 4) {
+            throw new Error(`unexpected stats: size ${stats.size}, directory ${stats.isDirectory()}`);
+          }
+          return `${stats.size} bytes`;
+        } },
+        { name: "stream a file in", run: () => new Promise((resolve, reject) => {
+          client().createWriteStream("airdb-reg/three.txt", (error, stream) => {
+            if (error) {
+              reject(error);
+              return;
+            }
+            let closed = false;
+            stream.on("close", () => {
+              closed = true;
+              resolve("streamed");
+            });
+            // the client closes the handle twice, and the second close reports a file that is
+            // already written and shut
+            stream.on("error", (streamError) => (closed || /STATUS_FILE_CLOSED/.test(streamError.message) ? resolve("streamed") : reject(streamError)));
+            stream.end("gamma");
+          });
+        }) },
+        { name: "stream it back out", run: () => new Promise((resolve, reject) => {
+          client().createReadStream("airdb-reg/three.txt", {}, (error, stream) => {
+            if (error) {
+              reject(error);
+              return;
+            }
+            const chunks = [];
+            stream.on("data", (chunk) => chunks.push(chunk));
+            stream.on("end", () => {
+              const text = Buffer.concat(chunks).toString();
+              if (text !== "gamma") {
+                reject(new Error(`expected gamma, got ${text}`));
+                return;
+              }
+              resolve(text);
+            });
+            stream.on("error", reject);
+          });
+        }) },
+        { name: "a query is refused with a sentence", sql: "select 1", expect: "error" },
+        { name: "delete the files", run: async () => {
+          for (const name of ["one.txt", "two.txt", "three.txt"]) {
+            await removeSmbFile(client(), `airdb-reg/${name}`);
+          }
+          return "3 files";
+        } },
+        { name: "delete the folder", run: () => call(client(), "rmdir", "airdb-reg") }
+      ];
+    },
+    cleanup: (context) => [{
+      name: "clean up",
+      run: async () => {
+        const client = context.connection.getClient();
+        const { removeSmbFile } = require("../testSetup").requireTs("src/service/connect/smbConnection.ts");
+        for (const name of ["one.txt", "two.txt", "three.txt"]) {
+          await removeSmbFile(client, `airdb-reg/${name}`).catch(() => null);
+        }
+        await new Promise((resolve) => client.rmdir("airdb-reg", () => resolve(null)));
+      }
+    }]
+  },
   greenplum: {
     name: "Greenplum 6.8",
     module: "src/service/connect/postgreSqlConnection.ts",

@@ -265,6 +265,7 @@
 
       <SQLServer :connectionOption="connectionOption" v-if="connectionOption.dbType == 'SqlServer'" />
       <FTP v-if="connectionOption.dbType == 'FTP'" :connectionOption="connectionOption" />
+      <SMB v-if="connectionOption.dbType == 'SMB'" :connectionOption="connectionOption" />
     </template>
 
     <!-- switches line up in their own grid: their labels have different lengths, and a
@@ -350,6 +351,7 @@ import SQLite from "./component/SQLite.vue";
 import SQLServer from "./component/SQLServer.vue";
 import SSH from "./component/SSH.vue";
 import FTP from "./component/FTP.vue";
+import SMB from "./component/SMB.vue";
 import SSL from "./component/SSL.vue";
 import { getVscodeEvent } from "../util/vscode";
 import { databaseGroups, dbLogoMap, fallbackDbLogo } from "./catalog.js";
@@ -360,7 +362,7 @@ let vscodeEvent;
 vscodeEvent = getVscodeEvent();
 export default {
   name: "Connect",
-  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, SQLite, SQLServer, SSH, SSL, FTP },
+  components: { ElasticSearch, Kafka, DuckDB, RabbitMQ, S3, SQLite, SQLServer, SSH, SSL, FTP, SMB },
   data() {
     return {
       connectionOption: {

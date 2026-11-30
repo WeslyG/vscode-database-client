@@ -42,6 +42,10 @@ export interface ConnectionTarget extends TlsNodeOptions {
     esUrl?: string;
     /** FTP only: the transfer encoding. */
     encoding?: string;
+    /** SMB and SqlServer: the authentication domain, empty for a workgroup. */
+    domain?: string;
+    /** File trees: show dot files. */
+    showHidden?: boolean;
 }
 
 /** SQL databases: the target plus what the query layer and the tree ask for. */
@@ -123,6 +127,10 @@ export interface ZooKeeperNodeOptions extends ConnectionTarget {
     connectionUrl?: string;
     zookeeperAuthScheme?: string;
 }
+
+/** SMB: the share is carried in `database`, the way a keyspace is for Cassandra. */
+/** SMB: the share is the `database` field, the domain is the shared one. */
+export type SmbNodeOptions = ConnectionTarget;
 
 /** etcd: host:port, or a full http(s) URL; user and password enable token auth. */
 export interface EtcdNodeOptions extends ConnectionTarget {
