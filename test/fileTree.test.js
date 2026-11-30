@@ -164,6 +164,14 @@ async function test() {
     assert.strictEqual(smb.contextValue, "smbConnection");
     assert.strictEqual(smb.description, "share", "the row says which share it is");
 
+    // an open connection must be expandable in the list: the collapsible state is derived
+    // from the context value, and the context value is only known after the node is built
+    assert.strictEqual(ssh.collapsibleState, 1, "an open connection has a chevron");
+    assert.strictEqual(ftp.collapsibleState, 1);
+    assert.strictEqual(smb.collapsibleState, 1);
+    const closed = createTreeNode("k", saved({ dbType: "SMB", host: "example", port: 445, disable: true }));
+    assert.strictEqual(closed.collapsibleState, 0, "a closed connection is a leaf");
+
     // --- the base refuses to guess when it has no connection above it
     const orphan = new FileTreeFileNode("x", parent, { name: "x", isDirectory: false, size: 1 }, "");
     assert.strictEqual(orphan.profile, SMB_PROFILE, "a node takes the profile of the tree it is in");

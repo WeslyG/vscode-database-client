@@ -20,6 +20,10 @@ export abstract class FileTreeConnectionNode extends FileTreeBaseNode {
         super(key);
         this.attachTo(parent);
         this.contextValue = this.profile.connectionContext;
+        // the state Node.init derived is worthless here: it ran before the context value was
+        // known, and a node whose context is unknown is not collapsible - which is exactly
+        // how the row came out with no chevron and nothing to click
+        this.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
         this.label = this.labelOf();
         this.description = this.descriptionOf();
         this.cacheSelf();
