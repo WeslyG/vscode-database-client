@@ -93,6 +93,24 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
             });
         },
 
+        async freeSpace(path: string): Promise<number | undefined> {
+            const client = await sftp();
+            const stats = await new Promise<{ bavail?: number; frsize?: number; bsize?: number } | undefined>((resolve) => {
+                const extension = (client as unknown as { ext_openssh_statvfs?: (path: string, callback: (error: unknown, stats?: unknown) => void) => void }).ext_openssh_statvfs;
+                if (typeof extension !== "function") {
+                    resolve(undefined);
+                    return;
+                }
+                // not every server enables the extension; an error here only means "no answer"
+                extension.call(client, path, (error, value) => resolve(error ? undefined : value as { bavail?: number; frsize?: number; bsize?: number }));
+            });
+            if (!stats || stats.bavail === undefined) {
+                return undefined;
+            }
+            const blockSize = stats.frsize || stats.bsize || 1;
+            return stats.bavail * blockSize;
+        },
+
         async removeFolder(path: string): Promise<void> {
             const client = await sftp();
             return new Promise<void>((resolve, reject) => {

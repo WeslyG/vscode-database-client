@@ -1,8 +1,10 @@
 import { CodeCommand, isConnectionContext } from "@/common/constants";
+import { checkSpace, isLargeTransfer } from "@/common/diskSpace";
 import { formatBytes } from "@/common/formatBytes";
 import { fileIconFor } from "@/model/fileIcon";
 import { FileManager, FileModel } from "@/common/filesManager";
 import { Util } from "@/common/util";
+import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { TreeItemCollapsibleState } from "vscode";
@@ -156,12 +158,37 @@ export abstract class FileTreeBaseNode extends Node {
             const sourcePath = picked[0].fsPath;
             const name = path.basename(sourcePath);
             const targetPath = this.profile.join(this.folderPath, name);
+            const size = await fileSize(sourcePath);
+            if (isLargeTransfer(size)) {
+                const go = await vscode.window.showWarningMessage(
+                    vscode.l10n.t("Upload {0} ({1})? It will take a while.", name, formatBytes(size!)),
+                    { modal: true },
+                    vscode.l10n.t("Upload"),
+                );
+                if (!go) {
+                    return;
+                }
+            }
             const started = Date.now();
             try {
                 const client = await this.getClient();
+                // a server that can say how much room it has gets asked; FTP and SMB cannot,
+                // and their upload is left to fail on the server's own error
+                const remote = client.freeSpace && size ? await client.freeSpace(path.dirname(targetPath)) : undefined;
+                if (remote !== undefined && size !== undefined && remote < size) {
+                    vscode.window.showErrorMessage(vscode.l10n.t(
+                        "Not enough space on the server for {0}: {1} needed, {2} free.",
+                        name,
+                        formatBytes(size),
+                        formatBytes(remote),
+                    ));
+                    return;
+                }
                 await vscode.window.withProgress({
                     location: vscode.ProgressLocation.Notification,
-                    title: vscode.l10n.t("Start uploading {0}.", name),
+                    title: size
+                        ? vscode.l10n.t("Uploading {0} ({1})", name, formatBytes(size))
+                        : vscode.l10n.t("Start uploading {0}.", name),
                     cancellable: false,
                 }, (progress) => client.upload(sourcePath, targetPath, (done, total) => {
                     progress.report({
@@ -234,6 +261,16 @@ export async function removeFolderRecursively(client: FileTreeClient, profile: F
         if (stillThere) {
             throw error;
         }
+    }
+}
+
+/** The local size of a file, or undefined when the stat fails. */
+async function fileSize(localPath: string): Promise<number | undefined> {
+    try {
+        const stats = await fs.promises.stat(localPath);
+        return stats.isFile() ? stats.size : undefined;
+    } catch {
+        return undefined;
     }
 }
 
@@ -335,7 +372,12 @@ export class FileTreeFileNode extends FileTreeBaseNode {
 
     public async open(): Promise<void> {
         if (this.entry.size > FileTreeFileNode.MAX_OPEN_BYTES) {
-            vscode.window.showErrorMessage(vscode.l10n.t("File size except 10 MB, not support open!"));
+            vscode.window.showErrorMessage(vscode.l10n.t(
+                "{0} is {1}; opening more than {2} in a tab would freeze the editor. Download it instead.",
+                String(this.name),
+                formatBytes(this.entry.size),
+                formatBytes(FileTreeFileNode.MAX_OPEN_BYTES),
+            ));
             return;
         }
         const extension = path.extname(String(this.name)).toLowerCase();
@@ -364,13 +406,37 @@ export class FileTreeFileNode extends FileTreeBaseNode {
             if (!target) {
                 return;
             }
+            const total = this.entry.size;
+            if (isLargeTransfer(total)) {
+                const go = await vscode.window.showWarningMessage(
+                    vscode.l10n.t("Download {0} ({1})? It will take a while.", this.folderPath, formatBytes(total)),
+                    { modal: true },
+                    vscode.l10n.t("Download"),
+                );
+                if (!go) {
+                    return;
+                }
+            }
+            // the size is known before the first byte: a transfer that dies at 97% because
+            // the disk filled up is the one failure the caller could have been told about
+            const space = await checkSpace(path.dirname(target.fsPath), total);
+            if (!space.ok) {
+                vscode.window.showErrorMessage(vscode.l10n.t(
+                    "Not enough space for {0}: {1} needed, {2} free.",
+                    path.basename(target.fsPath),
+                    formatBytes(space.required),
+                    formatBytes(space.free || 0),
+                ));
+                return;
+            }
             try {
                 const client = await this.getClient();
-                const total = this.entry.size;
+                // the transports stream, but none of them can be stopped halfway: a cancel
+                // button that does nothing is worse than no button, so the bar only reports
                 await vscode.window.withProgress({
                     location: vscode.ProgressLocation.Notification,
-                    title: vscode.l10n.t("Start downloading {0}", this.folderPath),
-                    cancellable: true,
+                    title: vscode.l10n.t("Downloading {0} ({1})", this.folderPath, formatBytes(total)),
+                    cancellable: false,
                 }, (progress) => client.download(this.folderPath, target.fsPath, (done) => {
                     progress.report({
                         increment: total > 0 ? Math.min((done / total) * 100, 100) : 0,

@@ -59,6 +59,9 @@ const vscodeStub = {
     showInputBox() {
       return Promise.resolve(undefined);
     },
+    showWarningMessage() {
+      return Promise.resolve(undefined);
+    },
   },
   env: { remoteName: undefined },
   EventEmitter: class EventEmitter {

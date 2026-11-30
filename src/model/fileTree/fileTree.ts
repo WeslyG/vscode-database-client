@@ -34,6 +34,12 @@ export interface FileTreeClient {
     removeFile(path: string): Promise<void>;
     /** Remove one empty folder; the tree empties it first, one entry at a time. */
     removeFolder(path: string): Promise<void>;
+    /**
+     * Free bytes where `path` would be written, when the transport can ask the server.
+     * SFTP can, through an OpenSSH extension; FTP and SMB have no portable way to ask, so
+     * they leave this out and an upload goes ahead without a check.
+     */
+    freeSpace?(path: string): Promise<number | undefined>;
 }
 
 /**
