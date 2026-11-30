@@ -273,6 +273,11 @@ body {
     font-size: 12px;
 }
 
+.empty--failure {
+    color: var(--vscode-errorForeground);
+    opacity: 1;
+}
+
 /* --- context menu ---------------------------------------------------------- */
 
 .menu {

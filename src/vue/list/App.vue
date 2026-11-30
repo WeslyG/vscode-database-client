@@ -90,6 +90,7 @@
         </div>
       </template>
       <div v-if="!visible.length" class="empty">{{ emptyText }}</div>
+      <div v-if="failure" class="empty empty--failure">{{ failure }}</div>
     </div>
 
     <div
@@ -132,6 +133,8 @@ export default {
       expanded: {},
       loading: {},
       activeUid: null,
+      /** why the list is empty, when it is empty because something failed */
+      failure: "",
       menu: { visible: false, x: 0, y: 0, uid: null, items: [] },
       /** when the open menu appeared, so the gesture that opened it cannot close it */
       menuOpenedAt: 0,
@@ -153,6 +156,9 @@ export default {
       return flat;
     },
     emptyText() {
+      if (this.failure) {
+        return "";
+      }
       if (this.filter) {
         return `${this.labels.noMatch} "${this.filter}"`;
       }
@@ -195,6 +201,7 @@ export default {
           }
           return;
         case "rows": {
+          this.failure = "";
           // Keep the branches that are already loaded. The extension re-pushes the whole
           // root after every action, and replacing the rows outright dropped their children:
           // the tree collapsed and scrolled back to the top each time. Rows are matched by
@@ -228,7 +235,9 @@ export default {
           this.showMenu(message);
           return;
         case "error":
+          // an empty list with no reason is the worst thing this panel can show
           this.loading = {};
+          this.failure = message.message || "The connection list could not be loaded.";
           return;
         default:
           return;

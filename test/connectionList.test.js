@@ -1,99 +1,120 @@
-// The connection list is a webview view now: the manifest stays the source of truth for
-// the item menu, and a small evaluator decides which entries apply to a node.
+// The connection list is a webview, and the extension half of it is a message bridge: rows
+// out, expand/menu/filter in. Nothing else in the suite touches that bridge, and a row that
+// comes out without `collapsible` looks like a working list with nothing to click - which is
+// exactly how a share tree shipped broken. This drives the bridge the way the panel does.
 const assert = require("assert");
-const fs = require("fs");
-const path = require("path");
+const { requireTs, vscodeStub } = require("./testSetup");
 
-const root = path.resolve(__dirname, "..");
-const { evaluateWhen } = require("../src/common/whenClause.js");
+// the node tree pulls the provider in through several modules; loading it first keeps the
+// require cycle in the order the extension itself uses
+requireTs("src/provider/treeDataProvider.ts");
+const { ConnectionListView } = requireTs("src/provider/connectionListView.ts");
+const { DbTreeDataProvider } = requireTs("src/provider/treeDataProvider.ts");
+const { Global } = requireTs("src/common/global.ts");
 
-// --- the evaluator ---------------------------------------------------------
-const ctx = { viewItem: "connection", view: "dbclient.connections" };
-assert.strictEqual(evaluateWhen("", ctx), true, "an empty clause always applies");
-assert.strictEqual(evaluateWhen("viewItem == connection", ctx), true);
-assert.strictEqual(evaluateWhen("viewItem != connection", ctx), false);
-assert.strictEqual(evaluateWhen("viewItem == table", ctx), false);
-assert.strictEqual(evaluateWhen("viewItem =~ /^connection$/", ctx), true);
-assert.strictEqual(evaluateWhen("viewItem =~ /^(catalog|connection)$/", ctx), true);
-assert.strictEqual(evaluateWhen("viewItem !~ /^connection$/", ctx), false);
-assert.strictEqual(evaluateWhen("viewItem =~ /^connection$/ && viewItem != table", ctx), true);
-assert.strictEqual(evaluateWhen("viewItem == table || viewItem == connection", ctx), true);
-assert.strictEqual(evaluateWhen("!(viewItem == table)", ctx), true);
-assert.strictEqual(evaluateWhen("viewItem == table && (viewItem == connection || viewItem == table)", ctx), false);
-// the view check used by the manifest has to pass for the new id
-assert.strictEqual(evaluateWhen("view =~ /dbclient.connections/ && viewItem == connection", ctx), true);
-assert.strictEqual(evaluateWhen("view =~ /activitybar.dbclient.+?ql/", ctx), false);
-// broken input hides one entry instead of throwing
-assert.strictEqual(evaluateWhen("viewItem ==", ctx), false);
-assert.strictEqual(evaluateWhen("viewItem =~ /[/", ctx), false);
-assert.strictEqual(evaluateWhen("something else", ctx), false);
+const saved = {
+    "1795900000001": {
+        key: "1795900000001", name: "demo-smb", dbType: "SMB", host: "127.0.0.1", port: 59445,
+        user: "airdb", password: "airdb", database: "share", domain: "WORKGROUP",
+        showHidden: false, disable: false,
+    },
+    "1795900000002": {
+        key: "1795900000002", name: "demo-ftp", dbType: "FTP", host: "127.0.0.1", port: 59231,
+        user: "airdb", password: "airdb", encoding: "utf8", showHidden: false, disable: false,
+    },
+    "1795900000003": {
+        key: "1795900000003", name: "demo-ssh", dbType: "SSH", host: "127.0.0.1", port: 59222,
+        user: "airdb", password: "airdb", showHidden: false, disable: false,
+    },
+};
 
-// --- the manifest is still the menu ---------------------------------------
-const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-// the item menu is its own file now: the manifest only ever fed a TreeView
-const entries = JSON.parse(fs.readFileSync(path.join(root, "src/common/connectionMenu.json"), "utf8"));
-assert.ok(entries.length > 50, `expected the item menu, got ${entries.length} entries`);
-assert.ok(!manifest.contributes.menus?.["view/item/context"], "a tree item menu is dead config now");
+const memento = {
+    get: (key, fallback) => (key === "dbclient.connections" ? saved : fallback),
+    update: async () => undefined,
+    keys: () => ["dbclient.connections"],
+};
+const context = {
+    globalState: memento,
+    workspaceState: memento,
+    extensionUri: { fsPath: "/tmp/extension" },
+    subscriptions: [],
+    secrets: { get: async () => undefined, store: async () => undefined, delete: async () => undefined },
+};
+Global.context = context;
 
-const viewIds = manifest.contributes.views["activitybar-dbclient-sql"].map((view) => view.id);
-assert.deepStrictEqual(viewIds, ["dbclient.connections"], "one webview view replaces the tree");
-const view = manifest.contributes.views["activitybar-dbclient-sql"][0];
-assert.strictEqual(view.type, "webview", "a tree view cannot host the search box or the tags");
-assert.ok(
-    !manifest.contributes.views["activitybar-dbclient-sql"].some((item) => item.id === "dbclient.filter"),
-    "the separate filter view is gone: the box lives in the list now"
-);
+const posted = [];
+const handlers = [];
+const webview = {
+    options: {},
+    html: "",
+    asWebviewUri: (uri) => ({ toString: () => String(uri.fsPath) }),
+    postMessage: async (message) => { posted.push(message); return true; },
+    onDidReceiveMessage: (handler) => { handlers.push(handler); return { dispose() {} }; },
+    cspSource: "test",
+};
+const view = { webview, visible: true, onDidResolve: () => ({ dispose() {} }), show: () => undefined };
 
-// every node kind the menu mentions must be reachable for at least one command
-const kinds = new Set();
-for (const entry of entries) {
-    const clause = entry.when || "";
-    for (const match of clause.matchAll(/viewItem\s*(?:==|=~)\s*(?:'([^']+)'|\/([^/]+)\/)/g)) {
-        if (match[1]) kinds.add(match[1]);
-        if (match[2]) {
-            // a regex like ^(connection|esConnection)$ lists several kinds
-            for (const kind of match[2].replace(/[\^$()]/g, "").split("|")) {
-                if (kind && !/[.*+?[\]\\]/.test(kind)) kinds.add(kind);
-            }
+const provider = new DbTreeDataProvider(context, "dbclient.connections");
+const list = new ConnectionListView(context.extensionUri, context);
+list.resolveWebviewView(view);
+const send = handlers[0];
+const last = (type) => posted.filter((message) => message.type === type).pop();
+
+(async () => {
+    await send({ type: "ready" });
+
+    // --- the root: one row per saved connection, each one openable
+    const rows = last("rows").rows;
+    assert.strictEqual(rows.length, 3, "every saved file connection is a row");
+    assert.deepStrictEqual(rows.map((row) => row.label).sort(), ["demo-ftp", "demo-smb", "demo-ssh"]);
+    for (const row of rows) {
+        assert.strictEqual(row.collapsible, true, `${row.label} must have a chevron, or it cannot be opened`);
+        assert.match(row.contextValue, /Connection$/, "the menu finds the connection actions by context value");
+    }
+
+    // --- expanding a connection asks the transport for the root listing
+    const smb = rows.find((row) => row.label === "demo-smb");
+    await send({ type: "expand", uid: smb.uid });
+    const children = last("children");
+    assert.strictEqual(children.uid, smb.uid, "the children answer carries the uid that asked");
+    assert.ok(children.rows.length > 0, "a branch is never empty: it has files or says why not");
+    for (const child of children.rows) {
+        // with the stand up this is the seeded share; without it, one row that says so
+        assert.ok(child.contextValue, `${child.label} carries a context value for the menu`);
+        if (child.contextValue === "smbFolder") {
+            assert.strictEqual(child.collapsible, true, "a folder can be opened");
+        }
+        if (child.contextValue === "smbFile") {
+            assert.strictEqual(child.collapsible, false, "a file is a leaf");
         }
     }
-}
-assert.ok(kinds.size > 20, `expected many node kinds in the menu, got ${kinds.size}`);
 
-// a connection must offer the everyday actions
-const forConnection = entries
-    .filter((entry) => evaluateWhen(entry.when, { viewItem: "connection", view: "dbclient.connections" }))
-    .map((entry) => entry.command);
-for (const command of ["dbclient.connection.open", "dbclient.connection.edit", "dbclient.refresh", "dbclient.connection.delete"]) {
-    assert.ok(forConnection.includes(command), `a connection should offer ${command}`);
-}
+    // --- a menu is built from the row's context value, without a round trip to the node
+    await send({ type: "menu", uid: smb.uid, x: 10, y: 20 });
+    const menu = last("menu");
+    assert.strictEqual(menu.uid, smb.uid);
+    assert.ok(menu.items.length > 0, "the connection menu is not empty");
+    assert.ok(
+        menu.items.some((item) => String(item.command || "").includes("delete")),
+        "deleting a connection is on its menu",
+    );
 
-// --- the view itself ------------------------------------------------------
-const source = fs.readFileSync(path.join(root, "src/provider/connectionListView.ts"), "utf8");
-assert.ok(source.includes('viewType = "dbclient.connections"'));
-assert.ok(source.includes("registerWebviewViewProvider") === false, "the registration lives in serviceManager");
-assert.ok(source.includes("evaluateWhen"), "the menu is filtered with the when evaluator");
-assert.ok(source.includes("connectionMenu.json"), "the menu is its own data file");
-assert.ok(source.includes("resolveTitle"), "menu titles come from the nls bundles");
-assert.ok(source.includes('case "expand"'), "children are requested lazily");
-assert.ok(source.includes("globalState"), "expansion state is remembered by us, not by the tree");
-assert.ok(!/TreeItem\s*[;),]/.test(source.replace(/vscode\.TreeItemCollapsibleState/g, "")), "no TreeItem is sent to the webview");
+    // --- an unknown uid must not throw: the panel can ask about a row it lost
+    await send({ type: "expand", uid: "no/such/row" });
+    await send({ type: "collapse", uid: "no/such/row" });
+    assert.strictEqual(posted.filter((message) => message.type === "error").length, 0, "nothing to expand is not an error");
 
-const manager = fs.readFileSync(path.join(root, "src/service/serviceManager.ts"), "utf8");
-assert.ok(manager.includes("registerWebviewViewProvider"), "the view has to be registered");
-assert.ok(manager.includes("ConnectionListView.viewType"));
-assert.ok(!manager.includes("createTreeView"), "the TreeView is gone");
+    // --- filter and sort go through the provider and come back as rows
+    await send({ type: "filter", text: "demo-smb" });
+    const filtered = last("rows").rows;
+    assert.deepStrictEqual(filtered.map((row) => row.label), ["demo-smb"], "the filter narrows the list");
+    await send({ type: "filter", text: "" });
+    await send({ type: "sort", mode: "type" });
+    assert.strictEqual(last("rows").rows.length, 3, "sorting keeps every row");
 
-// the webview entry is wired into the build and into the html
-const webpack = fs.readFileSync(path.join(root, "webpack.config.js"), "utf8");
-assert.ok(/list: '\.\/src\/vue\/list\/main\.js'/.test(webpack), "webpack needs a list entry");
-assert.ok(webpack.includes("assetModuleFilename"), "the codicon font has to land under out/webview");
-
-const app = fs.readFileSync(path.join(root, "src/vue/list/App.vue"), "utf8");
-assert.ok(app.includes("type: \"filter\""), "typing filters the list");
-assert.ok(app.includes("type: \"sort\""), "the sort buttons work");
-assert.ok(app.includes("type: \"menu\""), "right click asks for the item menu");
-assert.ok(app.includes("tagColor"), "tags are drawn as chips");
-assert.ok(app.includes("--vscode-"), "colours come from the workbench theme");
-
-console.log(`connectionList: ${entries.length} menu entries, ${kinds.size} node kinds, evaluator and view wired`);
+    console.log("connectionList: the webview bridge sends rows, children and menus");
+    process.exit(0);
+})().catch((error) => {
+    console.error("connectionList FAILED:", error && error.stack);
+    process.exit(1);
+});
