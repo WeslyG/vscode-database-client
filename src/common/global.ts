@@ -16,7 +16,9 @@ export class Global {
 
     public static updateStatusBarItems(activeConnection: Node) {
         if (!Global.mysqlStatusBarItem) {
-            Global.mysqlStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
+            // right side: it is a notification about what the extension is doing, and it must
+            // not push the file and source-control items around
+            Global.mysqlStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
             Global.mysqlStatusBarItem.show();
         }
         Global.renderStatusBar(activeConnection);
@@ -35,7 +37,7 @@ export class Global {
             return false;
         }
         if (!Global.mysqlStatusBarItem) {
-            Global.mysqlStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
+            Global.mysqlStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
         }
         const item = Global.mysqlStatusBarItem;
         item.text = `$(debug-disconnect) ${node.label || node.getHost()} offline`;
@@ -60,23 +62,25 @@ export class Global {
         if (!item || !activeConnection) {
             return;
         }
+        item.show();
         const snapshot = AvailabilityRegistry.get(activeConnection.getConnectId());
         const suffix = activeConnection.schema ? ` $(schema) ${activeConnection.schema}` : "";
+        const name = String(activeConnection.label || activeConnection.getHost());
         if (snapshot.state === "offline") {
-            item.text = `$(debug-disconnect) ${activeConnection.getHost()}${suffix} offline`;
+            item.text = `$(debug-disconnect) ${name} offline`;
             item.tooltip = `${snapshot.lastError || "no answer"}\n\nClick to retry.`;
             item.command = "dbclient.connection.open";
             item.backgroundColor = new vscode.ThemeColor("statusBarItem.errorBackground");
             return;
         }
         if (snapshot.state === "connecting") {
-            item.text = `$(loading~spin) ${activeConnection.getHost()}${suffix}`;
+            item.text = `$(loading~spin) ${name} connecting…${suffix}`;
             item.tooltip = "Connecting…";
             item.command = "dbclient.db.active";
             item.backgroundColor = undefined;
             return;
         }
-        item.text = `$(server) ${activeConnection.getHost()}${suffix}`;
+        item.text = `$(server) ${name}${suffix}`;
         item.tooltip = `${activeConnection.dbType} at ${activeConnection.getHost()}`;
         item.command = "dbclient.db.active";
         item.backgroundColor = undefined;

@@ -142,6 +142,8 @@ export class ConnectionManager {
                 (attempt) => {
                     if (forced || !wasOffline) {
                         AvailabilityRegistry.markConnecting(key, attempt);
+                        // a connect has to be visible while it runs, wherever it was started
+                        Global.updateStatusBarItems(connectionNode);
                     }
                     return AttemptLimiter.run(() => this.connectOnce(connectionNode, key, getRequest, attempt, forced), forced);
                 },
@@ -158,10 +160,14 @@ export class ConnectionManager {
             if (forced || !wasOffline) {
                 AvailabilityRegistry.markOnline(key);
             }
+            // back to what the status bar showed before the attempt: the active connection, or
+            // the one that just came up when nothing else is active
+            Global.updateStatusBarItems(this.activeNode || connectionNode);
             return value;
         } catch (error) {
             Console.log(`connect ${key} failed: ${messageOf(error)}`);
             AvailabilityRegistry.markOffline(key, error, lastAttempt || 1);
+            Global.updateStatusBarItems(connectionNode);
             throw error instanceof Error ? error : new Error(messageOf(error));
         }
     }
@@ -241,6 +247,17 @@ export class ConnectionManager {
             Console.log(`create connection failed: unsupported dbType ${opt?.dbType}`)
             throw error instanceof Error ? error : new Error(vscode.l10n.t('no dbType'))
         }
+    }
+
+    /**
+     * Closes an open connection and forgets it. A row that says "closed" must not still hold a
+     * session, so the flag and the socket are changed together.
+     */
+    public static close(key: string): void {
+        const wrapper = this.alivedConnection[key];
+        this.end(key, wrapper || null);
+        AvailabilityRegistry.clear(key);
+        DatabaseCache.clearDatabaseCache(key);
     }
 
     private static end(key: string, connection: ConnectionWrapper | null) {

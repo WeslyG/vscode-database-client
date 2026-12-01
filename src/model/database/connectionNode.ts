@@ -1,4 +1,3 @@
-import { Console } from "@/common/Console"
 import { Global } from "@/common/global"
 import * as path from "path";
 import * as vscode from "vscode";
@@ -59,11 +58,11 @@ export class ConnectionNode extends Node implements CopyAble {
         if (lcp && lcp.getConnectId().includes(this.getConnectId())) {
             this.description = (this.description || '') + " Active"
         }
-        try {
-            this.getChildren()
-        } catch (error) {
-            Console.log(error)
-        }
+        // No preload here. This used to call getChildren() and forget about it, which opened a
+        // connection for every row the list drew - including the unreachable ones, whose
+        // failures triggered a redraw that built the rows again, opening them again. Fifty dead
+        // connections turned into hundreds of attempts a second. A row is drawn from what is
+        // saved; the socket opens when somebody expands or opens it.
     }
 
     public async getChildren(isRresh: boolean = false): Promise<Node[]> {

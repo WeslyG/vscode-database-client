@@ -162,6 +162,9 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         if (connectionNode.dbType == DatabaseType.SSH) {
             ClientManager.closeSSH(connectionNode.ssh);
         }
+        // the flag alone only changes what the row looks like: the socket stays open until it
+        // is closed here, and a "closed" connection that still holds a session is a lie
+        ConnectionManager.close(connectionNode.getConnectId());
         connectionNode.disable = true;
         connectionNode.indent({ command: CommandKey.update })
     }
