@@ -23,6 +23,35 @@ export class Global {
     }
 
     /**
+     * Puts a share or a file server in the status bar when it is dead.
+     *
+     * A database connection gets there through the editor it backs, but a file tree has no
+     * active editor: without this a share that stopped answering said nothing outside the
+     * panel. The item is red, carries the reason and opens the connection when clicked.
+     */
+    public static showDeadFileTree(node: Node): boolean {
+        const snapshot = AvailabilityRegistry.get(node.getConnectId());
+        if (snapshot.state !== "offline") {
+            return false;
+        }
+        if (!Global.mysqlStatusBarItem) {
+            Global.mysqlStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
+        }
+        const item = Global.mysqlStatusBarItem;
+        item.text = `$(debug-disconnect) ${node.label || node.getHost()} offline`;
+        item.tooltip = `${snapshot.lastError || "no answer"}\n\nClick to try again.`;
+        item.command = "dbclient.connection.open";
+        item.backgroundColor = new vscode.ThemeColor("statusBarItem.errorBackground");
+        item.show();
+        return true;
+    }
+
+    /** Takes the status bar item away again, when the connection it warned about is back. */
+    public static hideStatusBar(): void {
+        Global.mysqlStatusBarItem?.hide();
+    }
+
+    /**
      * The active connection, with its reachability: a broken link and the reason when the
      * server did not answer, so a dead connection is visible without opening the tree.
      */

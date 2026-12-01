@@ -59,6 +59,11 @@ export function isConnectionContext(contextValue?: string): boolean {
     return contextValue != undefined && CONNECTION_CONTEXTS.indexOf(contextValue) !== -1;
 }
 
+/** The file tree connection kinds: FTP, SFTP over SSH, and SMB shares. */
+export function isFileTreeContext(contextValue?: string): boolean {
+    return contextValue === "ftpConnection" || contextValue === "sshConnection" || contextValue === "smbConnection";
+}
+
 const CONNECTION_CONTEXTS: string[] = [
     "connection", "esConnection", "redisConnection", "kafkaConnection",
     "rabbitmqConnection", "s3Connection", "neo4jConnection", "zookeeperConnection",

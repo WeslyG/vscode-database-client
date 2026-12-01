@@ -127,6 +127,8 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
     }
 
     private repaintTimer: NodeJS.Timeout | undefined;
+    /** The children of every open branch, kept so a colour change needs no new listing. */
+    private branchNodes = new Map<string, Node[]>();
     private deathWatch: NodeJS.Timeout | undefined;
     private deadKeys = new Set<string>();
 
@@ -182,8 +184,22 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         }
         this.repaintTimer = setTimeout(() => {
             this.repaintTimer = undefined;
-            void this.refreshRows();
+            void this.repaintAvailability();
         }, 150);
+    }
+
+    /**
+     * Redraws the rows after a connection changed state, without asking any of them for data.
+     *
+     * A full refresh would list every open branch again, and listing opens connections, which
+     * changes the availability again: the panel reconnected in a loop. Recolouring the nodes
+     * that are already on screen is enough - dead means red, and that is all that changed.
+     */
+    private async repaintAvailability(): Promise<void> {
+        await this.pushRoot();
+        for (const [uid, nodes] of this.branchNodes) {
+            this.post({ type: "children", uid, rows: nodes.map((node) => this.toRow(node)) });
+        }
     }
 
     private async handle(message: { type: string; [key: string]: unknown }): Promise<void> {
@@ -322,6 +338,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         let children: Node[];
         try {
             children = await node.getChildren();
+            this.branchNodes.set(uid, children);
             // the branch answered: its connection is alive, whatever it was before
             if (byUser && isConnectionContext(node.contextValue)) {
                 AvailabilityRegistry.markOnline(node.getConnectId());

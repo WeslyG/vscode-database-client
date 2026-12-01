@@ -119,9 +119,15 @@ export class AvailabilityRegistry {
     }
 
     private static set(key: string, patch: Partial<AvailabilitySnapshot>): AvailabilitySnapshot {
-        const next: AvailabilitySnapshot = { ...this.get(key), ...patch, changedAt: Date.now() };
+        const previous = this.get(key);
+        const next: AvailabilitySnapshot = { ...previous, ...patch, changedAt: Date.now() };
         this.entries.set(key, next);
-        this.notify(key);
+        // only a real change is announced. Every attempt marks connecting and then online, and
+        // a listener that redraws the panel on each of those would re-list every open branch,
+        // which connects again, which marks again: the panel would spin forever.
+        if (previous.state !== next.state || previous.lastError !== next.lastError) {
+            this.notify(key);
+        }
         return next;
     }
 

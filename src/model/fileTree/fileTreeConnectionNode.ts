@@ -40,6 +40,12 @@ export abstract class FileTreeConnectionNode extends FileTreeBaseNode {
         if (this.disable || this.disable === undefined) {
             this.collapsibleState = vscode.TreeItemCollapsibleState.None;
             this.description = `${this.description || ""} closed`.trim();
+            // A closed row is not collapsible, so the only way to open it is a click, and the
+            // command that turns a click into an open is attached in Node.init - which ran
+            // before this row knew its context value and therefore skipped it. Without this
+            // line a saved share that was never opened could not be opened at all: no chevron,
+            // no command, nothing happens on click.
+            this.command = { command: "dbclient.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] };
             return;
         }
         this.applyAvailability();

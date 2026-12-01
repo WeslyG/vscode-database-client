@@ -2,7 +2,7 @@ import { Console } from "@/common/Console"
 import { GlobalState } from "@/common/state"
 import { CatalogNode } from "@/model/database/catalogNode"
 import { InfoNode } from "@/model/other/infoNode"
-import { CacheKey, DatabaseType } from "../common/constants"
+import { CacheKey, DatabaseType, isFileTreeContext } from "../common/constants"
 
 import { UserGroup } from "../model/database/userGroup"
 import { CommandKey, Node } from "../model/interface/node"
@@ -63,10 +63,17 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             }
             node.applyAvailability(snapshot);
             this.refresh(node);
-            // the status bar follows the connection that is active
+            // the status bar follows the connection that is active; a file tree has no active
+            // editor, so a dead share is announced there on its own and taken away when it is
+            // back
             const active = ConnectionManager.activeNode;
+            const fileTree = isFileTreeContext(node.contextValue);
             if (active && active.getConnectId() === key) {
                 Global.updateStatusBarItems(active);
+            } else if (fileTree && snapshot.state === "offline") {
+                Global.showDeadFileTree(node);
+            } else if (fileTree && snapshot.state === "online") {
+                Global.hideStatusBar();
             }
         });
     }
