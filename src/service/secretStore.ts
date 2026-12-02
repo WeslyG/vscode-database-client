@@ -54,7 +54,15 @@ export class SecretStore {
     /** Puts credentials back onto a node that was read from storage. */
     public static apply(node: Node, secret: ConnectionSecret): void {
         if (!node || !secret) return;
-        if (secret.password) node.password = secret.password;
+        if (secret.password) {
+            node.password = secret.password;
+            // An SSH node builds its connect config when it is created, which happens before
+            // the keychain is read: the config would keep the empty password the saved record
+            // had and the login would fail with "all configured authentication methods failed".
+            if (node.ssh) {
+                node.ssh.password = secret.password;
+            }
+        }
         if (secret.connectionUrl) node.connectionUrl = secret.connectionUrl;
         if (secret.secretAccessKey) node.secretAccessKey = secret.secretAccessKey;
         if (secret.sessionToken) node.sessionToken = secret.sessionToken;
