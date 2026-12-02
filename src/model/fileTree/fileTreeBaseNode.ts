@@ -394,7 +394,12 @@ export class FileTreeFileNode extends FileTreeBaseNode {
         }
         try {
             const client = await this.getClient();
-            const content = await client.read(this.folderPath);
+            // a file just under the open limit is still megabytes over a slow link
+            const content = await Progress.run(
+                vscode.l10n.t("Opening {0} ({1})", String(this.name), formatBytes(this.entry.size)),
+                () => client.read(this.folderPath),
+                { delayMs: 300 },
+            );
             // the editor needs a real file, and FileManager keeps temp paths out of the way
             const tempPath = await FileManager.record(`temp/${String(this.name)}`, content.toString("utf8"), FileModel.WRITE);
             await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
