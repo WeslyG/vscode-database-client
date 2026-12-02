@@ -69,7 +69,7 @@ assert.match(source, /client\.unlink\(filePath, \(error\)/, "a server that wants
 const fileTree = read("src/model/fileTree/fileTreeBaseNode.ts");
 assert.match(fileTree, /export async function removeFolderRecursively/, "folders are removed recursively");
 assert.match(fileTree, /await removeFolderRecursively\(client, profile, childPath\)/, "a subfolder is entered before it is removed");
-assert.match(read("src/model/fileTree/smbFileTreeClient.ts"), /removeSmbFile\(client\(\), path\)/, "files are deleted first, through the working delete");
+assert.match(read("src/model/fileTree/smbFileTreeClient.ts"), /smbOperations\.remove\(client\(\), path\)/, "files are deleted first, through the working delete");
 
 // --- the tree and the registry know the type
 const constants = read("src/common/constants.ts");

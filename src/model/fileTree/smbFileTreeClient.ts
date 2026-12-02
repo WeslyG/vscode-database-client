@@ -35,6 +35,16 @@ export const SMB_TRANSFER_TIMEOUT_MS = 10 * 60 * 1000;
  */
 const LOST_SESSION = /no answer within|server closed the session/i;
 
+/**
+ * The delete that works on Samba: the library's own unlink asks for more rights than the share
+ * allows, so it goes through the delete-on-close request, which speaks raw SMB2 to the socket.
+ * It is a seam because that request cannot be answered by a fake client, and the delete is part
+ * of the upload's overwrite fallback - which is worth a test of its own.
+ */
+export const smbOperations = {
+    remove: removeSmbFile as (client: SmbClientLike, path: string) => Promise<void>,
+};
+
 /** A share entry as the tree draws it. */
 function toEntry(entry: SmbEntry): FileTreeEntry {
     return {
@@ -160,7 +170,7 @@ export function createSmbFileTreeClient(connection: SmbConnection, connectKey?: 
                 }
                 Console.info(`smb upload ${path}: the share will not overwrite, removing the old file first`);
                 await transport.run<void>("delete", path, (done) => {
-                    removeSmbFile(client(), path).then(() => done(null), (deleteError) => done(deleteError));
+                    smbOperations.remove(client(), path).then(() => done(null), (deleteError) => done(deleteError));
                 }).catch((deleteError) => {
                     // nothing there is the expected case; anything else is why the write failed
                     if (!/OBJECT_NAME_NOT_FOUND/.test(messageOf(deleteError))) {
@@ -181,7 +191,7 @@ export function createSmbFileTreeClient(connection: SmbConnection, connectKey?: 
             return transport.run<void>("delete", path, (done) => {
                 // the library's own unlink asks for more rights than Samba allows, so this goes
                 // through the delete-on-close request; it answers through a promise
-                removeSmbFile(client(), path).then(() => done(null), (error) => done(error));
+                smbOperations.remove(client(), path).then(() => done(null), (error) => done(error));
             });
         },
 

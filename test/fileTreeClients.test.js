@@ -12,7 +12,9 @@ requireTs("src/provider/treeDataProvider.ts"); // node.ts sits in a module cycle
 
 const { createFtpFileTreeClient, FTP_PROFILE } = requireTs("src/model/fileTree/ftpFileTreeClient.ts");
 const { createSshFileTreeClient, SSH_PROFILE } = requireTs("src/model/fileTree/sshFileTreeClient.ts");
+const { createSmbFileTreeClient, SMB_PROFILE, smbOperations } = requireTs("src/model/fileTree/smbFileTreeClient.ts");
 const { SshSessions } = requireTs("src/service/ssh/sshSession.ts");
+const { AvailabilityRegistry } = requireTs("src/service/connect/availability.ts");
 
 function tempFile(name, content) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-ftree-"));
@@ -114,6 +116,20 @@ async function testFtp() {
     assert.deepStrictEqual(client.calls.find((call) => call[0] === "rmdir"), ["rmdir", "/new", "function"], "rmdir gets a callback");
     assert.deepStrictEqual(client.calls.find((call) => call[0] === "delete"), ["delete", "/a.txt"]);
 
+    // --- a session that is already dead is re-opened before the request, and the row ends green
+    const revived = fakeFtp();
+    let logins = 0;
+    const deadConnection = {
+        ...fakeSession(),
+        isAlive: () => logins > 0,
+        getClient: () => revived,
+        connect: (callback) => { logins += 1; callback(null); },
+    };
+    const recovering = createFtpFileTreeClient(deadConnection, "ftp-dead-row");
+    await recovering.list("/");
+    assert.strictEqual(logins, 1, "the dead session was re-opened first");
+    assert.strictEqual(AvailabilityRegistry.get("ftp-dead-row").state, "online", "and the row is green after the work went through");
+
     // a failed listing is an error the tree draws, not a silent empty folder
     const broken = createFtpFileTreeClient({ ...fakeSession(), getClient: () => ({ list: (_p, cb) => cb(new Error("530 Login incorrect")) }) });
     await assert.rejects(() => broken.list("/"), /530 Login incorrect/, "the server's reason comes through");
@@ -204,12 +220,149 @@ async function testSsh() {
     }
 }
 
+
+/**
+ * The SMB client, against a stand-in: the library answers through callbacks, opens a write
+ * stream with flags, and this share refuses to overwrite - which is the case the client has a
+ * fallback for. The raw SMB2 delete cannot be answered by a fake, so it is stubbed through the
+ * client's own seam.
+ */
+function fakeSmb() {
+    const calls = [];
+    const denied = () => Object.assign(new Error("STATUS_ACCESS_DENIED (0xC0000022) : {Access Denied}"), { code: "STATUS_ACCESS_DENIED" });
+    let writes = 0;
+    return {
+        calls,
+        set overwriteRefused(value) { this.refusesOverwrite = value; },
+        refusesOverwrite: false,
+        socket: { destroyed: false, writable: true, once: () => undefined },
+        readdir(path, _options, cb) {
+            calls.push(["readdir", path]);
+            cb(null, [
+                { name: "docs", size: 0, isDirectory: () => true },
+                { name: "a.txt", size: 12, isDirectory: () => false },
+            ]);
+        },
+        readFile(path, cb) {
+            calls.push(["readFile", path]);
+            cb(null, Buffer.from("smb content"));
+        },
+        createReadStream(path, _options, cb) {
+            calls.push(["createReadStream", path]);
+            const { Readable } = require("stream");
+            cb(null, Readable.from([Buffer.from("smb "), Buffer.from("download")]));
+        },
+        createWriteStream(path, options, cb) {
+            calls.push(["createWriteStream", path, options.flags]);
+            writes += 1;
+            if (this.refusesOverwrite && writes === 1) {
+                cb(denied());
+                return;
+            }
+            const { Writable } = require("stream");
+            const stream = new Writable({ write(_chunk, _encoding, done) { done(); } });
+            process.nextTick(() => cb(null, stream));
+        },
+        stat(path, cb) {
+            calls.push(["stat", path]);
+            cb(null, { size: 12 });
+        },
+        mkdir(path, cb) {
+            calls.push(["mkdir", path]);
+            cb(null);
+        },
+        rmdir(path, cb) {
+            calls.push(["rmdir", path]);
+            cb(null);
+        },
+    };
+}
+
+async function testSmb() {
+    const client = fakeSmb();
+    const session = { ...fakeSession(), target: () => "airdb@127.0.0.1:445" };
+    const tree = createSmbFileTreeClient({ ...session, getClient: () => client }, "smb-test-row");
+
+    const entries = await tree.list("");
+    assert.deepStrictEqual(
+        entries.map((entry) => [entry.name, entry.isDirectory, entry.size]),
+        [["docs", true, 0], ["a.txt", false, 12]],
+        "a folder is told apart by isDirectory(), and the size is kept",
+    );
+
+    assert.strictEqual((await tree.read("a.txt")).toString(), "smb content", "a read returns the bytes");
+
+    const target = tempFile("smb-out.txt", "");
+    let progress = 0;
+    await tree.download("a.txt", target, () => { progress += 1; });
+    assert.strictEqual(fs.readFileSync(target, "utf8"), "smb download", "a download lands on disk");
+    assert.ok(progress >= 1, "and reports bytes");
+    assert.deepStrictEqual(client.calls.find((call) => call[0] === "stat"), ["stat", "a.txt"], "the total comes from stat, not from listing the folder");
+
+    const source = tempFile("smb-in.txt", "payload");
+    let uploaded = 0;
+    await tree.upload(source, "a.txt", (transferred) => { uploaded = transferred; });
+    assert.deepStrictEqual(client.calls.find((call) => call[0] === "createWriteStream"), ["createWriteStream", "a.txt", "w"], "the file is written in place, with truncate");
+    assert.ok(uploaded > 0, "and the upload reports bytes");
+
+    await tree.mkdir("new");
+    await tree.removeFolder("new");
+    assert.deepStrictEqual(client.calls.find((call) => call[0] === "mkdir"), ["mkdir", "new"]);
+    assert.deepStrictEqual(client.calls.find((call) => call[0] === "rmdir"), ["rmdir", "new"]);
+
+    // --- a share that refuses to overwrite: the old file is removed and the write repeated
+    const refusing = fakeSmb();
+    refusing.overwriteRefused = true;
+    const removed = [];
+    const originalRemove = smbOperations.remove;
+    smbOperations.remove = async (_client, path) => { removed.push(path); };
+    try {
+        const overwriting = createSmbFileTreeClient({ ...session, getClient: () => refusing }, "smb-test-row");
+        await overwriting.upload(source, "a.txt");
+        assert.deepStrictEqual(removed, ["a.txt"], "the file that was there is removed first");
+        assert.strictEqual(refusing.calls.filter((call) => call[0] === "createWriteStream").length, 2, "and the write is repeated");
+
+        // a delete that finds nothing is not the reason the write failed
+        smbOperations.remove = async () => { throw new Error("STATUS_OBJECT_NAME_NOT_FOUND (0xC0000034) : not found"); };
+        const second = fakeSmb();
+        second.overwriteRefused = true;
+        const again = createSmbFileTreeClient({ ...session, getClient: () => second }, "smb-test-row");
+        await again.upload(source, "a.txt");
+        assert.strictEqual(second.calls.filter((call) => call[0] === "createWriteStream").length, 2, "a missing old file is fine too");
+
+        // --- and a failure names the path, with the share's own code
+        smbOperations.remove = async () => { throw Object.assign(new Error("STATUS_ACCESS_DENIED (0xC0000022) : denied"), { code: "STATUS_ACCESS_DENIED" }); };
+        const brokenTree = createSmbFileTreeClient({ ...session, getClient: () => fakeSmb() }, "smb-test-row");
+        await assert.rejects(() => brokenTree.removeFile("dir/a.txt"), /dir\/a\.txt: STATUS_ACCESS_DENIED \(0xC0000022\) : denied$/, "the target is in the message");
+    } finally {
+        smbOperations.remove = originalRemove;
+    }
+
+    // --- a session that is already dead is re-opened before the request, and the row ends green
+    const deadClient = fakeSmb();
+    let logins = 0;
+    const deadSession = {
+        isAlive: () => logins > 0,
+        markDead: () => undefined,
+        onClose: () => () => undefined,
+        target: () => "airdb@127.0.0.1:445",
+        getClient: () => deadClient,
+        connect: (callback) => { logins += 1; callback(null); },
+    };
+    const recovering = createSmbFileTreeClient(deadSession, "smb-dead-row");
+    await recovering.list("");
+    assert.strictEqual(logins, 1, "the dead session was re-opened first");
+    assert.strictEqual(AvailabilityRegistry.get("smb-dead-row").state, "online", "and the row is green after the work went through");
+}
+
 async function main() {
     await testFtp();
+    await testSmb();
     await testSsh();
     assert.strictEqual(FTP_PROFILE.rootPath, "/");
     assert.strictEqual(SSH_PROFILE.rootPath, "/");
-    console.log("fileTreeClients: the FTP and SFTP transports honour their own signatures");
+    assert.strictEqual(SMB_PROFILE.rootPath, "");
+    console.log("fileTreeClients: the FTP, SMB and SFTP transports honour their own signatures");
 }
 
 main().catch((error) => {
