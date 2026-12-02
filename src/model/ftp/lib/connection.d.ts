@@ -29,5 +29,11 @@ export interface FtpClient {
     mkdir(path: string, callback: (err: Error | null) => void): void;
     rmdir(path: string, callback: (err: Error | null) => void): void;
     delete(path: string, callback: (err: Error | null) => void): void;
+    /** SIZE asks about one file: used for the progress bar, absent on some servers. */
+    size?(path: string, callback: (err: Error | null, size?: number) => void): void;
     end(): void;
+    destroy?(): void;
+    /** the control socket, which is what says whether the session is alive */
+    _socket?: { destroyed?: boolean; writable?: boolean; destroy(): void };
+    connected?: boolean;
 }

@@ -21,6 +21,17 @@ function tempFile(name, content) {
     return file;
 }
 
+/** The session surface every file tree's connection has: the runner asks it these questions. */
+function fakeSession() {
+    return {
+        isAlive: () => true,
+        markDead: () => undefined,
+        onClose: () => () => undefined,
+        target: () => "airdb@127.0.0.1:21",
+        connect: (callback) => callback(null),
+    };
+}
+
 function fakeFtp() {
     const calls = [];
     const entries = [
@@ -68,7 +79,7 @@ function fakeFtp() {
 
 async function testFtp() {
     const client = fakeFtp();
-    const tree = createFtpFileTreeClient({ getClient: () => client });
+    const tree = createFtpFileTreeClient({ ...fakeSession(), getClient: () => client });
 
     const entries = await tree.list("/");
     assert.deepStrictEqual(
@@ -104,7 +115,7 @@ async function testFtp() {
     assert.deepStrictEqual(client.calls.find((call) => call[0] === "delete"), ["delete", "/a.txt"]);
 
     // a failed listing is an error the tree draws, not a silent empty folder
-    const broken = createFtpFileTreeClient({ getClient: () => ({ list: (_p, cb) => cb(new Error("530 Login incorrect")) }) });
+    const broken = createFtpFileTreeClient({ ...fakeSession(), getClient: () => ({ list: (_p, cb) => cb(new Error("530 Login incorrect")) }) });
     await assert.rejects(() => broken.list("/"), /530 Login incorrect/, "the server's reason comes through");
 }
 
@@ -153,7 +164,9 @@ function fakeSftp() {
 async function testSsh() {
     const sftp = fakeSftp();
     const original = SshSessions.getSftp;
+    const originalConnected = SshSessions.isConnected;
     SshSessions.getSftp = async () => sftp;
+    SshSessions.isConnected = () => true;
 
     try {
         const tree = createSshFileTreeClient({ host: "example", port: 22, username: "u" });
@@ -187,6 +200,7 @@ async function testSsh() {
             "a file is unlinked and a folder removed, each with its own call");
     } finally {
         SshSessions.getSftp = original;
+        SshSessions.isConnected = originalConnected;
     }
 }
 

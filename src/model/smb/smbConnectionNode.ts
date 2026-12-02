@@ -22,7 +22,7 @@ export class SmbConnectionNode extends FileTreeConnectionNode {
 
     protected async openClient(): Promise<FileTreeClient> {
         const connection = await ConnectionManager.getConnection(this) as SmbConnection;
-        return createSmbFileTreeClient(connection);
+        return createSmbFileTreeClient(connection, this.getConnectId());
     }
 
     protected descriptionOf(): string {

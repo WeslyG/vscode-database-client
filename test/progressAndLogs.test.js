@@ -135,10 +135,12 @@ const text = () => channel.lines.join("\n");
     // --- every transport reports bytes, and every transport is traceable
     const ftp = fs.readFileSync(path.join(root, "src", "model", "fileTree", "ftpFileTreeClient.ts"), "utf8");
     assert.match(ftp, /async upload\(localPath: string, path: string, onProgress/, "an FTP upload reports bytes");
-    assert.match(ftp, /Console\.span\(`ftp \$\{label\}`\)/, "and every FTP command is timed in the log");
+    const transport = fs.readFileSync(path.join(root, "src", "model", "fileTree", "transport.ts"), "utf8");
+    assert.match(transport, /Console\.span\(`\$\{config\.name\} \$\{label\}`\)/, "every request is timed in the log, in one place");
+    assert.match(transport, /Console\.detail\(`\$\{config\.name\} \$\{label\}`/, "and its arguments are logged in debug");
     const smb = fs.readFileSync(path.join(root, "src", "model", "fileTree", "smbFileTreeClient.ts"), "utf8");
     assert.match(smb, /async upload\(localPath: string, path: string, onProgress/, "an SMB upload reports bytes");
-    assert.match(smb, /export function attempt<T>/, "and its calls are bounded and traced");
+    assert.match(smb, /const transport = createTransport\(/, "and its calls are bounded and traced by the shared runner");
     const s3 = fs.readFileSync(path.join(root, "src", "service", "connect", "s3Connection.ts"), "utf8");
     assert.match(s3, /onProgress\?: \(done: number, total: number\)/, "an S3 download reports bytes");
     const base = fs.readFileSync(path.join(root, "src", "model", "fileTree", "fileTreeBaseNode.ts"), "utf8");

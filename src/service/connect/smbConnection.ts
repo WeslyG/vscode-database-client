@@ -1,8 +1,8 @@
 import EventEmitter = require("events");
 import * as crypto from "crypto";
-import { NoTransactionConnection, queryCallback } from "./connection";
+import { queryCallback } from "./connection";
+import { TransportConnection } from "./transportConnection";
 import { SmbNodeOptions } from "@/model/interface/nodeOptions";
-import { Console } from "@/common/Console";
 
 /**
  * SMB2, over the Samba share protocol.
@@ -191,16 +191,14 @@ export function createSmbOptions(node: SmbNodeOptions): Record<string, unknown> 
  */
 export const SMB_CONNECT_TIMEOUT_MS = 10000;
 
-export class SmbConnection extends NoTransactionConnection {
+export class SmbConnection extends TransportConnection {
+
     private client: SmbClientLike;
-    /** Commands waiting on the server: a socket that dies has to wake them at once. */
-    private listeners = new Set<() => void>();
-    private watchdog: NodeJS.Timeout | undefined;
     /** The socket the current client is bound to, so its close is seen exactly once. */
     private boundSocket: unknown;
 
     constructor(private node: SmbNodeOptions) {
-        super("SMB");
+        super("SMB", SMB_CONNECT_TIMEOUT_MS);
         installMd4Fallback();
         this.client = this.newClient();
     }
@@ -214,133 +212,75 @@ export class SmbConnection extends NoTransactionConnection {
         return this.client;
     }
 
-    /**
-     * Watches the socket the client just opened. The library is not an event emitter, so the
-     * only signal that the session died is the socket itself; without this every call after a
-     * server restart waited for an answer that could never come.
-     */
-    private bindSocket(): void {
-        const socket = (this.client as unknown as { socket?: { once?: (event: string, listener: (error?: Error) => void) => void; destroyed?: boolean; writable?: boolean } }).socket;
-        if (!socket || typeof socket.once !== "function" || socket === this.boundSocket) {
-            return;
-        }
-        this.boundSocket = socket;
-        const dropped = (error?: Error) => {
-            if (this.dead) {
-                return;
-            }
-            this.dead = true;
-            this.connected = false;
-            Console.info(`smb ${this.describe()}: the server dropped the connection${error ? `: ${error.message}` : ""}`);
-            for (const listener of [...this.listeners]) {
-                listener();
-            }
-        };
-        socket.once("close", () => dropped());
-        socket.once("error", (error?: Error) => dropped(error));
-    }
-
-    /** "user@host:port" without the password, for a log line. */
-    private describe(): string {
+    public target(): string {
         return `${this.node.user || ""}@${this.node.host || ""}:${this.node.port || 445}`;
     }
 
-    /**
-     * Tells a command in flight that the socket is gone; the returned function stops listening.
-     */
-    public onClose(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => this.listeners.delete(listener);
-    }
-
-    /**
-     * Drops the session. The client cannot be reused after its socket dies - a request on it
-     * never answers - so the next connect builds a new one.
-     */
-    public markDead(): void {
-        this.dead = true;
-        this.connected = false;
-        const socket = (this.client as unknown as { socket?: { destroy?: () => void } }).socket;
-        try {
-            socket?.destroy?.();
-        } catch (_error) {
-            // already gone
-        }
-        for (const listener of [...this.listeners]) {
-            listener();
-        }
-    }
-
-    /** The socket behind the client, for the liveness check. */
-    private socketOf(): { destroyed?: boolean; writable?: boolean } | undefined {
-        return (this.client as unknown as { socket?: { destroyed?: boolean; writable?: boolean } }).socket;
-    }
-
-    /**
-     * A dropped session leaves `connected` true and every request unanswered, so the flag alone
-     * is not enough: the manager kept handing out a dead connection and every click hung.
-     */
-    public isAlive(): boolean {
-        if (this.dead || !this.connected) {
-            return false;
-        }
-        const socket = this.socketOf();
-        return !!socket && !socket.destroyed && !!socket.writable;
-    }
-
-    /** The share this connection is bound to, for the tree label. */
-    public get share(): string {
-        return sharePathOf(this.node);
-    }
-
-    connect(callback: (err: Error | null) => void): void {
-        const span = Console.span(`smb connect ${this.describe()}`);
-        Console.detail("smb connect", {
+    protected describeLogin(): Record<string, unknown> {
+        return {
             share: this.share,
             host: this.node.host,
             port: this.node.port || 445,
             user: this.node.user,
             domain: this.node.domain || "WORKGROUP",
-        });
-        // the client that just died is unusable: a request on it never answers
+        };
+    }
+
+    /**
+     * The client that just died is unusable - a request on it never answers - so a login always
+     * starts from a fresh one, and watches the socket it opened. The library is not an event
+     * emitter: the socket is the only signal that the session is gone.
+     */
+    protected login(report: (error: Error | null) => void): void {
         if (this.dead || !this.isAlive()) {
             this.client = this.newClient();
             this.boundSocket = undefined;
         }
-        let settled = false;
-        const settle = (error: Error | null) => {
-            if (settled) {
-                return;
-            }
-            settled = true;
-            clearTimeout(this.watchdog);
-            this.watchdog = undefined;
-            if (error) {
-                span.failed(error);
-            } else {
-                span.done();
-            }
-            callback(error);
-        };
-        this.watchdog = setTimeout(() => {
-            this.markDead();
-            settle(new Error(`SMB ${this.describe()} did not finish the login within ${Math.round(SMB_CONNECT_TIMEOUT_MS / 1000)} s.`));
-        }, SMB_CONNECT_TIMEOUT_MS);
         // listing the root is the cheapest request that proves both the transport and the
         // credentials: "exists" answers false for a share the account cannot open, which
         // would look like an empty directory
         this.client.readdir("", (error) => {
             if (error) {
-                this.dead = true;
-                this.connected = false;
-                settle(new Error(`SMB connect failed: ${error.message}`));
+                report(new Error(`SMB connect failed: ${error.message}`));
                 return;
             }
-            this.dead = false;
-            this.connected = true;
             this.bindSocket();
-            settle(null);
+            report(null);
         });
+    }
+
+    private bindSocket(): void {
+        const socket = this.socketOf() as { once?: (event: string, listener: (error?: Error) => void) => void } | undefined;
+        if (!socket || typeof socket.once !== "function" || socket === this.boundSocket) {
+            return;
+        }
+        this.boundSocket = socket;
+        const dropped = (error?: Error) => this.dropSession(`the server dropped the connection${error ? `: ${error.message}` : ""}`);
+        socket.once?.("close", () => dropped());
+        socket.once?.("error", (error?: Error) => dropped(error));
+    }
+
+    protected clientAlive(): boolean {
+        const socket = this.socketOf();
+        return !!socket && !socket.destroyed && !!socket.writable;
+    }
+
+    protected destroyClient(): void {
+        (this.socketOf() as { destroy?: () => void } | undefined)?.destroy?.();
+    }
+
+    protected closeClient(): void {
+        this.client.disconnect();
+    }
+
+    /** The socket behind the client, for the liveness check. */
+    private socketOf(): { destroyed?: boolean; writable?: boolean; once?: (event: string, listener: (error?: Error) => void) => void } | undefined {
+        return (this.client as unknown as { socket?: { destroyed?: boolean; writable?: boolean } }).socket;
+    }
+
+    /** The share this connection is bound to, for the tree label. */
+    public get share(): string {
+        return sharePathOf(this.node);
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
@@ -357,22 +297,5 @@ export class SmbConnection extends NoTransactionConnection {
             return;
         }
         throw error;
-    }
-
-    end(): void {
-        try {
-            this.client.disconnect();
-        } catch (_error) {
-            // closing a session the server already dropped is not an error worth raising
-        }
-        const socket = (this.client as unknown as { socket?: { destroy?: () => void } }).socket;
-        try {
-            socket?.destroy?.();
-        } catch (_error) {
-            // already gone
-        }
-        this.dead = true;
-        this.connected = false;
-        Console.info(`smb closed ${this.describe()}`);
     }
 }

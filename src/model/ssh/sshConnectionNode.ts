@@ -36,7 +36,7 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     }
 
     protected async openClient(): Promise<FileTreeClient> {
-        return createSshFileTreeClient(this.sshConfig);
+        return createSshFileTreeClient(this.sshConfig, this.getConnectId());
     }
 
     protected labelOf(): string {

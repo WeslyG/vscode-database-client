@@ -177,11 +177,15 @@ const listCss = fs.readFileSync(path.join(__dirname, "..", "src", "vue", "list",
 assert.match(listCss, /\.row--offline \{[^}]*background:/, "a dead row is not just red text, it is tinted");
 assert.match(listCss, /\.row--offline \{[^}]*box-shadow: inset/, "and carries a red edge");
 
-// --- the FTP tree says so too, because an idle FTP session is exactly how a connection dies
-const ftpClient = fs.readFileSync(path.join(__dirname, "..", "src", "model", "fileTree", "ftpFileTreeClient.ts"), "utf8");
-assert.match(ftpClient, /AvailabilityRegistry\.markOffline\(connectKey/, "a dead FTP socket marks the connection red");
-assert.match(ftpClient, /the row keeps saying so until the user opens it again/,
-    "a fresh login does not clear the red on its own");
+// --- the file trees say so too, because an idle session is exactly how a connection dies;
+// every tree gets that from the one shared runner, so there is one place to keep right
+const transportSource = fs.readFileSync(path.join(__dirname, "..", "src", "model", "fileTree", "transport.ts"), "utf8");
+assert.match(transportSource, /AvailabilityRegistry\.markOffline\(config\.connectKey/, "a dead session marks the connection red");
+assert.match(transportSource, /AvailabilityRegistry\.markOnline\(config\.connectKey\)/, "and a successful retry clears it");
+for (const [file, key] of [["ftpFileTreeClient.ts", "FTP"], ["smbFileTreeClient.ts", "SMB"], ["sshFileTreeClient.ts", "SFTP"]]) {
+    const client = fs.readFileSync(path.join(__dirname, "..", "src", "model", "fileTree", file), "utf8");
+    assert.match(client, /connectKey/, `${key} passes its row key to the runner`);
+}
 
 // --- a background call cannot clear the red, only the user can
 const manager = fs.readFileSync(path.join(__dirname, "..", "src", "service", "connectionManager.ts"), "utf8");
