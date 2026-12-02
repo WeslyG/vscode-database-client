@@ -308,6 +308,15 @@ export class TDengineConnection extends IConnection {
     commit(): void {
     }
 
+    /** SERVER_VERSION() is a one-row answer that needs no table and no privileges. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        await this.runQuery("SELECT SERVER_VERSION()");
+        return true;
+    }
+
     end(): void {
         this.dead = true;
         this.connected = false;

@@ -131,35 +131,52 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
     private branchNodes = new Map<string, Node[]>();
     private deathWatch: NodeJS.Timeout | undefined;
     private deadKeys = new Set<string>();
+    /** One probe round at a time: the tick can take longer than the interval on a silent server. */
+    private probing = false;
 
     /**
      * Watches the connections the panel is showing for the quiet kind of death.
      *
      * A socket that the server closed does not raise anything on our side, and the list would
-     * keep a dead connection looking alive until the user tried it. This only reads local
-     * state - a socket flag, a pool flag - never the network, so it costs nothing.
+     * keep a dead connection looking alive until the user tried it. A flag is not evidence
+     * either - measured on a paused MongoDB, `isAlive()` said true for 15.5 s - so this asks
+     * each open connection for a real answer (ConnectionManager.probe caches it for 15 s and
+     * bounds it), and only a connection that is open is asked at all: a row that was never
+     * opened must not turn red on its own.
      */
     private startDeathWatch(view: vscode.WebviewView): void {
-        const tick = () => {
-            if (!this.view || this.view.visible === false) {
+        const tick = async () => {
+            if (!this.view || this.view.visible === false || this.probing) {
                 return;
             }
+            this.probing = true;
             let changed = false;
-            for (const node of this.nodes.values()) {
-                if (!isConnectionContext(node.contextValue)) {
-                    continue;
-                }
-                const key = node.getConnectId();
-                const dead = this.isDead(node);
-                const before = this.deadKeys.has(key);
-                if (dead !== before) {
-                    if (dead) {
-                        this.deadKeys.add(key);
-                    } else {
-                        this.deadKeys.delete(key);
+            try {
+                for (const node of this.nodes.values()) {
+                    if (!isConnectionContext(node.contextValue)) {
+                        continue;
                     }
-                    changed = true;
+                    const key = node.getConnectId();
+                    let dead = this.isDead(node);
+                    if (!dead) {
+                        // undefined means "nothing is open", which is not death
+                        const probed = await ConnectionManager.probe(key);
+                        dead = probed === false;
+                    }
+                    const before = this.deadKeys.has(key);
+                    if (dead !== before) {
+                        if (dead) {
+                            this.deadKeys.add(key);
+                        } else {
+                            this.deadKeys.delete(key);
+                        }
+                        changed = true;
+                    }
                 }
+            } catch (error) {
+                Console.log(`death watch: ${errorText(error)}`);
+            } finally {
+                this.probing = false;
             }
             if (changed) {
                 // the rows, not the branches: a dead connection has nothing new to list
@@ -417,6 +434,11 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             return false;
         }
         try {
+            if (this.deadKeys.has(key) && connection.isAlive()) {
+                // the flag says alive; only the last real probe can contradict it, and the
+                // probe is what put the key here
+                return true;
+            }
             return connection.dead === true || connection.isAlive() === false;
         } catch (_error) {
             // a driver that cannot answer is not evidence of death

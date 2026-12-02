@@ -128,6 +128,27 @@ export class RedisConnection extends NoTransactionConnection {
         return keys
     }
 
+    /**
+     * ioredis tracks its own socket: "ready" means connected and authenticated, "reconnecting"
+     * or "end" means the server is gone. The flag alone stayed true through a dropped socket.
+     */
+    isAlive(): boolean {
+        if (!super.isAlive()) {
+            return false;
+        }
+        const status = (this.client as unknown as { status?: string })?.status;
+        return status === undefined ? true : status === "ready";
+    }
+
+    /** PING is the one command every Redis server answers. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        const answer = await this.client.ping();
+        return String(answer).toUpperCase() === "PONG";
+    }
+
     private lastCursor: string = "0"
     private clusterCursors: Map<string, string> = new Map()
 

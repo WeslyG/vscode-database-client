@@ -166,6 +166,16 @@ export class ZooKeeperConnection extends NoTransactionConnection {
         return this.connected;
     }
 
+    /** The root znode exists on every server; asking for it proves the session. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        return new Promise<boolean>((resolve) => {
+            this.client.exists("/", (error) => resolve(!error));
+        });
+    }
+
     getRootPath(): string {
         return this.config.rootPath;
     }

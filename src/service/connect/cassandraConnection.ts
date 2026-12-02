@@ -149,6 +149,32 @@ export class CassandraConnection extends IConnection {
     }
 
     /** Runs statements in order and reports the last result set, like a script runner. */
+    /**
+     * The driver knows which hosts are connected; no socket is opened to ask. A cluster with
+     * no connected host cannot answer anything.
+     */
+    isAlive(): boolean {
+        if (!super.isAlive()) {
+            return false;
+        }
+        const state = (this.client as unknown as { getState?: () => { getConnectedHosts?: () => unknown[] } })?.getState?.();
+        const hosts = state?.getConnectedHosts?.();
+        return hosts ? hosts.length > 0 : true;
+    }
+
+    /** A system table read is the cheapest round-trip that proves the session works. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        const client = this.client as unknown as { execute?: (sql: string) => Promise<unknown> };
+        if (typeof client.execute !== "function") {
+            return this.isAlive();
+        }
+        await client.execute("SELECT release_version FROM system.local");
+        return true;
+    }
+
     private runScript(statements: string[], callback: queryCallback | undefined, event: EventEmitter): void {
         const client = this.client;
         if (!client) {

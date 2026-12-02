@@ -143,6 +143,16 @@ export class RabbitMQConnection extends NoTransactionConnection {
         }).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
+    /** A channel is opened and closed: that is the protocol's own "are you there". */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        const channel = await this.connection.createChannel();
+        await channel.close();
+        return true;
+    }
+
     end(): void {
         this.connected = false;
         if (this.channel) this.channel.close().catch(() => {});

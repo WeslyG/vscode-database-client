@@ -274,6 +274,18 @@ export class KafkaConnection extends NoTransactionConnection {
         }).then(() => callback(null)).catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
+    /**
+     * Kafka has no long-lived socket here: every operation opens its own admin connection, so
+     * the flag says nothing. Asking for the cluster is the honest test.
+     */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        await this.withAdmin((admin) => admin.describeCluster());
+        return true;
+    }
+
     end(): void {
         this.connected = false;
     }

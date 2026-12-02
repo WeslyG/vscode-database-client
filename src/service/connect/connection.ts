@@ -27,6 +27,18 @@ export abstract class IConnection {
     isAlive(): boolean {
         return !this.dead && this.connected;
     }
+
+    /**
+     * A real check that the server still answers, for engines whose client keeps no usable
+     * state. The default is the flag: a local file (SQLite, DuckDB) has nothing to ask, and a
+     * connector whose driver exposes a socket or pool state overrides isAlive() instead.
+     *
+     * Callers must bound it: a probe goes over the network, and the whole point is that the
+     * network may not answer. ConnectionManager.probe() does that and caches the answer.
+     */
+    async probe(): Promise<boolean> {
+        return this.isAlive();
+    }
     convertToDump(row: Row): Row {
         for (const key in row) {
             const element = row[key];

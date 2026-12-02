@@ -79,6 +79,29 @@ export class MongoConnection extends NoTransactionConnection {
         this.connected = false;
         void this.client?.close();
     }
+
+    /**
+     * The driver already knows: its topology says whether a server is connected, and it keeps
+     * saying "connected" while the server is silent - but the moment it gives up, this flips.
+     * The flag alone said true for the whole 15.5 s the monitor took to notice.
+     */
+    isAlive(): boolean {
+        if (!super.isAlive()) {
+            return false;
+        }
+        const topology = (this.client as unknown as { topology?: { isConnected?: () => boolean } })?.topology;
+        return typeof topology?.isConnected === "function" ? topology.isConnected() : true;
+    }
+
+    /** A ping is the cheapest thing the server answers, and it goes through the same topology. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        const database = this.client.db(this.node.database || "admin");
+        await database.admin().ping();
+        return true;
+    }
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
     async query(sql: string, values?: unknown, callback?: queryCallback) {

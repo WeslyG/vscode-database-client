@@ -109,6 +109,15 @@ export class ClickHouseConnection extends NoTransactionConnection {
             .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
+    /** The client's own ping: one round-trip, no table touched. */
+    async probe(): Promise<boolean> {
+        if (!this.connected || !this.client) {
+            return false;
+        }
+        const answer = await this.client.ping();
+        return answer?.success !== false;
+    }
+
     end(): void {
         this.connected = false;
         if (this.client && this.client.close) {

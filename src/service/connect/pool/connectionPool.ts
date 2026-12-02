@@ -49,6 +49,14 @@ export abstract class ConnectionPool<T> extends IConnection {
         return this.conneted;
     }
 
+    /**
+     * Is there a driver connection in the pool that has not been torn down? `isAlive()` only
+     * reports that filling started, which is true even when every attempt failed.
+     */
+    public hasConnection(): boolean {
+        return this.connections.some((entry) => entry?.actual != null);
+    }
+
     public async fill() {
         this.conneted = true;
         const amount = 1

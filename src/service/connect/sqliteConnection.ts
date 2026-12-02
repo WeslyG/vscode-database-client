@@ -60,6 +60,11 @@ export class SqliteConnection extends IConnection {
     commit(): void {
         this.sqlite.commit()
     }
+    /**
+     * A local file: there is no server to ask, and the open handle is the connection. The base
+     * probe (the flag) is the honest answer, so it is not overridden here.
+     */
+
     end(): void {
         this.connected = false;
         this.sqlite.close()

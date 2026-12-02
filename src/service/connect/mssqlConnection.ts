@@ -99,6 +99,21 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             }
         };
     }
+    /** The pool drops a torn-down socket; without that check the flag stayed true. */
+    isAlive(): boolean {
+        return !this.dead && this.hasConnection();
+    }
+
+    /** One statement through the pool: it also proves the pool can hand a connection out. */
+    async probe(): Promise<boolean> {
+        if (!this.hasConnection()) {
+            return false;
+        }
+        return new Promise<boolean>((resolve) => {
+            this.query("SELECT 1", (error) => resolve(!error));
+        });
+    }
+
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
     query(sql: string, values?: unknown, callback?: queryCallback) {

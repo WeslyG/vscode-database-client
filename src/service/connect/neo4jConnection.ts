@@ -300,6 +300,15 @@ export class Neo4jConnection extends NonAtomicTransactionConnection {
             .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
     }
 
+    /** The driver's own check: it opens a session and asks the server to talk. */
+    async probe(): Promise<boolean> {
+        if (!this.connected || !this.driver) {
+            return false;
+        }
+        await this.driver.verifyConnectivity();
+        return true;
+    }
+
     end(): void {
         this.connected = false;
         if (this.driver && typeof this.driver.close === "function") {

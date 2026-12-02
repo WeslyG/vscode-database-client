@@ -213,6 +213,15 @@ export class EtcdConnection extends NoTransactionConnection {
         return { server: String(response.etcdserver || ""), cluster: String(response.etcdcluster || "") };
     }
 
+    /** /health is what the connect path checks; the probe is the same question. */
+    async probe(): Promise<boolean> {
+        if (!this.connected) {
+            return false;
+        }
+        const response = await this.call("GET", "/health");
+        return String(response?.health) === "true";
+    }
+
     end(): void {
         this.dead = true;
         this.connected = false;

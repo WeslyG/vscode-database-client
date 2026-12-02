@@ -206,6 +206,20 @@ export class EsConnection extends NoTransactionConnection {
         })
 
     }
+    /** The cluster answers HTTP: any response at all means it is there. */
+    async probe(): Promise<boolean> {
+        const config: AxiosRequestConfig = {
+            method: "get",
+            url: `${this.url.replace(/\/+$/, "")}/`,
+            // a 401 or 403 is still an answer: the server is up, the credentials are the issue
+            validateStatus: () => true,
+        };
+        this.bindAuth(config);
+        this.bindTls(config);
+        const response = await axios(config);
+        return response.status > 0;
+    }
+
     end(): void {
     }
 

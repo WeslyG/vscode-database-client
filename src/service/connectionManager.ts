@@ -65,6 +65,55 @@ export class ConnectionManager {
         return wrapper ? wrapper.connection : undefined;
     }
 
+    /**
+     * Does the server behind this connection still answer?
+     *
+     * A flag is not evidence: measured on a paused MongoDB, `isAlive()` said true for the
+     * whole 15.5 s it took the driver to notice, and 13 of 17 connectors only have that flag.
+     * This asks the driver for a real answer, bounded so a silent server cannot hold the
+     * caller, and caches it - the panel repaints every 15 s and a probe must not turn into a
+     * request per repaint.
+     *
+     * Returns undefined when nothing is open: "no connection" is not "dead connection", and a
+     * row that was never opened must not turn red on its own.
+     */
+    public static async probe(key: string, options: { maxAgeMs?: number; timeoutMs?: number } = {}): Promise<boolean | undefined> {
+        const connection = this.peek(key);
+        if (!connection) {
+            return undefined;
+        }
+        const maxAgeMs = options.maxAgeMs ?? 15000;
+        const timeoutMs = options.timeoutMs ?? 3000;
+        const cached = this.probes.get(key);
+        if (cached && Date.now() - cached.at < maxAgeMs) {
+            return cached.alive;
+        }
+        const inFlight = this.probesInFlight.get(key);
+        if (inFlight) {
+            return inFlight;
+        }
+        const probe = (async () => {
+            let alive = false;
+            try {
+                alive = await withTimeout(Promise.resolve(connection.probe()), timeoutMs,
+                    `the server did not answer a health check within ${Math.round(timeoutMs / 1000)} s`);
+            } catch (error) {
+                Console.debug(`probe ${key} failed: ${messageOf(error)}`);
+                alive = false;
+            }
+            // a connection closed while the probe ran is not evidence of anything
+            const stillThere = this.peek(key) === connection;
+            if (stillThere) {
+                this.probes.set(key, { alive, at: Date.now() });
+            }
+            return alive;
+        })().finally(() => {
+            this.probesInFlight.delete(key);
+        });
+        this.probesInFlight.set(key, probe);
+        return probe;
+    }
+
     public static removeConnection(uid: string) {
 
         try {
@@ -211,6 +260,7 @@ export class ConnectionManager {
         const newConnection = await this.create(connectOption);
         // ssh is only set for tunnel connections; getActiveConnectByKey is only used for those.
         this.alivedConnection[key] = { connection: newConnection, ssh: ssh as SSHConfig };
+        this.probes.delete(key);
         try {
             await withTimeout(
                 new Promise<void>((resolve, reject) => {
@@ -253,7 +303,12 @@ export class ConnectionManager {
      * Closes an open connection and forgets it. A row that says "closed" must not still hold a
      * session, so the flag and the socket are changed together.
      */
+    /** Last health-check answer per connection, and the probes still running. */
+    private static readonly probes = new Map<string, { alive: boolean; at: number }>();
+    private static readonly probesInFlight = new Map<string, Promise<boolean>>();
+
     public static close(key: string): void {
+        this.probes.delete(key);
         const wrapper = this.alivedConnection[key];
         this.end(key, wrapper || null);
         AvailabilityRegistry.clear(key);
@@ -262,6 +317,7 @@ export class ConnectionManager {
 
     private static end(key: string, connection: ConnectionWrapper | null) {
         this.alivedConnection[key] = null
+        this.probes.delete(key)
         try {
             this.tunnelService.closeTunnel(key)
             connection?.connection.end();
