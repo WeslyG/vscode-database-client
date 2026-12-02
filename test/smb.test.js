@@ -69,7 +69,7 @@ assert.match(source, /client\.unlink\(filePath, \(error\)/, "a server that wants
 const fileTree = read("src/model/fileTree/fileTreeBaseNode.ts");
 assert.match(fileTree, /export async function removeFolderRecursively/, "folders are removed recursively");
 assert.match(fileTree, /await removeFolderRecursively\(client, profile, childPath\)/, "a subfolder is entered before it is removed");
-assert.match(read("src/model/fileTree/smbFileTreeClient.ts"), /await removeSmbFile\(client, path\)/, "files are deleted first, through the working delete");
+assert.match(read("src/model/fileTree/smbFileTreeClient.ts"), /removeSmbFile\(client\(\), path\)/, "files are deleted first, through the working delete");
 
 // --- the tree and the registry know the type
 const constants = read("src/common/constants.ts");
@@ -106,4 +106,53 @@ assert.ok(fileIconFor("dump.sql").endsWith("/ssh/sql.svg"), "a .sql file looks l
 assert.ok(fileIconFor("readme.unknown").endsWith("/ssh/file.svg"), "anything else is a plain file");
 assert.match(read("src/model/fileTree/fileTreeBaseNode.ts"), /fileIconFor\(name\)/, "every file tree uses the same helper");
 
-console.log("smb: a share is a UNC path, paths have no leading slash, and NTLM gets its MD4 back");
+// --- a session that dies is noticed, every request is bounded, and a failure names its target
+(async () => {
+    const { attempt, SMB_COMMAND_TIMEOUT_MS } = requireTs("src/model/fileTree/smbFileTreeClient.ts");
+    const { SmbConnection, SMB_CONNECT_TIMEOUT_MS } = requireTs("src/service/connect/smbConnection.ts");
+
+    assert.ok(SMB_COMMAND_TIMEOUT_MS >= 5000 && SMB_COMMAND_TIMEOUT_MS <= 60000, "a request gives up in a sensible time");
+    assert.ok(SMB_CONNECT_TIMEOUT_MS >= 3000 && SMB_CONNECT_TIMEOUT_MS <= 30000, "and so does a login");
+
+    // a request nobody answers rejects instead of hanging
+    const started = Date.now();
+    await assert.rejects(() => attempt("list", "share", () => { /* never answers */ }, 60), /got no answer within/, "a silent server is an error");
+    assert.ok(Date.now() - started < 2000, "promptly");
+
+    // the socket dying wakes the request at once
+    const listeners = new Set();
+    const waking = { onClose(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
+    const pending = attempt("list", "share", () => {}, 5000, waking);
+    setTimeout(() => listeners.forEach((listener) => listener()), 10);
+    await assert.rejects(() => pending, /closed the session/, "a dropped session ends the request");
+    assert.strictEqual(listeners.size, 0, "and the listener is released");
+
+    // the message says which path, and does not repeat a code the library already printed
+    await assert.rejects(
+        () => attempt("delete", "dir/file.txt", (done) => done(Object.assign(new Error("STATUS_OBJECT_NAME_NOT_FOUND (0xC0000034) : not found"), { code: "STATUS_OBJECT_NAME_NOT_FOUND" })), 60),
+        (error) => error.message.startsWith("dir/file.txt: ") && !/\[STATUS_/.test(error.message),
+        "the target goes first, the code is not repeated",
+    );
+
+    // --- the connection: liveness from the socket, bounded login, a real close
+    const connectionSource = read("src/service/connect/smbConnection.ts");
+    assert.match(connectionSource, /public isAlive\(\): boolean/, "liveness is not just a flag");
+    assert.match(connectionSource, /socket\.destroyed/, "the socket says whether the session is alive");
+    assert.match(connectionSource, /public markDead\(\)/, "a dead session can be declared dead");
+    assert.match(connectionSource, /public onClose\(listener/, "and a request can wait for the close");
+    assert.match(connectionSource, /SMB_CONNECT_TIMEOUT_MS/, "the login is bounded");
+    assert.match(connectionSource, /this\.client = this\.newClient\(\)/, "a dead client is replaced, it cannot be reused");
+
+    // --- the client: every action retries once after a re-login, and uploads can replace a file
+    const clientSource = read("src/model/fileTree/smbFileTreeClient.ts");
+    for (const operation of ["list", "read", "download", "upload", "create folder", "delete", "remove folder"]) {
+        assert.match(clientSource, new RegExp(`retrying\\("${operation}"`), `${operation} recovers after a dead session`);
+    }
+    assert.match(clientSource, /AvailabilityRegistry\.markOnline\(connectKey\)/, "and the row goes green once it works");
+    assert.match(clientSource, /will not overwrite, removing the old file first/, "a share that refuses overwrite gets the delete first");
+    assert.match(clientSource, /flags: "w"/, "and a new file is written in place");
+
+    console.log("smb: a share is a UNC path, paths have no leading slash, and NTLM gets its MD4 back");
+    console.log("smb: a dead session is noticed, every request is bounded, and a failure names its target");
+    process.exit(0);
+})().catch((error) => { console.error("FAIL", error && error.stack); process.exit(1); });

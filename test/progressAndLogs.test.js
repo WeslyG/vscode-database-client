@@ -138,7 +138,7 @@ const text = () => channel.lines.join("\n");
     assert.match(ftp, /Console\.span\(`ftp \$\{label\}`\)/, "and every FTP command is timed in the log");
     const smb = fs.readFileSync(path.join(root, "src", "model", "fileTree", "smbFileTreeClient.ts"), "utf8");
     assert.match(smb, /async upload\(localPath: string, path: string, onProgress/, "an SMB upload reports bytes");
-    assert.match(smb, /function traced<T>/, "and its calls are traced");
+    assert.match(smb, /export function attempt<T>/, "and its calls are bounded and traced");
     const s3 = fs.readFileSync(path.join(root, "src", "service", "connect", "s3Connection.ts"), "utf8");
     assert.match(s3, /onProgress\?: \(done: number, total: number\)/, "an S3 download reports bytes");
     const base = fs.readFileSync(path.join(root, "src", "model", "fileTree", "fileTreeBaseNode.ts"), "utf8");

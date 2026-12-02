@@ -2,6 +2,7 @@ import EventEmitter = require("events");
 import * as crypto from "crypto";
 import { NoTransactionConnection, queryCallback } from "./connection";
 import { SmbNodeOptions } from "@/model/interface/nodeOptions";
+import { Console } from "@/common/Console";
 
 /**
  * SMB2, over the Samba share protocol.
@@ -39,8 +40,10 @@ export interface SmbClientLike {
     readFile(path: string, cb: (err: Error | null, data?: Buffer) => void): void;
     writeFile(path: string, data: string | Buffer, cb: (err: Error | null) => void): void;
     createReadStream(path: string, options: { start?: number; end?: number }, cb: (err: Error | null, stream?: SmbReadStream) => void): void;
+    createWriteStream(path: string, options: { flags?: string }, cb: (err: Error | null, stream?: SmbWriteStream) => void): void;
     createWriteStream(path: string, cb: (err: Error | null, stream?: SmbWriteStream) => void): void;
     mkdir(path: string, cb: (err: Error | null) => void): void;
+    rename(oldPath: string, newPath: string, options: { replace?: boolean }, cb: (err: Error | null) => void): void;
     rmdir(path: string, cb: (err: Error | null) => void): void;
     unlink(path: string, cb: (err: Error | null) => void): void;
     exists(path: string, cb: (err: Error | null, exists?: boolean) => void): void;
@@ -182,18 +185,107 @@ export function createSmbOptions(node: SmbNodeOptions): Record<string, unknown> 
     };
 }
 
+/**
+ * How long a login may take. The library has no timeout of its own: a server that accepts the
+ * socket and then says nothing left the row spinning forever.
+ */
+export const SMB_CONNECT_TIMEOUT_MS = 10000;
+
 export class SmbConnection extends NoTransactionConnection {
     private client: SmbClientLike;
+    /** Commands waiting on the server: a socket that dies has to wake them at once. */
+    private listeners = new Set<() => void>();
+    private watchdog: NodeJS.Timeout | undefined;
+    /** The socket the current client is bound to, so its close is seen exactly once. */
+    private boundSocket: unknown;
 
     constructor(private node: SmbNodeOptions) {
         super("SMB");
         installMd4Fallback();
+        this.client = this.newClient();
+    }
+
+    private newClient(): SmbClientLike {
         const Smb2Client = require("v9u-smb2") as new (options: Record<string, unknown>) => SmbClientLike;
-        this.client = new Smb2Client(createSmbOptions(node));
+        return new Smb2Client(createSmbOptions(this.node));
     }
 
     public getClient(): SmbClientLike {
         return this.client;
+    }
+
+    /**
+     * Watches the socket the client just opened. The library is not an event emitter, so the
+     * only signal that the session died is the socket itself; without this every call after a
+     * server restart waited for an answer that could never come.
+     */
+    private bindSocket(): void {
+        const socket = (this.client as unknown as { socket?: { once?: (event: string, listener: (error?: Error) => void) => void; destroyed?: boolean; writable?: boolean } }).socket;
+        if (!socket || typeof socket.once !== "function" || socket === this.boundSocket) {
+            return;
+        }
+        this.boundSocket = socket;
+        const dropped = (error?: Error) => {
+            if (this.dead) {
+                return;
+            }
+            this.dead = true;
+            this.connected = false;
+            Console.info(`smb ${this.describe()}: the server dropped the connection${error ? `: ${error.message}` : ""}`);
+            for (const listener of [...this.listeners]) {
+                listener();
+            }
+        };
+        socket.once("close", () => dropped());
+        socket.once("error", (error?: Error) => dropped(error));
+    }
+
+    /** "user@host:port" without the password, for a log line. */
+    private describe(): string {
+        return `${this.node.user || ""}@${this.node.host || ""}:${this.node.port || 445}`;
+    }
+
+    /**
+     * Tells a command in flight that the socket is gone; the returned function stops listening.
+     */
+    public onClose(listener: () => void): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    }
+
+    /**
+     * Drops the session. The client cannot be reused after its socket dies - a request on it
+     * never answers - so the next connect builds a new one.
+     */
+    public markDead(): void {
+        this.dead = true;
+        this.connected = false;
+        const socket = (this.client as unknown as { socket?: { destroy?: () => void } }).socket;
+        try {
+            socket?.destroy?.();
+        } catch (_error) {
+            // already gone
+        }
+        for (const listener of [...this.listeners]) {
+            listener();
+        }
+    }
+
+    /** The socket behind the client, for the liveness check. */
+    private socketOf(): { destroyed?: boolean; writable?: boolean } | undefined {
+        return (this.client as unknown as { socket?: { destroyed?: boolean; writable?: boolean } }).socket;
+    }
+
+    /**
+     * A dropped session leaves `connected` true and every request unanswered, so the flag alone
+     * is not enough: the manager kept handing out a dead connection and every click hung.
+     */
+    public isAlive(): boolean {
+        if (this.dead || !this.connected) {
+            return false;
+        }
+        const socket = this.socketOf();
+        return !!socket && !socket.destroyed && !!socket.writable;
     }
 
     /** The share this connection is bound to, for the tree label. */
@@ -202,6 +294,38 @@ export class SmbConnection extends NoTransactionConnection {
     }
 
     connect(callback: (err: Error | null) => void): void {
+        const span = Console.span(`smb connect ${this.describe()}`);
+        Console.detail("smb connect", {
+            share: this.share,
+            host: this.node.host,
+            port: this.node.port || 445,
+            user: this.node.user,
+            domain: this.node.domain || "WORKGROUP",
+        });
+        // the client that just died is unusable: a request on it never answers
+        if (this.dead || !this.isAlive()) {
+            this.client = this.newClient();
+            this.boundSocket = undefined;
+        }
+        let settled = false;
+        const settle = (error: Error | null) => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            clearTimeout(this.watchdog);
+            this.watchdog = undefined;
+            if (error) {
+                span.failed(error);
+            } else {
+                span.done();
+            }
+            callback(error);
+        };
+        this.watchdog = setTimeout(() => {
+            this.markDead();
+            settle(new Error(`SMB ${this.describe()} did not finish the login within ${Math.round(SMB_CONNECT_TIMEOUT_MS / 1000)} s.`));
+        }, SMB_CONNECT_TIMEOUT_MS);
         // listing the root is the cheapest request that proves both the transport and the
         // credentials: "exists" answers false for a share the account cannot open, which
         // would look like an empty directory
@@ -209,12 +333,13 @@ export class SmbConnection extends NoTransactionConnection {
             if (error) {
                 this.dead = true;
                 this.connected = false;
-                callback(new Error(`SMB connect failed: ${error.message}`));
+                settle(new Error(`SMB connect failed: ${error.message}`));
                 return;
             }
             this.dead = false;
             this.connected = true;
-            callback(null);
+            this.bindSocket();
+            settle(null);
         });
     }
 
@@ -240,7 +365,14 @@ export class SmbConnection extends NoTransactionConnection {
         } catch (_error) {
             // closing a session the server already dropped is not an error worth raising
         }
+        const socket = (this.client as unknown as { socket?: { destroy?: () => void } }).socket;
+        try {
+            socket?.destroy?.();
+        } catch (_error) {
+            // already gone
+        }
         this.dead = true;
         this.connected = false;
+        Console.info(`smb closed ${this.describe()}`);
     }
 }
