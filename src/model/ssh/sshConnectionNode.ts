@@ -4,6 +4,7 @@ import { ForwardService } from "@/service/ssh/forward/forwardService";
 import { TerminalService } from "@/service/ssh/terminal/terminalService";
 import { XtermTerminal } from "@/service/ssh/terminal/xtermTerminalService";
 import * as path from "path";
+import { spawn } from "child_process";
 import * as vscode from "vscode";
 import { Node } from "../interface/node";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "../fileTree/fileTree";
@@ -47,7 +48,10 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     }
 
     public openTerminal(): void {
-        this.terminalService.openMethod(this.sshConfig);
+        // a rejected promise here used to surface as an unhandled rejection, not as a message
+        this.terminalService.openMethod(this.sshConfig).catch((error) => {
+            vscode.window.showErrorMessage(vscode.l10n.t("Open terminal failed: {0}", error instanceof Error ? error.message : String(error)));
+        });
     }
 
     public openInTeriminal(folderPath: string = SSH_PROFILE.rootPath): void {
@@ -59,12 +63,27 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
         return sshFolderNode(entry, this, parentPath);
     }
 
+    /**
+     * Starts a SOCKS proxy on 127.0.0.1:1080 with the system ssh client.
+     *
+     * It used to run `cmd /c start ssh ...` and hardcode root@, so on macOS and Linux the
+     * button did nothing at all, and on Windows it ignored the configured user.
+     */
     public startSocksProxy(): void {
-        const exec = require("child_process").exec;
+        const args = ["-qTnN", "-D", "127.0.0.1:1080", "-p", String(this.sshConfig.port)];
         if (this.sshConfig.privateKeyPath) {
-            exec(`cmd /c start ssh -i ${this.sshConfig.privateKeyPath} -qTnN -D 127.0.0.1:1080 root@${this.sshConfig.host}`);
-        } else {
-            exec(`cmd /c start ssh -qTnN -D 127.0.0.1:1080 root@${this.sshConfig.host}`);
+            args.push("-i", this.sshConfig.privateKeyPath);
+        }
+        args.push(`${this.sshConfig.username}@${this.sshConfig.host}`);
+        try {
+            const child = spawn("ssh", args, { detached: true, stdio: "ignore" });
+            child.on("error", (error) => {
+                vscode.window.showErrorMessage(vscode.l10n.t("Cannot start the SOCKS proxy: {0}", error.message));
+            });
+            child.unref();
+            vscode.window.showInformationMessage(vscode.l10n.t("SOCKS proxy started on 127.0.0.1:1080"));
+        } catch (error) {
+            vscode.window.showErrorMessage(vscode.l10n.t("Cannot start the SOCKS proxy: {0}", error instanceof Error ? error.message : String(error)));
         }
     }
 

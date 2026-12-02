@@ -9,6 +9,8 @@ import { ServiceManager } from "./service/serviceManager"
 import { ConnectionManager } from "./service/connectionManager"
 import { activeEs } from "./model/es/provider/main"
 import { ConnectService } from "./service/connect/connectService"
+import { ForwardService } from "./service/ssh/forward/forwardService";
+import { SshSessions } from "./service/ssh/sshSession";
 import { initCommand } from "./commands/registry"
 import { connectionCommands } from "./commands/connection"
 import { objectCommands } from "./commands/object"
@@ -40,6 +42,10 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 export function deactivate() {
+    // sessions, tunnels and forwards hold sockets and bound ports: an extension that goes away
+    // must not leave them behind
+    SshSessions.closeAll();
+    ForwardService.closeAll();
 }
 
 function detectActive(): void {

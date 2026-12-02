@@ -1,7 +1,7 @@
 import { SFTPWrapper } from "ssh2";
 import { Console } from "@/common/Console";
 import { SSHConfig } from "@/model/interface/sshConfig";
-import { ClientManager } from "@/service/ssh/clientManager";
+import { SshSessions } from "@/service/ssh/sshSession";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "./fileTree";
 
 /** SFTP speaks POSIX paths; the root of a login is "/". */
@@ -45,7 +45,7 @@ function looksLikeLostSession(error: unknown): boolean {
 }
 
 export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
-    const sftp = async () => (await ClientManager.getSSH(sshConfig)).sftp;
+    const sftp = async () => SshSessions.getSftp(sshConfig);
 
     /**
      * Runs one SFTP call, and if the session turned out to be dead, logs in again and runs it
@@ -61,7 +61,7 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
                 throw error;
             }
             Console.info(`SSH ${label}: the session is gone, logging in again`);
-            ClientManager.invalidate(sshConfig);
+            SshSessions.invalidate(sshConfig);
             return run(await sftp());
         }
     }

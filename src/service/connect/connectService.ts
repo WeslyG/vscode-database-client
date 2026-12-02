@@ -11,7 +11,7 @@ import { ConnectionNode } from "../../model/database/connectionNode"
 import { Node } from "../../model/interface/node"
 import { NodeUtil } from "../../model/nodeUtil"
 import { DbTreeDataProvider } from "../../provider/treeDataProvider"
-import { ClientManager } from "../ssh/clientManager"
+import { SshSessions } from "../ssh/sshSession"
 import { readFileSync, writeFileSync } from "fs"
 import { GlobalState } from "@/common/state"
 import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
@@ -171,7 +171,7 @@ export class ConnectService {
                 throw new Error("SSH configuration is missing.");
             }
             ssh.key = connectionNode.key;
-            await ClientManager.getSSH(ssh)
+            await SshSessions.getSession(ssh)
             connectionNode.disable = false;
             return;
         }

@@ -12,7 +12,7 @@ requireTs("src/provider/treeDataProvider.ts"); // node.ts sits in a module cycle
 
 const { createFtpFileTreeClient, FTP_PROFILE } = requireTs("src/model/fileTree/ftpFileTreeClient.ts");
 const { createSshFileTreeClient, SSH_PROFILE } = requireTs("src/model/fileTree/sshFileTreeClient.ts");
-const { ClientManager } = requireTs("src/service/ssh/clientManager.ts");
+const { SshSessions } = requireTs("src/service/ssh/sshSession.ts");
 
 function tempFile(name, content) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "airdb-ftree-"));
@@ -140,8 +140,8 @@ function fakeSftp() {
 
 async function testSsh() {
     const sftp = fakeSftp();
-    const original = ClientManager.getSSH;
-    ClientManager.getSSH = async () => ({ sftp });
+    const original = SshSessions.getSftp;
+    SshSessions.getSftp = async () => sftp;
 
     try {
         const tree = createSshFileTreeClient({ host: "example", port: 22, username: "u" });
@@ -174,7 +174,7 @@ async function testSsh() {
             [["mkdir", "/home/new"], ["unlink", "/home/notes.txt"], ["rmdir", "/home/new"]],
             "a file is unlinked and a folder removed, each with its own call");
     } finally {
-        ClientManager.getSSH = original;
+        SshSessions.getSftp = original;
     }
 }
 

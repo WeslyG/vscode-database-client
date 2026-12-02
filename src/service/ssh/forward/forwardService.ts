@@ -66,10 +66,49 @@ export class ForwardService {
                 }).on("load", () => {
                     handler.emit("forwardList", this.list(sshConfig))
                 }).on<string>("cmd",(content)=>{
-                    exec(`cmd.exe /C start cmd /C ${content}`)
+                    // this opened a Windows command prompt; on macOS and Linux it silently did
+                    // nothing, which read as a broken button
+                    if (process.platform === "win32") {
+                        exec(`cmd.exe /C start cmd /C ${content}`)
+                    } else {
+                        handler.emit("error", vscode.l10n.t("Opening a command prompt is only supported on Windows."))
+                    }
                 })
             }
         })
+    }
+
+    /**
+     * Closes every forward that belongs to this host.
+     *
+     * A forward id starts with host_port_, which is what ties a tunnel to its connection: the
+     * forward panel keyed them by their own endpoints only, so closing a connection left the
+     * local ports bound.
+     */
+    /** Closes every forward; used when the extension shuts down. */
+    public static closeAll() {
+        for (const id of Object.keys(ForwardService.tunelMark)) {
+            try {
+                ForwardService.tunelMark[id].tunnel.close();
+            } catch (ignored) {
+                // best effort
+            }
+            delete ForwardService.tunelMark[id];
+        }
+    }
+
+    public static closeFor(sshConfig: SSHConfig) {
+        const prefix = `${sshConfig.host}_${sshConfig.port}_`;
+        for (const id of Object.keys(ForwardService.tunelMark)) {
+            if (id.startsWith(prefix)) {
+                try {
+                    ForwardService.tunelMark[id].tunnel.close();
+                } catch (ignored) {
+                    // an already closed tunnel must not stop the others from closing
+                }
+                delete ForwardService.tunelMark[id];
+            }
+        }
     }
 
     public closeTunnel(connectId: string) {
@@ -110,6 +149,8 @@ export class ForwardService {
                 dstHost: forwardInfo.remoteHost,
                 dstPort: forwardInfo.remotePort,
                 keepAlive: true,
+                // an unreachable host must fail the forward, not leave the panel spinning
+                readyTimeout: 10_000,
                 privateKey
             };
 

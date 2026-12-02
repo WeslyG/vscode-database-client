@@ -50,6 +50,9 @@ export function buildConnectConfig(sshConfig: SSHConfig): ConnectConfig {
         port: sshConfig.port,
         username: sshConfig.username,
         ...(sshConfig.password ? { password: sshConfig.password } : {}),
+        // some servers accept the password only through keyboard-interactive; without this
+        // ssh2 emits no event for it and the login just failed
+        ...(sshConfig.password ? { tryKeyboard: true } : {}),
         ...(privateKey ? { privateKey } : {}),
         ...(algorithms ? { algorithms: algorithms as ConnectConfig["algorithms"] } : {}),
         readyTimeout: 1000 * 10

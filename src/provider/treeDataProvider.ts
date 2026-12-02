@@ -15,7 +15,8 @@ import { ConnectionManager } from "../service/connectionManager"
 
 import * as vscode from "vscode";
 
-import { ClientManager } from "@/service/ssh/clientManager"
+import { SshSessions } from "@/service/ssh/sshSession"
+import { ForwardService } from "@/service/ssh/forward/forwardService"
 import { SecretStore } from "@/service/secretStore"
 import { TagStore } from "@/service/tag/tagStore"
 import { errorText } from "./errorText"
@@ -134,7 +135,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     throw new Error(vscode.l10n.t("SSH configuration is missing."));
                 }
                 ssh.key = connectionNode.key;
-                await ClientManager.getSSH(ssh);
+                await SshSessions.getSession(ssh);
             } catch (error) {
                 connectionNode.disable = true;
                 Console.log(`open ssh failed: ${messageOf(error)}`);
@@ -193,8 +194,11 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
     public async disableConnection(connectionNode: ConnectionNode) {
         Console.log('Closing connection')
-        if (connectionNode.dbType == DatabaseType.SSH) {
-            ClientManager.closeSSH(connectionNode.ssh);
+        if (connectionNode.dbType == DatabaseType.SSH && connectionNode.ssh) {
+            SshSessions.close(connectionNode.ssh);
+            // forwards are separate tunnels bound to local ports: closing the connection and
+            // leaving them listening was a silent leak the forward panel then called "running"
+            ForwardService.closeFor(connectionNode.ssh);
         }
         // the flag alone only changes what the row looks like: the socket stays open until it
         // is closed here, and a "closed" connection that still holds a session is a lie

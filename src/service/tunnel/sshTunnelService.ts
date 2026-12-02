@@ -20,6 +20,8 @@ interface TunnelConfig {
     algorithms?: Algorithms;
     passphrase?: string;
     privateKey: Buffer | null;
+    /** ssh2 waits 20s by default and reports nothing while it does. */
+    readyTimeout: number;
 }
 
 export class SSHTunnelService {
@@ -67,7 +69,8 @@ export class SSHTunnelService {
                     localPort: port,
                     algorithms: ssh.algorithms,
                     passphrase: ssh.passphrase,
-                    privateKey: privateKey ?? null
+                    privateKey: privateKey ?? null,
+                    readyTimeout: 10_000
                 };
 
                 this.adapterES(node, config);

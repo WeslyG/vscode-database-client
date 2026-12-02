@@ -71,12 +71,25 @@ export class XtermTerminal implements TerminalService {
         let settle: (handler: Hanlder | null) => void;
         const ready = new Promise<Hanlder | null>(resolve => { settle = resolve });
         XtermTerminal.opening.set(sshUrl, ready);
+        let panelHandler: Hanlder | undefined;
+        let guard: ReturnType<typeof setTimeout> | undefined;
         const done = (handler: Hanlder | null) => {
+            if (guard) {
+                clearTimeout(guard);
+                guard = undefined;
+            }
             if (XtermTerminal.opening.get(sshUrl) === ready) {
                 XtermTerminal.opening.delete(sshUrl);
             }
             settle(handler);
         };
+        // The webview has to ask for the terminal before a shell is opened. When it never does
+        // (a panel that failed to load, a hung webview) this promise stayed pending and every
+        // later "open in terminal" queued behind it.
+        guard = setTimeout(() => {
+            panelHandler?.emit("ssherror", vscode.l10n.t("The terminal did not open in time."));
+            done(null);
+        }, 20_000);
 
         try {
             await ViewManager.createWebviewPanel({
@@ -86,6 +99,7 @@ export class XtermTerminal implements TerminalService {
                 },
                 title: this.getTitle(sshConfig), type: panelType,
                 eventHandler: (handler) => {
+                    panelHandler = handler;
                     this.handlerEvent(panelType, sshUrl, handler, sshConfig, done)
                 }
             })
@@ -168,9 +182,13 @@ export class XtermTerminal implements TerminalService {
             client.on('end', () => { SSHerror('CONN END BY HOST', null) })
             client.on('close', () => { SSHerror('CONN CLOSE', null) })
             client.on('error', (err) => { SSHerror('CONN ERROR', err) })
-            client.on('keyboard-interactive', () => {
-                end();
-                done(null);
+            client.on('keyboard-interactive', (_name: string, _instructions: string, _lang: string, prompts: unknown[], finish: (answers: string[]) => void) => {
+                if (sshConfig.password) {
+                    finish(prompts.map(() => sshConfig.password as string));
+                    return;
+                }
+                SSHerror('This host asks for keyboard-interactive authentication and no password is saved', null);
+                finish([]);
             })
             // Resolve the key here rather than relying on another code path having
             // populated sshConfig.privateKey as a side effect: opening a terminal

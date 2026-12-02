@@ -108,6 +108,12 @@ function pathEmits(entry) {
 //    "open in terminal" opens a fresh panel instead of silently failing on a
 //    reveal() of the disposed webview.
 // ---------------------------------------------------------------------------
+// A test that never reaches its last line used to exit 0, which read as green.
+const watchdog = setTimeout(() => {
+  console.error("FAIL: the test did not finish; something is waiting forever");
+  process.exit(1);
+}, 60_000);
+
 (async () => {
   created.length = 0;
   clients.length = 0;
@@ -252,7 +258,7 @@ function pathEmits(entry) {
     const broken = new XtermTerminal();
     const badHost = {
       username: "root", host: "10.0.0.6", port: 22,
-      privateKeyPath: path.join(tmpDir, "missing")
+      type: "privateKey", privateKeyPath: path.join(tmpDir, "missing")
     };
     const brokenOpen = broken.openPath(badHost, "/z");
     created[0].emitter.emit("initTerminal", { cols: 80, rows: 24 });
@@ -265,6 +271,7 @@ function pathEmits(entry) {
   }
 
   console.log("sshTerminalSession: all assertions passed");
+  clearTimeout(watchdog);
 })().catch((err) => {
   console.error(err);
   process.exit(1);
