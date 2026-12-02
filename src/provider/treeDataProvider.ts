@@ -129,11 +129,19 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         Console.log('Opening connection')
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
-                connectionNode.ssh!.key = connectionNode.key;
-                await ClientManager.getSSH(connectionNode.ssh!);
+                const ssh = connectionNode.ssh;
+                if (!ssh) {
+                    throw new Error(vscode.l10n.t("SSH configuration is missing."));
+                }
+                ssh.key = connectionNode.key;
+                await ClientManager.getSSH(ssh);
             } catch (error) {
                 connectionNode.disable = true;
-                throw error;
+                Console.log(`open ssh failed: ${messageOf(error)}`);
+                vscode.window.showErrorMessage(
+                    vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
+                );
+                return;
             }
         }
         connectionNode.disable = false;

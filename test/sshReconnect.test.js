@@ -57,6 +57,22 @@ const provider = new DbTreeDataProvider(Global.context, "dbclient.connections");
     assert.equal(snapshot.state, "offline", "a share that fails is marked offline");
     assert.match(String(snapshot.lastError), /no answer/, "with the reason");
 
+    // a connection saved from the form has no nested ssh object; the node must still carry one
+    const { createTreeNode } = requireTs("src/provider/nodeFactory.ts");
+    const savedSsh = { key: "s1", name: "mike-ssh", dbType: "SSH", host: "127.0.0.1", port: 59222, user: "airdb", password: "airdb" };
+    const sshNode = createTreeNode("s1", savedSsh);
+    assert.ok(sshNode.ssh, "an SSH node carries its config even when the saved record has none");
+    assert.equal(sshNode.ssh.username, "airdb", "with the user from the saved record");
+    assert.equal(sshNode.ssh.port, 59222, "and the port");
+    await provider.openConnection(sshNode);
+    assert.equal(sshNode.disable, false, "and opening it works instead of throwing");
+
+    // opening a connection unfolds it; a failed one stays closed but red
+    const list = fs.readFileSync(path.join(root, "src", "provider", "connectionListView.ts"), "utf8");
+    assert.match(list, /private async syncOpenState\(uid: string, node: Node\)/, "the row follows the open state");
+    assert.match(list, /const failed = AvailabilityRegistry\.get\(node\.getConnectId\(\)\)\.state === "offline"/, "a failed connection is not unfolded");
+    assert.match(list, /await this\.pushChildren\(uid, true\)/, "and a successful one shows its contents");
+
     // the cached SSH session is checked before it is handed out
     const manager = fs.readFileSync(path.join(root, "src", "service", "ssh", "clientManager.ts"), "utf8");
     assert.match(manager, /alive = true/, "a cached session carries a liveness flag");

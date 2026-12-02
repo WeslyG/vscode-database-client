@@ -23,6 +23,11 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
 
     constructor(readonly key: string, parent: Node, readonly sshConfig: SSHConfig) {
         super(key, parent);
+        // A connection saved from the form has host/port/user at the top level and no nested
+        // ssh object, so Node.init left this.ssh undefined. Everything downstream reads
+        // node.ssh - the login, the terminal, the forwards - and the first click died on
+        // "cannot set properties of undefined" before it opened anything.
+        this.ssh = sshConfig;
     }
 
     protected get ownProfile(): FileTreeProfile {

@@ -246,11 +246,17 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                 return;
             }
             case "run": {
-                const node = this.nodes.get(String(message.uid));
+                const uid = String(message.uid);
+                const node = this.nodes.get(uid);
                 if (!node) {
-                    throw new Error(`unknown node ${message.uid}`);
+                    throw new Error(`unknown node ${uid}`);
                 }
                 await vscode.commands.executeCommand(String(message.command), node);
+                // opening a connection should show what is inside it, and closing one should
+                // take it away: a row that only changes its label reads as "nothing happened"
+                if (message.command === "dbclient.connection.open" || message.command === "dbclient.connection.disable") {
+                    await this.syncOpenState(uid, node);
+                }
                 return;
             }
             case "open": {
@@ -471,6 +477,31 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
      */
     private clickCommandOf(node: Node): string | undefined {
         return node.command?.command;
+    }
+
+    /**
+     * Follows the open/closed state of a connection row after the user opened or closed it.
+     *
+     * The command itself only connects or disconnects; without this the row changed its
+     * description and nothing else, which looks like a click that did nothing.
+     */
+    private async syncOpenState(uid: string, node: Node): Promise<void> {
+        // a connection that failed to open must not unfold: there is nothing inside it, and an
+        // open-looking dead row is worse than a closed one that says it is offline
+        const failed = AvailabilityRegistry.get(node.getConnectId()).state === "offline";
+        const open = !failed && (node as unknown as { disable?: boolean }).disable !== true;
+        if (open) {
+            this.expanded.add(uid);
+            await this.saveExpanded();
+            await this.pushChildren(uid, true);
+            return;
+        }
+        if (this.expanded.delete(uid)) {
+            await this.saveExpanded();
+            this.branchNodes.delete(uid);
+            this.post({ type: "children", uid, rows: [] });
+        }
+        await this.pushRoot();
     }
 
     /** Where a share item sits, in its own spelling; database nodes have no such path. */
