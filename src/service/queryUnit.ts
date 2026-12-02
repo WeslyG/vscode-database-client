@@ -10,15 +10,23 @@ import { ConnectionManager } from "./connectionManager"
 import { DelimiterHolder } from "./common/delimiterHolder"
 import { splitStatements } from "@/common/sqlStatements"
 import { describeQueryError } from "@/common/errorHints"
+import { Progress } from "@/common/progress"
 import { isEsWrite } from "@/model/es/esRequest"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
-import { IConnection, queryCallback } from "./connect/connection"
+import { IConnection } from "./connect/connection"
+import { QueryRunner, QueryRunOptions } from "./connect/queryRunner"
 import { FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { SQLParser } from "@/provider/parser/sqlParser"
 export class QueryUnit {
+
+    /** "name / database" for a notification line: a host alone is hard to place. */
+    public static connectionLabel(node: { name?: string; database?: string; host?: string }): string {
+        const name = node?.name || node?.host || "";
+        return node?.database ? `${name} / ${node.database}` : name;
+    }
 
     /** One-line form of a statement for the log, without dumping a whole script. */
     private static preview(sql: string, limit = 300): string {
@@ -26,32 +34,13 @@ export class QueryUnit {
         return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
     }
 
-    public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: unknown[]): Promise<QueryResult<T>> {
-        const startedAt = Date.now();
-        Console.debug(`sql: ${QueryUnit.preview(sql)}${values && values.length ? ` [${values.length} binds]` : ""}`);
-        return new Promise((resolve, reject) => {
-            const handler: queryCallback = (err, rows, fields, total) => {
-                if (err) {
-                    if (showError) {
-                        Console.log(`Execute sql fail : ${sql}`);
-                        Console.log(err);
-                    }
-                    Console.debug(`sql failed after ${Date.now() - startedAt}ms`);
-                    reject(err);
-                } else {
-                    Console.debug(`sql ok in ${Date.now() - startedAt}ms, ${Array.isArray(rows) ? rows.length : 0} row(s)`);
-                    // the caller's T describes the row shape it asked for
-                    resolve(({ rows: rows as T, fields, total }));
-                }
-            };
-            // Only take the bind path when there is something to bind: several drivers
-            // switch protocol when given a values array, which forbids multi-statement
-            // text.
-            if (values && values.length) {
-                connection.query(sql, values, handler);
-            } else {
-                connection.query(sql, handler);
+    public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: unknown[], options: QueryRunOptions = {}): Promise<QueryResult<T>> {
+        return QueryRunner.run<T>(connection, sql, { ...options, values }).catch((error: Error) => {
+            if (showError) {
+                Console.log(`Execute sql fail : ${QueryUnit.preview(sql)}`);
+                Console.log(error);
             }
+            throw error;
         });
     }
 
@@ -120,15 +109,41 @@ export class QueryUnit {
 
                 let executeTime = new Date().getTime();
                 try {
-                    // running a statement is the user asking for this connection: it may
-                    // retry, and it may ignore the cooldown a failed attempt left behind
-                    const connection = await ConnectionManager.getConnection(connectionNode, { force: true })
-                    connection.query(sql, (err: Error, data, fields, total) => {
-                        if (err) {
-                            QueryPage.send({ connection: connectionNode, type: MessageType.ERROR, queryOption: queryOptionCrt,
-                                res: { sql, message: describeQueryError(err, connectionNode) } as ErrorResponse });
-                            return;
-                        }
+                    const connectionKey = connectionNode.getConnectId();
+                    const label = QueryUnit.connectionLabel(connectionNode);
+                    // connecting can take five tries when the user insists, and a statement can
+                    // hang: both are shown on the right, with a button that stops the waiting.
+                    // Nothing here used to be visible at all - the panel just sat there.
+                    let cancelConnecting: (() => void) | undefined;
+                    const outcome = await Progress.run(
+                        vscode.l10n.t("Running query on {0}", label),
+                        async (report) => {
+                            report.report(vscode.l10n.t("Connecting to {0}…", label));
+                            const connecting = ConnectionManager.getConnection(connectionNode, { force: true });
+                            // the losing side of the race must not surface as an unhandled rejection
+                            connecting.catch(() => undefined);
+                            let cancelled: (error: Error) => void = () => undefined;
+                            const stopWaiting = new Promise<never>((_, reject) => {
+                                cancelled = (error: Error) => reject(error);
+                            });
+                            cancelConnecting = () => cancelled(new Error("Cancelled by the user"));
+                            const connection = await Promise.race([connecting, stopWaiting]);
+                            report.report(vscode.l10n.t("Running the statement…"));
+                            return QueryRunner.run(connection, sql, { connectionKey, userInitiated: true });
+                        },
+                        {
+                            delayMs: 500,
+                            cancellable: true,
+                            onCancel: () => {
+                                QueryRunner.cancel(connectionKey);
+                                cancelConnecting?.();
+                            },
+                        },
+                    );
+                    let data = outcome.rows;
+                    let fields = outcome.fields;
+                    const total = outcome.total;
+                    {
                         let costTime = new Date().getTime() - executeTime;
                         if (queryOption.recordHistory) {
                             vscode.commands.executeCommand(CodeCommand.RecordHistory, sql, costTime);
@@ -173,7 +188,7 @@ export class QueryUnit {
                             // DELETE /index/_doc/id are writes too, and the grid has to reload
                             res: { sql, costTime, isInsert: sql.match(/\binsert\b/i) != null || isEsWrite(sql) } as DMLResponse });
 
-                    });
+                    }
                 } catch (error) {
                     // the connection could not be reached: the grid says why, instead of the
                     // statement looking as if it ran

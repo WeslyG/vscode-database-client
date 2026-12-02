@@ -710,6 +710,12 @@
                         "Everything, including per-call details"
                     ],
                     "description": "%config.logLevel%"
+                },
+                "dbclient-config.queryTimeoutMs": {
+                    "type": "number",
+                    "default": 300000,
+                    "minimum": 0,
+                    "description": "%config.queryTimeoutMs%"
                 }
             }
         },

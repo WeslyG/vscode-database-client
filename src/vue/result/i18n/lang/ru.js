@@ -1,6 +1,7 @@
 export default {
     'Statement': 'Запрос',
     'Run': 'Выполнить',
+    'Stop': 'Остановить',
     'Export': 'Экспорт',
     'Value': 'Значение',
     'Apply': 'Применить',

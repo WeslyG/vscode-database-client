@@ -76,5 +76,6 @@
 	"view.welcome.noConnections": "Подключений пока нет.\n[Добавить подключение](command:dbclient.connection.add)",
 	"command.log.show": "Показать лог",
 	"command.tree.sort": "Сортировка подключений",
-	"config.logLevel": "Сколько AirDB пишет в канал вывода «Database Client». По умолчанию выключено; включай debug, когда что-то не работает."
+	"config.logLevel": "Сколько AirDB пишет в канал вывода «Database Client». По умолчанию выключено; включай debug, когда что-то не работает.",
+	"config.queryTimeoutMs": "Сколько миллисекунд запрос к базе ждёт ответа, прежде чем считаться потерянным (соединение при этом сбрасывается). 0 — без ограничения."
 }

@@ -159,10 +159,14 @@ const statements = (c) => c.calls.filter((x) => x.sql).map((x) => x.sql);
     assert.match(scoped, /rollback\(\)/, "a failed batch must roll back");
     assert.match(scoped, /statement\.values/, "per-statement bind values must be forwarded");
 
-    // queryPromise must only take the bind path when there is something to bind.
+    // the bind path is taken only when there is something to bind; the decision now lives in
+    // the one runner every statement goes through, and queryPromise has to pass values on
     const qp = source.slice(source.indexOf("queryPromise"));
     const qpBody = qp.slice(0, qp.indexOf("runQuery"));
-    assert.match(qpBody, /values\s*&&\s*values\.length/,
+    assert.match(qpBody, /QueryRunner\.run<T>\(connection, sql, \{ \.\.\.options, values \}\)/,
+      "queryPromise hands the statement to the runner, with its bind values");
+    const runner = fs.readFileSync(path.resolve(__dirname, "..", "src/service/connect/queryRunner.ts"), "utf8");
+    assert.match(runner, /options\.values\s*&&\s*options\.values\.length/,
       "an empty values array must not be forwarded to the driver");
 
     // The save path must no longer execute a concatenated string.

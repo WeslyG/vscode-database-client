@@ -66,6 +66,11 @@
           <el-button v-if="!isTableResult" size="small" :title="$t('Run')" @click="result.data=[];info.message = false;execute(toolbar.sql);">
             {{ $t('Run') }}
           </el-button>
+          <!-- a statement that never answers used to leave the spinner up for ever; this
+               button drops the session, which is what actually stops the driver -->
+          <el-button v-if="table.loading" size="small" type="danger" plain :title="$t('Stop')" @click="cancelQuery">
+            {{ $t('Stop') }}
+          </el-button>
           <span v-if="!isTableResult" class="result-cost-after-sql">
             {{ $t('Cost') }}: {{ result.costTime || 0 }}ms
           </span>
@@ -731,6 +736,9 @@ export default {
       if (!this.result.table) return;
       this.info.message = null;
       vscodeEvent.emit("count", { sql: this.result.sql });
+    },
+    cancelQuery() {
+      vscodeEvent.emit("cancel", {});
     },
     execute(sql) {
       if (!sql) return;

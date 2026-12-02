@@ -100,5 +100,6 @@
 	"config.logLevel": "How much AirDB writes to the Database Client output channel. Off by default; set debug when something is not working.",
 	"command.etcd.key.open": "Open etcd Value",
 	"command.etcd.key.put": "Put etcd Value",
-	"command.etcd.key.delete": "Delete etcd Key"
+	"command.etcd.key.delete": "Delete etcd Key",
+	"config.queryTimeoutMs": "How long a database request may wait for an answer before it is treated as lost and the connection is reset, in milliseconds. 0 disables the limit."
 }

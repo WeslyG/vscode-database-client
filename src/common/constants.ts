@@ -30,6 +30,8 @@ export enum ConfigKey {
     PREFER_CONNECTION_NAME = "preferConnectionName",
     DISABLE_SQL_CODELEN = "disableSqlCodeLen",
     LOG_LEVEL = "logLevel",
+    /** How long a database request may wait for an answer; 0 means no limit. */
+    QUERY_TIMEOUT_MS = "queryTimeoutMs",
 }
 
 export enum CodeCommand {

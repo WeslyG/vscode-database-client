@@ -1,6 +1,7 @@
 export default {
     'Statement': 'Statement',
     'Run': 'Run',
+    'Stop': 'Stop',
     'Export': 'Export',
     'Value': 'Value',
     'Apply': 'Apply',

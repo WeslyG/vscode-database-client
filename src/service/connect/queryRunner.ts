@@ -1,0 +1,243 @@
+import { Console } from "@/common/Console";
+import { ConfigKey } from "@/common/constants";
+import { describeQueryError } from "@/common/errorHints";
+import { Global } from "@/common/global";
+import { FieldInfo } from "@/common/typeDef";
+import { AvailabilityRegistry } from "@/service/connect/availability";
+import { IConnection } from "./connection";
+
+/**
+ * Every database request goes through here, the way every file-tree request goes through the
+ * transport runner.
+ *
+ * The drivers all answer through a callback and nothing else: when the server stops answering -
+ * a dropped socket, a paused container, a query that will never finish - the callback simply
+ * never runs. The grid then keeps its spinner forever, there is no way to stop it, and the
+ * connection object still claims to be alive. Measured before this existed: a paused MongoDB
+ * answered after 15.5 s with the driver's own sentence, and a query on a dead MySQL socket had
+ * no bound at all.
+ *
+ * What this adds, uniformly for every engine:
+ *
+ *  - a bound: after `queryTimeoutMs` the query is called lost and the caller gets an error
+ *    instead of waiting for ever (0 disables the bound);
+ *  - a stop: the user can cancel, and the session is dropped so the driver stops working on it -
+ *    a single-socket driver queues the next query behind the hung one, so "stop waiting" alone
+ *    would leave the connection useless;
+ *  - a name: the error and the log say which server and database, in the driver's own words;
+ *  - a state: a lost session marks the row offline, a successful user query clears it.
+ */
+
+/** A query that is running right now, so it can be stopped from anywhere. */
+export interface RunningQuery {
+    id: string;
+    connectionKey: string;
+    sql: string;
+    startedAt: number;
+}
+
+export interface QueryOutcome<T = unknown> {
+    rows: T;
+    fields?: FieldInfo[];
+    total?: number;
+}
+
+export interface QueryRunOptions {
+    /** Values for a bound query. */
+    values?: unknown[];
+    /** How long the user waits; 0 means no limit. Defaults to the configured value. */
+    timeoutMs?: number;
+    /** The connection row this query belongs to, for the red/green state and for cancelling. */
+    connectionKey?: string;
+    /** The user asked for this query: it may clear a red row and it is worth a notification. */
+    userInitiated?: boolean;
+}
+
+/** No answer in five minutes means the session is gone, not that the query is slow. */
+export const DEFAULT_QUERY_TIMEOUT_MS = 5 * 60 * 1000;
+
+/** The driver's own ways of saying "the session is gone", across engines. */
+const LOST_SESSION = new RegExp([
+    "no answer within",
+    "connection (lost|closed|terminated|is closed)",
+    "server closed",
+    "socket hang up",
+    "ECONNRESET",
+    "EPIPE",
+    "ETIMEDOUT",
+    "topology (is )?closed",
+    "interrupted due to server monitor timeout",
+    "not connected",
+    "Client network socket disconnected",
+    "Connection.*interrupted",
+    // a cluster driver that found no host at all, and a plain refused socket
+    "All host\\(s\\) tried",
+    "NoHostAvailable",
+    "No node answered",
+    "ECONNREFUSED",
+].join("|"), "i");
+
+/** One line of a statement for the log, without dumping a whole script. */
+function preview(sql: string, limit = 300): string {
+    const oneLine = String(sql || "").replace(/\s+/g, " ").trim();
+    return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
+}
+
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error ?? "");
+}
+
+export class QueryRunner {
+
+    private static readonly running = new Map<string, RunningQuery>();
+    private static counter = 0;
+
+    /** The bound for one query, from the setting. A negative or missing value means "no limit". */
+    public static timeoutMs(): number {
+        const configured = Number(Global.getConfig<number>(ConfigKey.QUERY_TIMEOUT_MS, DEFAULT_QUERY_TIMEOUT_MS));
+        if (!Number.isFinite(configured)) {
+            return DEFAULT_QUERY_TIMEOUT_MS;
+        }
+        return Math.max(configured, 0);
+    }
+
+    /** Queries running right now, optionally only those of one connection. */
+    public static active(connectionKey?: string): RunningQuery[] {
+        const all = [...QueryRunner.running.values()];
+        return connectionKey ? all.filter((query) => query.connectionKey === connectionKey) : all;
+    }
+
+    /**
+     * Stops the queries of one connection (or all of them).
+     *
+     * The session is dropped on purpose: every driver here has one socket, and a query the
+     * server is still working on holds it, so the next click would queue behind a query nobody
+     * is waiting for any more. The next action reconnects.
+     */
+    public static cancel(connectionKey?: string, reason = "Cancelled by the user"): boolean {
+        const targets = QueryRunner.active(connectionKey);
+        for (const query of targets) {
+            const entry = QueryRunner.running.get(query.id) as RunningQuery & { stop?: (error: Error) => void; connection?: IConnection };
+            entry?.stop?.(new Error(reason));
+            try {
+                entry?.connection?.end();
+            } catch (_error) {
+                // a half-dead session cannot be closed politely; the caller already got its error
+            }
+            QueryRunner.running.delete(query.id);
+        }
+        if (targets.length) {
+            Console.info(`query: cancelled ${targets.length} running request(s)${connectionKey ? ` on ${connectionKey}` : ""}`);
+        }
+        return targets.length > 0;
+    }
+
+    /**
+     * Runs one statement and always settles: with rows, or with an error that says what happened.
+     */
+    public static run<T = unknown>(connection: IConnection, sql: string, options: QueryRunOptions = {}): Promise<QueryOutcome<T>> {
+        const timeoutMs = options.timeoutMs ?? QueryRunner.timeoutMs();
+        const id = `query-${++QueryRunner.counter}`;
+        const connectionKey = options.connectionKey || "";
+        const startedAt = Date.now();
+        const span = Console.span(`sql ${preview(sql, 60)}`);
+        Console.debug(`sql: ${preview(sql)}${options.values && options.values.length ? ` [${options.values.length} binds]` : ""}`);
+
+        return new Promise<QueryOutcome<T>>((resolve, reject) => {
+            let settled = false;
+            let timer: NodeJS.Timeout | undefined;
+
+            const finish = (error: Error | null, outcome?: QueryOutcome<T>) => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                if (timer) {
+                    clearTimeout(timer);
+                }
+                QueryRunner.running.delete(id);
+                const elapsed = Date.now() - startedAt;
+                if (error) {
+                    if (QueryRunner.isLostSession(error) && connectionKey) {
+                        // the row is the user's evidence that the connection is not there
+                        AvailabilityRegistry.markOffline(connectionKey, error, 1, 0);
+                    }
+                    span.failed(error);
+                    Console.debug(`sql failed after ${elapsed}ms: ${messageOf(error)}`);
+                    reject(error);
+                    return;
+                }
+                if (options.userInitiated && connectionKey) {
+                    AvailabilityRegistry.markOnline(connectionKey);
+                }
+                span.done();
+                const rows = outcome?.rows;
+                Console.debug(`sql ok in ${elapsed}ms, ${Array.isArray(rows) ? rows.length : 0} row(s)`);
+                resolve(outcome as QueryOutcome<T>);
+            };
+
+            if (timeoutMs > 0) {
+                timer = setTimeout(() => {
+                    const seconds = Math.round(timeoutMs / 1000);
+                    const error = new Error(`no answer within ${seconds} s: the server may have stopped answering. The connection was reset; run the statement again to reconnect.`);
+                    finish(error);
+                    try {
+                        // the driver may still be holding the query: drop the session so the next
+                        // click is not queued behind something nobody waits for
+                        connection.end();
+                    } catch (_error) {
+                        // already gone
+                    }
+                }, timeoutMs);
+            }
+
+            const entry: RunningQuery & { stop: (error: Error) => void; connection: IConnection } = {
+                id,
+                connectionKey,
+                sql,
+                startedAt,
+                connection,
+                stop: (error: Error) => finish(error),
+            };
+            QueryRunner.running.set(id, entry);
+
+            const handler = (error: Error | null, rows?: unknown, fields?: FieldInfo[], total?: number) => {
+                if (error) {
+                    finish(QueryRunner.describe(error, connection));
+                    return;
+                }
+                finish(null, { rows: rows as T, fields, total });
+            };
+
+            try {
+                // Only take the bind path when there is something to bind: several drivers
+                // switch protocol when given a values array, which forbids multi-statement text.
+                if (options.values && options.values.length) {
+                    connection.query(sql, options.values, handler);
+                } else {
+                    connection.query(sql, handler);
+                }
+            } catch (error) {
+                finish(QueryRunner.describe(error, connection));
+            }
+        });
+    }
+
+    /** Does this error mean the session died rather than "the statement is wrong"? */
+    public static isLostSession(error: unknown): boolean {
+        return LOST_SESSION.test(messageOf(error));
+    }
+
+    /** The driver's sentence, with the endpoint and the likely reason in front of it. */
+    private static describe(error: unknown, connection: IConnection): Error {
+        const source = error instanceof Error ? error : new Error(messageOf(error));
+        const node = (connection as unknown as { node?: { host?: string; port?: number | null; database?: string } }).node;
+        const described = describeQueryError(source, node);
+        if (described === source.message) {
+            return source;
+        }
+        const describedError = new Error(described);
+        describedError.stack = source.stack;
+        return describedError;
+    }
+}
