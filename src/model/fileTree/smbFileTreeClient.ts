@@ -1,5 +1,6 @@
 import { SmbClientLike, SmbConnection, SmbEntry, removeSmbFile } from "@/service/connect/smbConnection";
-import { createReadStream, createWriteStream } from "fs";
+import { createReadStream, createWriteStream, stat } from "fs";
+import { Console } from "@/common/Console";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "./fileTree";
 
 /**
@@ -19,6 +20,22 @@ export const SMB_PROFILE: FileTreeProfile = {
     },
 };
 
+/**
+ * Times one SMB call and logs its outcome: the client library is callback-only, so a call that
+ * never answers has to be visible in the log as "started and never finished".
+ */
+function traced<T>(label: string, detail: Record<string, unknown>, run: () => Promise<T>): Promise<T> {
+    const span = Console.span(`smb ${label}`);
+    Console.detail(`smb ${label}`, detail);
+    return run().then((value) => {
+        span.done();
+        return value;
+    }, (error) => {
+        span.failed(error);
+        throw error;
+    });
+}
+
 function toEntry(entry: SmbEntry): FileTreeEntry {
     return {
         name: entry.name,
@@ -37,16 +54,16 @@ export function createSmbFileTreeClient(connection: SmbConnection): FileTreeClie
 
     return {
         async list(path: string): Promise<FileTreeEntry[]> {
-            const entries = await readdir(path);
+            const entries = await traced("list", { path }, () => readdir(path));
             return entries
                 .filter((entry) => entry && entry.name && entry.name !== "." && entry.name !== "..")
                 .map(toEntry);
         },
 
         async read(path: string): Promise<Buffer> {
-            return new Promise<Buffer>((resolve, reject) => {
+            return traced("read", { path }, () => new Promise<Buffer>((resolve, reject) => {
                 client.readFile(path, (error, data) => (error ? reject(error) : resolve(data || Buffer.alloc(0))));
-            });
+            }));
         },
 
         async download(path: string, localPath: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
@@ -63,7 +80,13 @@ export function createSmbFileTreeClient(connection: SmbConnection): FileTreeClie
                         transferred += chunk.length;
                         onProgress?.(transferred, total);
                     });
-                    stream.on("error", (streamError: Error) => reject(streamError));
+                    stream.on("error", (streamError: Error) => {
+                        // the client closes the handle itself and then reports it as closed
+                        if (/STATUS_FILE_CLOSED/.test(streamError.message)) {
+                            return;
+                        }
+                        reject(streamError);
+                    });
                     out.on("error", (writeError: Error) => reject(writeError));
                     out.on("close", () => resolve());
                     stream.pipe(out);
@@ -71,7 +94,8 @@ export function createSmbFileTreeClient(connection: SmbConnection): FileTreeClie
             });
         },
 
-        async upload(localPath: string, path: string): Promise<void> {
+        async upload(localPath: string, path: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
+            const total = await sizeOfLocal(localPath);
             return new Promise<void>((resolve, reject) => {
                 client.createWriteStream(path, (error, stream) => {
                     if (error || !stream) {
@@ -92,7 +116,15 @@ export function createSmbFileTreeClient(connection: SmbConnection): FileTreeClie
                         }
                         reject(streamError);
                     });
-                    createReadStream(localPath).pipe(stream);
+                    const source = createReadStream(localPath);
+                    let transferred = 0;
+                    // the SMB client has no progress event of its own; counting the bytes on
+                    // the way in is what makes the bar move for a large upload
+                    source.on("data", (chunk: string | Buffer) => {
+                        transferred += typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.length;
+                        onProgress?.(transferred, total);
+                    });
+                    source.pipe(stream);
                 });
             });
         },
@@ -113,6 +145,12 @@ export function createSmbFileTreeClient(connection: SmbConnection): FileTreeClie
             });
         },
     };
+}
+
+async function sizeOfLocal(path: string): Promise<number> {
+    return new Promise<number>((resolve) => {
+        stat(path, (error, stats) => resolve(error || !stats ? 0 : stats.size));
+    });
 }
 
 async function sizeOf(client: SmbClientLike, path: string): Promise<number> {

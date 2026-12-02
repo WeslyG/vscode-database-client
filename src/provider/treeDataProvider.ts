@@ -1,4 +1,5 @@
 import { Console } from "@/common/Console"
+import { Progress } from "@/common/progress"
 import { GlobalState } from "@/common/state"
 import { CatalogNode } from "@/model/database/catalogNode"
 import { InfoNode } from "@/model/other/infoNode"
@@ -152,41 +153,39 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             // and a red row even though the session was fine). Opening it means building the
             // file tree client, so the listing is the check.
             const key = connectionNode.getConnectId();
+            const name = String(connectionNode.label || connectionNode.host || "");
             try {
-                await vscode.window.withProgress(
-                    {
-                        location: vscode.ProgressLocation.Notification,
-                        title: vscode.l10n.t("Connecting to {0}…", String(connectionNode.label || connectionNode.host || "")),
-                        cancellable: false,
+                await Progress.run(
+                    vscode.l10n.t("Connecting to {0}…", name),
+                    (report) => {
+                        report.report(vscode.l10n.t("logging in and reading the root folder"));
+                        return (connectionNode as unknown as { getChildren(): Promise<Node[]> }).getChildren();
                     },
-                    () => (connectionNode as unknown as { getChildren(): Promise<Node[]> }).getChildren(),
+                    { delayMs: 200 },
                 );
                 AvailabilityRegistry.markOnline(key);
             } catch (error) {
                 AvailabilityRegistry.markOffline(key, error, 1, 0);
-                vscode.window.showErrorMessage(
-                    vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
-                );
+                Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
                 return;
             }
             connectionNode.indent({ command: CommandKey.update });
             return;
         }
+        const name = String(connectionNode.label || connectionNode.host || "");
         try {
             // the click is what may retry: a forced attempt gets its bounded tries, and the
             // reason is shown here rather than in the tree, which only draws the state
-            await vscode.window.withProgress(
-                {
-                    location: vscode.ProgressLocation.Notification,
-                    title: vscode.l10n.t("Connecting to {0}…", String(connectionNode.label || connectionNode.host || "")),
-                    cancellable: false,
+            await Progress.run(
+                vscode.l10n.t("Connecting to {0}…", name),
+                (report) => {
+                    report.report(vscode.l10n.t("opening {0}", String(connectionNode.dbType || "")));
+                    return ConnectionManager.getConnection(connectionNode, { force: true });
                 },
-                () => ConnectionManager.getConnection(connectionNode, { force: true }),
+                { delayMs: 200 },
             );
         } catch (error) {
-            vscode.window.showErrorMessage(
-                vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
-            );
+            Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
             return;
         }
         connectionNode.indent({ command: CommandKey.update })

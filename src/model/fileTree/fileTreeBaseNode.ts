@@ -10,7 +10,9 @@ import * as vscode from "vscode";
 import { TreeItemCollapsibleState } from "vscode";
 import { Node } from "../interface/node";
 import { InfoNode } from "../other/infoNode";
-import { failureText, FileTreeClient, FileTreeEntry, FileTreeProfile, messageOf } from "./fileTree";
+import { FileTreeClient, FileTreeEntry, FileTreeProfile, messageOf } from "./fileTree";
+import { Console } from "@/common/Console";
+import { Progress } from "@/common/progress";
 
 /**
  * The part every file tree shares: where its connection is, how a listing becomes tree items,
@@ -83,8 +85,17 @@ export abstract class FileTreeBaseNode extends Node {
         let entries: FileTreeEntry[];
         try {
             const client = await this.getClient();
-            entries = await client.list(folderPath);
+            // a folder with tens of thousands of entries takes long enough to need a sign of
+            // life; a normal one answers before the bar would appear
+            entries = await Progress.run(
+                vscode.l10n.t("Reading {0}…", folderPath),
+                () => client.list(folderPath),
+                { delayMs: 400 },
+            );
         } catch (error) {
+            // the row says why inline; this puts the same reason where every other error goes,
+            // so it is not lost the moment the branch is collapsed
+            Console.reportError(error, vscode.l10n.t("Cannot read {0}", folderPath));
             return [new InfoNode(messageOf(error))];
         }
         const visible = this.showHidden ? entries : entries.filter((entry) => !entry.name.startsWith("."));
@@ -125,7 +136,7 @@ export abstract class FileTreeBaseNode extends Node {
                 await client.upload(tempPath, this.profile.join(this.folderPath, name));
                 vscode.commands.executeCommand(CodeCommand.Refresh);
             } catch (error) {
-                vscode.window.showErrorMessage(failureText(vscode.l10n.t("Create file"), error));
+                Console.reportError(error, vscode.l10n.t("Create file failed"));
             }
         });
     }
@@ -140,7 +151,7 @@ export abstract class FileTreeBaseNode extends Node {
                 await client.mkdir(this.profile.join(this.folderPath, name));
                 vscode.commands.executeCommand(CodeCommand.Refresh);
             } catch (error) {
-                vscode.window.showErrorMessage(failureText(vscode.l10n.t("Create folder"), error));
+                Console.reportError(error, vscode.l10n.t("Create folder failed"));
             }
         });
     }
@@ -184,22 +195,18 @@ export abstract class FileTreeBaseNode extends Node {
                     ));
                     return;
                 }
-                await vscode.window.withProgress({
-                    location: vscode.ProgressLocation.Notification,
-                    title: size
+                Console.detail("upload", { from: sourcePath, to: targetPath, size, connection: this.getConnectId() });
+                await Progress.runTransfer(
+                    size
                         ? vscode.l10n.t("Uploading {0} ({1})", name, formatBytes(size))
-                        : vscode.l10n.t("Start uploading {0}.", name),
-                    cancellable: false,
-                }, (progress) => client.upload(sourcePath, targetPath, (done, total) => {
-                    progress.report({
-                        increment: total > 0 ? Math.min((done / total) * 100, 100) : 0,
-                        message: total > 0 ? `${formatBytes(done)} / ${formatBytes(total)}` : formatBytes(done),
-                    });
-                }));
+                        : vscode.l10n.t("Uploading {0}", name),
+                    (report) => client.upload(sourcePath, targetPath, report),
+                    { delayMs: 300 },
+                );
                 vscode.window.showInformationMessage(vscode.l10n.t("Upload {0} success, cost time: {1} ms", name, String(Date.now() - started)));
                 vscode.commands.executeCommand(CodeCommand.Refresh);
             } catch (error) {
-                vscode.window.showErrorMessage(failureText(vscode.l10n.t("Upload"), error));
+                Console.reportError(error, vscode.l10n.t("Upload failed"));
             }
         });
     }
@@ -219,7 +226,7 @@ export abstract class FileTreeBaseNode extends Node {
                 }
                 vscode.commands.executeCommand(CodeCommand.Refresh);
             } catch (error) {
-                vscode.window.showErrorMessage(failureText(vscode.l10n.t("Delete"), error));
+                Console.reportError(error, vscode.l10n.t("Delete failed"));
             }
         });
     }
@@ -392,7 +399,7 @@ export class FileTreeFileNode extends FileTreeBaseNode {
             const tempPath = await FileManager.record(`temp/${String(this.name)}`, content.toString("utf8"), FileModel.WRITE);
             await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
         } catch (error) {
-            vscode.window.showErrorMessage(failureText(vscode.l10n.t("Open file"), error));
+            Console.reportError(error, vscode.l10n.t("Open file failed"));
         }
     }
 
@@ -433,16 +440,12 @@ export class FileTreeFileNode extends FileTreeBaseNode {
                 const client = await this.getClient();
                 // the transports stream, but none of them can be stopped halfway: a cancel
                 // button that does nothing is worse than no button, so the bar only reports
-                await vscode.window.withProgress({
-                    location: vscode.ProgressLocation.Notification,
-                    title: vscode.l10n.t("Downloading {0} ({1})", this.folderPath, formatBytes(total)),
-                    cancellable: false,
-                }, (progress) => client.download(this.folderPath, target.fsPath, (done) => {
-                    progress.report({
-                        increment: total > 0 ? Math.min((done / total) * 100, 100) : 0,
-                        message: total > 0 ? `${formatBytes(done)} / ${formatBytes(total)}` : formatBytes(done),
-                    });
-                }));
+                Console.detail("download", { from: this.folderPath, to: target.fsPath, size: total, connection: this.getConnectId() });
+                await Progress.runTransfer(
+                    vscode.l10n.t("Downloading {0} ({1})", path.basename(this.folderPath), formatBytes(total)),
+                    (report) => client.download(this.folderPath, target.fsPath, report),
+                    { delayMs: 300 },
+                );
                 const action = await vscode.window.showInformationMessage(
                     vscode.l10n.t("Download {0} success.", this.folderPath),
                     "Open",
@@ -451,7 +454,7 @@ export class FileTreeFileNode extends FileTreeBaseNode {
                     await vscode.commands.executeCommand("vscode.open", target);
                 }
             } catch (error) {
-                vscode.window.showErrorMessage(failureText(vscode.l10n.t("Download"), error));
+                Console.reportError(error, vscode.l10n.t("Download failed"));
             }
         });
     }

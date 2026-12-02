@@ -1,6 +1,7 @@
 import { FTPConnection } from "@/service/connect/ftpConnection";
 import { AvailabilityRegistry } from "@/service/connect/availability";
-import { createWriteStream } from "fs";
+import { createReadStream, createWriteStream, stat } from "fs";
+import { Console } from "@/common/Console";
 import * as Client from "@/model/ftp/lib/connection";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "./fileTree";
 
@@ -34,6 +35,7 @@ export function attempt<T>(
     run: (done: (error: Error | null, value?: T) => void) => void,
     timeoutMs: number = FTP_OPERATION_TIMEOUT_MS,
 ): Promise<T> {
+    const span = Console.span(`ftp ${label}`);
     return new Promise<T>((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
@@ -41,7 +43,9 @@ export function attempt<T>(
                 return;
             }
             settled = true;
-            reject(new Error(`FTP ${label} got no answer within ${Math.round(timeoutMs / 1000)} s: the server may have closed the connection.`));
+            const error = new Error(`FTP ${label} got no answer within ${Math.round(timeoutMs / 1000)} s: the server may have closed the connection.`);
+            span.failed(error);
+            reject(error);
         }, timeoutMs);
         run((error, value) => {
             if (settled) {
@@ -50,8 +54,10 @@ export function attempt<T>(
             settled = true;
             clearTimeout(timer);
             if (error) {
+                span.failed(error);
                 reject(error);
             } else {
+                span.done();
                 resolve(value as T);
             }
         });
@@ -150,11 +156,20 @@ export function createFtpFileTreeClient(connection: FTPConnection, connectKey?: 
             }, FTP_TRANSFER_TIMEOUT_MS));
         },
 
-        async upload(localPath: string, path: string): Promise<void> {
+        async upload(localPath: string, path: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
+            const total = await sizeOfLocal(localPath);
             // an upload is a rewrite: repeating it after a lost connection is harmless, and
             // that is exactly the case where the user saw a new file never appear
             return retrying(() => attempt<void>("upload", (done) => {
-                client.put(localPath, path, (error) => done(error));
+                // a fresh stream per attempt: a retry cannot rewind the one already sent
+                const source = createReadStream(localPath);
+                let transferred = 0;
+                source.on("data", (chunk: string | Buffer) => {
+                    transferred += typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.length;
+                    onProgress?.(transferred, total);
+                });
+                source.on("error", (streamError: Error) => done(streamError));
+                client.put(source, path, (error) => done(error));
             }, FTP_TRANSFER_TIMEOUT_MS));
         },
 
@@ -178,7 +193,13 @@ export function createFtpFileTreeClient(connection: FTPConnection, connectKey?: 
     };
 
     /** The size of one file, for the progress bar; the server may not report it. */
-    async function sizeOf(path: string): Promise<number> {
+    async function sizeOfLocal(path: string): Promise<number> {
+    return new Promise<number>((resolve) => {
+        stat(path, (error, stats) => resolve(error || !stats ? 0 : stats.size));
+    });
+}
+
+async function sizeOf(path: string): Promise<number> {
         const parent = path.slice(0, path.lastIndexOf("/") + 1) || "/";
         const name = path.slice(path.lastIndexOf("/") + 1);
         const items = await retrying(() => list(parent));

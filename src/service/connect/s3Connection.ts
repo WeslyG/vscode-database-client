@@ -170,19 +170,33 @@ async function streamToBuffer(body: S3ObjectBody | null | undefined): Promise<Bu
     return Buffer.from(String(body));
 }
 
-async function streamToFile(body: S3ObjectBody | null | undefined, targetPath: string): Promise<void> {
+async function streamToFile(
+    body: S3ObjectBody | null | undefined,
+    targetPath: string,
+    onProgress?: (done: number, total: number) => void,
+    total = 0,
+): Promise<void> {
     const stream = body as S3StreamBody | null | undefined;
     if (stream && typeof stream.pipe === "function") {
         await new Promise<void>((resolve, reject) => {
             const output = createWriteStream(targetPath);
+            let done = 0;
             stream.on?.("error", reject);
             output.on("error", reject);
             output.on("finish", resolve);
+            // the download itself has no progress event; counting the bytes as they pass is
+            // what lets a 2 GB object show how far along it is
+            stream.on?.("data", (chunk: unknown) => {
+                done += typeof chunk === "string" ? Buffer.byteLength(chunk) : (chunk as { length?: number })?.length || 0;
+                onProgress?.(done, total);
+            });
             stream.pipe?.(output);
         });
         return;
     }
-    await fsPromises.writeFile(targetPath, await streamToBuffer(body));
+    const buffer = await streamToBuffer(body);
+    onProgress?.(buffer.length, buffer.length || total);
+    await fsPromises.writeFile(targetPath, buffer);
 }
 
 function displayNameFromPrefix(key: string, prefix: string): string {
@@ -289,9 +303,15 @@ export class S3Connection extends NoTransactionConnection {
         }));
     }
 
-    public async downloadObject(bucket: string, key: string, targetPath: string): Promise<void> {
+    public async downloadObject(
+        bucket: string,
+        key: string,
+        targetPath: string,
+        onProgress?: (done: number, total: number) => void,
+    ): Promise<void> {
         const result = await this.client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        await streamToFile(result.Body, targetPath);
+        const total = Number(result.ContentLength ?? 0);
+        await streamToFile(result.Body, targetPath, onProgress, total);
     }
 
     public async getObjectBuffer(bucket: string, key: string, maxBytes: number): Promise<Buffer> {

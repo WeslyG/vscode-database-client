@@ -56,7 +56,12 @@ assert.strictEqual(isLargeTransfer(4 * 1024 * MB), true, "a few gigabytes asks f
     assert.match(source, /isLargeTransfer\(total\)[\s\S]{0,400}Download \{0\}/, "a big download asks first");
     assert.match(source, /checkSpace\(path\.dirname\(target\.fsPath\), total\)/, "the download checks the target disk");
     assert.match(source, /Not enough space for \{0\}/, "and says so with both numbers");
-    assert.match(source, /title: vscode\.l10n\.t\("Downloading \{0\} \(\{1\}\)"/, "the bar names the file and its size");
+    assert.match(source, /Progress\.runTransfer\(\s*vscode\.l10n\.t\("Downloading \{0\} \(\{1\}\)"/, "the bar names the file and its size");
+    assert.match(source, /Progress\.runTransfer\(\s*size/, "and the upload goes through the same bar");
+    const progressSource = fs.readFileSync(path.resolve(__dirname, "..", "src/common/progress.ts"), "utf8");
+    assert.match(progressSource, /s left`/, "the message carries the time left");
+    assert.match(progressSource, /\/s`/, "and the speed");
+    assert.match(progressSource, /delayMs/, "a fast operation does not flash a notification");
     assert.doesNotMatch(
         source.split("public download()")[1] || "",
         /cancellable: true/,

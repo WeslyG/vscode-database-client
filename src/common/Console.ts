@@ -45,19 +45,69 @@ export class Console {
         }
     }
 
-    private static write(level: Exclude<LogLevel, "off">, value: unknown) {
-        if (LEVEL_ORDER[Console.level()] < LEVEL_ORDER[level]) {
+    private static write(level: Exclude<LogLevel, "off">, value: unknown, force = false) {
+        if (!force && LEVEL_ORDER[Console.level()] < LEVEL_ORDER[level]) {
             return;
         }
         if (this.outputChannel == null) {
             this.outputChannel = vscode.window.createOutputChannel("Database Client");
         }
-        if (value instanceof Error) {
-            console.trace(value);
+        if (value instanceof Error && value.stack) {
+            // the stack belongs in the log the user opens, not on the console of whoever runs it
+            Console.appendLine(value.stack);
         }
         const begin = dateFormat.asString('yyyy-MM-dd hh:mm:ss', new Date());
         const tag = level == "debug" ? "DEBUG" : level == "info" ? "INFO" : "ERROR";
-        this.outputChannel.appendLine(`${begin} ${tag} ${value}`);
+        Console.appendLine(`${begin} ${tag} ${value}`);
+    }
+
+    /**
+     * Logs the data around a call at debug level: sizes, paths, options. A bare message like
+     * "upload failed" is not enough to tell why, and printing objects into the message made
+     * every line unreadable.
+     */
+    public static detail(label: string, data: unknown) {
+        if (Console.level() !== "debug") {
+            return;
+        }
+        let rendered: string;
+        try {
+            rendered = typeof data === "string" ? data : JSON.stringify(data, (_key, value) => {
+                if (value instanceof Error) {
+                    return { message: value.message, name: value.name };
+                }
+                if (Buffer.isBuffer(value)) {
+                    return `<${value.length} bytes>`;
+                }
+                return value;
+            });
+        } catch (error) {
+            rendered = String(data);
+        }
+        Console.write("debug", `${label}: ${rendered}`);
+    }
+
+    /**
+     * Times a block and logs how long it took: "list /home took 812ms". Written at info level
+     * with the result, so a debug session shows what was slow without extra instrumentation.
+     */
+    public static span(label: string) {
+        const started = Date.now();
+        return {
+            done(detail?: string) {
+                Console.write("info", `${label} took ${Date.now() - started}ms${detail ? ` (${detail})` : ""}`);
+            },
+            failed(error: unknown) {
+                Console.write("error", `${label} failed after ${Date.now() - started}ms: ${(error as Error)?.message || String(error)}`);
+            },
+        };
+    }
+
+    private static appendLine(line: string) {
+        if (this.outputChannel == null) {
+            this.outputChannel = vscode.window.createOutputChannel("Database Client");
+        }
+        this.outputChannel.appendLine(line);
     }
 
     /** Reveals the output channel. Only for an explicit "show log" request. */
@@ -86,8 +136,16 @@ export class Console {
                 // frozen error object; showing it twice is better than crashing
             }
         }
-        vscode.window.showErrorMessage(prefix ? `${prefix}: ${message}` : message);
-        Console.log(error instanceof Error ? error : message);
+        const title = prefix ? `${prefix}: ${message}` : message;
+        Console.write("error", error instanceof Error ? error : message, true);
+        // a one-line notification cannot carry a stack or the state around it; the button
+        // opens the channel where the failure was written in full
+        // VS Code returns a thenable; a stub in a test may return nothing at all
+        Promise.resolve(vscode.window.showErrorMessage(title, vscode.l10n.t("Show Details"))).then((choice) => {
+            if (choice) {
+                Console.show();
+            }
+        }, () => undefined);
     }
 
     /** True when reportError already showed this error to the user. */

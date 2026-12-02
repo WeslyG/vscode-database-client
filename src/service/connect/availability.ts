@@ -1,3 +1,4 @@
+import { Console } from "@/common/Console";
 /**
  * Whether a connection can be reached, and how hard we are allowed to try.
  *
@@ -126,6 +127,9 @@ export class AvailabilityRegistry {
         // a listener that redraws the panel on each of those would re-list every open branch,
         // which connects again, which marks again: the panel would spin forever.
         if (previous.state !== next.state || previous.lastError !== next.lastError) {
+            // the state history is what explains a red row after the fact
+            const reason = next.lastError ? `: ${next.lastError}` : "";
+            Console.debug(`availability ${key}: ${previous.state} -> ${next.state}${reason}${next.attempts ? ` (attempt ${next.attempts})` : ""}`);
             this.notify(key);
         }
         return next;

@@ -24,7 +24,8 @@ export interface FtpClient {
     on(event: "close", listener: () => void): void;
     list(path: string, callback: (err: Error | null, list: ListingElement[]) => void): void;
     get(path: string, callback: (err: Error | null, stream: NodeJS.ReadableStream) => void): void;
-    put(localPath: string, remotePath: string, callback: (err: Error | null) => void): void;
+    /** a local path or a readable stream: the implementation stores either one */
+    put(localPath: string | NodeJS.ReadableStream, remotePath: string, callback: (err: Error | null) => void): void;
     mkdir(path: string, callback: (err: Error | null) => void): void;
     rmdir(path: string, callback: (err: Error | null) => void): void;
     delete(path: string, callback: (err: Error | null) => void): void;

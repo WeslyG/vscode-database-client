@@ -42,6 +42,13 @@ function fakeFtp() {
         },
         put(local, remote, cb) {
             calls.push(["put", local, remote]);
+            if (local && typeof local.pipe === "function") {
+                // the real client reads the stream and answers when it ends
+                local.on("data", () => undefined);
+                local.on("end", () => cb(null));
+                local.resume();
+                return;
+            }
             cb(null);
         },
         mkdir(p, cb) {
@@ -79,8 +86,13 @@ async function testFtp() {
     assert.ok(reported >= 1, "and reports progress");
 
     const source = tempFile("in.txt", "payload");
-    await tree.upload(source, "/in.txt");
-    assert.deepStrictEqual(client.calls.find((call) => call[0] === "put"), ["put", source, "/in.txt"], "an upload goes through put");
+    let uploaded = 0;
+    await tree.upload(source, "/in.txt", (done) => { uploaded = done; });
+    const putCall = client.calls.find((call) => call[0] === "put");
+    assert.ok(putCall, "an upload goes through put");
+    assert.strictEqual(putCall[2], "/in.txt", "to the remote path");
+    assert.ok(putCall[1] && typeof putCall[1].pipe === "function", "from a stream, which is what lets the bar move");
+    assert.ok(uploaded > 0, "and the upload reports bytes");
 
     await tree.mkdir("/new");
     await tree.removeFile("/a.txt");

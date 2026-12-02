@@ -132,6 +132,7 @@ export class SshSessionManager {
 
     public close(config: SSHConfig): void {
         const key = SshSessionManager.keyOf(config);
+        Console.debug(`ssh close ${config.username}@${config.host}:${config.port}`);
         const session = this.sessions.get(key);
         if (session) {
             session.close();
@@ -141,6 +142,7 @@ export class SshSessionManager {
 
     /** Used when the extension goes away: nothing may outlive it. */
     public closeAll(): void {
+        Console.info(`ssh: closing ${this.sessions.size} session(s)`);
         for (const session of [...this.sessions.values()]) {
             session.close();
         }
@@ -162,10 +164,18 @@ export class SshSessionManager {
             connectConfig = buildConnectConfig(config);
         } catch (error) {
             // a missing private key is a real misconfiguration: report it, do not dial
-            Console.log(`ssh: cannot build a config for ${config.host}: ${(error as Error)?.message}`);
+            Console.info(`ssh: cannot build a config for ${config.host}: ${(error as Error)?.message}`);
             return Promise.reject(error);
         }
 
+        const span = Console.span(`ssh login ${config.username}@${config.host}:${config.port}`);
+        Console.detail("ssh login", {
+            host: config.host,
+            port: config.port,
+            username: config.username,
+            auth: config.type || (config.privateKeyPath ? "privateKeyPath" : config.password ? "password" : "agent"),
+            hasPassphrase: !!config.passphrase,
+        });
         return new Promise<SshSession>((resolve, reject) => {
             const client = this.clientFactory();
             let settled = false;
@@ -182,7 +192,7 @@ export class SshSessionManager {
                 } catch (ignored) {
                     // already gone
                 }
-                Console.log(`ssh ${config.username}@${config.host}:${config.port}: ${error.message}`);
+                span.failed(error);
                 reject(error);
             };
 
@@ -211,6 +221,7 @@ export class SshSessionManager {
                     clearTimeout(timer);
                     const session = new SshSession(client, sftp, (gone) => this.forget(key, gone));
                     this.sessions.set(key, session);
+                    span.done("ready");
                     resolve(session);
                 });
             })

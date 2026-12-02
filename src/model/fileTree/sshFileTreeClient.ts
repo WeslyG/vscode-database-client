@@ -53,22 +53,34 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
      * an idle link without telling anybody: the first call then fails, and without this retry
      * the tree stayed broken until the extension was reloaded.
      */
-    async function attempt<T>(label: string, run: (client: SFTPWrapper) => Promise<T>): Promise<T> {
+    async function attempt<T>(label: string, detail: Record<string, unknown>, run: (client: SFTPWrapper) => Promise<T>): Promise<T> {
+        const span = Console.span(`sftp ${label}`);
+        Console.detail(`sftp ${label}`, { ...detail, host: `${sshConfig.username}@${sshConfig.host}:${sshConfig.port}` });
         try {
-            return await run(await sftp());
+            const result = await run(await sftp());
+            span.done();
+            return result;
         } catch (error) {
             if (!looksLikeLostSession(error)) {
+                span.failed(error);
                 throw error;
             }
-            Console.info(`SSH ${label}: the session is gone, logging in again`);
+            Console.info(`sftp ${label}: the session is gone, logging in again (${(error as Error)?.message || String(error)})`);
             SshSessions.invalidate(sshConfig);
-            return run(await sftp());
+            try {
+                const result = await run(await sftp());
+                span.done("reconnected");
+                return result;
+            } catch (retryError) {
+                span.failed(retryError);
+                throw retryError;
+            }
         }
     }
 
     return {
         async list(path: string): Promise<FileTreeEntry[]> {
-            return attempt("list", (client) => new Promise<FileTreeEntry[]>((resolve, reject) => {
+            return attempt("list", { path }, (client) => new Promise<FileTreeEntry[]>((resolve, reject) => {
                 client.readdir(path, (error, entries) => {
                     if (error) {
                         reject(error);
@@ -80,13 +92,13 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
         },
 
         async read(path: string): Promise<Buffer> {
-            return attempt("read", (client) => new Promise<Buffer>((resolve, reject) => {
+            return attempt("read", { path }, (client) => new Promise<Buffer>((resolve, reject) => {
                 client.readFile(path, (error: Error | null | undefined, data: Buffer) => (error ? reject(error) : resolve(data)));
             }));
         },
 
         async download(path: string, localPath: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
-            return attempt("download", (client) => new Promise<void>((resolve, reject) => {
+            return attempt("download", { path, localPath }, (client) => new Promise<void>((resolve, reject) => {
                 // fastGet streams in the background; `step` is how it reports progress
                 client.fastGet(path, localPath, {
                     step: (transferred: number, _chunk: number, total: number) => onProgress?.(transferred, total),
@@ -95,7 +107,7 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
         },
 
         async upload(localPath: string, path: string, onProgress?: (transferred: number, total: number) => void): Promise<void> {
-            return attempt("upload", (client) => new Promise<void>((resolve, reject) => {
+            return attempt("upload", { localPath, path }, (client) => new Promise<void>((resolve, reject) => {
                 client.fastPut(localPath, path, {
                     step: (transferred: number, _chunk: number, total: number) => onProgress?.(transferred, total),
                 }, (error: Error | null | undefined) => (error ? reject(error) : resolve()));
@@ -103,19 +115,19 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
         },
 
         async mkdir(path: string): Promise<void> {
-            return attempt("mkdir", (client) => new Promise<void>((resolve, reject) => {
+            return attempt("mkdir", { path }, (client) => new Promise<void>((resolve, reject) => {
                 client.mkdir(path, (error: Error | null | undefined) => (error ? reject(error) : resolve()));
             }));
         },
 
         async removeFile(path: string): Promise<void> {
-            return attempt("remove", (client) => new Promise<void>((resolve, reject) => {
+            return attempt("remove", { path }, (client) => new Promise<void>((resolve, reject) => {
                 client.unlink(path, (error: Error | null | undefined) => (error ? reject(error) : resolve()));
             }));
         },
 
         async freeSpace(path: string): Promise<number | undefined> {
-            const stats = await attempt("free space", (client) => new Promise<{ bavail?: number; frsize?: number; bsize?: number } | undefined>((resolve) => {
+            const stats = await attempt("free space", { path }, (client) => new Promise<{ bavail?: number; frsize?: number; bsize?: number } | undefined>((resolve) => {
                 const extension = (client as unknown as { ext_openssh_statvfs?: (path: string, callback: (error: unknown, stats?: unknown) => void) => void }).ext_openssh_statvfs;
                 if (typeof extension !== "function") {
                     resolve(undefined);
@@ -132,7 +144,7 @@ export function createSshFileTreeClient(sshConfig: SSHConfig): FileTreeClient {
         },
 
         async removeFolder(path: string): Promise<void> {
-            return attempt("remove folder", (client) => new Promise<void>((resolve, reject) => {
+            return attempt("remove folder", { path }, (client) => new Promise<void>((resolve, reject) => {
                 client.rmdir(path, (error: Error | null | undefined) => (error ? reject(error) : resolve()));
             }));
         },

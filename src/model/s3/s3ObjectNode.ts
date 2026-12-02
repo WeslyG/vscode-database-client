@@ -6,6 +6,8 @@ import { S3ObjectSummary, formatS3Error } from "@/service/connect/s3Connection";
 import * as path from "path";
 import { extname } from "path";
 import * as vscode from "vscode";
+import { Progress } from "@/common/progress";
+import { Console } from "@/common/Console";
 import { S3BaseNode } from "./s3BaseNode";
 
 import { formatBytes } from "@/common/formatBytes";
@@ -60,12 +62,17 @@ export class S3ObjectNode extends S3BaseNode {
         if (!uri) return;
         try {
             const connection = await this.getS3Connection();
-            await connection.downloadObject(this.bucketName, this.object.key, uri.fsPath);
+            Console.detail("s3 download", { bucket: this.bucketName, key: this.object.key, to: uri.fsPath, size: this.object.size });
+            await Progress.runTransfer(
+                vscode.l10n.t("Downloading {0} ({1})", this.object.name, formatBytes(this.object.size || 0)),
+                (report) => connection.downloadObject(this.bucketName, this.object.key, uri.fsPath, report),
+                { delayMs: 300 },
+            );
             vscode.window.showInformationMessage(`Download ${this.object.key} success.`, "Open").then((action) => {
                 if (action) vscode.commands.executeCommand("vscode.open", uri);
             });
         } catch (error) {
-            vscode.window.showErrorMessage(`Download object failed: ${formatS3Error(error)}`);
+            Console.reportError(error, vscode.l10n.t("Download failed"));
         }
     }
 
