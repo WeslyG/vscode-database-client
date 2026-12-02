@@ -137,6 +137,32 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             }
         }
         connectionNode.disable = false;
+        if (isFileTreeContext(connectionNode.contextValue)) {
+            // A share is not a database: ConnectionManager has nothing to build for it (for SSH
+            // it throws outright, which is why opening an SSH host ended in "cannot connect"
+            // and a red row even though the session was fine). Opening it means building the
+            // file tree client, so the listing is the check.
+            const key = connectionNode.getConnectId();
+            try {
+                await vscode.window.withProgress(
+                    {
+                        location: vscode.ProgressLocation.Notification,
+                        title: vscode.l10n.t("Connecting to {0}…", String(connectionNode.label || connectionNode.host || "")),
+                        cancellable: false,
+                    },
+                    () => (connectionNode as unknown as { getChildren(): Promise<Node[]> }).getChildren(),
+                );
+                AvailabilityRegistry.markOnline(key);
+            } catch (error) {
+                AvailabilityRegistry.markOffline(key, error, 1, 0);
+                vscode.window.showErrorMessage(
+                    vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
+                );
+                return;
+            }
+            connectionNode.indent({ command: CommandKey.update });
+            return;
+        }
         try {
             // the click is what may retry: a forced attempt gets its bounded tries, and the
             // reason is shown here rather than in the tree, which only draws the state
