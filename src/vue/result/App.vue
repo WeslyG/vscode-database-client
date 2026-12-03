@@ -169,6 +169,7 @@ import { initialColumns, selectVisibleFields, hiddenColumnCount, columnMeta } fr
 import { deleteStatementOf } from "./util/deleteSql";
 import { columnWidthOf } from "./util/columnWidths";
 import { sortSqlOf } from "./util/sortSql";
+import { nextPageOf, resolveTotal, pageRowsOf, refreshAfterWrite } from "./util/pagination";
 import ExportDialog from "./component/ExportDialog.vue";
 import Toolbar from "./component/Toolbar";
 import Pagination from "./component/Pagination";
@@ -277,15 +278,17 @@ export default {
         this.conditionFilterApplying = false;
       }
       // only es have.
-      if (data.total != null) {
-        this.page.total = parseInt(data.total);
-      } else if (
-        this.result.tableCount == 1 &&
-        this.page.pageSize < this.result.data.length + 1
-      ) {
+      const total = resolveTotal({
+        total: data.total,
+        rows: this.result.data,
+        pageSize: this.page.pageSize,
+        tableCount: this.result.tableCount,
+        isTableResult: this.isTableResult,
+      });
+      if (total.needsCount) {
         this.count();
       } else {
-        this.page.total = this.result.data.length - (this.isTableResult ? 0 : 1);
+        this.page.total = total.total;
       }
       this.update.editList = [];
       this.update.lock = false;
@@ -346,12 +349,9 @@ export default {
           handlerData(response);
           break;
         case "NEXT_PAGE":
-          this.result.data = response.data;
+          this.result.data = pageRowsOf(response.data, this.isTableResult);
           this.result.costTime=response.costTime;
           this.toolbar.sql = response.sql;
-          if (!this.isTableResult) {
-            this.result.data.unshift({ isFilter: true, content: "" });
-          }
           break;
         case "COUNT":
           this.page.total = parseInt(response.data);
@@ -362,10 +362,7 @@ export default {
           handlerCommon(response);
           this.info.error = false;
           this.info.needRefresh = false;
-          if (
-            response.message.indexOf("AffectedRows") != -1 ||
-            response.isInsert
-          ) {
+          if (refreshAfterWrite(response)) {
             this.refresh();
           }
           break;
@@ -684,30 +681,34 @@ export default {
       this.table.loading = true;
     },
     changePage(pageNum, jump) {
+      const request = nextPageOf({
+        current: this.page.pageNum,
+        delta: pageNum,
+        pageSize: this.page.pageSize,
+        jump,
+      });
+      const ask = () => {
+        vscodeEvent.emit("next", {
+          sql: this.result.sql,
+          pageNum: request.pageNum,
+          pageSize: request.pageSize,
+        });
+        this.table.loading = true;
+      };
       if (Object.keys(this.update.editList).length > 0) {
         this.$confirm(this.$t('This action will lose unsaved changes.'), this.$t("Warning"), {
-        confirmButtonText: this.$t('OK'),
-        cancelButtonText: this.$t('Cancel'),
-        type: "warning",
-      })
-        .then(() => {
-          this.resetChange();
-          vscodeEvent.emit("next", {
-            sql: this.result.sql,
-            pageNum: jump ? pageNum : this.page.pageNum + pageNum,
-            pageSize: this.page.pageSize,
-          });
-          this.table.loading = true;
+          confirmButtonText: this.$t('OK'),
+          cancelButtonText: this.$t('Cancel'),
+          type: "warning",
         })
-        .catch((e) => {
-        });
-      } else {
-        vscodeEvent.emit("next", {
-            sql: this.result.sql,
-            pageNum: jump ? pageNum : this.page.pageNum + pageNum,
-            pageSize: this.page.pageSize,
+          .then(() => {
+            this.resetChange();
+            ask();
+          })
+          .catch((e) => {
           });
-          this.table.loading = true;
+      } else {
+        ask();
       }
     },
     initShowColumn() {
