@@ -5,6 +5,7 @@ import { Util } from "@/common/util";
 import { Node } from "@/model/interface/node";
 import * as vscode from "vscode";
 import { EtcdBaseNode } from "./etcdBaseNode";
+import { childEntriesOf, etcdBaseOf } from "./etcdTree";
 import { exceedsPreviewLimit, labelFromPath, previewFileName } from "@/model/valuePreview";
 
 
@@ -42,23 +43,11 @@ export class EtcdKeyNode extends EtcdBaseNode {
         try {
             const connection = await this.getEtcdConnection();
             const keys = await connection.list(this.keyPath);
-            const base = this.keyPath === "/" ? "/" : `${this.keyPath.replace(/\/+$/, "")}/`;
-            const seen = new Map<string, boolean>();
-            for (const key of keys) {
-                const rest = key.slice(base.length);
-                if (!rest) {
-                    continue;
-                }
-                const slash = rest.indexOf("/");
-                const name = slash === -1 ? rest : rest.slice(0, slash);
-                const isLeaf = slash === -1;
-                // the same name can be a value and a folder; the folder wins, so nothing
-                // below it is hidden
-                seen.set(name, seen.get(name) === false ? false : isLeaf);
-            }
-            return [...seen.entries()]
-                .sort(([left], [right]) => left.localeCompare(right))
-                .map(([name, isLeaf]) => new EtcdKeyNode(`${base}${name}`, isLeaf, this));
+            const base = etcdBaseOf(this.keyPath);
+            // one level of children: the next segment of every key under this path, sorted, with
+            // a name that is both a value and a prefix drawn as a folder
+            return childEntriesOf(this.keyPath, keys)
+                .map((entry) => new EtcdKeyNode(`${base}${entry.name}`, entry.isLeaf, this));
         } catch (error) {
             return this.infoOnError("List etcd keys", error);
         }

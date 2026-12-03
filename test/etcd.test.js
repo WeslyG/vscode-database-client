@@ -9,6 +9,7 @@ const { requireTs } = require("./testSetup");
 const { encodeKey, decodeKey, prefixEnd, createEtcdEndpoint } = requireTs("src/service/connect/etcdConnection.ts");
 
 const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const source = fs.readFileSync(path.join(root, "src/service/connect/etcdConnection.ts"), "utf8");
 
 // --- keys travel base64 encoded in both directions
@@ -49,7 +50,8 @@ assert.match(source, /answerError\(event, cb, error\)/, "a failure is reported o
 
 // --- the tree builds itself from the segments of the keys
 const keyNode = fs.readFileSync(path.join(root, "src/model/etcd/etcdKeyNode.ts"), "utf8");
-assert.match(keyNode, /rest\.indexOf\("\/"\)/, "a key is split into segments");
+assert.match(keyNode, /childEntriesOf\(this\.keyPath, keys\)/, "a key is split into segments by the tree module");
+assert.match(read("src/model/etcd/etcdTree.ts"), /rest\.indexOf\("\/"\)/, "the split itself lives in etcdTree");
 assert.match(keyNode, /connection\.list\(/, "children come from a prefix list");
 assert.match(keyNode, /exceedsPreviewLimit\(/, "a huge value is refused instead of opened");
 assert.match(keyNode, /from "@\/model\/valuePreview"/, "and the limit comes from the shared module, not a local copy");

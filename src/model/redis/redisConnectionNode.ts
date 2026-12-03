@@ -10,6 +10,7 @@ import * as vscode from "vscode";
 
 import RedisBaseNode from "./redisBaseNode"
 import { DbNode } from "./dbNode"
+import { parseKeyspaceInfo } from "./redisInfo"
 var commandExistsSync = require('command-exists').sync;
 
 export class RedisConnectionNode extends RedisBaseNode {
@@ -70,14 +71,12 @@ export class RedisConnectionNode extends RedisBaseNode {
             ]);
             this.dbCount = parseInt(dbs[1]);
             const listData: Record<number, { name: number; keys: number }> = {};
-            const keyspace = this.parseKeyspace(keyspaceStr);
+            const keyspace = parseKeyspaceInfo(keyspaceStr);
             for (let i = 0; i < this.dbCount; i++) {
-                const dbNumber = i;
-                if (keyspace[`db${i}`]?.keys && keyspace[`db${i}`]?.keys > 0) {
-                    listData[dbNumber] = {
-                        name: i,
-                        keys: keyspace[`db${i}`]?.keys || 0
-                    };
+                // a database the server does not list has no keys at all
+                const entry = keyspace[`db${i}`];
+                if (entry && entry.keys > 0) {
+                    listData[i] = { name: i, keys: entry.keys };
                 }
             }
 
@@ -86,22 +85,6 @@ export class RedisConnectionNode extends RedisBaseNode {
             Console.error(error);  
             return {};  
         }  
-    }
-
-    private parseKeyspace(str: string) {
-        const result = Object.create(null);
-        const lines = str.split('\r\n');
-        lines.shift();
-        lines.pop();
-        lines.forEach(e => {
-            const [name, info] = e.split(':') as [string, string];
-            result[name] = Object.create(null);
-            info.split(',').forEach(e => {
-                const key = e.split('=') as [string, string];
-                result[name][key[0]] = key[1];
-            });
-        });
-        return result;
     }
 
     async getChildren(): Promise<Node[]> {  
