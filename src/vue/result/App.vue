@@ -166,6 +166,8 @@ import Row from "./component/Row";
 import Controller from "./component/Row/Controller.vue";
 import Header from "./component/Row/Header.vue";
 import { initialColumns, selectVisibleFields, hiddenColumnCount, columnMeta } from "./util/columns";
+import { deleteStatementOf } from "./util/deleteSql";
+import { columnWidthOf } from "./util/columnWidths";
 import ExportDialog from "./component/ExportDialog.vue";
 import Toolbar from "./component/Toolbar";
 import Pagination from "./component/Pagination";
@@ -627,83 +629,24 @@ export default {
         type: "warning",
       })
         .then(() => {
-          // Elasticsearch addresses a document by its _id, and the id is a path segment:
-          // quoting it the way a SQL literal is quoted produced DELETE /orders/_doc/'A-1001'
-          // and the server answered 404, so nothing was ever deleted.
-          const esIds =
-            this.result.dbType == "ElasticSearch"
-              ? datas
-                  .filter((record) => record[this.result.primaryKey] != null)
-                  .map((record) => String(record[this.result.primaryKey]))
-              : [];
-          let checkboxRecords = datas
-            .filter(
-              (checkboxRecord) => checkboxRecord[this.result.primaryKey] != null
-            )
-            .map((checkboxRecord) =>
-              this.wrapQuote(
-                this.getTypeByColumn(this.result.primaryKey),
-                checkboxRecord[this.result.primaryKey]
-              )
-            );
-          let deleteSql = null;
-          if (this.result.dbType == "ElasticSearch") {
-            // the bulk body has to end with a newline, and the ids go in raw: they are
-            // document ids, not string literals
-            deleteSql =
-              esIds.length > 1
-                ? `POST /_bulk\n${esIds
-                    .map(
-                      (id) =>
-                        `{ "delete" : { "_index" : "${this.result.table}", "_id" : ${JSON.stringify(id)} } }`
-                    )
-                    .join("\n")}\n`
-                : `DELETE /${this.result.table}/_doc/${encodeURIComponent(esIds[0])}`;
-          } else if (this.result.dbType == "MongoDB") {
-            deleteSql = `db('${this.result.database}').collection("${
-              this.result.table
-            }")
-              .deleteMany({_id:{$in:[${checkboxRecords.join(",")}]}})`;
-          } else {
-            const table=wrapByDb(this.result.table,this.result.dbType);
-            // A composite primary key needs every column in the WHERE clause.
-            // result.primaryKey only holds the LAST key column, so deleting one row
-            // of order_item(order_id, product_id) used to run
-            // DELETE ... WHERE product_id=5 and remove that product from every order.
-            const pkList = this.result.primaryKeyList || [];
-            if (pkList.length > 1) {
-              // Same guard as the single-key path below: a row missing any key column
-              // cannot be addressed, and emitting "=null" would match nothing.
-              const addressable = datas.filter((record) =>
-                pkList.every((pk) => record[pk.name] != null)
-              );
-              if (!addressable.length) {
-                this.$message.error(this.$t("Delete canceled"));
-                return;
-              }
-              const rowClauses = addressable.map((record) =>
-                "(" +
-                pkList
-                  .map(
-                    (pk) =>
-                      `${wrapByDb(pk.name, this.result.dbType)}=${this.wrapQuote(
-                        pk.simpleType || pk.type,
-                        record[pk.name]
-                      )}`
-                  )
-                  .join(" AND ") +
-                ")"
-              );
-              deleteSql = `DELETE FROM ${table} WHERE ${rowClauses.join(" OR ")}`;
-            } else {
-              const pkName = wrapByDb(this.result.primaryKey, this.result.dbType);
-              deleteSql =
-                checkboxRecords.length > 1
-                  ? `DELETE FROM ${table} WHERE ${pkName} in (${checkboxRecords.join(",")})`
-                  : `DELETE FROM ${table} WHERE ${pkName}=${checkboxRecords[0]}`;
-            }
+          const statement = deleteStatementOf({
+            dbType: this.result.dbType,
+            database: this.result.database,
+            table: this.result.table,
+            primaryKey: this.result.primaryKey,
+            primaryKeyList: this.result.primaryKeyList,
+            rows: datas,
+            wrap: (identifier) => wrapByDb(identifier, this.result.dbType),
+            quote: (type, value) => this.wrapQuote(type, value),
+            typeOf: (name) => this.getTypeByColumn(name),
+          });
+          if (statement.error) {
+            // a selected row without its key value cannot be named; saying so is better than
+            // sending a statement that matches nothing
+            this.$message.error(this.$t("Delete canceled"));
+            return;
           }
-          this.execute(deleteSql);
+          this.execute(statement.sql);
         })
         .catch((e) => {
           if (e) {
@@ -718,23 +661,11 @@ export default {
      */
     computeWidth(field, index) {
       // only compute once.
-      let key = field.name;
+      const key = field.name;
       if (this.table.widthItem[key]) return this.table.widthItem[key];
-      if (!index) index = 0;
-      if (!this.result.data[index] || index > 10) return 70;
-      const value = this.result.data[index][key];
-      var dynamic = Math.max(
-        (key + "").length * 10,
-        (value + "").length * 10,
-        (field.type + "").length * 10
-      );
-      if (dynamic > 150) dynamic = 150;
-      if (dynamic < 70) dynamic = 70;
-      var nextDynamic = this.computeWidth(field, index + 1);
-      if (dynamic < nextDynamic) dynamic = nextDynamic;
-      // cache column width
-      this.table.widthItem[key] = dynamic;
-      return dynamic;
+      const width = columnWidthOf(field, this.result.data);
+      this.table.widthItem[key] = width;
+      return width;
     },
     refresh() {
       if (this.result.sql) {
