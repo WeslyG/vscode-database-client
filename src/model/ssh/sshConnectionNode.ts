@@ -4,7 +4,6 @@ import { SSHConfig } from "@/model/interface/sshConfig";
 import { ForwardService } from "@/service/ssh/forward/forwardService";
 import { TerminalService } from "@/service/ssh/terminal/terminalService";
 import { XtermTerminal } from "@/service/ssh/terminal/xtermTerminalService";
-import * as path from "path";
 import { spawn } from "child_process";
 import * as vscode from "vscode";
 import { Node } from "../interface/node";
@@ -13,6 +12,8 @@ import { FileTreeConnectionNode } from "../fileTree/fileTreeConnectionNode";
 import { FileTreeFolderNode } from "../fileTree/fileTreeNodes";
 import { createSshFileTreeClient, SSH_PROFILE } from "../fileTree/sshFileTreeClient";
 import { SOCKS_PROXY_ADDRESS, socksProxyArgs } from "./socksProxy";
+import { sshLabelOf } from "./sshLabel";
+import { folderIconFor } from "../fileTree/folderIcon";
 
 /**
  * An SSH host: its file tree is the SFTP session, and the connection node also opens a
@@ -44,9 +45,7 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     protected labelOf(): string {
         // the constructor parameter property is assigned after super(), and the label is
         // built during it, so this reads the fields the node copied from the saved record
-        const user = this.user || this.sshConfig?.username;
-        const host = this.host || this.sshConfig?.host;
-        return `${user}@${host}`;
+        return sshLabelOf(this.user, this.host, this.sshConfig);
     }
 
     public openTerminal(): void {
@@ -100,8 +99,9 @@ export class SshFolderNode extends FileTreeFolderNode {
 
     constructor(name: string, parent: Node, entry: FileTreeEntry, parentPath: string) {
         super(name, parent, entry, parentPath);
-        if (String(name).toLowerCase() === "home") {
-            this.iconPath = path.join(Constants.RES_PATH, "ssh/folder-core.svg");
+        const icon = folderIconFor(name, Constants.RES_PATH);
+        if (icon) {
+            this.iconPath = icon;
         }
     }
 
