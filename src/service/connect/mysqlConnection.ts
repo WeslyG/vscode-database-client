@@ -40,7 +40,9 @@ export class MysqlConnection extends IConnection {
         this.con = mysql.createConnection(config);
     }
     isAlive(): boolean {
-        return !this.dead && (this.con.state == 'authenticated' || this.con.authorized)
+        // `authorized` is undefined on a connection that never logged in, and && would pass that
+        // undefined out of a method declared to return a boolean
+        return !this.dead && (this.con.state == 'authenticated' || !!this.con.authorized)
     }
     query(sql: string, callback?: queryCallback): void;
     query(sql: string, values: unknown, callback?: queryCallback): void;
