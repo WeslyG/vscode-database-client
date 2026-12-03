@@ -23,8 +23,20 @@ global.window = dom.window;
 const { parse, compileTemplate } = require("@vue/compiler-sfc");
 const Vue = require("vue");
 
-/** The component definition of a .vue file: its options object plus the compiled render function. */
-function loadComponent(relativePath) {
+/** The identifier a test-injected module is bound to: the last path segment, in camel case. */
+function importNameOf(specifier) {
+    const parts = String(specifier).split("/").filter(Boolean);
+    const last = (parts[parts.length - 1] || "").replace(/\.(js|vue|ts)$/, "");
+    return last.replace(/[^A-Za-z0-9_$]/g, "_");
+}
+
+/**
+ * The component definition of a .vue file: its options object plus the compiled render function.
+ *
+ * `options.imports` maps a module specifier to a value, for a component that imports more than vue
+ * (`{ "../util/vscode": { getVscodeEvent } }`). Anything not injected is declared undefined.
+ */
+function loadComponent(relativePath, options = {}) {
     const filename = path.join(root, relativePath);
     const source = fs.readFileSync(filename, "utf8");
     const { descriptor, errors } = parse(source, { filename });
@@ -37,10 +49,11 @@ function loadComponent(relativePath) {
 
     // the options object as written, minus the imports this harness does not resolve
     const script = descriptor.script ? descriptor.script.content : "export default {}";
+    const injected = options.imports || {};
 
     // imports other than "vue" are not resolved here: the identifiers they bring in are declared
-    // undefined, so an Options-API object that mentions one still evaluates and Vue reports the
-    // component as unknown instead of the file failing to parse
+    // undefined (or bound to an injected value), so an Options-API object that mentions one still
+    // evaluates and Vue reports the component as unknown instead of the file failing to parse
     const foreignImports = [];
     for (const match of script.matchAll(/^\s*import\s+(?:\{([^}]+)\}|(\w+))\s+from\s+["']([^"']+)["'];?$/gm)) {
         if (match[3] === "vue") {
@@ -58,16 +71,35 @@ function loadComponent(relativePath) {
             foreignImports.push(match[2]);
         }
     }
-    const placeholders = foreignImports.map((name) => `const ${name} = undefined;`).join("\n");
+    const placeholders = foreignImports
+        .filter((name) => !(name in injected))
+        .map((name) => `const ${name} = undefined;`)
+        .join("\n");
+    const bindings = Object.entries(injected)
+        .map(([name, value]) => `const ${name} = injected[${JSON.stringify(name)}];`)
+        .join("\n");
+
+    // `require` inside a component resolves against the component's own directory, which is how
+    // App.vue pulls in tableFilterSql
+    const localRequire = (specifier) => {
+        const resolved = specifier.startsWith("@/")
+            ? path.join(root, "src", specifier.slice(2))
+            : path.resolve(path.dirname(filename), specifier);
+        return require(resolved);
+    };
+
     const body = script
         .replace(/^\s*import\s+.*$/gm, "")
         .replace(/export\s+default\s*/, "return ");
     const component = new Function(
         "vue",
+        "require",
+        "injected",
         `const { reactive, computed, ref, watch, onMounted, nextTick, toRefs } = vue;
          ${placeholders}
+         ${bindings}
          ${body}`
-    )(Vue);
+    )(Vue, localRequire, injected);
 
     if (descriptor.template) {
         const compiled = compileTemplate({
@@ -100,7 +132,7 @@ function loadComponent(relativePath) {
  * component definition (so a test can call a method or a computed property with its own `this`).
  */
 function mount(relativePath, props = {}, options = {}) {
-    const { component } = loadComponent(relativePath);
+    const { component } = loadComponent(relativePath, options);
     const container = document.createElement("div");
     document.body.appendChild(container);
     // props go through a parent, which is what the real page does
