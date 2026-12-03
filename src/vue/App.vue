@@ -4,6 +4,7 @@
 
 <script>
 import { getVscodeEvent } from "./util/vscode"
+import { resolveLocale } from './i18n/locale'
 
 const vscodeEvent = getVscodeEvent()
 
@@ -11,13 +12,7 @@ export default {
   name: "App",
   mounted() {
     vscodeEvent.on("syncState", (state) => {
-      let locale = 'en'
-      if (state.lang == 'zh-cn' || state.lang == 'zh-tw') {
-        locale = 'zh'
-      } else {
-        locale = state.lang
-      }
-      this.$i18n.locale.value = locale
+      this.$i18n.locale.value = resolveLocale(state.lang)
     }).on("route", (path) => {
       if (this.$route.name == path) {
         vscodeEvent.emit("route-" + this.$route.name)

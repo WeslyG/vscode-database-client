@@ -90,11 +90,12 @@ export default {
     },
     editorTilte() {
       if (this.model === "insert") {
-        return this.$t("Insert To") + this.table;
+        return this.$t("Insert into") + " " + this.table;
       }
       if (this.model === "update") {
         return (
-          this.$t("Edit For") +
+          this.$t("Edit") +
+          " " +
           this.table +
           " : " +
           this.primaryKey +
@@ -102,7 +103,7 @@ export default {
           this.originModel[this.primaryKey]
         );
       }
-      return this.$t("Copy To") + this.table;
+      return this.$t("Copy to") + " " + this.table;
     },
   },
   methods: {

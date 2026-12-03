@@ -18,4 +18,14 @@ export default {
     'Design.Create': 'Create',
     'Keyspace': 'Keyspace',
     'Local Data Center': 'Local Data Center',
+    // keys that are not readable English on their own: without an entry the identifier itself
+    // ends up in the UI, which is how 'dashBoard' and 'Design.Column.NullValue' were shown
+    'dashBoard': 'Dashboard',
+    'processList': 'Process list',
+    'variableList': 'Variables',
+    'statusList': 'Status',
+    'Design.Column.Select': 'Select',
+    'Design.Column.DefaultValue': 'Default value',
+    'Design.Column.NullValue': 'NULL',
+    'Design.Column.EmptyString': 'Empty string',
 }

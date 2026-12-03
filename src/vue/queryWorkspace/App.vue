@@ -66,6 +66,7 @@
 
 <script>
 import { getVscodeEvent } from "../util/vscode";
+import { resolveLocale } from "../i18n/locale";
 import ExportDialog from "../result/component/ExportDialog.vue";
 import { CaretRight, Download } from "@element-plus/icons-vue";
 
@@ -88,6 +89,11 @@ export default {
   },
   mounted() {
     vscodeEvent = getVscodeEvent();
+    // the workspace had no language handling at all: it stayed English even when the result page
+    // next to it was translated
+    vscodeEvent.on("syncState", (state) => {
+      this.$i18n.locale.value = resolveLocale(state.lang);
+    });
     this.resize();
     window.addEventListener("resize", this.resize);
     window.addEventListener("message", this.handleMessage);

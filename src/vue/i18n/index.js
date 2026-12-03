@@ -6,6 +6,7 @@ export const i18n = createI18n({
   legacy: false,
   globalInjection: true,
   locale,
+  fallbackLocale: 'en',
   messages: {
     zh: require('./lang/zh').default,
     en: require('./lang/en').default,

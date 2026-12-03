@@ -159,6 +159,7 @@ import EditDialog from "./component/EditDialog";
 import ConditionFilter from "./component/ConditionFilter";
 import { util } from "./mixin/util";
 import { wrapByDb } from "@/common/wrapper";
+import { resolveLocale } from '@/vue/i18n/locale'
 const {
   createDefaultFilterRow,
   buildTableFilterSql,
@@ -283,13 +284,7 @@ export default {
     vscodeEvent = getVscodeEvent();
 
     vscodeEvent.on("syncState", (state) => {
-      let locale = 'en'
-      if (state.lang == 'zh-cn' || state.lang == 'zh-tw') {
-        locale = 'zh'
-      } else {
-        locale = state.lang
-      }
-      this.$i18n.locale.value = locale
+      this.$i18n.locale.value = resolveLocale(state.lang)
     }).on("updateSuccess", () => {
       for (const index in this.update.editList) {
         const element = this.update.editList[index];
@@ -405,7 +400,7 @@ export default {
     },
     changePageSize(size) {
       if (Object.keys(this.update.editList).length > 0) {
-        this.$confirm(this.$t('This action will lost changed data!'), this.$t("Warning"), {
+        this.$confirm(this.$t('This action will lose unsaved changes.'), this.$t("Warning"), {
         confirmButtonText: this.$t('OK'),
         cancelButtonText: this.$t('Cancel'),
         type: "warning",
@@ -534,7 +529,7 @@ export default {
     },
     openEditor(row, isCopy) {
       if (Object.keys(this.update.editList).length > 0) {
-        this.$confirm(this.$t('This action will lost changed data!'), this.$t("Warning"), {
+        this.$confirm(this.$t('This action will lose unsaved changes.'), this.$t("Warning"), {
           confirmButtonText: this.$t('OK'),
           cancelButtonText: this.$t('Cancel'),
           type: "warning",
@@ -749,7 +744,7 @@ export default {
     },
     changePage(pageNum, jump) {
       if (Object.keys(this.update.editList).length > 0) {
-        this.$confirm(this.$t('This action will lost changed data!'), this.$t("Warning"), {
+        this.$confirm(this.$t('This action will lose unsaved changes.'), this.$t("Warning"), {
         confirmButtonText: this.$t('OK'),
         cancelButtonText: this.$t('Cancel'),
         type: "warning",

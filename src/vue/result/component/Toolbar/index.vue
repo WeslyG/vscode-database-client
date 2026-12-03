@@ -27,7 +27,7 @@
     </div>
     <div class="right" style="display: flex;">
       <el-input class="left-search-input" v-model="searchInput" size="small" style="width:200px;margin-right: 10px;" 
-          :placeholder="$t('Input To Search Data')" :clearable="true" />
+          :placeholder="$t('Search data')" :clearable="true" />
     </div>
   </div>
 </template>

@@ -8,7 +8,7 @@
     <vxe-table :data="designData.editIndex" stripe border style="width: 100%" :row-config="{ height: 35 }">
       <vxe-column align="center" field="index_name" :title="$t('Index Name')" show-overflow></vxe-column>
       <vxe-column align="center" field="column_name" :title="$t('Column Name')" show-overflow></vxe-column>
-      <vxe-column align="center" field="non_unique" :title="$t('Non Qnique')" show-overflow></vxe-column>
+      <vxe-column align="center" field="non_unique" :title="$t('Non Unique')" show-overflow></vxe-column>
       <vxe-column align="center" field="index_type" :title="$t('Index Type')" show-overflow></vxe-column>
       <vxe-column :title="$t('Operation')" width="120">
         <template v-slot="{ row }">

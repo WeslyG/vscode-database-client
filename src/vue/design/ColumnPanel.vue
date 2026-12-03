@@ -59,7 +59,7 @@
           <el-checkbox disabled :model-value="row.isUnique"></el-checkbox>
         </template>
       </vxe-column>
-      <vxe-column align="center" :title="$t('Auto Incrment')" width="60" show-overflow>
+      <vxe-column align="center" :title="$t('Auto Increment')" width="60" show-overflow>
         <template #default="{ row }">
           <el-checkbox disabled :model-value="row.isAutoIncrement"></el-checkbox>
         </template>
