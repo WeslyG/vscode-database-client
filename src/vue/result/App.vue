@@ -170,6 +170,7 @@ import { deleteStatementOf } from "./util/deleteSql";
 import { columnWidthOf } from "./util/columnWidths";
 import { sortSqlOf } from "./util/sortSql";
 import { nextPageOf, resolveTotal, pageRowsOf, refreshAfterWrite } from "./util/pagination";
+import { dataArrivalPlan } from "./util/dataArrival";
 import ExportDialog from "./component/ExportDialog.vue";
 import Toolbar from "./component/Toolbar";
 import Pagination from "./component/Pagination";
@@ -260,23 +261,24 @@ export default {
       this.remainHeight = window.innerHeight - this.hinHeight;
       this.showFullBtn = window.outerWidth / window.innerWidth >= 2;
     });
-    const handlerData = (data, sameTable) => {
-      const applyingConditionFilter = this.conditionFilterApplying;
-      const previousBaseSql = this.baseTableSql;
-      const previousFilters = (this.toolbar.conditionFilters || []).map((row) => ({ ...row }));
+    const handlerData = (data) => {
+      const plan = dataArrivalPlan({
+        applyingConditionFilter: this.conditionFilterApplying,
+        baseTableSql: this.baseTableSql,
+        conditionFilters: this.toolbar.conditionFilters,
+        sql: data.sql,
+      });
       this.result = data;
       this.toolbar.sql = data.sql;
 
-      if (sameTable || applyingConditionFilter) {
+      if (plan.mode === "clear") {
         this.clear();
       } else {
         this.reset();
       }
-      if (applyingConditionFilter) {
-        this.baseTableSql = previousBaseSql || this.baseTableSql || data.sql;
-        this.toolbar.conditionFilters = previousFilters;
-        this.conditionFilterApplying = false;
-      }
+      this.baseTableSql = plan.baseTableSql;
+      this.toolbar.conditionFilters = plan.conditionFilters;
+      this.conditionFilterApplying = plan.conditionFilterApplying;
       // only es have.
       const total = resolveTotal({
         total: data.total,
