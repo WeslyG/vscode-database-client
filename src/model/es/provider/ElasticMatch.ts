@@ -41,10 +41,18 @@ export class ElasticMatch {
         }
         const scan: BodyScan = scanRequestBody(lines, this.Method.Range.start.line);
 
-        this.Body.Range = new vscode.Range(
-            new vscode.Position(this.Method.Range.start.line + 1, 0),
-            new vscode.Position(scan.endLine, scan.endCharacter),
-        );
+        if (scan.endLine < this.Method.Range.start.line) {
+            // nothing followed the method line: the request ends with its path. An empty range
+            // built from the "no lines collected" sentinel would start after it ended, and a
+            // range that starts after it ends contains nothing - a file whose last line is the
+            // request got no completion at all
+            this.Body.Range = new vscode.Range(this.Path.Range.end, this.Path.Range.end);
+        } else {
+            this.Body.Range = new vscode.Range(
+                new vscode.Position(this.Method.Range.start.line + 1, 0),
+                new vscode.Position(scan.endLine, scan.endCharacter),
+            );
+        }
         this.Body.Text = scan.text;
 
         const parsed = parseBody(scan.text);

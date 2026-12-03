@@ -2,75 +2,14 @@ import * as vscode from 'vscode';
 import { ElasticMatch } from './ElasticMatch';
 import { ElasticMatches } from './ElasticMatches';
 import { Console } from "@/common/Console";
-
-interface RestEndpointDescription {
-    url: {
-        params?: Record<string, unknown>;
-        paths: string[];
-    };
-    methods: string[];
-}
-
-interface RestVersionSpec {
-    default: Record<string, RestEndpointDescription> & { _common?: { params: Record<string, unknown> } };
-}
-
-interface RestRouterNode {
-    spec: RestEndpointDescription;
-    name?: string;
-    string?: string;
-    child: Record<string, RestRouterNode>;
-    children: RestRouterNode[];
-}
-
-interface RestRouter {
-    child: Record<string, RestRouterNode>;
-    define(path: string): RestRouterNode[];
-    match(path: string): { node: RestRouterNode } | null;
-}
-
-// routington ships no type declarations
-const routington: () => RestRouter = require('routington');
+import { Router, buildRestSpecRouter, findPathNode, suggestionsOf } from './restRouter';
 
 export class ElasticCompletionItemProvider implements vscode.CompletionItemProvider {
 
-    private readonly restSpec: Record<string, RestRouter>;
+    private readonly restSpec: Record<string, Router>;
 
     constructor() {
-        this.restSpec = this.buildRestSpecRouter();
-    }
-
-    private buildRestSpecRouter(): Record<string, RestRouter> {
-        const restSpec: Record<string, RestVersionSpec> = require('./rest-spec').default;
-        const versions = Object.keys(restSpec);
-        const result: Record<string, RestRouter> = {};
-
-        versions.forEach(version => {
-            const endpointDescriptions = restSpec[version].default;
-            const common = endpointDescriptions._common;
-            delete endpointDescriptions._common;
-            const endpointNames = Object.keys(endpointDescriptions);
-
-            const router = result[version] = routington();
-
-            endpointNames.forEach(endpointName => {
-                const endpointDescription = endpointDescriptions[endpointName];
-                if (common) {
-                    if (endpointDescription.url.params)
-                        Object.keys(common.params)
-                            .forEach(param => endpointDescription.url.params![param] = common.params[param]);
-                    else
-                        endpointDescription.url.params = common.params;
-                }
-
-                const paths = endpointDescription.url.paths.map(path => path.replace(/\{/g, ':').replace(/\}/g, ''));
-                const methods = endpointDescription.methods;
-                methods.forEach(method => paths
-                    .forEach(path => (router.define(`${method}${path}`)[0].spec = endpointDescription)));
-            });
-        });
-
-        return result;
+        this.restSpec = buildRestSpecRouter(require('./rest-spec').default);
     }
 
     provideCompletionItems(document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken): vscode.ProviderResult<vscode.CompletionItem[] | vscode.CompletionList> {
@@ -92,54 +31,44 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
         return [];
     }
 
-    private async providePathParamCompletionItem(esMatch: ElasticMatch, restSpec: RestRouter): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
+    private async providePathParamCompletionItem(esMatch: ElasticMatch, restSpec: Router): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
         const match = restSpec.match(`${esMatch.Method.Text}${esMatch.Path.Text.split('?')[0]}`);
-        if (!match)
+        const params = match?.node.spec?.url.params;
+        if (!params)
             return [];
-        return Object.keys(match.node.spec.url.params!).map(param => new vscode.CompletionItem(param));
+        return Object.keys(params).map(param => new vscode.CompletionItem(param));
     }
 
-    private async providePathCompletionItem(esMatch: ElasticMatch, restSpec: RestRouter): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
-        let parts = esMatch.Path.Text.split('/').filter(part => part.length);
-        let parent: RestRouterNode | undefined = restSpec.child[esMatch.Method.Text];
-        let grandParent: RestRouterNode | undefined;
-
-        parts.forEach(part => {
-            if (!parent) return;
-            grandParent = parent;
-            parent = part in parent.child ?
-                parent.child[part] :
-                parent.children[0];
-        });
-
-        if (!parent) return [];
-
+    private async providePathCompletionItem(esMatch: ElasticMatch, restSpec: Router): Promise<vscode.CompletionItem[] | vscode.CompletionList> {
+        const parts = esMatch.Path.Text.split('/').filter(part => part.length);
+        const { node } = findPathNode(restSpec, esMatch.Method.Text, parts);
+        if (!node) {
+            return [];
+        }
+        const suggestion = suggestionsOf(node);
         let result: { label: string }[] = [];
-        let variable = parent.children[0];
 
-        if (variable) {
-            if (variable.name == 'index') {
-                result = result.concat((await this.listIndices()).map(index => ({
-                    label: index
-                })));
-                result = result.concat((await this.listAliases()).map(index => ({
-                    label: index
-                })));
-            } else if (variable.name == 'name' && grandParent && grandParent.string === '_alias')
-                result = result.concat((await this.listAliases()).map(index => ({
-                    label: index
-                })));
-            else if (variable.name == 'repository')
-                result = result.concat((await this.listRepositories()).map(repository => ({
-                    label: repository
-                })));
-            else
-                result.push({ label: `<${variable.name}>` });
+        if (suggestion.variable === 'index') {
+            result = result.concat((await this.listIndices()).map(index => ({
+                label: index
+            })));
+            result = result.concat((await this.listAliases()).map(index => ({
+                label: index
+            })));
+        } else if (suggestion.variable === 'name' && node.string === '_alias') {
+            // GET /_alias/ wants the aliases; the node itself says which segment this is
+            result = result.concat((await this.listAliases()).map(index => ({
+                label: index
+            })));
+        } else if (suggestion.variable === 'repository') {
+            result = result.concat((await this.listRepositories()).map(repository => ({
+                label: repository
+            })));
+        } else if (suggestion.variable) {
+            result.push({ label: `<${suggestion.variable}>` });
         }
 
-        result = result.concat(Object.keys(parent.child).map(child => ({
-            label: child
-        })));
+        result = result.concat(suggestion.labels.map(label => ({ label })));
 
         return result.filter(part => part.label.length)
             .map(part => new vscode.CompletionItem(part.label));

@@ -125,6 +125,12 @@ const vscodeStub = {
       this.id = id;
     }
   },
+  CompletionItem: class CompletionItem {
+    constructor(label) {
+      this.label = label;
+    }
+  },
+  CompletionItemKind: { Text: 0, Method: 1, Function: 2, Field: 3, Value: 4 },
   Position: class Position {
     constructor(line, character) {
       this.line = line;
@@ -143,11 +149,14 @@ const vscodeStub = {
         this.end = end;
       }
     }
-    contains(position) {
-      const afterStart = position.line > this.start.line
-        || (position.line === this.start.line && position.character >= this.start.character);
-      const beforeEnd = position.line < this.end.line
-        || (position.line === this.end.line && position.character <= this.end.character);
+    // vscode.Range.contains takes a Position or another Range; both are used in this repo
+    contains(positionOrRange) {
+      const start = positionOrRange.start || positionOrRange;
+      const end = positionOrRange.end || positionOrRange;
+      const afterStart = start.line > this.start.line
+        || (start.line === this.start.line && start.character >= this.start.character);
+      const beforeEnd = end.line < this.end.line
+        || (end.line === this.end.line && end.character <= this.end.character);
       return afterStart && beforeEnd;
     }
   },
