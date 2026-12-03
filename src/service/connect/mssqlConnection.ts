@@ -22,6 +22,8 @@ interface TediousColumnValue {
 }
 
 interface TediousRequest extends EventEmitter {
+    /** How many rows a DML statement touched; tedious fills it in when the request completes. */
+    rowCount?: number;
     on(event: "columnMetadata", listener: (columns: TediousColumnMetadata[]) => void): this;
     on(event: "row", listener: (columns: TediousColumnValue[]) => void): this;
 }
@@ -59,7 +61,8 @@ interface ConnectionConfig {
 
 interface TediousModule {
     Connection: new (config: ConnectionConfig) => TediousConnection;
-    Request: new (sql: string, callback: (err?: Error | null) => void) => TediousRequest;
+    // tedious hands the callback (err, rowCount): the count is how a DML statement reports itself
+    Request: new (sql: string, callback: (err?: Error | null, rowCount?: number) => void) => TediousRequest;
 }
 
 const { Connection, Request } = require("@/bin/tedious") as TediousModule;
@@ -138,14 +141,16 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             }
 
             const isDML = sql.match(/^\s*\b(insert|update|delete)\b/i)
-            connection.execSql(new Request(sql, err => {
+            connection.execSql(new Request(sql, (err, rowCount) => {
                 const multi = columnCount > 1;
                 event.emit("end")
                 if (callback) {
                     if (err) {
                         callback(err, null)
                     } else if (isDML) {
-                        callback(null, { affectedRows: datas.length })
+                        // the count of result sets was always zero here: an INSERT reported
+                        // "0 rows affected" no matter how many rows it wrote
+                        callback(null, { affectedRows: rowCount ?? datas.length })
                     } else {
                         if (multi) datas.push(tempDatas)
                         // a multi statement batch reports one field list per result set,
