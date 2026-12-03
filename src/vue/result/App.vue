@@ -168,6 +168,7 @@ import Header from "./component/Row/Header.vue";
 import { initialColumns, selectVisibleFields, hiddenColumnCount, columnMeta } from "./util/columns";
 import { deleteStatementOf } from "./util/deleteSql";
 import { columnWidthOf } from "./util/columnWidths";
+import { sortSqlOf } from "./util/sortSql";
 import ExportDialog from "./component/ExportDialog.vue";
 import Toolbar from "./component/Toolbar";
 import Pagination from "./component/Pagination";
@@ -586,12 +587,7 @@ export default {
         vscodeEvent.emit("esSort", [{ [sortField]: { order: row.order } }]);
         return;
       }
-      let sortSql = this.result.sql
-        .replace(/\n/, " ")
-        .replace(";", "")
-        .replace(/order by .+? (desc|asc)?/gi, "")
-        .replace(/\s?(limit.+)?$/i, ` ORDER BY ${sortField} ${row.order} $1 `);
-      this.execute(sortSql + ";");
+      this.execute(sortSqlOf(this.result.sql, sortField, row.order, (identifier) => wrapByDb(identifier, this.result.dbType)));
     },
     getTypeByColumn(key) {
       if (!this.result.columnList) return;
