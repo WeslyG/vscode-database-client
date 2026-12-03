@@ -28,11 +28,12 @@ assert.ok(!/this\.detail\(\)/.test(rename), "renaming does not open a second tab
 
 // the reload button re-reads into the same panel; detail() would open another one
 const refresh = handler("refresh");
-assert.match(refresh, /readDetail\(/, "reload re-reads the key");
+assert.match(refresh, /readKeyDetail\(client, this\.label\)/, "reload re-reads the key");
 assert.ok(!/this\.detail\(\)/.test(refresh), "reload does not open a second tab");
 
 // one reader for both, so the page and the reload cannot drift apart
-assert.match(source, /private async readDetail\(name: string\)/, "one reader builds the payload");
+assert.match(source, /import \{[^}]*readKeyDetail[^}]*\} from "\.\/redisKeyValue"/, "one reader builds the payload");
+assert.ok(!/readDetail\(name/.test(source), "the reader lives in the module now, not in the node");
 assert.match(source, /private refreshParent\(\): void \{[\s\S]*?reload\(this\.parent\)/, "the parent node is what gets refreshed");
 
 console.log("redisKeyRefresh: deleting and renaming a key refreshes the tree");

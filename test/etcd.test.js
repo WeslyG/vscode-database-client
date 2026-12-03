@@ -51,7 +51,8 @@ assert.match(source, /answerError\(event, cb, error\)/, "a failure is reported o
 const keyNode = fs.readFileSync(path.join(root, "src/model/etcd/etcdKeyNode.ts"), "utf8");
 assert.match(keyNode, /rest\.indexOf\("\/"\)/, "a key is split into segments");
 assert.match(keyNode, /connection\.list\(/, "children come from a prefix list");
-assert.match(keyNode, /MAX_OPEN_BYTES/, "a huge value is refused instead of opened");
+assert.match(keyNode, /exceedsPreviewLimit\(/, "a huge value is refused instead of opened");
+assert.match(keyNode, /from "@\/model\/valuePreview"/, "and the limit comes from the shared module, not a local copy");
 const connectionNode = fs.readFileSync(path.join(root, "src/model/etcd/etcdConnectionNode.ts"), "utf8");
 assert.match(connectionNode, /new EtcdKeyNode\("\/"/, "the tree starts at the root key");
 assert.match(connectionNode, /applyAvailability/, "an unreachable etcd shows as offline like any other connection");

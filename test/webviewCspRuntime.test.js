@@ -180,6 +180,29 @@ try {
         assert.ok(text.length > 200, `app: the form has content (${text.length} chars)`);
     }
 
+    // --- the Redis key page: a hash read by the connector has to arrive as rows the page can draw
+    {
+        const detail = {
+            res: {
+                content: [{ key: "name", value: "Ada" }, { key: "role", value: "admin" }],
+                type: "hash",
+                name: "user",
+                ttl: 300,
+            },
+        };
+        const drive = `setTimeout(function () {
+  window.postMessage({ type: 'route', content: 'keyView' }, '*');
+  setTimeout(function () { window.postMessage({ type: 'detail', content: ${JSON.stringify(detail)} }, '*'); }, 400);
+}, 300);`;
+        const { dom, log } = load(buildPage("app", drive));
+        assert.deepStrictEqual(refusals(log), [], "redis key page: the policy blocks nothing");
+        assert.deepStrictEqual(crashes(log), [], "redis key page: no script error");
+        const text = visibleText(dom);
+        assert.match(text, /hash/, "redis key page: the type badge is drawn");
+        assert.match(text, /Ada/, "redis key page: a hash row is drawn");
+        assert.match(text, /admin/, "redis key page: the whole hash is drawn");
+    }
+
     // --- a result with two hundred fields opens with thirty columns and says so, then expands
     {
         const { dom, log } = load(buildPage("result", wideResultDriver(200, "showAll")));

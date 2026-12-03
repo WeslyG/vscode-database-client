@@ -3,11 +3,10 @@ import { FileManager, FileModel } from "@/common/filesManager";
 import { Console } from "@/common/Console";
 import { Util } from "@/common/util";
 import { Node } from "@/model/interface/node";
-import * as path from "path";
 import * as vscode from "vscode";
 import { EtcdBaseNode } from "./etcdBaseNode";
+import { exceedsPreviewLimit, labelFromPath, previewFileName } from "@/model/valuePreview";
 
-const MAX_OPEN_BYTES = 1024 * 1024;
 
 /**
  * One item of the etcd keyspace. etcd keys are flat strings such as `/app/config/db`, so the
@@ -73,11 +72,11 @@ export class EtcdKeyNode extends EtcdBaseNode {
                 vscode.window.showInformationMessage(vscode.l10n.t("No value is stored at {0}.", this.keyPath));
                 return;
             }
-            if (Buffer.byteLength(value.value, "utf8") > MAX_OPEN_BYTES) {
+            if (exceedsPreviewLimit(Buffer.byteLength(value.value, "utf8"))) {
                 vscode.window.showErrorMessage(vscode.l10n.t("This etcd value is larger than 1 MB and cannot be opened."));
                 return;
             }
-            const fileName = this.previewFileName(value.value);
+            const fileName = previewFileName(labelFromPath(this.keyPath) || "value", value.value);
             const tempPath = await FileManager.record(`temp/etcd/${fileName}`, value.value, FileModel.WRITE);
             await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
         } catch (error) {
@@ -121,32 +120,4 @@ export class EtcdKeyNode extends EtcdBaseNode {
         Util.copyToBoard(this.keyPath);
     }
 
-    private previewFileName(content: string): string {
-        const baseName = String(labelFromPath(this.keyPath) || "value").replace(/[\\/:*?"<>|]/g, "_");
-        if (path.extname(baseName)) {
-            return baseName;
-        }
-        return `${baseName}${looksLikeJson(content) ? ".json" : ".txt"}`;
-    }
-}
-
-function labelFromPath(keyPath: string): string {
-    const normalized = String(keyPath || "/").replace(/\/+$/g, "");
-    if (!normalized) {
-        return "/";
-    }
-    return normalized.split("/").filter(Boolean).pop() || "/";
-}
-
-function looksLikeJson(content: string): boolean {
-    const trimmed = content.trim();
-    if (!trimmed || !/^[[{]/.test(trimmed)) {
-        return false;
-    }
-    try {
-        JSON.parse(trimmed);
-        return true;
-    } catch (_error) {
-        return false;
-    }
 }

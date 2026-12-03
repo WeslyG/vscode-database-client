@@ -9,6 +9,7 @@ import RedisBaseNode from "./redisBaseNode"
 
 import { InfoNode } from "../other/infoNode"
 import { RedisMoreNode } from "./moreNode"
+import { groupKeys, isFolder } from "./redisFolders"
 import * as vscode from "vscode";
 
 export class RedisFolderNode extends RedisBaseNode {
@@ -42,22 +43,15 @@ export class RedisFolderNode extends RedisBaseNode {
 
     public static buildChilds(parent: RedisBaseNode, keys: string[]) {
         if (!keys) return [new InfoNode(vscode.l10n.t('no data'))];
-        const prefixMap: { [key: string]: string[] } = {}
-        if (parent.level <= 2) {
-            for (const key of keys.sort()) {
-                let prefix = key.split(":")[parent.level - 1];
-
-                if (!prefixMap[prefix]) prefixMap[prefix] = []
-                prefixMap[prefix].push(key)
-            }   
+        // deeper than two levels the tree stops splitting: the keys are shown as they are
+        if (parent.level > 2) {
+            return [];
         }
-
-        return Object.keys(prefixMap).map((prefix: string) => {
-            if (prefixMap[prefix].length > 1) {
-                return new RedisFolderNode(prefix, prefixMap[prefix], parent)
-            } else {
-                return new KeyNode(prefixMap[prefix][0], prefix, parent)
+        return groupKeys(keys, parent.level).map((group) => {
+            if (isFolder(group)) {
+                return new RedisFolderNode(group.prefix, group.keys, parent)
             }
+            return new KeyNode(group.keys[0], group.prefix, parent)
         })
     }
 
