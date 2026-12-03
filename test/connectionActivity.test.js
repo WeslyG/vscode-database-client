@@ -5,7 +5,48 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const net = require("net");
 const { requireTs, vscodeStub, root } = require("./testSetup");
+
+/**
+ * A minimal FTP server for the "a live connection comes back" assertion.
+ *
+ * The test used to dial a demo container on a fixed port, so the suite failed whenever that
+ * container was not running - a red test that says nothing about the code. It answers exactly
+ * the commands the login goes through: greeting, USER, PASS, FEAT, TYPE.
+ */
+function startFakeFtp() {
+    return new Promise((resolve) => {
+        const sockets = new Set();
+        const server = net.createServer((socket) => {
+            sockets.add(socket);
+            socket.on("close", () => sockets.delete(socket));
+            socket.on("error", () => sockets.delete(socket));
+            socket.write("220 fake ftp ready\r\n");
+            let buffer = "";
+            socket.on("data", (chunk) => {
+                buffer += chunk.toString();
+                let index;
+                while ((index = buffer.indexOf("\r\n")) >= 0) {
+                    const line = buffer.slice(0, index);
+                    buffer = buffer.slice(index + 2);
+                    const command = line.split(" ")[0].toUpperCase();
+                    if (command === "USER") socket.write("331 password required\r\n");
+                    else if (command === "PASS") socket.write("230 logged in\r\n");
+                    else if (command === "FEAT") socket.write("211 no features\r\n");
+                    else if (command === "TYPE") socket.write("200 type set\r\n");
+                    else if (command === "PWD") socket.write('257 "/" is current directory\r\n');
+                    else if (command === "SYST") socket.write("215 UNIX\r\n");
+                    else socket.write("200 ok\r\n");
+                }
+            });
+        });
+        server.listen(0, "127.0.0.1", () => resolve({
+            port: server.address().port,
+            close: () => { for (const socket of sockets) socket.destroy(); server.close(); },
+        }));
+    });
+}
 
 requireTs("src/provider/treeDataProvider.ts");
 const { createTreeNode } = requireTs("src/provider/nodeFactory.ts");
@@ -49,12 +90,14 @@ const bar = () => items[items.length - 1] || { text: "", shown: false, backgroun
     assert.match(String(error.message), /ECONNREFUSED/, "the failure itself is reported");
 
     // a connection that answers clears the red and the status bar says it is up
-    const live = createTreeNode("live", { key: "live", name: "zeta-ftp", dbType: "FTP", host: "127.0.0.1", port: 59231, user: "airdb", password: "airdb", disable: false });
+    const ftp = await startFakeFtp();
+    const live = createTreeNode("live", { key: "live", name: "fake-ftp", dbType: "FTP", host: "127.0.0.1", port: ftp.port, user: "airdb", password: "airdb", disable: false });
     await ConnectionManager.getConnection(live, { force: true });
     assert.equal(AvailabilityRegistry.get(live.getConnectId()).state, "online", "a live connection comes back");
 
     // closing really closes
     await provider.disableConnection(live);
+    ftp.close();
     assert.equal(ConnectionManager.peek(live.getConnectId()), undefined, "a closed connection holds no socket");
     assert.equal(live.disable, true, "and the row says closed");
 

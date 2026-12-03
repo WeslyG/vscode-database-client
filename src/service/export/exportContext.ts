@@ -23,10 +23,6 @@ export class ExportContext {
      * intenel: result
      */
     rows!: ExportRows;
-    /**
-     * intenel: trigger when export done
-     */
-    done!: (value?: unknown) => void;
 }
 
 export enum ExportType {

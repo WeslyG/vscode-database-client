@@ -15,6 +15,17 @@ export abstract class IConnection {
     public connected: boolean = false;
     abstract query(sql: string, callback?: queryCallback): void | EventEmitter;
     abstract query(sql: string, values: unknown, callback?: queryCallback): void | EventEmitter;
+    /**
+     * Rows as they arrive, for a caller that cannot hold a whole table in memory (a dump).
+     *
+     * It exists because callback-style `query` is not enough: mysql2 only emits per-row events
+     * when nobody is collecting the rows, so a streaming reader attached to a callback query
+     * receives nothing at all. A driver that cannot stream returns undefined and the caller
+     * falls back to a collected query.
+     */
+    streamQuery(_sql: string): EventEmitter | undefined {
+        return undefined;
+    }
     abstract connect(callback: (err: Error | null) => void): void;
     abstract beginTransaction(callback: (err: Error | null) => void): void;
     abstract rollback(): void;

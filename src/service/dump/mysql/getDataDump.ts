@@ -94,9 +94,12 @@ async function getDataDump(node: Node, sessionId: string, options: Required<Data
                 const where = options.where[table]
                     ? ` WHERE ${options.where[table]}`
                     : '';
-                const query = connection.query(
-                    `SELECT * FROM ${table}${where}`,
-                ) as EventEmitter;
+                // streamQuery, not query: a callback query collects the rows and then emits no
+                // per-row events, so this loop used to write a schema without any data
+                const statement = `SELECT * FROM ${table}${where}`;
+                const query = (connection.streamQuery(statement) ?? connection.query(statement)) as EventEmitter;
+                // a failing SELECT must reject the dump instead of leaving it pending
+                query.on('error', reject);
 
                 let rowQueue: Array<string> = [];
 

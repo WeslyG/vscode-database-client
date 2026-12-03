@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { EventEmitter } from "events";
 import * as mysql from "mysql2";
 import { FieldInfo } from "@/common/typeDef";
 import { IConnection, queryCallback } from "./connection";
@@ -51,6 +52,14 @@ export class MysqlConnection extends IConnection {
         // mysql2 declares its own FieldInfo, so the callback is adapted here
         return this.con.query(options, values, (err, results, fields) => callback?.(err, results, fields as unknown as FieldInfo[]))
     }
+    /**
+     * No callback: mysql2 collects rows into a result set when one is given, and then the
+     * per-row events never fire. A dump needs the rows as they come, not the array.
+     */
+    streamQuery(sql: string): EventEmitter {
+        return this.con.query(sql) as unknown as EventEmitter;
+    }
+
     connect(callback: (err: Error | null) => void): void {
         this.con.connect(callback)
         this.con.on("error", () => {

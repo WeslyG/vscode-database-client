@@ -9,7 +9,7 @@ import { FunctionGroup } from "@/model/main/functionGroup"
 import { ProcedureGroup } from "@/model/main/procedureGroup"
 import { TriggerGroup } from "@/model/main/triggerGroup"
 import { ModelType } from "@/common/constants"
-import { Util } from "@/common/util"
+import { Progress } from "@/common/progress"
 import mysqldump, { DumpOptions, Options } from './mysql/main'
 import { Global } from "@/common/global"
 import { SchemaNode } from "@/model/database/schemaNode"
@@ -82,17 +82,20 @@ export class DumpService {
             dump: dumpOptions,
             dumpToFile: dumpFilePath,
         };
-        Util.process(vscode.l10n.t('Doing backup ') + `${node.host}_${node.schema}...`, (done) => {
-            mysqldump(option, node).then(() => {
-                vscode.window.showInformationMessage(
-                    vscode.l10n.t(`Backup {0}_{1} success!`, node.getHost(), node.schema),
-                'open').then(action => {
-                    if (action == 'open') {
-                        vscode.commands.executeCommand('vscode.open', vscode.Uri.file(dumpFilePath));
-                    }
-                })
-            }).catch(err => Console.log(err.message)).finally(done)
-        })
+        // The dump runs inside the library and cannot be interrupted, so the notification is
+        // honest: it names the database, it is not cancellable, and a failure goes to the same
+        // window as every other error instead of the log alone.
+        Progress.run(vscode.l10n.t("Dumping {0}_{1}…", node.getHost(), node.schema), async () => {
+            await mysqldump(option, node);
+        }, { delayMs: 300 }).then(() => {
+            vscode.window.showInformationMessage(
+                vscode.l10n.t(`Backup {0}_{1} success!`, node.getHost(), node.schema),
+            'open').then(action => {
+                if (action == 'open') {
+                    vscode.commands.executeCommand('vscode.open', vscode.Uri.file(dumpFilePath));
+                }
+            })
+        }).catch((error: unknown) => Console.reportError(error, 'Backup failed'))
 
     }
 

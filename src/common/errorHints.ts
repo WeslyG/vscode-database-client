@@ -32,6 +32,14 @@ export function describeQueryError(error: unknown, node?: { host?: string; port?
         const where = endpoint ? ` at ${endpoint}` : "";
         return `Connection refused${where}: nothing is listening there. (${original})`;
     }
+    // The session died while the statement was in flight. The driver's own words ("Connection
+    // lost: The server closed the connection") do not tell a person that the row is now red and
+    // that running the statement again reconnects - so say it.
+    const lost = lostSession(original);
+    if (lost) {
+        const where = endpoint ? ` to ${endpoint}` : "";
+        return `The connection${where} was lost (${lost}). The row is marked red; run the statement again to reconnect. (${original})`;
+    }
     return original;
 }
 
@@ -58,6 +66,26 @@ function permissionDenial(message: string): string | undefined {
     const sql = /(permission denied|insufficient privilege|not authorized|access denied)/i.exec(message);
     if (sql) {
         return "this user has no rights on that object.";
+    }
+    return undefined;
+}
+
+/** The driver's way of saying "the session is gone", with the sentence a person can act on. */
+function lostSession(message: string): string | undefined {
+    if (/interrupted due to server monitor timeout|server monitor timeout/i.test(message)) {
+        return "the server stopped answering";
+    }
+    if (/Connection lost|server closed the connection|Client network socket disconnected/i.test(message)) {
+        return "the server closed the socket";
+    }
+    if (/ECONNRESET|socket hang up|EPIPE/i.test(message)) {
+        return "the socket was reset";
+    }
+    if (/Topology is closed|not connected|Connection is closed|NoHostAvailable|All host\(s\) tried/i.test(message)) {
+        return "no server in the cluster answered";
+    }
+    if (/ETIMEDOUT/i.test(message)) {
+        return "the network timed out";
     }
     return undefined;
 }

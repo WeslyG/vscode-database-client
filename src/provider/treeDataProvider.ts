@@ -104,24 +104,43 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     res(this.sortNodes(visible));
                     return;
                 }
+                // The hint has to name the branch: "Connect time out!" alone told the user
+                // nothing about which host or which list stopped answering, and nothing reached
+                // the log either.
+                const label = String((element as unknown as { label?: string }).label ?? "");
+                const timeoutMs = element.connectTimeout || 5000;
+                const load = Promise.resolve(element.getChildren());
+                // the losing side of the race below must not surface as an unhandled rejection
+                load.catch(() => undefined);
+                let hint: NodeJS.Timeout | undefined;
+                const tooSlow = new Promise<never>((_, reject) => {
+                    hint = setTimeout(() => {
+                        Console.log(`tree: ${label || "a branch"} did not answer within ${timeoutMs} ms`);
+                        reject(new Error(`${label || "The branch"} did not answer within ${Math.round(timeoutMs / 1000)} s. It is still loading; the list appears when the answer arrives.`));
+                    }, timeoutMs);
+                });
                 try {
-                    let mark: NodeJS.Timeout | null = setTimeout(() => {
-                        res([new InfoNode(`Connect time out!`)])
-                        mark = null;
-                    }, element.connectTimeout || 5000);
-                    const children = await element.getChildren();
-                    if (mark) {
-                        clearTimeout(mark)
-                        for (const child of children) {
-                            child.parent = element;
-                        }
-                        res(children);
-                    } else {
-                        this.reload(element)
+                    // a branch that takes a while says what it is loading; the notification ends
+                    // at the same hint as the tree, so it cannot outlive the wait
+                    const children = await Progress.run(
+                        vscode.l10n.t("Loading {0}…", label || "the branch"),
+                        () => Promise.race([load, tooSlow]),
+                        { delayMs: 1200 },
+                    );
+                    for (const child of children) {
+                        child.parent = element;
                     }
+                    res(children);
                 } catch (error) {
+                    Console.log(`tree: ${label || "a branch"} failed: ${error instanceof Error ? error.message : String(error)}`);
                     // InfoNode unwraps an Error into its message; its constructor only declares string
                     res([new InfoNode(error as string)])
+                    // the slow answer is not thrown away: the branch refreshes when it arrives
+                    load.then(() => this.reload(element)).catch(() => undefined);
+                } finally {
+                    if (hint) {
+                        clearTimeout(hint);
+                    }
                 }
             })().catch((error) => rej(error));
         })
