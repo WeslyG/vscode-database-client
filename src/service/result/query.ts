@@ -15,11 +15,12 @@ import { Node } from "../../model/interface/node"
 import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
 import { QueryOption, QueryUnit } from "../queryUnit"
-import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult, RunResponse } from "./queryResponse"
+import { DataResponse, DMLResponse, MessageResponse, QueryResult, RunResponse } from "./queryResponse"
 import { TableNode } from "../../model/main/tableNode"
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
 import { parseTableReference } from "@/common/tableReference"
+import { resultMessageText } from "./resultMessageText"
 import { ExportMessage, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
 
 class QueryParam<T> {
@@ -179,15 +180,15 @@ export class QueryPage {
                 break;
             }
             case MessageType.MESSAGE_BLOCK:
-                (queryParam.res as MessageResponse).message = `EXECUTE SUCCESS !`;
-                break;
             case MessageType.DML:
             case MessageType.DDL:
-                (queryParam.res as DMLResponse).message = `EXECUTE SUCCESS: Affected ${(queryParam.res as DMLResponse).affectedRows} Rows.`;
+            case MessageType.ERROR: {
+                const message = resultMessageText(queryParam.type, queryParam.res as DMLResponse);
+                if (message !== undefined) {
+                    (queryParam.res as MessageResponse).message = message;
+                }
                 break;
-            case MessageType.ERROR:
-                (queryParam.res as ErrorResponse).message = `EXECUTE FAIL: &nbsp;&nbsp;${(queryParam.res as ErrorResponse).message}.`;
-                break;
+            }
         }
     }
 
