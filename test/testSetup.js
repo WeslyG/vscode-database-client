@@ -132,12 +132,29 @@ const vscodeStub = {
     }
   },
   Range: class Range {
-    constructor(start, end) {
-      this.start = start;
-      this.end = end;
+    // vscode.Range accepts both (Position, Position) and (line, character, line, character);
+    // code in this repo uses both, so the stub has to as well or a test passes on a lie
+    constructor(start, end, endLine, endCharacter) {
+      if (typeof start === "number") {
+        this.start = new this.constructor.Position(start, end);
+        this.end = new this.constructor.Position(endLine, endCharacter);
+      } else {
+        this.start = start;
+        this.end = end;
+      }
+    }
+    contains(position) {
+      const afterStart = position.line > this.start.line
+        || (position.line === this.start.line && position.character >= this.start.character);
+      const beforeEnd = position.line < this.end.line
+        || (position.line === this.end.line && position.character <= this.end.character);
+      return afterStart && beforeEnd;
     }
   },
 };
+
+// the two-argument and four-argument Range constructors both need Position
+vscodeStub.Range.Position = vscodeStub.Position;
 
 Module._resolveFilename = function resolveFilename(request, parent, isMain, options) {
   if (request === "vscode") {

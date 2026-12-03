@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ElasticMatch } from './ElasticMatch';
+import { matchRequestHeader } from './esRequestScan';
 
 export class ElasticMatches {
     Editor!: vscode.TextEditor
@@ -28,11 +29,13 @@ export class ElasticMatches {
                 this.Matches[this.Matches.length - 1].HasBody = true
 
             matched = false
-            var match = ElasticMatch.RegexMatch.exec(text);
+            // matchRequestHeader keeps no state between lines: the shared /g regex that used to be
+            // here carried its lastIndex from one line to the next and skipped request lines
+            var header = matchRequestHeader(text);
 
-            if (match != null) {
+            if (header != null) {
                 matched = true
-                let em = new ElasticMatch(line, match);
+                let em = new ElasticMatch(line, header);
                 this.Matches.push(em)
             }
         }
