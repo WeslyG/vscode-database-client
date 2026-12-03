@@ -1,0 +1,118 @@
+// Mounts a single-file component in happy-dom, from the real .vue file.
+//
+// The webview pages are Vue components, and the only way to look at them was to open a panel. This
+// compiles the template and the script of a component and mounts it with a DOM, so the parts that
+// are props and computed values can be exercised without a window.
+//
+// Options-API components with a plain <script> are supported: that is what the small result
+// components use. A component that imports something other than "vue" is not resolved here - the
+// import stays undefined and Vue reports it as an unknown component, which is enough to check the
+// markup around it.
+const fs = require("fs");
+const path = require("path");
+const { root } = require("./testSetup");
+
+const { Window } = require("happy-dom");
+const dom = new Window({ url: "http://localhost/" });
+
+for (const name of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "SVGElement", "MutationObserver"]) {
+    global[name] = dom[name];
+}
+global.window = dom.window;
+
+const { parse, compileTemplate } = require("@vue/compiler-sfc");
+const Vue = require("vue");
+
+/** The component definition of a .vue file: its options object plus the compiled render function. */
+function loadComponent(relativePath) {
+    const filename = path.join(root, relativePath);
+    const source = fs.readFileSync(filename, "utf8");
+    const { descriptor, errors } = parse(source, { filename });
+    if (errors && errors.length) {
+        throw new Error(`${relativePath}: ${errors[0].message || errors[0]}`);
+    }
+    if (descriptor.scriptSetup) {
+        throw new Error(`${relativePath}: <script setup> is not supported by this harness yet`);
+    }
+
+    // the options object as written, minus the imports this harness does not resolve
+    const script = descriptor.script ? descriptor.script.content : "export default {}";
+
+    // imports other than "vue" are not resolved here: the identifiers they bring in are declared
+    // undefined, so an Options-API object that mentions one still evaluates and Vue reports the
+    // component as unknown instead of the file failing to parse
+    const foreignImports = [];
+    for (const match of script.matchAll(/^\s*import\s+(?:\{([^}]+)\}|(\w+))\s+from\s+["']([^"']+)["'];?$/gm)) {
+        if (match[3] === "vue") {
+            continue;
+        }
+        if (match[1]) {
+            for (const part of match[1].split(",")) {
+                const pieces = part.trim().split(/\s+as\s+/);
+                const name = (pieces[1] || pieces[0] || "").trim();
+                if (name) {
+                    foreignImports.push(name);
+                }
+            }
+        } else if (match[2]) {
+            foreignImports.push(match[2]);
+        }
+    }
+    const placeholders = foreignImports.map((name) => `const ${name} = undefined;`).join("\n");
+    const body = script
+        .replace(/^\s*import\s+.*$/gm, "")
+        .replace(/export\s+default\s*/, "return ");
+    const component = new Function(
+        "vue",
+        `const { reactive, computed, ref, watch, onMounted, nextTick, toRefs } = vue;
+         ${placeholders}
+         ${body}`
+    )(Vue);
+
+    if (descriptor.template) {
+        const compiled = compileTemplate({
+            source: descriptor.template.content,
+            filename,
+            id: "mount-test",
+        });
+        if (compiled.errors && compiled.errors.length) {
+            throw new Error(`${relativePath}: ${compiled.errors[0].message || compiled.errors[0]}`);
+        }
+        const code = compiled.code
+            .replace(/^\s*import\s+\{([^}]+)\}\s+from\s+["']vue["'];?$/gm, (line, names) => {
+                const pairs = names.split(",")
+                    .map((name) => name.trim())
+                    .filter(Boolean)
+                    .map((name) => name.replace(/\s+as\s+/, ": "));
+                return `const { ${pairs.join(", ")} } = vue;`;
+            })
+            .replace(/^\s*import\s+.*$/gm, "")
+            .replace(/export function render/, "function render")
+            .replace(/export \{[^}]*\};?/g, "");
+        const render = new Function("vue", `${code}; return render;`)(Vue);
+        component.render = render;
+    }
+    return { component, filename };
+}
+
+/**
+ * Mounts the component with the given props and returns the app, the container, the markup and the
+ * component definition (so a test can call a method or a computed property with its own `this`).
+ */
+function mount(relativePath, props = {}, options = {}) {
+    const { component } = loadComponent(relativePath);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    // props go through a parent, which is what the real page does
+    const app = Vue.createApp({
+        render: () => Vue.h(component, props),
+    });
+    for (const [name, value] of Object.entries(options.globals || {})) {
+        app.config.globalProperties[name] = value;
+    }
+    app.config.warnHandler = () => {};
+    app.mount(container);
+    return { app, container, component, html: () => container.innerHTML };
+}
+
+module.exports = { loadComponent, mount };
