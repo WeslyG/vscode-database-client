@@ -1,4 +1,3 @@
-import { DatabaseType } from "@/common/constants"
 import { Global } from "@/common/global"
 import { Node } from "@/model/interface/node"
 import { TableNode } from "@/model/main/tableNode"
@@ -13,12 +12,8 @@ import { QueryUnit } from "../queryUnit"
 import { UserGroup } from "@/model/database/userGroup"
 import { TableGroup } from "@/model/main/tableGroup"
 import { InfoNode } from "@/model/other/infoNode"
+import { DiffColumn, DiffTable, SqlDiffItem, diffTables } from "./schemaDiff"
 import * as vscode from "vscode";
-
-interface SqlDiffItem {
-    type: string;
-    sql: string;
-}
 
 /** Payload of the "start" message: the two connections to compare. */
 interface StartMessage {
@@ -74,65 +69,46 @@ export class DiffService {
 
     }
 
+    /**
+     * The statements that make the source side look like the target side.
+     *
+     * The walking is here because it is queries; the decisions are in ./schemaDiff, where they can
+     * be read and tested without two databases.
+     */
     private async compareTables(fromTables: Node[], toTables: Node[]): Promise<SqlDiffItem[]> {
-        const toTablesMap: Record<string, Node> = {}
-        const sqlList: SqlDiffItem[] = [];
+        const fromLabels = new Set(fromTables.map((table) => table.label));
+        const toShapes: DiffTable[] = [];
         for (const table of toTables) {
-            toTablesMap[table.label] = table;
-        }
-
-        for (const table of fromTables) {
-            if (toTablesMap[table.label]) {
-                const fromChilds = await table.getChildren()
-                const toChilds = await (toTablesMap[table.label] as TableNode).getChildren()
-                sqlList.push(...await this.comapreChilds(fromChilds, toChilds))
-                delete toTablesMap[table.label];
-            } else {
-                sqlList.push({ type: 'remove', sql: `Drop table ${table.label}` });
+            const shape: DiffTable = { label: table.label, columns: await this.columnsOf(table) };
+            if (!fromLabels.has(table.label)) {
+                // only a table the source side does not have needs its CREATE statement, and
+                // asking for it is a query of its own: do not run it for every table
+                shape.source = (await (table as TableNode).showSource(false)) ?? "";
             }
+            toShapes.push(shape);
         }
 
-        for (const newTable in toTablesMap) {
-            const newTableNode = toTablesMap[newTable] as TableNode;
-            sqlList.push({ type: 'add', sql: (await newTableNode.showSource(false)) ?? "" });
+        const fromShapes: DiffTable[] = [];
+        for (const table of fromTables) {
+            fromShapes.push({ label: table.label, columns: await this.columnsOf(table) });
         }
-        return sqlList;
+
+        const sample = toTables[0] || fromTables[0];
+        return diffTables(fromShapes, toShapes, {
+            dbType: sample?.dbType ?? "",
+            wrap: (identifier) => (sample ? sample.wrap(identifier) : identifier),
+        });
     }
 
-    private async comapreChilds(fromColumns: Node[], toTables: Node[]): Promise<SqlDiffItem[]> {
-        const toColumnsMap: Record<string, Node> = {}
-        const sqlList: SqlDiffItem[] = [];
-        for (const table of toTables) {
-            toColumnsMap[table.label] = table;
-        }
-
-        fromColumns.forEach((node) => {
-            const fromColumn = node as ColumnNode;
-            if (toColumnsMap[fromColumn.label]) {
-                const toColumnNode = toColumnsMap[fromColumn.label] as ColumnNode
-                if (toColumnNode.type != fromColumn.type) {
-                    if (toColumnNode.dbType == DatabaseType.MSSQL || toColumnNode.dbType == DatabaseType.PG) {
-                        sqlList.push({ type: 'change', sql: `ALTER TABLE ${toColumnNode.table} ALTER COLUMN ${toColumnNode.label} ${toColumnNode.type}` });
-                    } else {
-                        sqlList.push({ type: 'change', sql: `ALTER TABLE ${toColumnNode.table} CHANGE ${toColumnNode.label} ${toColumnNode.label} ${toColumnNode.type} ;` });
-                    }
-                }
-                delete toColumnsMap[fromColumn.label];
-            } else {
-                sqlList.push({ type: 'remove', sql: `ALTER TABLE ${fromColumn.wrap(fromColumn.table)} DROP COLUMN ${fromColumn.wrap(fromColumn.label)};` });
-            }
-        })
-
-        for (const toColumn in toColumnsMap) {
-            const newColumnNode = toColumnsMap[toColumn] as ColumnNode;
-            if (newColumnNode.dbType == DatabaseType.MSSQL) {
-                sqlList.push({ type: 'add', sql: `ALTER TABLE ${newColumnNode.table} ADD ${newColumnNode.label} ${newColumnNode.column.type};` });
-            } else {
-                sqlList.push({ type: 'add', sql: `ALTER TABLE ${newColumnNode.table} ADD COLUMN ${newColumnNode.label} ${newColumnNode.column.type};` });
-
-            }
-        }
-        return sqlList;
+    /** The columns of a table as plain data, which is what the comparison works with. */
+    private async columnsOf(table: Node): Promise<DiffColumn[]> {
+        const children = await table.getChildren();
+        return children
+            .filter((child) => child instanceof ColumnNode)
+            .map((child) => {
+                const column = child as ColumnNode;
+                return { label: column.label, type: column.type, table: column.table };
+            });
     }
 
 }
