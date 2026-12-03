@@ -65,4 +65,9 @@ export default {
     'Remove condition': '删除条件',
     'Clear filters': '清除过滤器',
     'No column information yet. Query the table data first.': '未获取到列信息，请先查询表数据后再插入。',
+    'Showing {0} of {1} columns': '显示 {0}/{1} 列',
+    'Show all': '显示全部',
+    'Filter columns': '筛选列',
+    'All': '全部',
+    'None': '无'
 }

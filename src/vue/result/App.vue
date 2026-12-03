@@ -1,4 +1,13 @@
 <style>
+.columns-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground, #909399);
+}
 .result-cost-after-sql {
   display: inline-flex;
   align-items: center;
@@ -75,6 +84,10 @@
             {{ $t('Cost') }}: {{ result.costTime || 0 }}ms
           </span>
         </div>
+        <span v-if="hiddenColumns > 0" class="columns-hint">
+          {{ $t('Showing {0} of {1} columns', [visibleFields.length, (result.fields || []).length]) }}
+          <el-button link type="primary" size="small" @click="showAllColumns">{{ $t('Show all') }}</el-button>
+        </span>
         <Toolbar style="flex: 1;" :showFullBtn="showFullBtn" v-model:search="table.search"
           :costTime="result.costTime" :showOpenDesignBtn="result.showOpenDesignBtn"
           @sendToVscode="sendToVscode" @export="exportOption.visible = true"
@@ -113,15 +126,15 @@
         </template>
       </vxe-column>
       <vxe-column
-        v-for="(field, index) in (result.fields || []).filter(field => toolbar.showColumns.includes(field.name.toLowerCase()))"
-        :key="field.name || index"
+        v-for="field in visibleFields"
+        :key="field.name"
         :field="field.name"
         :title="field.name"
         sortable
         :min-width="computeWidth(field, 0)"
       >
         <template #header="scope">
-          <Header :result="result" :scope="scope" :index="index" />
+          <Header :scope="scope" :column="columnOf(field)" />
         </template>
         <template #default="scope">
           <Row
@@ -152,6 +165,7 @@ import { getVscodeEvent } from "../util/vscode";
 import Row from "./component/Row";
 import Controller from "./component/Row/Controller.vue";
 import Header from "./component/Row/Header.vue";
+import { initialColumns, selectVisibleFields, hiddenColumnCount, columnMeta } from "./util/columns";
 import ExportDialog from "./component/ExportDialog.vue";
 import Toolbar from "./component/Toolbar";
 import Pagination from "./component/Pagination";
@@ -770,13 +784,14 @@ export default {
       }
     },
     initShowColumn() {
-      const fields = this.result.fields;
-      if (!fields) return;
-      this.toolbar.showColumns = [];
-      for (let i = 0; i < fields.length; i++) {
-        if (!fields[i].name) continue;
-        this.toolbar.showColumns.push(fields[i].name.toLowerCase());
-      }
+      // the first screen of a two-hundred-field document must not be a wall of headers
+      this.toolbar.showColumns = initialColumns(this.result.fields);
+    },
+    showAllColumns() {
+      this.toolbar.showColumns = initialColumns(this.result.fields, 0);
+    },
+    columnOf(field) {
+      return columnMeta(this.result.columnList, field && field.name);
     },
     // show call when load same table data
     clear() {
@@ -813,6 +828,12 @@ export default {
     },
   },
   computed: {
+    visibleFields() {
+      return selectVisibleFields(this.result.fields, this.toolbar.showColumns);
+    },
+    hiddenColumns() {
+      return hiddenColumnCount(this.result.fields, this.toolbar.showColumns);
+    },
     hasChanged() {
       return Object.keys(this.update.editList).length > 0;
     },

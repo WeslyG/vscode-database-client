@@ -44,7 +44,8 @@ assert.ok(used.result.size > 20, `the result webview asks for keys (${used.resul
 // A key that reads as English can be left out of the dictionary: vue-i18n prints the key, which is
 // the text. A key with dots or camelCase cannot - it is an identifier, and the identifier is what
 // the user would see.
-const readableAsText = (key) => /\s/.test(key) || (!key.includes(".") && !/^[a-z]+[A-Z]/.test(key));
+const readableAsText = (key) => !key.includes("{")
+    && (/\s/.test(key) || (!key.includes(".") && !/^[a-z]+[A-Z]/.test(key)));
 for (const [set, keys] of Object.entries(used)) {
     const english = englishOf(set === "main" ? mainDictionaries : resultDictionaries);
     const missing = [...keys.keys()].filter((key) => !readableAsText(key) && !english.has(key));

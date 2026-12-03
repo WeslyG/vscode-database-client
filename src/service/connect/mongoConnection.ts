@@ -118,6 +118,20 @@ export class MongoConnection extends NoTransactionConnection {
             })
         } else {
             try {
+                // The query text is JavaScript, evaluated here, in the extension host process.
+                //
+                // `db('demo').collection('items').find({})` is not a query language we parse: it is
+                // the driver's own API, so the connector hands it to eval with `this.client.` in
+                // front. The boundary that matters is where the text comes from - only the query
+                // editor the person is typing in, and statements this extension builds itself
+                // (opening a document, listing collections). Nothing from the database, from a file
+                // or from a remote peer is ever evaluated.
+                //
+                // It is not a sandbox. The text runs with the privileges of the extension host:
+                // anything JavaScript can reach there - process, the module loader, the file
+                // system through the driver - is reachable from a query. Treat a pasted Mongo
+                // query with the same suspicion as a pasted shell command. A real sandbox would
+                // need a child process or a vm context; that is not implemented.
                 const result = await eval('this.client.' + sql)
                 if (result == null) {
                     callback(null)

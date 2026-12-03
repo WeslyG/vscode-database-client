@@ -10,4 +10,5 @@ export default {
     'Remove condition': 'Remove condition',
     'Clear filters': 'Clear filters',
     'No column information yet. Query the table data first.': 'No column information yet. Query the table data first.',
+    'Showing {0} of {1} columns': 'Showing {0} of {1} columns'
 }
