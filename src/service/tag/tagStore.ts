@@ -153,7 +153,7 @@ export class TagStore {
         try {
             await GlobalState.update(TAG_STATE_KEY, tags);
         } catch (error) {
-            Console.log(`failed to save tags: ${error instanceof Error ? error.message : error}`);
+            Console.error(`failed to save tags: ${error instanceof Error ? error.message : error}`);
             throw error;
         }
     }

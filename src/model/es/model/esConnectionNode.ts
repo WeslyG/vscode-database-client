@@ -58,8 +58,10 @@ export class EsConnectionNode extends Node {
                 this.description=`version: ${res.version.number}`
                 EsConnectionNode.versionMap[this.label]=this.description
                 DbTreeDataProvider.refresh(this)
-            }).catch(err=>{
-                Console.log(err)
+            }).catch((err) => {
+                // the version is only the node's description: a server that does not answer is
+                // not an error worth the error channel
+                Console.debug(`es ${this.label}: version request failed: ${err instanceof Error ? err.message : String(err)}`)
             })
         }
 

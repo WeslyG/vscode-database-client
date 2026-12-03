@@ -160,7 +160,7 @@ export class ViewManager {
             const targetPath = `${this.webviewPath}/${viewOption.path}.html`;
             fs.readFile(targetPath, 'utf8', async (err, data) => {
                 if (err) {
-                    Console.log(err);
+                    Console.error(err);
                     reject(err);
                     return;
                 }
@@ -185,7 +185,7 @@ export class ViewManager {
                     }
                     webviewPanel.webview.html = this.buildPath(data, webviewPanel.webview, contextPath);
                 } catch (error) {
-                    Console.log(error);
+                    Console.error(error);
                     reject(error);
                     return;
                 }

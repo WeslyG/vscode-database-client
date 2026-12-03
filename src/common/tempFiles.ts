@@ -33,7 +33,7 @@ export class TempFiles {
                 fs.unlinkSync(file);
             }
         } catch (error) {
-            Console.log(`temp: could not remove ${file}: ${error instanceof Error ? error.message : String(error)}`);
+            Console.debug(`temp: could not remove ${file}: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 

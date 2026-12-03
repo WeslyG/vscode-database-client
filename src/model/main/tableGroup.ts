@@ -53,7 +53,7 @@ export class TableGroup extends Node {
             const key = this.key
             const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
             if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
-                Console.log(this.pinedTables)
+                Console.debug(`pinned tables: ${JSON.stringify(this.pinedTables)}`)
                 if (this.pinedTables != null) {
                     // schemeNode
                     const connectionNode = this.parent.parent!;
@@ -205,7 +205,7 @@ export class TableGroup extends Node {
                 return [new FilterNode(tableFilterLabel, this), ...tableNodes];
             })
             .catch((err) => {
-                Console.log(err)
+                Console.error(err)
                 return [new InfoNode(err)];
             });
     }

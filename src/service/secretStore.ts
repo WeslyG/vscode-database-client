@@ -101,7 +101,7 @@ export class SecretStore {
             Console.debug(`secret stored for ${node.key}: ${(Object.keys(secret) as Array<keyof ConnectionSecret>).filter((k) => secret[k] !== undefined).join(", ")}`);
             return true;
         } catch (error) {
-            Console.log(`secret storage rejected the write: ${error instanceof Error ? error.message : error}`);
+            Console.error(`secret storage rejected the write: ${error instanceof Error ? error.message : error}`);
             return false;
         }
     }
@@ -116,7 +116,7 @@ export class SecretStore {
             }
             return JSON.parse(raw) as ConnectionSecret;
         } catch (error) {
-            Console.log(`secret storage read failed: ${error instanceof Error ? error.message : error}`);
+            Console.error(`secret storage read failed: ${error instanceof Error ? error.message : error}`);
             return undefined;
         }
     }
@@ -126,7 +126,7 @@ export class SecretStore {
         try {
             await this.secrets.delete(this.id(key));
         } catch (error) {
-            Console.log(`secret storage delete failed: ${error instanceof Error ? error.message : error}`);
+            Console.error(`secret storage delete failed: ${error instanceof Error ? error.message : error}`);
         }
     }
 }

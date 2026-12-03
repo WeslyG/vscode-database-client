@@ -44,7 +44,9 @@ export class CompletionProvider implements vscode.CompletionItemProvider {
                     }
                 }
             } catch (err) {
-                Console.log(err)
+                // completions run on every keystroke: a dead connection here is normal, and it
+                // must not fill the error channel
+                Console.debug(`completion: ${err instanceof Error ? err.message : String(err)}`)
             }
         }
 

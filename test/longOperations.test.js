@@ -154,7 +154,7 @@ const tmpFile = (name) => path.join(os.tmpdir(), `dsh-test-${process.pid}-${name
     {
         const source = read("src/provider/treeDataProvider.ts");
         assert.match(source, /did not answer within/, "the hint says how long, not just 'time out'");
-        assert.match(source, /Console\.log\(`tree: \$\{label \|\| "a branch"\} did not answer/, "and the branch is named in the log");
+        assert.match(source, /Console\.info\(`tree: \$\{label \|\| "a branch"\} did not answer/, "and the branch is named in the log, at info level: a slow branch is not a failure");
         assert.match(source, /Loading \{0\}…/, "a slow branch shows what it is loading");
         assert.match(source, /Promise\.race\(\[load, tooSlow\]\)/, "the notification cannot outlive the wait");
         assert.match(source, /load\.then\(\(\) => this\.reload\(element\)\)/, "a late answer is not thrown away");

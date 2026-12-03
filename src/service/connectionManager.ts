@@ -129,7 +129,7 @@ export class ConnectionManager {
             AvailabilityRegistry.clear(uid)
             DatabaseCache.clearDatabaseCache(uid)
         } catch (error) {
-            Console.log(error)
+            Console.error(error)
         }
 
     }
@@ -214,7 +214,7 @@ export class ConnectionManager {
             Global.updateStatusBarItems(this.activeNode || connectionNode);
             return value;
         } catch (error) {
-            Console.log(`connect ${key} failed: ${messageOf(error)}`);
+            Console.error(`connect ${key} failed: ${messageOf(error)}`);
             AvailabilityRegistry.markOffline(key, error, lastAttempt || 1);
             Global.updateStatusBarItems(connectionNode);
             throw error instanceof Error ? error : new Error(messageOf(error));
@@ -283,7 +283,7 @@ export class ConnectionManager {
                 }
             }
         } catch (error) {
-            Console.log(`ping database after connect failed: ${messageOf(error)}`)
+            Console.error(`ping database after connect failed: ${messageOf(error)}`)
         }
         return newConnection;
     }
@@ -294,7 +294,7 @@ export class ConnectionManager {
         } catch (error) {
             // Log the type only: opt is the full node, so stringifying it wrote the
             // password, SSH credentials and access keys into the output channel.
-            Console.log(`create connection failed: unsupported dbType ${opt?.dbType}`)
+            Console.error(`create connection failed: unsupported dbType ${opt?.dbType}`)
             throw error instanceof Error ? error : new Error(vscode.l10n.t('no dbType'))
         }
     }

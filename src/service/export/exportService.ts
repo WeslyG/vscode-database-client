@@ -96,7 +96,7 @@ export class ExportService {
                 fs.unlinkSync(filePath);
             }
         } catch (error) {
-            Console.log(`export: could not remove ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
+            Console.debug(`export: could not remove ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 

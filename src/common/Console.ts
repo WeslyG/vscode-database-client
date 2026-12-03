@@ -11,12 +11,13 @@ const LEVEL_ORDER: Record<LogLevel, number> = { off: 0, error: 1, info: 2, debug
 
 export class Console {
     /**
-     * Appends to the output channel without revealing it: log() is called on
-     * ordinary operations (connect, query, errors), and showing the channel there
-     * pulled focus away from the editor on every action. Use show() when the user
-     * explicitly asks to see the log.
+     * Something went wrong and nobody is telling the user about it in a dialog.
+     *
+     * It used to be called log(), which read like "write a line" while writing at error level:
+     * ordinary operations were logged as failures and the error channel became noise. The name
+     * says what the level is now.
      */
-    public static log(value: unknown) {
+    public static error(value: unknown) {
         Console.write("error", value);
     }
 

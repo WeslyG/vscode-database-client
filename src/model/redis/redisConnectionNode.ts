@@ -58,7 +58,7 @@ export class RedisConnectionNode extends RedisBaseNode {
                 try {
                     keys = (await connection!.scanKeys("*", 10000)).length;
                 } catch (error) {
-                    Console.log(error);
+                    Console.error(error);
                 }
                 return { 0: { name: 0, keys } };
             }
@@ -83,7 +83,7 @@ export class RedisConnectionNode extends RedisBaseNode {
 
             return listData;  
         } catch (error) {  
-            Console.log(error);  
+            Console.error(error);  
             return {};  
         }  
     }

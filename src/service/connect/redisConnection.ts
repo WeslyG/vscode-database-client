@@ -67,7 +67,7 @@ export class RedisConnection extends NoTransactionConnection {
         // ioredis prints "Unhandled error event" for every failed handshake - a rejected
         // self-signed certificate filled the console with the same stack. The connect
         // callback already reports the failure, so the listener only keeps the noise out.
-        this.client.on("error", (err: Error) => Console.log(`redis: ${err.message}`))
+        this.client.on("error", (err: Error) => Console.error(`redis: ${err.message}`))
     }
 
     /**
@@ -207,7 +207,7 @@ export class RedisConnection extends NoTransactionConnection {
             (result) => callback?.(null, RedisConnection.asRows(result)),
             (error: Error) => {
                 answerError(undefined, callback, error, (failure) => {
-                    Console.log(`Redis command failed: ${command} ${failure.message}`);
+                    Console.error(`Redis command failed: ${command} ${failure.message}`);
                 });
             }
         )
@@ -218,7 +218,7 @@ export class RedisConnection extends NoTransactionConnection {
     }
 
     connect(callback: (err: Error | null) => void): void {
-        Console.log('start connect redis')
+        Console.debug('start connect redis')
         let timeout = true;
         // ioredis retries with a backoff, so a rejected certificate does not reject ping():
         // the driver reports it as an error event and keeps trying. Without keeping that

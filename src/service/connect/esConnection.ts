@@ -87,7 +87,7 @@ export class EsConnection extends NoTransactionConnection {
                 callback(new Error(reason))
                 return;
             }
-            Console.log(err)
+            Console.error(err)
             callback(err)
         })
     }
@@ -117,7 +117,7 @@ export class EsConnection extends NoTransactionConnection {
             try {
                 await axios(config)
             } catch (error) {
-                Console.log(`refresh of ${index} failed: ${error}`)
+                Console.error(`refresh of ${index} failed: ${error}`)
             }
         }
     }

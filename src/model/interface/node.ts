@@ -345,7 +345,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                 DbTreeDataProvider.refresh();
             }
         } catch (error) {
-            Console.log(error)
+            Console.error(error)
         }
 
     }

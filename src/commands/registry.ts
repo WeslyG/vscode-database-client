@@ -44,7 +44,7 @@ function reportCommandError(err: unknown, command: string) {
     // Handlers that already told the user (via Console.reportError) are only logged,
     // so a single failure does not stack up two notifications.
     if (Console.isReported(err)) {
-        Console.log(`${command}: ${errorText(err)}`);
+        Console.error(`${command}: ${errorText(err)}`);
         return;
     }
     Console.reportError(err, command);

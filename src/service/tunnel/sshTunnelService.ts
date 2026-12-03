@@ -133,7 +133,7 @@ export class SSHTunnelService {
                     resolve({ ...node, host: "127.0.0.1", port } as Node)
                 });
                 localTunnel.on('error', (err) => {
-                    Console.log('Ssh tunel occur error : ' + err);
+                    Console.error(`ssh tunnel: ${err instanceof Error ? err.message : String(err)}`);
                     if (err && errorCallback) {
                         localTunnel.close()
                         delete this.tunelMark[key]

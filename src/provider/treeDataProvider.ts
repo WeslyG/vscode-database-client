@@ -115,7 +115,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 let hint: NodeJS.Timeout | undefined;
                 const tooSlow = new Promise<never>((_, reject) => {
                     hint = setTimeout(() => {
-                        Console.log(`tree: ${label || "a branch"} did not answer within ${timeoutMs} ms`);
+                        Console.info(`tree: ${label || "a branch"} did not answer within ${timeoutMs} ms`);
                         reject(new Error(`${label || "The branch"} did not answer within ${Math.round(timeoutMs / 1000)} s. It is still loading; the list appears when the answer arrives.`));
                     }, timeoutMs);
                 });
@@ -132,7 +132,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     }
                     res(children);
                 } catch (error) {
-                    Console.log(`tree: ${label || "a branch"} failed: ${error instanceof Error ? error.message : String(error)}`);
+                    Console.error(`tree: ${label || "a branch"} failed: ${error instanceof Error ? error.message : String(error)}`);
                     // InfoNode unwraps an Error into its message; its constructor only declares string
                     res([new InfoNode(error as string)])
                     // the slow answer is not thrown away: the branch refreshes when it arrives
@@ -147,7 +147,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async openConnection(connectionNode: ConnectionNode) {
-        Console.log('Opening connection')
+        Console.info('Opening connection')
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
                 const ssh = connectionNode.ssh;
@@ -208,7 +208,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async disableConnection(connectionNode: ConnectionNode) {
-        Console.log('Closing connection')
+        Console.info('Closing connection')
         if (connectionNode.dbType == DatabaseType.SSH && connectionNode.ssh) {
             SshSessions.close(connectionNode.ssh);
             // forwards are separate tunnels bound to local ports: closing the connection and
@@ -300,7 +300,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             stored.lastUsedAt = now;
             await GlobalState.update(node.connectionKey, connections);
         } catch (error) {
-            Console.log(`failed to record connection use: ${errorText(error)}`);
+            Console.error(`failed to record connection use: ${errorText(error)}`);
         }
     }
 
@@ -377,7 +377,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 if (node.dbType && supported.includes(node.dbType)) {
                     return true;
                 }
-                Console.log(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
+                Console.info(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
                 return false;
             });
         for (const node of nodes) {

@@ -37,8 +37,8 @@ export class QueryUnit {
     public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: unknown[], options: QueryRunOptions = {}): Promise<QueryResult<T>> {
         return QueryRunner.run<T>(connection, sql, { ...options, values }).catch((error: Error) => {
             if (showError) {
-                Console.log(`Execute sql fail : ${QueryUnit.preview(sql)}`);
-                Console.log(error);
+                Console.error(`Execute sql fail : ${QueryUnit.preview(sql)}`);
+                Console.error(error);
             }
             throw error;
         });

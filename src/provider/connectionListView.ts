@@ -107,7 +107,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
             try {
                 await this.handle(message);
             } catch (error) {
-                Console.log(`connection list: ${message?.type} failed: ${errorText(error)}`);
+                Console.error(`connection list: ${message?.type} failed: ${errorText(error)}`);
                 this.post({ type: "error", message: errorText(error) });
             }
         });
@@ -174,7 +174,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                     }
                 }
             } catch (error) {
-                Console.log(`death watch: ${errorText(error)}`);
+                Console.error(`death watch: ${errorText(error)}`);
             } finally {
                 this.probing = false;
             }
