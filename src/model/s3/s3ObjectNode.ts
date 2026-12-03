@@ -11,8 +11,7 @@ import { Console } from "@/common/Console";
 import { S3BaseNode } from "./s3BaseNode";
 
 import { formatBytes } from "@/common/formatBytes";
-const MAX_OPEN_BYTES = 10 * 1024 * 1024;
-const BLOCKED_OPEN_EXTENSIONS = [".gz", ".exe", ".7z", ".jar", ".bin", ".tar"];
+import { MAX_OPEN_BYTES, iconFor, openRefusalOf, presignedExpiryOf } from "./s3ObjectPolicy";
 
 export class S3ObjectNode extends S3BaseNode {
     public contextValue: string = ModelType.S3_OBJECT;
@@ -24,7 +23,7 @@ export class S3ObjectNode extends S3BaseNode {
         this.collapsibleState = vscode.TreeItemCollapsibleState.None;
         this.description = `${formatBytes(object.size || 0)}${object.lastModified ? ` ${object.lastModified.toISOString()}` : ""}`;
         this.tooltip = object.key;
-        this.iconPath = this.getIcon(object.name);
+        this.iconPath = `${Constants.RES_PATH}/ssh/${iconFor(object.name)}`;
         this.command = {
             command: "dbclient.s3.object.open",
             arguments: [this],
@@ -37,13 +36,13 @@ export class S3ObjectNode extends S3BaseNode {
     }
 
     public async open() {
-        if ((this.object.size || 0) > MAX_OPEN_BYTES) {
+        const refusal = openRefusalOf(this.object.name, this.object.size);
+        if (refusal === "too-large") {
             vscode.window.showErrorMessage(vscode.l10n.t("Files larger than 10 MB cannot be opened."));
             return;
         }
-        const extName = path.extname(this.object.name).toLowerCase();
-        if (BLOCKED_OPEN_EXTENSIONS.includes(extName)) {
-            vscode.window.showErrorMessage(vscode.l10n.t(`Not support open {0} file!`, extName));
+        if (refusal === "blocked-type") {
+            vscode.window.showErrorMessage(vscode.l10n.t(`Not support open {0} file!`, path.extname(this.object.name).toLowerCase()));
             return;
         }
         try {
@@ -106,8 +105,8 @@ export class S3ObjectNode extends S3BaseNode {
 
     public async createPresignedUrl() {
         const expiresInput = await vscode.window.showInputBox({ prompt: "Expires in seconds", value: "3600" });
-        const expiresIn = parseInt(String(expiresInput || "3600"), 10);
-        if (!Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > 604800) {
+        const expiresIn = presignedExpiryOf(expiresInput);
+        if (expiresIn === undefined) {
             vscode.window.showErrorMessage("Create presigned URL failed: expires seconds must be between 1 and 604800.");
             return;
         }
@@ -125,26 +124,4 @@ export class S3ObjectNode extends S3BaseNode {
         Util.copyToBoard(this.object.key);
     }
 
-    private getIcon(fileName: string): string {
-        const extPath = `${Constants.RES_PATH}`;
-        const ext = path.extname(fileName).replace(".", "").toLowerCase();
-        let fileIcon;
-        switch (ext) {
-            case "pub": case "pem": fileIcon = "key.svg"; break;
-            case "ts": fileIcon = "typescript.svg"; break;
-            case "log": fileIcon = "log.svg"; break;
-            case "sql": fileIcon = "sql.svg"; break;
-            case "xml": fileIcon = "xml.svg"; break;
-            case "html": fileIcon = "html.svg"; break;
-            case "java": case "class": fileIcon = "java.svg"; break;
-            case "js": case "map": fileIcon = "javascript.svg"; break;
-            case "yml": case "yaml": fileIcon = "yaml.svg"; break;
-            case "json": fileIcon = "json.svg"; break;
-            case "sh": fileIcon = "console.svg"; break;
-            case "cfg": case "conf": fileIcon = "settings.svg"; break;
-            case "rar": case "zip": case "7z": case "gz": case "tar": fileIcon = "zip.svg"; break;
-            default: fileIcon = "file.svg"; break;
-        }
-        return `${extPath}/ssh/${fileIcon}`;
-    }
 }
