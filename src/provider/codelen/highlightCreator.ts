@@ -2,6 +2,7 @@ import { ConfigKey } from '@/common/constants';
 import { Global } from '@/common/global';
 import * as vscode from 'vscode';
 import { SQLParser } from '../parser/sqlParser';
+import { highlightRangeOf } from './highlightRange';
 
 export class HighlightCreator {
 
@@ -43,12 +44,10 @@ export class HighlightCreator {
         }
 
         if (!ranges) {
-            if (!this) return;
-            const range = (SQLParser.parseBlocks(document))
-                .map(len => len.range)
-                .find(range => range.contains(textEditor.selection) || range.start.line > textEditor.selection.start.line)
-            if (range)
-                ranges = [range]
+            const range = highlightRangeOf(SQLParser.parseBlocks(document), textEditor.selection);
+            if (range) {
+                ranges = [range];
+            }
         }
 
         if (ranges && ranges.length > 0) {
