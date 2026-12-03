@@ -12,6 +12,7 @@ import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "../fileTree/file
 import { FileTreeConnectionNode } from "../fileTree/fileTreeConnectionNode";
 import { FileTreeFolderNode } from "../fileTree/fileTreeNodes";
 import { createSshFileTreeClient, SSH_PROFILE } from "../fileTree/sshFileTreeClient";
+import { SOCKS_PROXY_ADDRESS, socksProxyArgs } from "./socksProxy";
 
 /**
  * An SSH host: its file tree is the SFTP session, and the connection node also opens a
@@ -71,18 +72,14 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
      * button did nothing at all, and on Windows it ignored the configured user.
      */
     public startSocksProxy(): void {
-        const args = ["-qTnN", "-D", "127.0.0.1:1080", "-p", String(this.sshConfig.port)];
-        if (this.sshConfig.privateKeyPath) {
-            args.push("-i", this.sshConfig.privateKeyPath);
-        }
-        args.push(`${this.sshConfig.username}@${this.sshConfig.host}`);
+        const args = socksProxyArgs(this.sshConfig);
         try {
             const child = spawn("ssh", args, { detached: true, stdio: "ignore" });
             child.on("error", (error) => {
                 Console.reportError(error, vscode.l10n.t("Cannot start the SOCKS proxy"));
             });
             child.unref();
-            vscode.window.showInformationMessage(vscode.l10n.t("SOCKS proxy started on 127.0.0.1:1080"));
+            vscode.window.showInformationMessage(vscode.l10n.t("SOCKS proxy started on {0}", SOCKS_PROXY_ADDRESS));
         } catch (error) {
             Console.reportError(error, vscode.l10n.t("Cannot start the SOCKS proxy"));
         }
