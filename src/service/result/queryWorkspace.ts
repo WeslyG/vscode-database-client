@@ -7,28 +7,7 @@ import { Node } from "@/model/interface/node";
 import { ExportService } from "@/service/export/exportService";
 import { QueryUnit } from "@/service/queryUnit";
 import { ServiceManager } from "@/service/serviceManager";
-import { ExportContext } from "@/service/export/exportContext";
-
-/** Payload of the "execute" message sent by the workspace webview. */
-interface SqlMessage {
-    sql: string;
-}
-
-/** Payload of the "next" message: the SQL to page plus the target page. */
-interface NextPageMessage extends SqlMessage {
-    pageNum: number;
-    pageSize: number;
-}
-
-/** Payload of the "export" message: the export options chosen in the webview. */
-interface ExportMessage {
-    option: ExportContext;
-}
-
-interface QueryWorkspaceMessage {
-    type: MessageType | string;
-    content: object;
-}
+import { ExportMessage, NextPageMessage, QueryWorkspaceMessage, SqlMessage } from "./resultMessages";
 
 export class QueryWorkspacePage {
     private static exportService: ExportService;

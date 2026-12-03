@@ -14,34 +14,13 @@ import { ViewManager, ViewOption } from "../../common/viewManager"
 import { Node } from "../../model/interface/node"
 import { ColumnNode } from "../../model/other/columnNode"
 import { ExportService } from "../export/exportService"
-import { ExportContext } from "../export/exportContext"
 import { QueryOption, QueryUnit } from "../queryUnit"
 import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, QueryResult, RunResponse } from "./queryResponse"
 import { TableNode } from "../../model/main/tableNode"
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
 import { parseTableReference } from "@/common/tableReference"
-
-/** Payload of the "execute"/"count" messages sent by the result webview. */
-interface SqlMessage {
-    sql: string;
-}
-
-/** Payload of the "next" message: the SQL to page plus the target page. */
-interface NextPageMessage extends SqlMessage {
-    pageNum: number;
-    pageSize: number;
-}
-
-/** Payload of the "export" message: the export options chosen in the webview. */
-interface ExportMessage {
-    option: ExportContext;
-}
-
-/** Payload of "saveModify": either the structured form or a bare SQL string. */
-interface SaveModifyMessage {
-    statements?: Array<{ sql: string; values?: unknown[] }>;
-}
+import { ExportMessage, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
 
 class QueryParam<T> {
     public connection!: Node;
