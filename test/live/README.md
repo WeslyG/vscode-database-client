@@ -105,3 +105,18 @@ client_encryption_options:
 
 It also answers on the plain CQL port once encryption is on; a separate
 `native_transport_port_ssl` only works when `native_transport_port` stays set too.
+
+### Servers that boot slowly
+
+A suite may declare `readySeconds`. When the connect fails with a "not there yet" error
+(`ECONNREFUSED`, `Connection terminated unexpectedly`, Cassandra's `did not reply`), the runner
+creates a fresh connection every 3 s for that long before it reports the suite as skipped. Without
+it, Cassandra and ScyllaDB showed up as **failed** while they were merely still bootstrapping -
+the driver's own connect timeout is shorter than a cold Cassandra start.
+
+| Suite | What it needs |
+|---|---|
+| cassandra41, cassandra5, scylla | ~60-90 s to accept CQL; `readySeconds` covers it |
+| greenplum | ~2-3 min to initialise the segments, and its `pg_hba.conf` allows only the container's own loopback. The host connects from the docker bridge address, so append `host all all 0.0.0.0/0 trust` to `/data/master/gpsne-1/pg_hba.conf` and reload with `/opt/greenplum-db-6.8.1/bin/pg_ctl reload -D /data/master/gpsne-1` (as `gpadmin`). Until the segments are up it answers "System was started in master-only utility mode". |
+| oracle23 | ~2 GB of RAM on top of the docker VM; it is the one suite not run on the machine this file was written on, because the host was already swapping heavily. |
+

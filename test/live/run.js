@@ -105,7 +105,10 @@ const describe = (value) => {
     }
 };
 
-const unreachable = (error) => /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|connect timeout|getaddrinfo|Could not connect|Connection refused|Server selection timed out/i.test(String(error && (error.message || error)));
+const unreachable = (error) => /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|connect timeout|getaddrinfo|Could not connect|Connection refused|Server selection timed out|did not reply|OperationTimedOut|Connection terminated unexpectedly|server closed the connection|terminating connection/i.test(String(error && (error.message || error)));
+
+/** A suite may declare `readySeconds` for a server that boots slowly (Cassandra needs a minute). */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function runSuite(key) {
     const spec = suites[key];
@@ -116,8 +119,16 @@ async function runSuite(key) {
     }
 
     const node = { ...spec.node, dbType: spec.dbType };
-    const connection = new Connection(node);
-    const error = await connectTo(connection);
+    // a server that is still booting is not a defect in the connector: retry until the suite's
+    // readySeconds run out, and only then report it as unreachable
+    let connection = new Connection(node);
+    let error = await connectTo(connection);
+    const deadline = Date.now() + (spec.readySeconds || 0) * 1000;
+    while (error && unreachable(error) && Date.now() < deadline) {
+        await sleep(3000);
+        connection = new Connection(node);
+        error = await connectTo(connection);
+    }
     if (error) {
         const detail = String(error.message || error).split("\n")[0];
         return { key, name: spec.name, status: unreachable(error) ? "skipped" : "failed", detail, steps: [] };

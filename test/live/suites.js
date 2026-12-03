@@ -220,6 +220,7 @@ module.exports = {
     foreign: "GET /_cat/indices"
   },
   cassandra5: {
+    readySeconds: 150,
     name: "Cassandra 5.0",
     module: "src/service/connect/cassandraConnection.ts",
     export: "CassandraConnection",
@@ -484,6 +485,7 @@ module.exports = {
     }]
   },
   greenplum: {
+    readySeconds: 120,
     name: "Greenplum 6.8",
     module: "src/service/connect/postgreSqlConnection.ts",
     export: "PostgreSqlConnection",
@@ -518,6 +520,7 @@ module.exports = {
     }
   },
   scylla: {
+    readySeconds: 150,
     name: "ScyllaDB 6.2",
     module: "src/service/connect/cassandraConnection.ts",
     export: "CassandraConnection",
@@ -558,6 +561,7 @@ module.exports = {
     }
   },
   cassandra41: {
+    readySeconds: 150,
     name: "Cassandra 4.1",
     module: "src/service/connect/cassandraConnection.ts",
     export: "CassandraConnection",
@@ -653,6 +657,7 @@ module.exports = {
     foreign: "GET /_cat/indices"
   },
   oracle23: {
+    readySeconds: 180,
     name: "Oracle Free 23",
     module: "src/service/connect/oracleConnection.ts",
     export: "OracleConnection",
