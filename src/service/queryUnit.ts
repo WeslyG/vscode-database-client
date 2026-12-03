@@ -17,6 +17,7 @@ import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
 import { IConnection } from "./connect/connection"
 import { QueryRunner, QueryRunOptions } from "./connect/queryRunner"
+import { affectedRowsOf } from "./result/writeAnswer"
 import { FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { SQLParser } from "@/provider/parser/sqlParser"
@@ -153,8 +154,10 @@ export class QueryUnit {
                             vscode.commands.executeCommand(CodeCommand.Refresh);
                         }
 
-                        const affectedRows = (data as { affectedRows?: number } | undefined)?.affectedRows;
-                        if (affectedRows) {
+                        const affectedRows = affectedRowsOf(data);
+                        // zero is a row count too: a write that matched nothing has to say so, and
+                        // the grid has to reload
+                        if (affectedRows !== undefined) {
                             QueryPage.send({ connection: connectionNode, type: MessageType.DML, queryOption: queryOptionCrt,
                                     res: { sql, costTime, affectedRows } as DMLResponse });
                             return;
