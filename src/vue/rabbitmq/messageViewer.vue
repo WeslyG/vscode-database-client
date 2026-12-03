@@ -30,50 +30,20 @@
 
 <script>
 import { Refresh } from "@element-plus/icons-vue";
-import { getVscodeEvent } from "../util/vscode";
-let vscodeEvent;
+import { viewerStateMixin } from "../message/viewerStateMixin";
 
 export default {
   components: { Refresh },
+  mixins: [viewerStateMixin({ configKey: "queue", readEvent: "readRabbitMQMessages" })],
   setup() { return { Refresh }; },
   data() {
     return {
       queue: "",
-      loading: false,
-      error: "",
-      messages: [],
       form: {
         count: 20,
         requeue: true,
       },
     };
-  },
-  mounted() {
-    vscodeEvent = getVscodeEvent();
-    vscodeEvent
-      .on("config", ({ queue }) => {
-        this.queue = queue;
-      })
-      .on("messages", (rows) => {
-        this.loading = false;
-        this.error = "";
-        this.messages = rows || [];
-      })
-      .on("error", (message) => {
-        this.loading = false;
-        this.error = message;
-      });
-    vscodeEvent.emit("route-" + this.$route.name);
-  },
-  unmounted() {
-    vscodeEvent.destroy();
-  },
-  methods: {
-    read() {
-      this.loading = true;
-      this.error = "";
-      vscodeEvent.emit("readRabbitMQMessages", this.form);
-    },
   },
 };
 </script>

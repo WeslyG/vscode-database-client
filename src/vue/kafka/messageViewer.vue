@@ -40,18 +40,15 @@
 
 <script>
 import { Refresh } from "@element-plus/icons-vue";
-import { getVscodeEvent } from "../util/vscode";
-let vscodeEvent;
+import { viewerStateMixin } from "../message/viewerStateMixin";
 
 export default {
   components: { Refresh },
+  mixins: [viewerStateMixin({ configKey: "topic", readEvent: "readKafkaMessages" })],
   setup() { return { Refresh }; },
   data() {
     return {
       topic: "",
-      loading: false,
-      error: "",
-      messages: [],
       form: {
         partition: "",
         startMode: "latest",
@@ -59,33 +56,6 @@ export default {
         limit: 100,
       },
     };
-  },
-  mounted() {
-    vscodeEvent = getVscodeEvent();
-    vscodeEvent
-      .on("config", ({ topic }) => {
-        this.topic = topic;
-      })
-      .on("messages", (rows) => {
-        this.loading = false;
-        this.error = "";
-        this.messages = rows || [];
-      })
-      .on("error", (message) => {
-        this.loading = false;
-        this.error = message;
-      });
-    vscodeEvent.emit("route-" + this.$route.name);
-  },
-  unmounted() {
-    vscodeEvent.destroy();
-  },
-  methods: {
-    read() {
-      this.loading = true;
-      this.error = "";
-      vscodeEvent.emit("readKafkaMessages", this.form);
-    },
   },
 };
 </script>

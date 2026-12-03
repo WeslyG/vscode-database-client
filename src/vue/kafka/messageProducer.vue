@@ -27,18 +27,15 @@
 
 <script>
 import { Promotion } from "@element-plus/icons-vue";
-import { getVscodeEvent } from "../util/vscode";
-let vscodeEvent;
+import { senderStateMixin } from "../message/senderStateMixin";
 
 export default {
   components: { Promotion },
+  mixins: [senderStateMixin],
   setup() { return { Promotion }; },
   data() {
     return {
       topic: "",
-      loading: false,
-      error: "",
-      success: "",
       headersText: "{}",
       form: {
         partition: "",
@@ -48,25 +45,10 @@ export default {
     };
   },
   mounted() {
-    vscodeEvent = getVscodeEvent();
-    vscodeEvent
-      .on("config", ({ topic }) => {
-        this.topic = topic;
-      })
-      .on("sent", (result) => {
-        this.loading = false;
-        this.error = "";
-        this.success = `Sent: ${JSON.stringify(result)}`;
-      })
-      .on("error", (message) => {
-        this.loading = false;
-        this.success = "";
-        this.error = message;
-      });
-    vscodeEvent.emit("route-" + this.$route.name);
-  },
-  unmounted() {
-    vscodeEvent.destroy();
+    this.senderEvent.on("config", ({ topic }) => {
+      this.topic = topic;
+    });
+    this.senderEvent.emit("route-" + this.$route.name);
   },
   methods: {
     send() {
@@ -77,10 +59,8 @@ export default {
         this.error = `Invalid headers JSON: ${error.message}`;
         return;
       }
-      this.loading = true;
-      this.error = "";
-      this.success = "";
-      vscodeEvent.emit("sendKafkaMessage", { ...this.form, headers });
+      this.beginSend();
+      this.senderEvent.emit("sendKafkaMessage", { ...this.form, headers });
     },
   },
 };

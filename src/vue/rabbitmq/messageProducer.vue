@@ -24,18 +24,15 @@
 
 <script>
 import { Promotion } from "@element-plus/icons-vue";
-import { getVscodeEvent } from "../util/vscode";
-let vscodeEvent;
+import { senderStateMixin } from "../message/senderStateMixin";
 
 export default {
   components: { Promotion },
+  mixins: [senderStateMixin],
   setup() { return { Promotion }; },
   data() {
     return {
       queue: "",
-      loading: false,
-      error: "",
-      success: "",
       form: {
         payload: "",
         contentType: "text/plain",
@@ -44,32 +41,15 @@ export default {
     };
   },
   mounted() {
-    vscodeEvent = getVscodeEvent();
-    vscodeEvent
-      .on("config", ({ queue }) => {
-        this.queue = queue;
-      })
-      .on("sent", (result) => {
-        this.loading = false;
-        this.error = "";
-        this.success = `Sent: ${JSON.stringify(result)}`;
-      })
-      .on("error", (message) => {
-        this.loading = false;
-        this.success = "";
-        this.error = message;
-      });
-    vscodeEvent.emit("route-" + this.$route.name);
-  },
-  unmounted() {
-    vscodeEvent.destroy();
+    this.senderEvent.on("config", ({ queue }) => {
+      this.queue = queue;
+    });
+    this.senderEvent.emit("route-" + this.$route.name);
   },
   methods: {
     send() {
-      this.loading = true;
-      this.error = "";
-      this.success = "";
-      vscodeEvent.emit("sendRabbitMQMessage", this.form);
+      this.beginSend();
+      this.senderEvent.emit("sendRabbitMQMessage", this.form);
     },
   },
 };

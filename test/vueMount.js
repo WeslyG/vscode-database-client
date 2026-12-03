@@ -128,6 +128,33 @@ function loadComponent(relativePath, options = {}) {
 }
 
 /**
+ * Loads a plain module from src (a mixin, a helper) with its imports injected.
+ *
+ * A component's mixin has to be a real object, not an undefined placeholder, so this evaluates the
+ * module's own code the same way a component is evaluated.
+ */
+function loadModule(relativePath, options = {}) {
+    const filename = path.join(root, relativePath);
+    const source = fs.readFileSync(filename, "utf8");
+    const injected = options.imports || {};
+    const exported = [];
+    for (const match of source.matchAll(/^export\s+(?:const|function|class)\s+(\w+)/gm)) {
+        exported.push(match[1]);
+    }
+    if (!exported.length) {
+        throw new Error(`${relativePath}: nothing exported, or not an export this harness understands`);
+    }
+    const body = source
+        .replace(/^\s*import\s+.*$/gm, "")
+        .replace(/^export\s+/gm, "");
+    const bindings = Object.entries(injected)
+        .map(([name, value]) => `const ${name} = injected[${JSON.stringify(name)}];`)
+        .join("\n");
+    const evaluate = new Function("injected", `${bindings}\n${body}\nreturn { ${exported.join(", ")} };`);
+    return evaluate(injected);
+}
+
+/**
  * Mounts the component with the given props and returns the app, the container, the markup and the
  * component definition (so a test can call a method or a computed property with its own `this`).
  */
@@ -142,9 +169,21 @@ function mount(relativePath, props = {}, options = {}) {
     for (const [name, value] of Object.entries(options.globals || {})) {
         app.config.globalProperties[name] = value;
     }
+    // Element Plus components are not installed here: a page whose template uses scoped slots (the
+    // table columns) needs a stub that renders the cell, or the slot is called with no props
+    const passthrough = {
+        render() {
+            return this.$slots.default ? this.$slots.default({ row: {}, column: {}, $index: 0 }) : null;
+        },
+    };
+    for (const name of options.stubComponents || []) {
+        app.component(name, { name, ...passthrough });
+    }
     app.config.warnHandler = () => {};
     app.mount(container);
-    return { app, container, component, html: () => container.innerHTML };
+    // the instance of the mounted component: methods, data and computed after mount
+    const vm = app._instance?.subTree?.component?.proxy;
+    return { app, container, component, vm, html: () => container.innerHTML };
 }
 
-module.exports = { loadComponent, mount };
+module.exports = { loadComponent, loadModule, mount };
