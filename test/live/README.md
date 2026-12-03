@@ -9,6 +9,11 @@ npm run test:live
 docker compose -f test/live/docker-compose.yml down -v
 ```
 
+**Run it with Node 24, not 26.** The SQL Server suite loads `src/bin/tedious.js`, a prebuilt
+bundle that Node 26 cannot load (`TypeError: Cannot read properties of undefined (reading
+'prototype')` while its buffer shim initialises); Node 24 loads it and the suite passes. The
+extension itself is unaffected - inside `out/extension.js` the bundle is compiled again by webpack.
+
 A suite whose server does not answer is **skipped**, not failed, so starting one container
 and running one suite is the normal way to work on a single driver:
 

@@ -4,6 +4,9 @@
 //
 // The servers come from docker-compose.yml in this directory; the ports here are the ports
 // it publishes. `node test/live/run.js` runs every suite whose server answers.
+const { structDiffSteps } = require("./structDiff");
+const { affectedRowsSteps } = require("./affectedRows");
+
 const sqlCrud = (t, ddl) => (t2) => [
   { name: "select 1", sql: "select 1 as one", expect: "rows" },
   { name: "drop table", sql: `drop table if exists ${t2.table}` },
@@ -27,15 +30,17 @@ module.exports = {
     dialectExport: "MysqlDialect",
     database: "airdb_reg",
     table: "airdb_reg",
+    diff: { schema: "airdb_reg", typeMarker: "varchar(50)" },
     node: { host: "127.0.0.1", port: 59301, user: "root", password: "airdb", database: "airdb_reg" },
-    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
-    steps: sqlCrud("airdb_reg", {
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` },
+        ...["airdb_diff_a", "airdb_diff_extra", "airdb_diff_new"].map((t) => ({ name: `drop ${t}`, sql: `drop table if exists ${t}` }))],
+    steps: (ctx) => [...sqlCrud("airdb_reg", {
       create: (t) => `create table ${t} (id int primary key, name varchar(50), amount decimal(10,2))`,
       insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
       update: (t) => `update ${t} set amount = 42.25 where id = 1`,
       delete: (t) => `delete from ${t} where id = 2`,
       count: (t) => `select count(*) as c from ${t}`
-    }),
+    })(ctx), ...affectedRowsSteps("airdb_reg"), ...structDiffSteps(ctx)],
     dialect: {
       showTables: ({ database, dialect }) => ({
         sql: dialect.showTables(database),
@@ -837,8 +842,9 @@ module.exports = {
     dialectExport: "MssqlDialect",
     database: "master",
     table: "airdb_reg",
+    diff: { schema: "dbo", typeMarker: "varchar" },
     node: { host: "127.0.0.1", port: 59381, user: "sa", password: "AirDBpass1!", database: "master" },
-    steps: () => [
+    steps: (ctx) => [
       { name: "select 1", sql: "select 1 as one", expect: "rows" },
       { name: "drop table", sql: "if object_id('airdb_reg') is not null drop table airdb_reg" },
       { name: "create table", sql: "create table airdb_reg (id int primary key, name nvarchar(50), amount decimal(10,2))" },
@@ -848,9 +854,12 @@ module.exports = {
       { name: "update", sql: "update airdb_reg set amount = 42.25 where id = 1" },
       { name: "read back", sql: "select amount from airdb_reg where id = 1", expect: "rows" },
       { name: "delete", sql: "delete from airdb_reg where id = 2" },
-      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" }
+      { name: "count", sql: "select count(*) as c from airdb_reg", expect: "rows" },
+      ...affectedRowsSteps("airdb_reg"),
+      ...structDiffSteps(ctx)
     ],
-    cleanup: () => [{ name: "drop", sql: "drop table airdb_reg" }],
+    cleanup: () => [{ name: "drop", sql: "drop table airdb_reg" },
+        ...["airdb_diff_a", "airdb_diff_extra", "airdb_diff_new"].map((t) => ({ name: `drop ${t}`, sql: `if object_id('${t}') is not null drop table ${t}` }))],
     dialect: {
       showTables: ({ dialect }) => ({
         sql: dialect.showTables("dbo"),
@@ -872,15 +881,17 @@ module.exports = {
     dialectExport: "PostgreSqlDialect",
     database: "airdb",
     table: "public.airdb_reg",
+    diff: { schema: "public", typeMarker: "character varying" },
     node: { host: "127.0.0.1", port: 59311, user: "airdb", password: "airdb", database: "airdb" },
-    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` }],
-    steps: sqlCrud("public.airdb_reg", {
+    cleanup: (t2) => [{ name: "drop", sql: `drop table if exists ${t2.table}` },
+        ...["airdb_diff_a", "airdb_diff_extra", "airdb_diff_new"].map((t) => ({ name: `drop ${t}`, sql: `drop table if exists ${t}` }))],
+    steps: (ctx) => [...sqlCrud("public.airdb_reg", {
       create: (t) => `create table ${t} (id int primary key, name varchar(50), amount numeric(10,2))`,
       insert: (t) => `insert into ${t} values (1,'alpha',1.5),(2,'beta',2.5)`,
       update: (t) => `update ${t} set amount = 42.25 where id = 1`,
       delete: (t) => `delete from ${t} where id = 2`,
       count: (t) => `select count(*) as c from ${t}`
-    }),
+    })(ctx), ...affectedRowsSteps("public.airdb_reg"), ...structDiffSteps(ctx)],
     dialect: {
       showSchemas: ({ dialect }) => ({
         sql: dialect.showSchemas(),
