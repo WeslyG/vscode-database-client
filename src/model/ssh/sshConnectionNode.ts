@@ -88,7 +88,7 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
         }
     }
 
-    public fowardPort(): void {
+    public forwardPort(): void {
         this.forwardService.createForwardView(this.sshConfig);
     }
 

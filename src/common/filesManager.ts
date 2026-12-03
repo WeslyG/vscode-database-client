@@ -11,7 +11,7 @@ export class FileManager {
     }
 
     public static show(fileName: string): Promise<vscode.TextEditor> {
-        if (!this.storagePath) { Console.reportError(new Error("FileManager is not init!")) }
+        if (!this.storagePath) { Console.reportError(new Error("The file manager is not initialised.")) }
         if (!fileName) { return Promise.reject(new Error("FileManager.show: no file name")); }
         const recordPath = path.isAbsolute(fileName) ? fileName : `${this.storagePath}/${fileName}`;
         this.check(path.resolve(recordPath, '..'))
@@ -39,7 +39,7 @@ export class FileManager {
     }
 
     public static record(fileName: string, content: string, model?: FileModel): Promise<string> {
-        if (!this.storagePath) { Console.reportError(new Error("FileManager is not init!")) }
+        if (!this.storagePath) { Console.reportError(new Error("The file manager is not initialised.")) }
         if (!fileName) { return Promise.reject(new Error("FileManager.record: no file name")); }
         fileName=fileName.replace(/[:*?"<>]*/g,"")
         return new Promise((resolve) => {

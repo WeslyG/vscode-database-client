@@ -38,7 +38,7 @@ export class S3ObjectNode extends S3BaseNode {
 
     public async open() {
         if ((this.object.size || 0) > MAX_OPEN_BYTES) {
-            vscode.window.showErrorMessage(vscode.l10n.t("File size except 10 MB, not support open!"));
+            vscode.window.showErrorMessage(vscode.l10n.t("Files larger than 10 MB cannot be opened."));
             return;
         }
         const extName = path.extname(this.object.name).toLowerCase();

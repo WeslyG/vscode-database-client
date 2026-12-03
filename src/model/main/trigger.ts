@@ -40,7 +40,7 @@ export class TriggerNode extends Node {
 
     public drop() {
         if (this.dbType == DatabaseType.PG) {
-            vscode.window.showErrorMessage(vscode.l10n.t("This extension not support drop postgresql trigger."))
+            vscode.window.showErrorMessage(vscode.l10n.t("Dropping a PostgreSQL trigger is not supported."))
             return;
         }
         Util.confirm(vscode.l10n.t(`Are you sure you want to drop trigger {0} ?`, this.name), async () => {

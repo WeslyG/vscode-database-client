@@ -86,7 +86,7 @@ export class MysqlDialect extends SqlDialect {
     }
     pingDataBase(database: string): string {
         if (!database) {
-            // mysql not using connection poll, so need ping connnection active.
+            // MySQL does not use a connection pool, so the connection has to be pinged to stay active.
             return "select 1";
         }
         return `use \`${database}\``;

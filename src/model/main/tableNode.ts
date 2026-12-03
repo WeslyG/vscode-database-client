@@ -1,5 +1,5 @@
 import { ColumnMeta, TableMeta } from "@/common/typeDef"
-import { Hanlder, ViewManager } from "@/common/viewManager"
+import { Handler, ViewManager } from "@/common/viewManager"
 import * as vscode from "vscode";
 import { ConfigKey, DatabaseType, ModelType, Template } from "../../common/constants"
 import { Global } from "../../common/global"
@@ -157,7 +157,7 @@ export class TableNode extends Node implements CopyAble {
 
     public designTable() {
 
-        const executeAndRefresh = async (sql: string, handler: Hanlder) => {
+        const executeAndRefresh = async (sql: string, handler: Handler) => {
             try {
                 await this.execute(sql)
                 handler.emit("success")

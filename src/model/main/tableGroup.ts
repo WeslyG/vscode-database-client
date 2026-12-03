@@ -110,7 +110,7 @@ export class TableGroup extends Node {
             placeHolder: vscode.l10n.t('table name keyword') }).then(async (inputContent) => {
             if (inputContent) {
                 GlobalState.update(this.stateKey, inputContent.trim());
-                vscode.window.showInformationMessage(vscode.l10n.t(`filter success!`))
+                vscode.window.showInformationMessage(vscode.l10n.t(`Filter applied.`))
             } else {
                 // clearing the filter is a normal action, not a failure: this used to pop an
                 // error dialog that said "Cancel"

@@ -4,7 +4,7 @@ import { TerminalService } from "./terminalService";
 import { FileManager, FileModel } from "@/common/filesManager";
 import { Util } from "@/common/util";
 import { Console } from "@/common/Console";
-import { Hanlder, ViewManager } from "@/common/viewManager";
+import { Handler, ViewManager } from "@/common/viewManager";
 import { SSHConfig } from "@/model/interface/sshConfig";
 import { buildConnectConfig } from "../sshConfigResolver";
 
@@ -12,7 +12,7 @@ interface TerminalSession {
     /** unique webview panel type, also the key inside XtermTerminal.sessions */
     panelType: string;
     sshUrl: string;
-    handler: Hanlder;
+    handler: Handler;
     client?: Client;
     /** true once the shell is up and the session can accept a `cd` */
     ready?: boolean;
@@ -28,7 +28,7 @@ export class XtermTerminal implements TerminalService {
     /** sshUrl -> panelType that openPath should reuse (the most recently ready one) */
     private static activeByUrl = new Map<string, string>();
     /** sshUrl -> terminal currently being opened, so rapid clicks share one terminal */
-    private static opening = new Map<string, Promise<Hanlder | null>>();
+    private static opening = new Map<string, Promise<Handler | null>>();
     private static panelSeq = 0;
 
     private getSshUrl(sshConfig: SSHConfig): string {
@@ -38,7 +38,7 @@ export class XtermTerminal implements TerminalService {
     public async openPath(sshConfig: SSHConfig, fullPath: string) {
 
         const sshUrl = this.getSshUrl(sshConfig);
-        const cd = (handler: Hanlder | null) => { if (handler) { handler.emit('path', fullPath) } };
+        const cd = (handler: Handler | null) => { if (handler) { handler.emit('path', fullPath) } };
 
         const live = XtermTerminal.activeSession(sshUrl);
         if (live && this.reveal(live)) {
@@ -61,7 +61,7 @@ export class XtermTerminal implements TerminalService {
      * Opens a terminal and resolves once its shell is ready, or with null when the
      * panel is closed or the connection fails before that happens.
      */
-    public async openMethod(sshConfig: SSHConfig): Promise<Hanlder | null> {
+    public async openMethod(sshConfig: SSHConfig): Promise<Handler | null> {
 
         const sshUrl = this.getSshUrl(sshConfig);
         // Always a fresh type: deriving it from the session map raced with the SSH
@@ -69,12 +69,12 @@ export class XtermTerminal implements TerminalService {
         // single-page reuse branch and tore the listeners off the live terminal.
         const panelType = `${sshUrl}#${++XtermTerminal.panelSeq}`;
 
-        let settle: (handler: Hanlder | null) => void;
-        const ready = new Promise<Hanlder | null>(resolve => { settle = resolve });
+        let settle: (handler: Handler | null) => void;
+        const ready = new Promise<Handler | null>(resolve => { settle = resolve });
         XtermTerminal.opening.set(sshUrl, ready);
-        let panelHandler: Hanlder | undefined;
+        let panelHandler: Handler | undefined;
         let guard: ReturnType<typeof setTimeout> | undefined;
-        const done = (handler: Hanlder | null) => {
+        const done = (handler: Handler | null) => {
             if (guard) {
                 clearTimeout(guard);
                 guard = undefined;
@@ -112,7 +112,7 @@ export class XtermTerminal implements TerminalService {
         return ready;
     }
 
-    private handlerEvent(panelType: string, sshUrl: string, handler: Hanlder, sshConfig: SSHConfig, done: (handler: Hanlder | null) => void) {
+    private handlerEvent(panelType: string, sshUrl: string, handler: Handler, sshConfig: SSHConfig, done: (handler: Handler | null) => void) {
 
         const fontSize = vscode.workspace.getConfiguration("terminal.integrated").get("fontSize", 16)
 

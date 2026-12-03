@@ -20,10 +20,10 @@ export class ViewOption {
      * receive webview send message 
      */
     public handleHtml?: (html: string, viewPanel: WebviewPanel) => string;
-    public eventHandler?: (handler: Hanlder) => void;
+    public eventHandler?: (handler: Handler) => void;
 }
 
-export class Hanlder {
+export class Handler {
 
     constructor(public panel: WebviewPanel, private eventEmitter: EventEmitter) { }
 
@@ -113,7 +113,7 @@ export class ViewManager {
                         // panel-level ones must survive reuse.
                         this.removeBusinessListeners(currentStatus.eventEmitter)
                         if (viewOption.eventHandler) {
-                            viewOption.eventHandler(new Hanlder(currentStatus.instance, currentStatus.eventEmitter))
+                            viewOption.eventHandler(new Handler(currentStatus.instance, currentStatus.eventEmitter))
                         }
                         if(currentStatus.creating){
                             // Still booting: the pending 'init' from the webview will drive
@@ -153,7 +153,7 @@ export class ViewManager {
                 newStatus.disposed = true
             })
             if (viewOption.eventHandler) {
-                viewOption.eventHandler(new Hanlder(webviewPanel, newStatus.eventEmitter))
+                viewOption.eventHandler(new Handler(webviewPanel, newStatus.eventEmitter))
             }
             this.wireMessages(webviewPanel, newStatus)
 

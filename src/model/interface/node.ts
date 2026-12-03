@@ -470,7 +470,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             this.checkCommand('sqlite3');
             command = `sqlite3 ${this.dbPath} \n`;
         } else {
-            vscode.window.showErrorMessage(vscode.l10n.t(`Database type {0} not support open terminal.`, String(this.dbType)))
+            vscode.window.showErrorMessage(vscode.l10n.t(`Cannot open a terminal for database type {0}.`, String(this.dbType)))
             return;
         }
         const terminal = vscode.window.createTerminal(String(this.dbType))

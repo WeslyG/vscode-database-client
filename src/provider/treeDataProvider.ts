@@ -410,7 +410,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
         const node = ConnectionManager.getByActiveFile()
         if (node) {
-            vscode.window.showErrorMessage(vscode.l10n.t("Query file can not change active database."))
+            vscode.window.showErrorMessage(vscode.l10n.t("A query file cannot change the active database."))
             return;
         }
 

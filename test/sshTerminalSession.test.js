@@ -74,14 +74,14 @@ require.cache[require.resolve("ssh2")] = {
 };
 
 // Capture the ViewManager panels the terminal service creates.
-const { ViewManager, Hanlder } = requireTs("src/common/viewManager.ts");
+const { ViewManager, Handler } = requireTs("src/common/viewManager.ts");
 const EventEmitter = require("events");
 
 const created = [];
 ViewManager.createWebviewPanel = (viewOption) => {
   const panel = new FakePanel(viewOption.type);
   const emitter = new EventEmitter();
-  const handler = new Hanlder(panel, emitter);
+  const handler = new Handler(panel, emitter);
   created.push({ viewOption, panel, emitter, handler });
   if (viewOption.eventHandler) { viewOption.eventHandler(handler); }
   return Promise.resolve(panel);

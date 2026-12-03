@@ -10,7 +10,7 @@ export class EsUtil {
     public static async executeEsQueryFile(em: ElasticMatch, parse: boolean) {
         const node = ConnectionManager.getByActiveFile() as Node;
         if (node == null) {
-            vscode.window.showErrorMessage("Not active es server found!")
+            vscode.window.showErrorMessage("No active Elasticsearch server.")
             return;
         }
         if (parse) {

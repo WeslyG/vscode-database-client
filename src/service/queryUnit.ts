@@ -47,7 +47,7 @@ export class QueryUnit {
     public static async runQuery(sql: string, connectionNode: Node, queryOption: QueryOption = {}): Promise<void> {
 
         if (!connectionNode) {
-            vscode.window.showErrorMessage(vscode.l10n.t("Not active database connection found!"))
+            vscode.window.showErrorMessage(vscode.l10n.t("No active database connection."))
             return;
         }
 
@@ -61,7 +61,7 @@ export class QueryUnit {
             queryOption.recordHistory = true;
         }
         if (!sql) {
-            vscode.window.showErrorMessage(vscode.l10n.t("Not sql found!"))
+            vscode.window.showErrorMessage(vscode.l10n.t("No statement to run."))
             return;
         }
 

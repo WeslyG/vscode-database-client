@@ -16,11 +16,11 @@ export class ExportContext {
     request?: unknown;
     exportPath!: string;
     /**
-     * intenel: fields 
+     * internal: fields 
      */
     fields!: FieldInfo[];
     /**
-     * intenel: result
+     * internal: result
      */
     rows!: ExportRows;
 }

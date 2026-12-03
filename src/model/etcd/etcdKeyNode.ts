@@ -74,7 +74,7 @@ export class EtcdKeyNode extends EtcdBaseNode {
                 return;
             }
             if (Buffer.byteLength(value.value, "utf8") > MAX_OPEN_BYTES) {
-                vscode.window.showErrorMessage(vscode.l10n.t("etcd value is larger than 1 MB, not support open!"));
+                vscode.window.showErrorMessage(vscode.l10n.t("This etcd value is larger than 1 MB and cannot be opened."));
                 return;
             }
             const fileName = this.previewFileName(value.value);

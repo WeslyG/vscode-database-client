@@ -43,7 +43,7 @@ export class ZooKeeperZnodeNode extends ZooKeeperBaseNode {
             const connection = await this.getZooKeeperConnection();
             const content = await connection.getData(this.znodePath);
             if (content.length > MAX_OPEN_BYTES) {
-                vscode.window.showErrorMessage(vscode.l10n.t("Znode data is larger than 1 MB, not support open!"));
+                vscode.window.showErrorMessage(vscode.l10n.t("This znode is larger than 1 MB and cannot be opened."));
                 return;
             }
             const text = content.toString("utf8");

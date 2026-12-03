@@ -22,7 +22,7 @@ export function remoteCommands(): CommandDefinition {
         'dbclient.ssh.folder.new': (parentNode: SSHConnectionNode) => parentNode.newFolder(),
         'dbclient.ssh.file.new': (parentNode: SSHConnectionNode) => parentNode.newFile(),
         'dbclient.ssh.host.copy': (parentNode: SSHConnectionNode) => parentNode.copyIP(),
-        'dbclient.ssh.forward.port': (parentNode: SSHConnectionNode) => parentNode.fowardPort(),
+        'dbclient.ssh.forward.port': (parentNode: SSHConnectionNode) => parentNode.forwardPort(),
         'dbclient.ssh.file.upload': (parentNode: SSHConnectionNode) => parentNode.upload(),
         'dbclient.ssh.folder.open': (parentNode: SSHConnectionNode) => parentNode.openInTeriminal(),
         'dbclient.ssh.path.copy': (node: Node) => node.copyName(),
