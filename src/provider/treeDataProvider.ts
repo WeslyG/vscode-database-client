@@ -21,7 +21,7 @@ import { ForwardService } from "@/service/ssh/forward/forwardService"
 import { SecretStore } from "@/service/secretStore"
 import { TagStore } from "@/service/tag/tagStore"
 import { errorText } from "./errorText"
-import { AvailabilityRegistry, AvailabilitySnapshot, messageOf } from "@/service/connect/availability"
+import { AvailabilityRegistry, AvailabilitySnapshot } from "@/service/connect/availability"
 import { Global } from "@/common/global"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
 
@@ -158,10 +158,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 await SshSessions.getSession(ssh);
             } catch (error) {
                 connectionNode.disable = true;
-                Console.log(`open ssh failed: ${messageOf(error)}`);
-                vscode.window.showErrorMessage(
-                    vscode.l10n.t("Cannot connect to {0}: {1}", String(connectionNode.label || connectionNode.host || ""), messageOf(error)),
-                );
+                Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", String(connectionNode.label || connectionNode.host || "")));
                 return;
             }
         }

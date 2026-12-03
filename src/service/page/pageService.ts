@@ -16,7 +16,7 @@ export interface PageService {
 
 }
 
-export abstract class AbstractPageSerivce implements PageService {
+export abstract class AbstractPageService implements PageService {
 
     public build(sql: string, page: number, pageSize: number): string {
 

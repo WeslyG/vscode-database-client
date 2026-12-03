@@ -118,7 +118,7 @@ const tmpFile = (name) => path.join(os.tmpdir(), `dsh-test-${process.pid}-${name
         assert.match(mysql, /onCancel: \(\) => child\?\.kill\("SIGTERM"\)/, "Stop kills the client");
         assert.match(mysql, /TempFiles\.remove\(defaultsFile\)/, "the option file is removed afterwards");
 
-        const pg = read("src/service/import/postgresqlImortService.ts");
+        const pg = read("src/service/import/postgresqlImportService.ts");
         assert.match(pg, /PGPASSFILE: passwordFile/, "psql reads the password from a password file");
         assert.doesNotMatch(pg, /PGPASSWORD=/, "PGPASSWORD in a shell string is gone");
         assert.match(pg, /spawn\("psql", args/, "execFile-style arguments, no shell");

@@ -205,6 +205,8 @@ export class ViewManager {
     private static wireMessages(panel: WebviewPanel, status: ViewState): void {
         panel.webview.onDidReceiveMessage((message) => {
             if (message.type == 'init') {
+                // the first proof that the page's scripts actually ran under its policy
+                Console.debug(`webview ${panel.viewType}: init received`);
                 if (status.creating) {
                     status.eventEmitter.emit(message.type, message.content)
                     status.creating = false
@@ -219,8 +221,37 @@ export class ViewManager {
         })
     }
 
+    /**
+     * The page html, with its local files pointed at the webview origin and a content security
+     * policy that allows exactly those files.
+     *
+     * Every webview used to be created without a CSP, and VS Code said so on each one. The
+     * panel list page already carried one with a nonce; the other pages now do the same: no
+     * inline scripts, no eval, scripts only with the nonce of this page, styles and fonts only
+     * from the webview origin (Vue injects its styles, so inline styles are allowed).
+     */
     private static buildPath(data: string, webview: vscode.Webview, contextPath: string): string {
-        return data.replace(/((src|href)=("|'))(.+?\.(css|js))\b/gi, "$1" + webview.asWebviewUri(vscode.Uri.file(`${contextPath}`)) + "/$4");
+        let html = data.replace(/((src|href)=("|'))(.+?\.(css|js))\b/gi, "$1" + webview.asWebviewUri(vscode.Uri.file(`${contextPath}`)) + "/$4");
+        // a page that already declares a policy keeps it: two policies intersect and the
+        // stricter one wins, which is a silent way to break a page
+        if (!/Content-Security-Policy/i.test(html)) {
+            const nonce = Math.random().toString(36).slice(2);
+            const policy = [
+                "default-src 'none'",
+                `img-src ${webview.cspSource} data:`,
+                `style-src 'unsafe-inline' ${webview.cspSource}`,
+                `font-src ${webview.cspSource} data:`,
+                `script-src 'nonce-${nonce}'`,
+            ].join("; ");
+            html = html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
+            if (/<head>/i.test(html)) {
+                html = html.replace(/<head>/i, `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`);
+            } else {
+                html = `<meta http-equiv="Content-Security-Policy" content="${policy}">` + html;
+            }
+            Console.debug(`webview: content security policy applied to ${contextPath}`);
+        }
+        return html;
     }
 
 }

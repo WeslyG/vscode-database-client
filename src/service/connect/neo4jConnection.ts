@@ -3,6 +3,7 @@ import { FieldInfo } from "@/common/typeDef";
 import { NonAtomicTransactionConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
+import { Console } from "@/common/Console"
 
 interface Neo4jConfig {
     uri: string;
@@ -312,7 +313,8 @@ export class Neo4jConnection extends NonAtomicTransactionConnection {
     end(): void {
         this.connected = false;
         if (this.driver && typeof this.driver.close === "function") {
-            this.driver.close().catch(() => {});
+            // a driver that is already gone refuses to close; the reason still belongs in the log
+            this.driver.close().catch((error: unknown) => Console.debug(`neo4j: closing the driver failed: ${error instanceof Error ? error.message : String(error)}`));
         }
     }
 

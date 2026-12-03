@@ -112,8 +112,9 @@ export class TableGroup extends Node {
                 GlobalState.update(this.stateKey, inputContent.trim());
                 vscode.window.showInformationMessage(vscode.l10n.t(`filter success!`))
             } else {
+                // clearing the filter is a normal action, not a failure: this used to pop an
+                // error dialog that said "Cancel"
                 GlobalState.update(this.stateKey, '');
-                vscode.window.showErrorMessage(`Cancel`)
             }
             NodeUtil.clearChildCache(this);
             this.reload();

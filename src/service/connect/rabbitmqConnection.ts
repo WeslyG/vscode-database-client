@@ -1,6 +1,7 @@
 import axios, { AxiosInstance } from "axios";
 import { NoTransactionConnection, queryCallback } from "./connection";
 import { RabbitMQNodeOptions } from "@/model/interface/nodeOptions";
+import { Console } from "@/common/Console"
 
 interface RabbitMQMessage {
     payload: string;
@@ -155,8 +156,9 @@ export class RabbitMQConnection extends NoTransactionConnection {
 
     end(): void {
         this.connected = false;
-        if (this.channel) this.channel.close().catch(() => {});
-        if (this.connection) this.connection.close().catch(() => {});
+        // closing an already-broken socket fails, and that is fine - but it is not silent
+        if (this.channel) this.channel.close().catch((error: unknown) => Console.debug(`rabbitmq: closing the channel failed: ${error instanceof Error ? error.message : String(error)}`));
+        if (this.connection) this.connection.close().catch((error: unknown) => Console.debug(`rabbitmq: closing the connection failed: ${error instanceof Error ? error.message : String(error)}`));
     }
 
 }

@@ -5,7 +5,7 @@ import { AddColumnParam } from "./param/addColumnParam"
 import { UpdateColumnParam } from "./param/updateColumnParam"
 import { UpdateTableParam } from "./param/updateTableParam"
 import { SqlDialect } from "./sqlDialect"
-export class MssqlDIalect extends SqlDialect {
+export class MssqlDialect extends SqlDialect {
     createIndex(createIndexParam:CreateIndexParam): string{
         return `ALTER TABLE ${createIndexParam.table} ADD ${createIndexParam.type} (${createIndexParam.column})`;
     }

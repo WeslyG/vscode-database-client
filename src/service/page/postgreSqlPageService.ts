@@ -1,6 +1,6 @@
-import { AbstractPageSerivce } from "./pageService";
+import { AbstractPageService } from "./pageService";
 
-export class PostgreSqlPageService extends AbstractPageSerivce{
+export class PostgreSqlPageService extends AbstractPageService{
     protected buildPageSql(sql: string, start: number, limit: number): string {
         const paginationSql = `LIMIT ${limit} OFFSET ${start}`;
         if (sql.match(/\blimit\b/i)) {

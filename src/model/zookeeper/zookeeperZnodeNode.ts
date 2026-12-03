@@ -1,5 +1,6 @@
 import { ModelType } from "@/common/constants";
 import { FileManager, FileModel } from "@/common/filesManager";
+import { Console } from "@/common/Console";
 import { Util } from "@/common/util";
 import { Node } from "@/model/interface/node";
 import { joinZooKeeperPath } from "@/service/connect/zookeeperConnection";
@@ -50,7 +51,7 @@ export class ZooKeeperZnodeNode extends ZooKeeperBaseNode {
             const tempPath = await FileManager.record(`temp/zookeeper/${fileName}`, text, FileModel.WRITE);
             vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
         } catch (error) {
-            vscode.window.showErrorMessage(`Open znode failed: ${this.formatError(error)}`);
+            Console.reportError(error, vscode.l10n.t("Open znode failed"));
         }
     }
 

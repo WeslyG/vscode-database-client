@@ -1,6 +1,6 @@
-import { AbstractPageSerivce } from "./pageService";
+import { AbstractPageService } from "./pageService";
 
-export class MysqlPageSerivce extends AbstractPageSerivce {
+export class MysqlPageService extends AbstractPageService {
 
     protected buildPageSql(sql: string, start: number, limit: number): string {
 

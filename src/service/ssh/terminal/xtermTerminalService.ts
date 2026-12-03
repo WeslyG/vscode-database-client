@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { TerminalService } from "./terminalService";
 import { FileManager, FileModel } from "@/common/filesManager";
 import { Util } from "@/common/util";
+import { Console } from "@/common/Console";
 import { Hanlder, ViewManager } from "@/common/viewManager";
 import { SSHConfig } from "@/model/interface/sshConfig";
 import { buildConnectConfig } from "../sshConfigResolver";
@@ -104,9 +105,7 @@ export class XtermTerminal implements TerminalService {
                 }
             })
         } catch (err) {
-            vscode.window.showErrorMessage(
-                vscode.l10n.t(`Open terminal failed: {0}`, err instanceof Error ? err.message : String(err))
-            );
+            Console.reportError(err, vscode.l10n.t("Open terminal failed"));
             done(null);
         }
 

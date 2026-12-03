@@ -1,4 +1,5 @@
 import { CodeCommand } from '@/common/constants'
+import { Console } from '@/common/Console'
 import { SshSessions } from '@/service/ssh/sshSession'
 import * as path from 'path';
 import * as vscode from 'vscode';
@@ -28,7 +29,7 @@ export default class ConnectionProvider  {
         const sftp = await SshSessions.getSftp(sshConfig)
         sftp.fastPut(tempPath, remotePath, async (err) => {
             if (err) {
-                vscode.window.showErrorMessage(err.message)
+                Console.reportError(err, vscode.l10n.t("Update to remote failed"))
             } else {
                 vscode.commands.executeCommand(CodeCommand.Refresh)
                 vscode.window.showInformationMessage(vscode.l10n.t("Update to remote success!"))

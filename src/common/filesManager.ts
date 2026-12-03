@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from "vscode";
 import * as fs from 'fs';
+import { Console } from './Console';
 
 export class FileManager {
 
@@ -10,7 +11,7 @@ export class FileManager {
     }
 
     public static show(fileName: string): Promise<vscode.TextEditor> {
-        if (!this.storagePath) { vscode.window.showErrorMessage("FileManager is not init!") }
+        if (!this.storagePath) { Console.reportError(new Error("FileManager is not init!")) }
         if (!fileName) { return Promise.reject(new Error("FileManager.show: no file name")); }
         const recordPath = path.isAbsolute(fileName) ? fileName : `${this.storagePath}/${fileName}`;
         this.check(path.resolve(recordPath, '..'))
@@ -38,7 +39,7 @@ export class FileManager {
     }
 
     public static record(fileName: string, content: string, model?: FileModel): Promise<string> {
-        if (!this.storagePath) { vscode.window.showErrorMessage("FileManager is not init!") }
+        if (!this.storagePath) { Console.reportError(new Error("FileManager is not init!")) }
         if (!fileName) { return Promise.reject(new Error("FileManager.record: no file name")); }
         fileName=fileName.replace(/[:*?"<>]*/g,"")
         return new Promise((resolve) => {

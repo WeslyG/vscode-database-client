@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { AbstractPageSerivce } from "./pageService";
+import { AbstractPageService } from "./pageService";
 
-export class CassandraPageService extends AbstractPageSerivce {
+export class CassandraPageService extends AbstractPageService {
     public build(sql: string, page: number, pageSize: number): string {
         if (page > 1 && typeof vscode.window.showWarningMessage === "function") {
             vscode.window.showWarningMessage(

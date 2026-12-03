@@ -17,7 +17,7 @@ export class DocumentFinder {
 
         const docuemntPath = this.find(path)
         if (!docuemntPath) {
-            vscode.window.showErrorMessage(vscode.l10n.t("Not doucment found!"))
+            vscode.window.showErrorMessage(vscode.l10n.t("Not document found!"))
             return;
         }
 

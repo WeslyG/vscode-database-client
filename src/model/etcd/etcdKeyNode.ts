@@ -1,5 +1,6 @@
 import { ModelType } from "@/common/constants";
 import { FileManager, FileModel } from "@/common/filesManager";
+import { Console } from "@/common/Console";
 import { Util } from "@/common/util";
 import { Node } from "@/model/interface/node";
 import * as path from "path";
@@ -80,7 +81,7 @@ export class EtcdKeyNode extends EtcdBaseNode {
             const tempPath = await FileManager.record(`temp/etcd/${fileName}`, value.value, FileModel.WRITE);
             await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tempPath));
         } catch (error) {
-            vscode.window.showErrorMessage(`Open etcd value failed: ${this.formatError(error)}`);
+            Console.reportError(error, vscode.l10n.t("Open etcd value failed"));
         }
     }
 
@@ -99,7 +100,7 @@ export class EtcdKeyNode extends EtcdBaseNode {
             this.provider?.reload(this.parent || this);
             vscode.window.showInformationMessage(vscode.l10n.t("Value written to {0}.", this.keyPath));
         } catch (error) {
-            vscode.window.showErrorMessage(`Write to etcd failed: ${this.formatError(error)}`);
+            Console.reportError(error, vscode.l10n.t("Write to etcd failed"));
         }
     }
 
@@ -111,7 +112,7 @@ export class EtcdKeyNode extends EtcdBaseNode {
                 this.provider?.reload(this.parent || this);
                 vscode.window.showInformationMessage(vscode.l10n.t("Deleted {0} key(s).", String(deleted)));
             } catch (error) {
-                vscode.window.showErrorMessage(`Delete from etcd failed: ${this.formatError(error)}`);
+                Console.reportError(error, vscode.l10n.t("Delete from etcd failed"));
             }
         });
     }

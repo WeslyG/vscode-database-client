@@ -1,4 +1,5 @@
 import { CacheKey, DatabaseType } from "@/common/constants"
+import { Console } from "@/common/Console"
 import { FileManager, FileModel } from "@/common/filesManager"
 import * as vscode from "vscode";
 import { ConnectionManager } from "@/service/connectionManager"
@@ -51,7 +52,7 @@ export class ConnectService {
                         const tag = await TagStore.create(payload?.name, payload?.color);
                         handler.emit("tags", { tags: TagStore.all(), colors: TAG_COLORS, created: tag.id })
                     } catch (error) {
-                        window.showErrorMessage(error instanceof Error ? (error.message || `${error}`) : `${error}`)
+                        Console.reportError(error, "Create tag failed")
                     }
                 }).on("createSqlite", async () => {
                     const uri = await window.showSaveDialog({
@@ -69,7 +70,7 @@ export class ConnectService {
                         handler.emit("choose", { event: 'sqlite', path: uri.fsPath })
                         window.showInformationMessage(`Created ${uri.fsPath}`)
                     } catch (err) {
-                        window.showErrorMessage(`Create database fail: ${err instanceof Error ? (err.message || err) : err}`)
+                        Console.reportError(err, "Create database failed")
                     }
                 }).on("connecting", async (data: { connectionOption: Node }) => {
                     const connectionOption = data.connectionOption
@@ -205,7 +206,7 @@ export class ConnectService {
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
             DbTreeDataProvider.refresh();
         } catch (error) {
-            window.showErrorMessage(vscode.l10n.t("Parse connect config fail!"))
+            Console.reportError(error, vscode.l10n.t("Parse connect config fail"))
         }
     }
 

@@ -23,7 +23,7 @@ import { ClickHouseDialect } from "./dialect/clickHouseDialect";
 import { DuckDBDialect } from "./dialect/duckdbDialect";
 import { EsDialect } from "./dialect/esDialect";
 import { MongoDialect } from "./dialect/mongoDialect";
-import { MssqlDIalect } from "./dialect/mssqlDIalect";
+import { MssqlDialect } from "./dialect/mssqlDialect";
 import { MysqlDialect } from "./dialect/mysqlDialect";
 import { OracleDialect } from "./dialect/oracleDialect";
 import { PostgreSqlDialect } from "./dialect/postgreSqlDialect";
@@ -34,13 +34,13 @@ import { DumpService } from "./dump/dumpService";
 import { MysqlDumpService } from "./dump/mysqlDumpService";
 import { ImportService } from "./import/importService";
 import { MysqlImportService } from "./import/mysqlImportService";
-import { PostgresqlImortService } from "./import/postgresqlImortService";
+import { PostgresqlImportService } from "./import/postgresqlImportService";
 import { SqlServerImportService } from "./import/sqlServerImportService";
 import { CassandraPageService } from "./page/cassandraPageService";
 import { EsPageService } from "./page/esPageService";
 import { MongoPageService } from "./page/mongoPageService";
 import { MssqlPageService } from "./page/mssqlPageService";
-import { MysqlPageSerivce } from "./page/mysqlPageSerivce";
+import { MysqlPageService } from "./page/mysqlPageService";
 import { OraclePageService } from "./page/oraclePageService";
 import { PageService } from "./page/pageService";
 import { PostgreSqlPageService } from "./page/postgreSqlPageService";
@@ -70,7 +70,7 @@ export interface DatabaseDescriptor {
 
 const mysql = {
     dialect: () => new MysqlDialect(),
-    page: () => new MysqlPageSerivce(),
+    page: () => new MysqlPageService(),
     dump: () => new MysqlDumpService(),
     import: () => new MysqlImportService(),
 };
@@ -79,7 +79,7 @@ const postgres = {
     dialect: () => new PostgreSqlDialect(),
     page: () => new PostgreSqlPageService(),
     dump: () => new DumpService(),
-    import: () => new PostgresqlImortService(),
+    import: () => new PostgresqlImportService(),
 };
 
 /** The two classes ServiceManager defined inline for the types it did not special-case. */
@@ -114,7 +114,7 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
             const { MSSqlConnnection } = await import("./connect/mssqlConnection");
             return new MSSqlConnnection(node);
         },
-        dialect: () => new MssqlDIalect(),
+        dialect: () => new MssqlDialect(),
         page: () => new MssqlPageService(),
         dump: () => new DumpService(),
         import: () => new SqlServerImportService(),
@@ -133,7 +133,7 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
         icon: "icon/sqlite-icon.svg",
         connector: (node) => new SqliteConnection(node),
         dialect: () => new SqliTeDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.DUCKDB]: {
@@ -191,7 +191,7 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
         label: "Redis",
         connector: (node) => new RedisConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.KAFKA]: {
@@ -201,35 +201,35 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
             return new KafkaConnection(node);
         },
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.RABBITMQ]: {
         label: "RabbitMQ",
         connector: (node) => new RabbitMQConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.S3]: {
         label: "S3",
         connector: (node) => new S3Connection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.NEO4J]: {
         label: "Neo4j",
         connector: (node) => new Neo4jConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.ZOOKEEPER]: {
         label: "ZooKeeper",
         connector: (node) => new ZooKeeperConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.ETCD]: {
@@ -237,7 +237,7 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
         icon: "icon/etcd.svg",
         connector: (node) => new EtcdConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.SMB]: {
@@ -245,7 +245,7 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
         icon: "icon/smb.svg",
         connector: (node) => new SmbConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.SSH]: {
@@ -255,14 +255,14 @@ export const databaseDescriptors: Record<string, DatabaseDescriptor> = {
             throw new Error("SSH is not a database connection.");
         },
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
     [DatabaseType.FTP]: {
         label: "FTP",
         connector: (node) => new FTPConnection(node),
         dialect: () => new MysqlDialect(),
-        page: () => new MysqlPageSerivce(),
+        page: () => new MysqlPageService(),
         ...defaults,
     },
 };

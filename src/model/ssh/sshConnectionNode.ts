@@ -1,4 +1,5 @@
 import { Constants } from "@/common/constants";
+import { Console } from "@/common/Console";
 import { SSHConfig } from "@/model/interface/sshConfig";
 import { ForwardService } from "@/service/ssh/forward/forwardService";
 import { TerminalService } from "@/service/ssh/terminal/terminalService";
@@ -50,7 +51,7 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     public openTerminal(): void {
         // a rejected promise here used to surface as an unhandled rejection, not as a message
         this.terminalService.openMethod(this.sshConfig).catch((error) => {
-            vscode.window.showErrorMessage(vscode.l10n.t("Open terminal failed: {0}", error instanceof Error ? error.message : String(error)));
+            Console.reportError(error, vscode.l10n.t("Open terminal failed"));
         });
     }
 
@@ -78,12 +79,12 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
         try {
             const child = spawn("ssh", args, { detached: true, stdio: "ignore" });
             child.on("error", (error) => {
-                vscode.window.showErrorMessage(vscode.l10n.t("Cannot start the SOCKS proxy: {0}", error.message));
+                Console.reportError(error, vscode.l10n.t("Cannot start the SOCKS proxy"));
             });
             child.unref();
             vscode.window.showInformationMessage(vscode.l10n.t("SOCKS proxy started on 127.0.0.1:1080"));
         } catch (error) {
-            vscode.window.showErrorMessage(vscode.l10n.t("Cannot start the SOCKS proxy: {0}", error instanceof Error ? error.message : String(error)));
+            Console.reportError(error, vscode.l10n.t("Cannot start the SOCKS proxy"));
         }
     }
 

@@ -10,7 +10,7 @@ import * as vscode from "vscode";
 import { ImportService } from "./importService";
 var commandExistsSync = require('command-exists').sync;
 
-export class PostgresqlImortService extends ImportService {
+export class PostgresqlImportService extends ImportService {
     public async importSql(importPath: string, node: Node): Promise<void> {
 
         if (commandExistsSync('psql')) {
