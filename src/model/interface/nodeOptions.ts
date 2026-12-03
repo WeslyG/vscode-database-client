@@ -101,17 +101,6 @@ export interface MongoNodeOptions extends ConnectionTarget {
     connectionUrl?: string;
 }
 
-/** Elasticsearch and OpenSearch speak REST, and may be given a URL instead of host:port. */
-export interface SearchNodeOptions extends TlsNodeOptions {
-    host: string;
-    port: number;
-    esUrl?: string;
-    scheme?: string;
-    esAuth?: string;
-    esToken?: string;
-    user?: string;
-    password?: string;
-}
 
 /** RabbitMQ: the management API is on its own port, and the vhost is part of the URL. */
 export interface RabbitMQNodeOptions extends ConnectionTarget {

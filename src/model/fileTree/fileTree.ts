@@ -1,5 +1,3 @@
-import * as vscode from "vscode";
-
 /**
  * One entry of a directory listing, in the shape every file tree draws.
  *
@@ -66,9 +64,4 @@ export function messageOf(error: unknown): string {
     }
     const message = (error as { message?: string } | undefined)?.message;
     return message || String(error);
-}
-
-/** The one sentence a failed action gets, so every tree reports the same way. */
-export function failureText(action: string, error: unknown): string {
-    return vscode.l10n.t("{0} failed: {1}", action, messageOf(error));
 }

@@ -320,7 +320,7 @@ export class FileTreeFolderNode extends FileTreeBaseNode {
         this.attachTo(parent);
         this.entry = entry;
         this.parentPath = parentPath;
-        this.contextValue = this.profile.folderContext;
+        this.contextValue = contextOfEntry(this.profile, entry);
         this.collapsibleState = TreeItemCollapsibleState.Collapsed;
         // the date is what a person looks for in a share; the size of a folder means nothing
         this.description = entry.mtime ? entry.mtime.toISOString().slice(0, 10) : "";
@@ -356,7 +356,7 @@ export class FileTreeFileNode extends FileTreeBaseNode {
         this.attachTo(parent);
         this.entry = entry;
         this.parentPath = parentPath;
-        this.contextValue = entry.isLink ? this.profile.linkContext : this.profile.fileContext;
+        this.contextValue = contextOfEntry(this.profile, entry);
         this.collapsibleState = TreeItemCollapsibleState.None;
         this.description = formatBytes(entry.size);
         this.iconPath = entry.isLink ? new vscode.ThemeIcon("link") : fileIconFor(name);
