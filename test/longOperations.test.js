@@ -126,8 +126,8 @@ function assertPrivateFile(file) {
         assert.doesNotMatch(source, /-p\$\{node\.password\}/, "and not onto the command line");
         assert.doesNotMatch(source, /Util\.execute\(/, "nothing goes through a shell any more");
         assert.match(source, /spawn\("mysqldump", args/, "the arguments are a list, not a string");
-        assert.match(source, /onCancel: \(\) => child\?\.kill\("SIGTERM"\)/, "the child process is what Stop stops");
-        assert.match(source, /removeFile\(folderPath\.fsPath\)/, "a stopped dump removes its half file");
+        assert.match(source, /writeDumpFile\(folderPath\.fsPath/, "the client writes to a temporary file");
+        assert.doesNotMatch(source, /removeFile\(folderPath\.fsPath\)/, "the old backup is never removed");
         assert.match(source, /Console\.reportError\(error, "Backup failed"\)/, "a failed dump goes to the window");
     }
     {
@@ -182,7 +182,7 @@ function assertPrivateFile(file) {
 
         const dataDump = read("src/service/dump/mysql/getDataDump.ts");
         assert.match(dataDump, /connection\.streamQuery\(statement\) \?\? connection\.query\(statement\)/, "the dump asks for a stream first");
-        assert.match(dataDump, /query\.on\('error', reject\)/, "and a failing SELECT rejects instead of hanging");
+        assert.match(dataDump, /on\(query, 'result'/, "consume the driver's results as an iterator");
     }
 
     // --- the tree names what it is loading, and says it in the log

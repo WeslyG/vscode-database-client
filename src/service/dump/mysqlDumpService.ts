@@ -5,7 +5,10 @@ import { ViewNode } from "@/model/main/viewNode";
 import { NodeUtil } from "@/model/nodeUtil";
 import { DumpService } from "./dumpService";
 import * as vscode from "vscode";
-import { spawn, ChildProcess } from "child_process";
+import { spawn } from "child_process";
+import { once } from "events";
+import { finished, pipeline } from "stream/promises";
+import { writeDumpFile } from "./dumpFile";
 import * as fs from "fs";
 import { Progress } from "@/common/progress";
 import { TempFiles } from "@/common/tempFiles";
@@ -25,9 +28,38 @@ export class MysqlDumpService extends DumpService {
         ].join("\n"));
     }
 
-    /** A cancelled dump must not leave a file that looks complete. */
-    private static removeFile(file: string): void {
-        TempFiles.remove(file);
+    private static async runClient(args: string[], temporary: string, signal: AbortSignal): Promise<void> {
+        signal.throwIfAborted();
+        const child = spawn("mysqldump", args, { stdio: ["ignore", "pipe", "pipe"] });
+        let stderr = "";
+        child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-4000); });
+        const diagnostics = finished(child.stderr);
+        const exit = once(child, "close").then(([code]) => {
+            if (code !== 0) {
+                throw new Error(`mysqldump exited with code ${code}${stderr ? `: ${stderr.trim()}` : ""}`);
+            }
+        });
+        const stop = () => {
+            if (!child.killed && child.exitCode == null && child.signalCode == null) child.kill("SIGTERM");
+        };
+        // stdout can close before the process does, so Stop must reach both.
+        signal.addEventListener("abort", stop, { once: true });
+        let written: Promise<void> | undefined;
+        try {
+            written = pipeline(child.stdout, fs.createWriteStream(temporary), { signal });
+            await Promise.all([exit, written, diagnostics]);
+            // Stop may have arrived after a clean process exit during the last flush.
+            signal.throwIfAborted();
+        } catch (error) {
+            child.stdout.destroy();
+            child.stderr.destroy();
+            stop();
+            // Do not unlink a file while the process or the writer still owns it.
+            await Promise.allSettled([exit, written, diagnostics]);
+            throw error;
+        } finally {
+            signal.removeEventListener("abort", stop);
+        }
     }
 
     public async dump(node: Node, withData: boolean) {
@@ -54,47 +86,19 @@ export class MysqlDumpService extends DumpService {
                 if (isTable) {
                     args.push("--skip-triggers", String(node.label));
                 }
-                let child: ChildProcess | undefined;
+                const controller = new AbortController();
                 try {
                     await Progress.run(
                         vscode.l10n.t("Dumping {0}_{1}…", node.getHost(), node.schema),
-                        async () => {
-                            const process = spawn("mysqldump", args, { stdio: ["ignore", "pipe", "pipe"] });
-                            child = process;
-                            const output = fs.createWriteStream(folderPath.fsPath);
-                            let stderr = "";
-                            process.stderr?.on("data", (chunk) => { stderr = (stderr + String(chunk)).slice(-4000); });
-                            process.stdout?.pipe(output);
-                            const finished = new Promise<void>((resolve, reject) => {
-                                process.on("error", reject);
-                                process.on("close", (code) => {
-                                    if (code === 0) {
-                                        resolve();
-                                    } else {
-                                        reject(new Error(`mysqldump exited with code ${code}${stderr ? `: ${stderr.trim()}` : ""}`));
-                                    }
-                                });
-                                output.on("error", reject);
-                            });
-                            try {
-                                await finished;
-                            } finally {
-                                await new Promise<void>((resolve) => output.end(() => resolve()));
-                            }
-                        },
-                        {
-                            delayMs: 300,
-                            cancellable: true,
-                            // the child is a real process: stopping it stops the dump
-                            onCancel: () => child?.kill("SIGTERM"),
-                        },
+                        () => writeDumpFile(folderPath.fsPath, temporary =>
+                            MysqlDumpService.runClient(args, temporary, controller.signal)),
+                        { delayMs: 300, cancellable: true, onCancel: () => controller.abort() },
                     );
                 } catch (error) {
-                    MysqlDumpService.removeFile(folderPath.fsPath);
-                    Console.reportError(error, "Backup failed");
+                    if (!controller.signal.aborted) Console.reportError(error, "Backup failed");
                     return;
                 } finally {
-                    MysqlDumpService.removeFile(defaultsFile);
+                    TempFiles.remove(defaultsFile);
                 }
                 vscode.window.showInformationMessage(vscode.l10n.t(`Backup {0}_{1} success!`, node.getHost(), node.schema),
                     'open').then(action => {
@@ -103,7 +107,7 @@ export class MysqlDumpService extends DumpService {
                     }
                 });
             }
-            return Promise.reject("Dump canceled.");
+            return;
         }
 
         return super.dump(node, withData);

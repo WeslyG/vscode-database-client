@@ -1,4 +1,6 @@
 {
+  "Could not read the definition of {0}.": "{0}의 정의를 읽을 수 없습니다.",
+  "Could not read rows from {0}.": "{0}에서 행을 읽을 수 없습니다.",
   "Commit outcome unknown. Verify the data before saving again.": "커밋 결과를 알 수 없습니다. 다시 저장하기 전에 데이터를 확인하세요.",
   "Save failed": "저장 실패",
   "PostgreSQL rolled back the transaction.": "PostgreSQL이 트랜잭션을 롤백했습니다.",

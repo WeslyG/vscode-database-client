@@ -1,3 +1,5 @@
+import { definition } from './definition';
+import { SqliTeDialect } from '@/service/dialect/sqliteDialect';
 import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { TriggerDumpOptions } from './interfaces/Options';
@@ -15,6 +17,7 @@ interface ShowTriggers {
     'Database Collation': string;
 }
 interface ShowCreateTrigger {
+    'Create Trigger'?: string;
     Trigger: string;
     sql_mode: string;
     'SQL Original Statement': string;
@@ -24,33 +27,30 @@ interface ShowCreateTrigger {
 }
 
 async function getTriggerDump(node: Node, sessionId: string, options: Required<TriggerDumpOptions>, triggers: Array<string>): Promise<string> {
-    if (triggers.length === 0) {
-        return "";
-    }
-    const output = triggers.map(async trigger => {
-        try {
-            const dialect = node.dialect;
-            if (!dialect) { return false; }
-            const r = await node.execute<ShowCreateTrigger[]>(dialect.showTriggerSource(node.schema, trigger), sessionId)
-            const res = r[0]
-            let sql = `${res['SQL Original Statement']}`;
-            if (!options.definer) {
-                sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
-            }
-            if (options.dropIfExist) {
-                if (node.dbType == DatabaseType.PG) {
-                    sql = `DROP TRIGGER IF EXISTS ${res.Trigger} ${sql.match(/ON \S+/)![0]};\n${sql}`;
-                } else {
-                    sql = `DROP TRIGGER IF EXISTS ${res.Trigger};\n${sql}`;
-                }
-            }
-            return `${sql};`;
-        } catch (error) {
-            return false;
+    const output: string[] = [];
+    for (const trigger of triggers) {
+        const statement = node.dialect!.showTriggerSource(node.schema, trigger);
+        const [res] = await node.execute<ShowCreateTrigger[]>(statement, sessionId);
+        if (node.dbType === DatabaseType.SQLITE) {
+            const source = definition(res?.['Create Trigger'], trigger);
+            const drop = options.dropIfExist ? `DROP TRIGGER IF EXISTS ${SqliTeDialect.identifier(trigger)};\n` : '';
+            output.push(`${drop}${source};`);
+            continue;
         }
-    });
-
-    return (await Promise.all(output)).filter(s => s).join("\n\n");
+        let sql = definition(res?.['SQL Original Statement'], trigger);
+        if (!options.definer) {
+            sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
+        }
+        if (options.dropIfExist) {
+            if (node.dbType == DatabaseType.PG) {
+                sql = `DROP TRIGGER IF EXISTS ${res.Trigger} ${sql.match(/ON \S+/)![0]};\n${sql}`;
+            } else {
+                sql = `DROP TRIGGER IF EXISTS ${res.Trigger};\n${sql}`;
+            }
+        }
+        output.push(`${sql};`);
+    }
+    return output.join("\n\n");
 }
 
 export { ShowTriggers, ShowCreateTrigger, getTriggerDump };

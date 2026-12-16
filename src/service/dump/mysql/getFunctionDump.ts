@@ -1,3 +1,4 @@
+import { definition } from './definition';
 import { FunctionDumpOptions } from './interfaces/Options';
 import { Node } from '@/model/interface/node';
 
@@ -19,29 +20,20 @@ interface ShowCreateFunction {
 }
 
 async function getFunctionDump(node: Node, sessionId: string, options: Required<FunctionDumpOptions>, functions: Array<string>): Promise<string> {
-    if (functions.length == 0) {
-        return "";
-    }
-    const output = functions.map(async fun => {
-        try {
-            const dialect = node.dialect;
-            if (!dialect) { return false; }
-            const r = await node.execute<ShowCreateFunction[]>(dialect.showFunctionSource(node.schema, fun), sessionId)
-            const res = r[0]
-            let sql = `${res['Create Function']}`;
-            if (!options || !options.definer) {
-                sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
-            }
-            if (!options || options.dropIfExist) {
-                sql = `DROP Function IF EXISTS ${res.Function};\n${sql}`;
-            }
-            return `${sql};`;
-        } catch (error) {
-            return false
+    const output: string[] = [];
+    for (const fun of functions) {
+        const statement = node.dialect!.showFunctionSource(node.schema, fun);
+        const [res] = await node.execute<ShowCreateFunction[]>(statement, sessionId);
+        let sql = definition(res?.['Create Function'], fun);
+        if (!options || !options.definer) {
+            sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
         }
-    });
-
-    return (await Promise.all(output)).filter(s => s).join("\n\n");
+        if (!options || options.dropIfExist) {
+            sql = `DROP Function IF EXISTS ${res.Function};\n${sql}`;
+        }
+        output.push(`${sql};`);
+    }
+    return output.join("\n\n");
 }
 
 export { ShowFunctions, ShowCreateFunction, getFunctionDump };

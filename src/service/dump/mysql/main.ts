@@ -1,6 +1,9 @@
 import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { all as merge } from 'deepmerge';
+import { ConnectionManager } from '@/service/connectionManager';
+import { randomUUID } from 'crypto';
+import { writeDumpFile } from '../dumpFile';
 import * as fs from 'fs';
 import { getDataDump } from './getDataDump';
 import { getFunctionDump } from './getFunctionDump';
@@ -19,7 +22,7 @@ export type {
 
 const defaultOptions: Options = {
     dump: {
-        tables: [],
+        tables: [], viewList: [], procedureList: [], functionList: [], triggerList: [],
         schema: {
             engine: true,
             table: {
@@ -47,7 +50,7 @@ const defaultOptions: Options = {
 };
 
 function isMysql(node: Node) {
-    return node.dbType != DatabaseType.PG && node.dbType != DatabaseType.MSSQL;
+    return node.dbType === DatabaseType.MYSQL;
 }
 
 
@@ -59,9 +62,17 @@ export default async function main(inputOptions: Options, node: Node): Promise<v
         throw new Error("A destination file is required to dump to");
     }
 
-    // write to the destination file (clear it)
-    fs.writeFileSync(dumpToFile, '');
+    await writeDumpFile(dumpToFile, async temporary => {
+        const sessionId = randomUUID();
+        try {
+            await writeContents(options, node, sessionId, temporary);
+        } finally {
+            ConnectionManager.removeConnection(sessionId);
+        }
+    });
+}
 
+async function writeContents(options: CompletedOptions, node: Node, sessionId: string, dumpToFile: string) {
     // write the initial headers
     if (node.schema && isMysql(node)) {
         fs.appendFileSync(dumpToFile, `${HEADER_VARIABLES}\n`);
@@ -71,8 +82,6 @@ export default async function main(inputOptions: Options, node: Node): Promise<v
         fs.appendFileSync(dumpToFile, `CREATE DATABASE /*!32312 IF NOT EXISTS*/ ${node.schema} /*!40100 DEFAULT CHARACTER SET utf8mb4 */;
 USE ${node.schema};\n\n`);
     }
-
-    const sessionId = new Date().getTime() + ""
 
     // dump the schema if requested
     if (options.dump.schema !== false) {
@@ -94,12 +103,9 @@ USE ${node.schema};\n\n`);
         if(predecureDatas) fs.appendFileSync(dumpToFile, `${predecureDatas}`);
     }
 
-    if (options.dump.procedure !== false) {
-        const functionOptions = options.dump.function;
-        if (functionOptions !== false) {
-            const functionDatas = await getFunctionDump(node, sessionId, functionOptions, options.dump.functionList);
-            if(functionDatas) fs.appendFileSync(dumpToFile, `\n\n${functionDatas}`);
-        }
+    if (options.dump.function !== false) {
+        const functionDatas = await getFunctionDump(node, sessionId, options.dump.function, options.dump.functionList);
+        if(functionDatas) fs.appendFileSync(dumpToFile, `\n\n${functionDatas}`);
     }
 
     if (options.dump.trigger !== false) {

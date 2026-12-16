@@ -1,3 +1,4 @@
+import { definition } from './definition';
 import { Node } from '@/model/interface/node';
 import { ProcedureDumpOptions } from './interfaces/Options';
 
@@ -19,29 +20,20 @@ interface ShowCreateProcedure {
 }
 
 async function getProcedureDump(node: Node, sessionId: string, options: Required<ProcedureDumpOptions>, procedures: Array<string>): Promise<string> {
-    if (procedures.length == 0) {
-        return "";
-    }
-    const output = procedures.map(async procedure => {
-        try {
-            const dialect = node.dialect;
-            if (!dialect) { return false; }
-            const r = await node.execute<ShowCreateProcedure[]>(dialect.showProcedureSource(node.schema, procedure), sessionId)
-            const res = r[0]
-            let sql = `${res['Create Procedure']}`;
-            if (!options || !options.definer) {
-                sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
-            }
-            if (!options || options.dropIfExist) {
-                sql = `DROP PROCEDURE IF EXISTS ${res.Procedure};\n${sql}`;
-            }
-            return `${sql};`;
-        } catch (error) {
-            return false;
+    const output: string[] = [];
+    for (const procedure of procedures) {
+        const statement = node.dialect!.showProcedureSource(node.schema, procedure);
+        const [res] = await node.execute<ShowCreateProcedure[]>(statement, sessionId);
+        let sql = definition(res?.['Create Procedure'], procedure);
+        if (!options || !options.definer) {
+            sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
         }
-    });
-
-    return (await Promise.all(output)).filter(s => s).join("\n\n");
+        if (!options || options.dropIfExist) {
+            sql = `DROP PROCEDURE IF EXISTS ${res.Procedure};\n${sql}`;
+        }
+        output.push(`${sql};`);
+    }
+    return output.join("\n\n");
 }
 
 export { ShowProcedures, ShowCreateProcedure, getProcedureDump };

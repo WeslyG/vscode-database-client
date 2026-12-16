@@ -1,4 +1,6 @@
 {
+  "Could not read the definition of {0}.": "تعذرت قراءة تعريف {0}.",
+  "Could not read rows from {0}.": "تعذرت قراءة الصفوف من {0}.",
   "Commit outcome unknown. Verify the data before saving again.": "نتيجة تثبيت المعاملة غير معروفة. تحقق من البيانات قبل الحفظ مرة أخرى.",
   "Save failed": "تعذّر الحفظ",
   "PostgreSQL rolled back the transaction.": "تراجع PostgreSQL عن المعاملة.",

@@ -1,0 +1,225 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { DatabaseSync } = require("node:sqlite");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { EventEmitter } = require("node:events");
+const { PassThrough } = require("node:stream");
+const { requireTs, vscodeStub } = require("./testSetup");
+require("command-exists").sync = command => command === "mysqldump";
+requireTs("src/provider/treeDataProvider.ts");
+const { MysqlDumpService } = requireTs("src/service/dump/mysqlDumpService.ts");
+const { Console } = requireTs("src/common/Console.ts");
+const { Progress } = requireTs("src/common/progress.ts");
+const { TempFiles } = requireTs("src/common/tempFiles.ts");
+const { SqliteConnection } = requireTs("src/service/connect/sqliteConnection.ts");
+const { IConnection } = requireTs("src/service/connect/connection.ts");
+const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+const { SqliTeDialect } = requireTs("src/service/dialect/sqliteDialect.ts");
+const { getDataDump } = requireTs("src/service/dump/mysql/getDataDump.ts");
+const dump = requireTs("src/service/dump/mysql/main.ts").default;
+const { Global } = requireTs("src/common/global.ts");
+Global.context = { extensionPath: __dirname };
+const { NodeUtil } = requireTs("src/model/nodeUtil.ts");
+const sentinel = Buffer.from("previous backup\0\xff");
+const dataOptions = { where: {}, lockTables: false, maxRowsPerInsertStatement: 1 };
+
+function fixture(t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-dump-"));
+    const file = path.join(dir, "backup.sql");
+    fs.writeFileSync(file, sentinel);
+    const dbPath = path.join(dir, "source.db");
+    const source = new DatabaseSync(dbPath);
+    const target = new DatabaseSync(":memory:");
+    const node = NodeUtil.of({ key: "dump", dbType: "SQLite", dbPath, schema: "main", dialect: new SqliTeDialect() });
+    const connection = new SqliteConnection(node);
+    const sessions = new Set();
+    t.mock.method(ConnectionManager, "getConnection", async (_, { sessionId }) => {
+        sessions.add(sessionId);
+        return connection;
+    });
+    const removed = [];
+    t.mock.method(ConnectionManager, "removeConnection", id => { removed.push(id); connection.end(); });
+    t.after(() => {
+        connection.end();
+        source.close();
+        target.close();
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const run = (options = {}) => dump({
+        dumpToFile: file,
+        dump: { tables: ["sample"], viewList: [], triggerList: [], procedureList: [], functionList: [],
+            withDatabase: true, data: dataOptions, ...options },
+    }, node);
+    function checkCleanup() {
+        assert.equal(sessions.size, 1);
+        assert.ok([...sessions][0]);
+        assert.deepEqual(removed, [...sessions]);
+        assert.equal(connection.dumpMode, false);
+        assert.deepEqual(fs.readdirSync(dir).sort(), ["backup.sql", "source.db"]);
+    }
+    return { file, source, target, node, connection, run, checkCleanup };
+}
+
+test("C05 SQLite data preserves zero, empty text and NULL", { timeout: 5000 }, async t => {
+    const { source, target, node, file } = fixture(t);
+    const schema = "CREATE TABLE sample(id integer, n integer, s text, z text)";
+    source.exec(schema + "; INSERT INTO sample VALUES(1,0,'',NULL)");
+    fs.writeFileSync(file, "");
+    await getDataDump(node, "local", dataOptions, ["sample"], file);
+    target.exec(schema + ";" + fs.readFileSync(file, "utf8"));
+    assert.deepEqual(target.prepare("SELECT * FROM sample").get(), source.prepare("SELECT * FROM sample").get());
+    assert.deepEqual(IConnection.prototype.convertToDump({ n: 0, f: false, s: "", z: null }),
+        { n: "0", f: "false", s: "''", z: "NULL" });
+});
+
+test("C06 SQLite ends empty and populated row streams exactly once", async t => {
+    const { source, connection } = fixture(t);
+    source.exec("CREATE TABLE sample(n); INSERT INTO sample VALUES(1),(2)");
+    for (const limit of [0, 2]) {
+        const events = [];
+        const query = connection.query("SELECT * FROM sample LIMIT " + limit);
+        for (const name of ["result", "end", "error"]) query.on(name, () => events.push(name));
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(events, [...Array(limit).fill("result"), "end"]);
+    }
+});
+test("A complete SQLite dump restores schema, rows and storage classes", { timeout: 5000 }, async t => {
+    const { source, target, run, file, checkCleanup, connection } = fixture(t);
+    source.exec(`
+        CREATE TABLE sample(id INTEGER PRIMARY KEY, n, flag, s, z, bytes, "order", big);
+        CREATE TABLE "empty's table"(n);
+        CREATE VIEW v AS SELECT * FROM sample;
+        CREATE TRIGGER touch AFTER DELETE ON sample BEGIN INSERT INTO "empty's table" VALUES(old.id); END;
+        INSERT INTO sample VALUES(1,0,false,'',NULL,X'00ff275c',1.0,9223372036854775807);
+        INSERT INTO sample VALUES(2,-1,true,'a''b\\c','NULL',X'',0.25,-9223372036854775808);
+        INSERT INTO sample VALUES(3,NULL,NULL,CAST(X'610062' AS TEXT),'',NULL,1,42);
+    `);
+    const ends = [];
+    const query = connection.query.bind(connection);
+    t.mock.method(connection, "query", (...args) => {
+        const emitter = query(...args);
+        emitter.on("end", () => ends.push(args[0]));
+        return emitter;
+    });
+    await run({ tables: ["sample", "empty's table"], viewList: ["v"], triggerList: ["touch"] });
+    assert.equal(ends.length, 2, "one end per SELECT including the empty one");
+    checkCleanup();
+    target.exec(fs.readFileSync(file, "utf8"));
+    function rows(db) {
+        const statement = db.prepare(`SELECT *, typeof(n), typeof(flag), typeof(s), typeof(z),
+            typeof(bytes), typeof("order"), typeof(big) FROM v ORDER BY id`);
+        statement.setReadBigInts(true);
+        return statement.all();
+    }
+    assert.deepEqual(rows(target), rows(source));
+    const empty = () => target.prepare(`SELECT n FROM "empty's table"`).all();
+    assert.deepEqual(empty(), []);
+    target.exec("DELETE FROM sample WHERE id=2");
+    assert.equal(empty()[0].n, 2);
+});
+
+for (const failure of ["SELECT", "metadata", "disk full", "rename"]) {
+    test("Keep the previous backup on failure during " + failure, { timeout: 5000 }, async t => {
+        const { source, run, file, checkCleanup } = fixture(t);
+        source.exec("CREATE TABLE sample(n); INSERT INTO sample VALUES(1)");
+        const options = {};
+        if (failure === "SELECT") options.data = { where: { sample: "absent = 1" } };
+        if (failure === "metadata") options.viewList = ["missing_view"];
+        if (failure === "disk full") {
+            const create = fs.createWriteStream;
+            t.mock.method(fs, "createWriteStream", (temporary, config) => {
+                const stream = create(temporary, config);
+                stream._write = (_data, _encoding, done) => setImmediate(() => done(Error("ENOSPC")));
+                return stream;
+            });
+        }
+        if (failure === "rename") t.mock.method(fs, "renameSync", (temporary, destination) => {
+            assert.equal(path.dirname(temporary), path.dirname(file));
+            assert.equal(destination, file);
+            assert.match(fs.readFileSync(temporary, "utf8"), /INSERT INTO/);
+            throw Error("EPERM");
+        });
+        await assert.rejects(run(options), /absent|definition|ENOSPC|EPERM/);
+        assert.deepEqual(fs.readFileSync(file), sentinel);
+        checkCleanup();
+    });
+}
+
+test("An output error interrupts a pending SELECT", { timeout: 5000 }, async t => {
+    const { run, file, checkCleanup, connection } = fixture(t);
+    const query = new EventEmitter();
+    t.mock.method(connection, "streamQuery", () => query);
+    const create = fs.createWriteStream;
+    t.mock.method(fs, "createWriteStream", (temporary, config) => {
+        const stream = create(temporary, config);
+        stream.once("open", () => stream.destroy(Error("ENOSPC")));
+        return stream;
+    });
+    await assert.rejects(run({ schema: false }), /ENOSPC/);
+    query.emit("error", Error("late driver error"));
+    assert.deepEqual(fs.readFileSync(file), sentinel);
+    checkCleanup();
+});
+
+for (const scenario of ["ok", "exit error", "stdout error", "stderr error", "disk full", "cancel", "cancel after stdout", "cancel during drain"]) {
+    test("External dump - " + scenario, { timeout: 5000 }, async t => {
+        const { file } = fixture(t);
+        const config = file + ".cnf";
+        t.mock.method(TempFiles, "write", () => { fs.writeFileSync(config, "test"); return config; });
+        const service = new MysqlDumpService();
+        service.triggerSave = async () => ({ fsPath: file });
+        const success = t.mock.method(vscodeStub.window, "showInformationMessage", async () => {});
+        const report = t.mock.method(Console, "reportError", () => {});
+        let cancel;
+        t.mock.method(Progress, "run", (_title, run, options) => {
+            cancel = options.onCancel;
+            return run();
+        });
+        const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() });
+        function close(code) {
+            child.exitCode = code;
+            child.stderr.end();
+            child.emit("close", code);
+        }
+        child.kill = signal => {
+            assert.equal(signal, "SIGTERM");
+            child.killed = true;
+            child.stdout.end();
+            close(null);
+        };
+        t.mock.method(require("child_process"), "spawn", () => {
+            setImmediate(() => {
+                child.stdout.write("data");
+                if (scenario === "stderr error") return child.stderr.destroy(Error("broken pipe"));
+                if (scenario === "stdout error") return child.stdout.destroy(Error("broken pipe"));
+                if (scenario === "cancel") return cancel();
+                if (scenario === "disk full") return;
+                child.stdout.end();
+                if (scenario === "cancel after stdout") return setImmediate(cancel);
+                close(scenario === "exit error" ? 1 : 0);
+            });
+            return child;
+        });
+        const create = fs.createWriteStream;
+        t.mock.method(fs, "createWriteStream", temporary => {
+            const stream = create(temporary);
+            if (scenario === "disk full") stream._write = (_data, _enc, done) => done(Error("ENOSPC"));
+            if (scenario === "cancel during drain") stream._final = done => {
+                assert.equal(child.exitCode, 0);
+                cancel();
+                setImmediate(done);
+            };
+            return stream;
+        });
+        await service.dump({ key: "local", dbType: "MySQL", schema: "example", host: "localhost", port: 3306 }, true);
+        const ok = scenario === "ok";
+        assert.equal(success.mock.callCount(), Number(ok));
+        assert.equal(report.mock.callCount(), Number(!ok && !scenario.startsWith("cancel")));
+        assert.deepEqual(fs.readFileSync(file), ok ? Buffer.from("data") : sentinel);
+        assert.equal(fs.existsSync(config), false);
+        assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ["backup.sql", "source.db"]);
+        if (child.exitCode == null) assert.ok(child.killed);
+    });
+}

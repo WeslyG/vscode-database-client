@@ -42,18 +42,16 @@ export class DumpService {
             const pickItems = childrenList.filter(item => item.contextValue != ModelType.INFO)
                 .map(node => { return { label: node.label, description: node.contextValue, picked: true }; });
             const picked = await vscode.window.showQuickPick(pickItems, { canPickMany: true, matchOnDescription: true, ignoreFocusOut: true })
-            if (!picked) {
+            if (!picked?.length) {
                 return;
             }
             nodes = picked;
         }
 
-        this.triggerSave(node).then((folderPath) => {
-            if (folderPath) {
-                this.dumpData(node, folderPath.fsPath, withData, nodes)
-            }
-        })
-
+        const folderPath = await this.triggerSave(node);
+        if (folderPath) {
+            await this.dumpData(node, folderPath.fsPath, withData, nodes);
+        }
     }
 
     protected triggerSave(node: Node) {
@@ -63,7 +61,7 @@ export class DumpService {
         return vscode.window.showSaveDialog({ saveLabel: "Select export file path", defaultUri: vscode.Uri.file(exportSqlName), filters: { 'sql': ['sql'] } });
     }
 
-    private dumpData(node: Node, dumpFilePath: string, withData: boolean, items: vscode.QuickPickItem[]): void {
+    private dumpData(node: Node, dumpFilePath: string, withData: boolean, items: vscode.QuickPickItem[]): Promise<void> {
 
         const tables = items.filter(item => item.description == ModelType.TABLE).map(item => item.label)
         const viewList = items.filter(item => item.description == ModelType.VIEW).map(item => item.label)
@@ -85,7 +83,7 @@ export class DumpService {
         // The dump runs inside the library and cannot be interrupted, so the notification is
         // honest: it names the database, it is not cancellable, and a failure goes to the same
         // window as every other error instead of the log alone.
-        Progress.run(vscode.l10n.t("Dumping {0}_{1}…", node.getHost(), node.schema), async () => {
+        return Progress.run(vscode.l10n.t("Dumping {0}_{1}…", node.getHost(), node.schema), async () => {
             await mysqldump(option, node);
         }, { delayMs: 300 }).then(() => {
             vscode.window.showInformationMessage(

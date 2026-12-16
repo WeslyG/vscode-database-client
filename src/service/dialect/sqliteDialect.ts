@@ -2,6 +2,27 @@ import { UpdateTableParam } from "./param/updateTableParam";
 import { SqlDialect, unsupported } from "./sqlDialect";
 
 export class SqliTeDialect extends SqlDialect{
+    static identifier(name: string): string {
+        return '"' + name.replace(/"/g, '""') + '"';
+    }
+
+    static dumpLiteral(value: unknown, integersAsBigInt = false): string {
+        if (value == null) return "NULL";
+        if (typeof value === "boolean") return value ? "1" : "0";
+        if (value instanceof Uint8Array) return `X'${Buffer.from(value).toString("hex")}'`;
+        if (typeof value === "string") {
+            // SQLite's parser stops at a NUL even inside a quoted literal.
+            if (value.includes("\0")) return `CAST(X'${Buffer.from(value).toString("hex")}' AS TEXT)`;
+            return `'${value.replace(/'/g, "''")}'`;
+        }
+        if (value === Infinity) return "1e999";
+        if (value === -Infinity) return "-1e999";
+        if (integersAsBigInt && typeof value === "number" && Number.isInteger(value)) {
+            return value.toExponential();
+        }
+        return String(value);
+    }
+
     updateColumn(table: string, column: string, type: string, comment: string, nullable: string): string {
         return unsupported("SQLite", "changing a column");
     }
@@ -60,10 +81,10 @@ export class SqliTeDialect extends SqlDialect{
         return unsupported("SQLite", "altering a table");
     }
     showTableSource(database: string, table: string): string {
-        return `SELECT sql AS "Create Table" FROM sqlite_master where name='${table}' and type='table';`
+        return `SELECT sql AS "Create Table" FROM sqlite_master where name=${SqliTeDialect.dumpLiteral(table)} and type='table';`
     }
     showViewSource(database: string, table: string): string {
-        return `SELECT sql AS "Create View" FROM sqlite_master where name='${table}' and type='view';`
+        return `SELECT sql AS "Create View" FROM sqlite_master where name=${SqliTeDialect.dumpLiteral(table)} and type='view';`
     }
     showProcedureSource(database: string, name: string): string {
         return unsupported("SQLite", "reading a procedure definition");
@@ -72,7 +93,7 @@ export class SqliTeDialect extends SqlDialect{
         return unsupported("SQLite", "reading a function definition");
     }
     showTriggerSource(database: string, name: string): string {
-        return `SELECT sql AS "Create Trigger" FROM sqlite_master where name='${name}' and type='trigger';`;
+        return `SELECT sql AS "Create Trigger" FROM sqlite_master where name=${SqliTeDialect.dumpLiteral(name)} and type='trigger';`;
     }
     tableTemplate(): string {
         return `CREATE TABLE [name](  

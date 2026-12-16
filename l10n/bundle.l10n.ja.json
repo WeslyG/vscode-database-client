@@ -1,4 +1,6 @@
 {  
+  "Could not read the definition of {0}.": "{0} の定義を読み取れませんでした。",
+  "Could not read rows from {0}.": "{0} から行を読み取れませんでした。",
   "Commit outcome unknown. Verify the data before saving again.": "コミット結果が不明です。再保存する前にデータを確認してください。",
   "Save failed": "保存できませんでした",
   "PostgreSQL rolled back the transaction.": "PostgreSQL がトランザクションをロールバックしました。",

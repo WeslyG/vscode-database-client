@@ -134,18 +134,16 @@ async function main() {
         assert.deepStrictEqual(result, many);
     }
 
-    // --- without a callback the rows are streamed, with the last flag on the last one
+    // --- without a callback the rows are streamed, followed by a single end event
     {
         driver.nextResult = { sql: "select", fields: [{ name: "id" }], rows: [{ id: 1 }, { id: 2 }] };
         const connection = new SqliteConnection({ dbType: "SQLite", dbPath: "/tmp/demo.db" });
         const event = connection.query("select * from t");
         const received = [];
-        event.on("result", (row, last) => received.push({ row, last }));
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        assert.strictEqual(received.length, 2, "one event per row");
-        assert.strictEqual(received[0].last, false);
-        assert.strictEqual(received[1].last, true, "the last row says so");
-        assert.deepStrictEqual(received[0].row, { id: "1" }, "dump mode escapes the values");
+        event.on("result", row => received.push(row));
+        event.on("end", () => received.push("end"));
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepStrictEqual(received, [{ id: "1" }, { id: "2" }, "end"]);
     }
 
     // --- a failure reaches the caller

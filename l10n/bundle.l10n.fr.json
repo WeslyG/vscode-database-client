@@ -1,4 +1,6 @@
 {
+  "Could not read the definition of {0}.": "Impossible de lire la définition de {0}.",
+  "Could not read rows from {0}.": "Impossible de lire les lignes de {0}.",
   "Commit outcome unknown. Verify the data before saving again.": "Le résultat du commit est inconnu. Vérifiez les données avant de les enregistrer à nouveau.",
   "Save failed": "Échec de l’enregistrement",
   "PostgreSQL rolled back the transaction.": "PostgreSQL a annulé la transaction.",

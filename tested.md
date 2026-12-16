@@ -199,3 +199,21 @@ The unsaved value remained editable and an independent read still returned
 `One`. Correcting the edit to `Two` and saving again persisted it. Each server
 ran alone on loopback. The disposable containers and their test images were
 released after the checks. Lost acknowledgements were simulated in unit tests.
+
+## Reliability Task 06 backup and restore
+
+Windows Node 24.22.1 with SQLite 3.53.4 passed all 11 steps of
+`npm run test:live -- --only sqlite --strict` with no skips. The separate
+`node test/dumpRoundTrip.test.js` suite passed 16 cases. It restored tables,
+a view and a trigger into a new database, compared rows and storage classes,
+and exercised failed reads, failed writes, failed replacement and cancellation
+during the final write. A separate run with two simultaneous dumps of a
+temporary SQLite database closed both operation sessions and left the ordinary
+session open. Both files restored successfully.
+
+On Ubuntu 26.04 under WSL the controller ran MySQL and mysqldump 8.4.13
+against a disposable database using the staged code at tree `758badd1`.
+The external client reported success once. A second attempt against an
+unknown database (1049) preserved the complete first backup and left no
+option or temporary dump file. Restoring that backup reproduced all three
+rows, including zero, empty text and NULL.

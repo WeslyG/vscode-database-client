@@ -1,163 +1,60 @@
+import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
-import { IConnection } from '@/service/connect/connection';
+import { IConnection, Row } from '@/service/connect/connection';
+import { QueryRunner } from '@/service/connect/queryRunner';
 import { ConnectionManager } from '@/service/connectionManager';
-import { EventEmitter } from 'events';
+import { SqliTeDialect } from '@/service/dialect/sqliteDialect';
+import { l10n } from 'vscode';
+import { on } from 'events';
 import * as fs from 'fs';
+import { pipeline } from 'stream/promises';
 import { DataDumpOptions } from './interfaces/Options';
 
-interface QueryRes {
-    [k: string]: unknown;
-}
-
-function buildInsert(row: QueryRes, table: string, values: Array<string>): string {
-    const sql = [
-        `INSERT INTO ${table}(${Object.keys(row).join(
-            ',',
-        )})`,
-        `VALUES${values.join(',')};`,
-    ].join(' ')
-
-    return sql;
-}
-function buildInsertValue(row: QueryRes): string {
-    return `(${Object.keys(row).map(c => row[c]).join(',')})`;
-}
-
-function executeSql(connection: IConnection, sql: string): Promise<void> {
-    return new Promise((resolve, reject) =>
-        connection.query(sql, err =>
-            err ? /* istanbul ignore next */ reject(err) : resolve(),
-        ),
-    );
-}
-async function getDataDump(node: Node, sessionId: string, options: Required<DataDumpOptions>, tables: Array<string>, dumpToFile: string | null,): Promise<void> {
-    // ensure we have a non-zero max row option
-    options.maxRowsPerInsertStatement = Math.max(
-        options.maxRowsPerInsertStatement,
-        0,
-    );
-
-    // clone the array
-    tables = [...tables];
-
-    const connection = await ConnectionManager.getConnection(node, { sessionId })
-
-    let currentTableLines: Array<string> | null = null;
-
-    // open the write stream (if configured to)
-    const outFileStream = dumpToFile
-        ? fs.createWriteStream(dumpToFile, {
-            flags: 'a', // append to the file
-            encoding: 'utf8',
-        })
-        : null;
-
-    function saveChunk(str: string | Array<string>, inArray = true): void {
-        if (!Array.isArray(str)) {
-            str = [str];
-        }
-
-        // write to file if configured
-        if (outFileStream) {
-            str.forEach(s => outFileStream.write(`\n${s}`));
-        }
-
-        // write to memory if configured
-        if (inArray && currentTableLines) {
-            currentTableLines.push(...str);
-        }
-    }
-
-    try {
-        if (options.lockTables) {
-            // see: https://dev.mysql.com/doc/refman/5.7/en/replication-solutions-backups-read-only.html
-            await executeSql(connection, 'FLUSH TABLES WITH READ LOCK');
-            await executeSql(connection, 'SET GLOBAL read_only = ON');
-        }
-
-        connection.dumpMode = true;
-
-        // to avoid having to load an entire DB's worth of data at once, we select from each table individually
-        // note that we use async/await within this loop to only process one table at a time (to reduce memory footprint)
-        while (tables.length > 0) {
-            const table = tables.shift()!;
-
-            currentTableLines = null;
-
-            if (tables.length > 0) {
-                // add a newline before the next header to pad the dumps
-                saveChunk('');
+async function* inserts(connection: IConnection, node: Node, options: Required<DataDumpOptions>, tables: string[], signal: AbortSignal) {
+    const identifier = node.dbType === DatabaseType.SQLITE ? SqliTeDialect.identifier : (name: string) => name;
+    for (const table of tables) {
+        signal.throwIfAborted();
+        const name = identifier(table);
+        const filter = Object.prototype.hasOwnProperty.call(options.where, table) && options.where[table];
+        const statement = `SELECT * FROM ${name}${filter ? ` WHERE ${filter}` : ''}`;
+        // A callback makes mysql2 collect the rows and suppress all result events.
+        const query = connection.streamQuery(statement) ?? connection.query(statement);
+        if (!query) throw new Error(l10n.t("Could not read rows from {0}.", table));
+        // If the output fails first the driver may answer with an error after
+        // the iterator has detached. While attached, on() rejects on errors.
+        query.on('error', () => {});
+        let queue: string[] = [];
+        let header = '';
+        for await (const [row, last] of on(query, 'result', { close: ['end'], signal }) as AsyncIterable<[Row, unknown]>) {
+            if (!header) header = `\nINSERT INTO ${name}(${Object.keys(row).map(identifier).join(',')}) VALUES`;
+            queue.push(`(${Object.values(row).map(value => value ?? 'NULL').join(',')})`);
+            if (queue.length === options.maxRowsPerInsertStatement) {
+                yield header + queue.join(',') + ';';
+                queue = [];
             }
-
-            await new Promise((resolve, reject) => {
-                // send the query
-                const where = options.where[table]
-                    ? ` WHERE ${options.where[table]}`
-                    : '';
-                // streamQuery, not query: a callback query collects the rows and then emits no
-                // per-row events, so this loop used to write a schema without any data
-                const statement = `SELECT * FROM ${table}${where}`;
-                const query = (connection.streamQuery(statement) ?? connection.query(statement)) as EventEmitter;
-                // a failing SELECT must reject the dump instead of leaving it pending
-                query.on('error', reject);
-
-                let rowQueue: Array<string> = [];
-
-                let tempRow: QueryRes;
-                // stream the data to the file
-                query.on('result', (row: QueryRes, end) => {
-                    // build the values list
-                    rowQueue.push(buildInsertValue(row));
-
-                    if (!tempRow) tempRow = row;
-                    // if we've got a full queue
-                    if (rowQueue.length === options.maxRowsPerInsertStatement) {
-                        // create and write a fresh statement
-                        const insert = buildInsert(row, table, rowQueue);
-                        saveChunk(insert);
-                        rowQueue = [];
-                    }
-                    if (end) {
-                        query.emit("end")
-                    }
-                });
-                query.on('end', () => {
-                    // write the remaining rows to disk
-                    if (rowQueue.length > 0) {
-                        const insert = buildInsert(tempRow, table, rowQueue);
-                        saveChunk(insert);
-                        rowQueue = [];
-                    }
-
-                    resolve(null);
-                });
-                query.on('error', err => {
-                    reject(err)
-                });
-            });
-
+            // Some collected drivers mark their last row. mysql2 passes a
+            // numeric result index, and SQLite emits its own end (even empty).
+            if (last === true) break;
         }
-
-    } finally {
-        if (options.lockTables) {
-            // see: https://dev.mysql.com/doc/refman/5.7/en/replication-solutions-backups-read-only.html
-            await executeSql(connection, 'SET GLOBAL read_only = OFF');
-            await executeSql(connection, 'UNLOCK TABLES');
-        }
-        connection.dumpMode = false;
+        if (queue.length) yield header + queue.join(',') + ';';
     }
-
-    if (outFileStream) {
-        // tidy up the file stream, making sure writes are 100% flushed before continuing
-        await new Promise(resolve => {
-            outFileStream.once('finish', () => {
-                resolve(null);
-            });
-            outFileStream.end();
-        });
-    }
-
 }
 
-export { getDataDump };
-
+export async function getDataDump(node: Node, sessionId: string, options: Required<DataDumpOptions>, tables: string[], dumpToFile: string): Promise<void> {
+    if (!tables.length) return;
+    const connection = await ConnectionManager.getConnection(node, { sessionId });
+    await QueryRunner.exclusive(connection, async run => {
+        if (options.lockTables) await run('FLUSH TABLES WITH READ LOCK');
+        try {
+            connection.dumpMode = true;
+            const output = fs.createWriteStream(dumpToFile, { flags: 'a' });
+            // A failed open can occur while the SELECT is still waiting for its first row.
+            const reader = new AbortController();
+            output.once('close', () => reader.abort());
+            await pipeline(inserts(connection, node, options, tables, reader.signal), output);
+        } finally {
+            connection.dumpMode = false;
+            if (options.lockTables) await run('UNLOCK TABLES');
+        }
+    });
+}

@@ -28,23 +28,26 @@ export class SQLite {
         return this.db;
     }
 
-    public async query(sql: string, values?: unknown[]): Promise<ResultNew | ResultNew[]> {
+    public async query(sql: string, values?: unknown[], dump = false): Promise<ResultNew | ResultNew[]> {
         const db = this.open();
         // a bind list belongs to one statement, so there is nothing to split
         const statements = values && values.length ? [sql] : splitStatements(sql, "SQLite");
-        const results = statements.map((statement) => this.run(db, statement, values));
+        const results = statements.map((statement) => this.run(db, statement, values, dump));
         if (results.length === 1) {
             return results[0];
         }
         return results.length ? results : [{ sql, fields: [], rows: [] }];
     }
 
-    private run(db: DatabaseSync, sql: string, values?: unknown[]): ResultNew {
+    private run(db: DatabaseSync, sql: string, values: unknown[] | undefined, dump: boolean): ResultNew {
         const statement: StatementSync = db.prepare(sql);
         const columns = statement.columns();
         const params = (values || []) as never[];
         if (columns.length) {
-            const rows = statement.all(...params).map(toPlainRow);
+            // In dumps keep signed 64-bit INTEGERs distinct from REALs, even for 1 and 1.0.
+            if (dump) statement.setReadBigInts(true);
+            const result = statement.all(...params);
+            const rows = dump ? result : result.map(toPlainRow);
             return {
                 sql,
                 fields: columns.map((column) => ({ name: column.name }) as FieldInfo),
