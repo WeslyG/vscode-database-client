@@ -1,3 +1,4 @@
+import { Console } from "@/common/Console";
 import { randomUUID } from "crypto";
 import * as fs from "fs";
 import { dirname, join } from "path";
@@ -12,7 +13,11 @@ export async function writeDumpFile(path: string, write: (temporary: string) => 
         await write(temporary);
         fs.renameSync(temporary, path);
     } catch (error) {
-        fs.rmSync(temporary, { force: true });
+        try {
+            fs.rmSync(temporary, { force: true });
+        } catch {
+            Console.error("Could not remove the temporary file after a failed dump.");
+        }
         throw error;
     }
 }

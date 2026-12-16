@@ -408,3 +408,20 @@ transaction loss reached the table. Closing a waiting panel also left
 zero rows. In the Windows VS Code Extension Development Host, manual
 statements reused SPID 71. After rollback and closing an editor with an
 open transaction, `sqlcmd` found only the two committed rows.
+
+## Backup cleanup after an early query failure
+
+On December 17, 2026, all 24 dump tests passed on Windows and Linux.
+SQLite passed 11 strict steps on both systems. The Windows run used
+Node 24.22.1 with SQLite 3.53.4. With a delayed file open, a failed
+SELECT returned its error after the writer closed. No temporary file
+remained. A previous backup kept its original bytes, and a missing
+destination stayed absent. In the Windows VS Code Extension Development
+Host, a SQLite backup restored correctly and a disappearing source
+left the previous backup intact.
+
+On Ubuntu under WSL, the built-in exporter and `mysqldump` each
+restored three matching rows from a disposable MySQL 8.4.13 server,
+including zero, an empty string and NULL. The built-in exporter also
+restored an empty table. A `mysqldump` request for a missing database
+left the previous backup intact.

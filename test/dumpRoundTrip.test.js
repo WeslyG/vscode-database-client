@@ -25,10 +25,10 @@ const { NodeUtil } = requireTs("src/model/nodeUtil.ts");
 const sentinel = Buffer.from("previous backup\0\xff");
 const dataOptions = { where: {}, lockTables: false, maxRowsPerInsertStatement: 1 };
 
-function fixture(t) {
+function fixture(t, existing = true) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-dump-"));
     const file = path.join(dir, "backup.sql");
-    fs.writeFileSync(file, sentinel);
+    if (existing) fs.writeFileSync(file, sentinel);
     const dbPath = path.join(dir, "source.db");
     const source = new DatabaseSync(dbPath);
     const target = new DatabaseSync(":memory:");
@@ -57,9 +57,103 @@ function fixture(t) {
         assert.ok([...sessions][0]);
         assert.deepEqual(removed, [...sessions]);
         assert.equal(connection.dumpMode, false);
-        assert.deepEqual(fs.readdirSync(dir).sort(), ["backup.sql", "source.db"]);
+        assert.deepEqual(fs.readdirSync(dir).sort(), existing ? ["backup.sql", "source.db"] : ["source.db"]);
     }
     return { file, source, target, node, connection, run, checkCleanup };
+}
+
+// Let SQLite reject or the child signal failure before the real file can open.
+// Also defer close so waiting only for open (or finish) isn't sufficient.
+function delayedWriter(t, configure = () => {}) {
+    const create = fs.createWriteStream;
+    const events = [];
+    const closed = Promise.withResolvers();
+    t.mock.method(fs, "createWriteStream", (temporary, options) => {
+        const stream = create(temporary, { ...options, fs: {
+            open: (...args) => setImmediate(() => fs.open(...args)),
+            close: (...args) => setImmediate(() => fs.close(...args)),
+            write: fs.write, writev: fs.writev,
+        } });
+        stream.once("open", () => events.push("open"));
+        stream.once("close", () => {
+            events.push(fs.existsSync(temporary) ? "close" : "temporary already removed");
+            closed.resolve();
+        });
+        configure(stream);
+        return stream;
+    });
+    return async () => {
+        events.push("settled");
+        await closed.promise;
+        assert.deepEqual(events, ["open", "close", "settled"]);
+    };
+}
+
+for (const existing of [true, false]) {
+    test("Failed SELECT waits for a delayed writer with " + (existing ? "a previous backup" : "no backup"),
+        { timeout: 5000 }, async t => {
+            const { source, run, file, checkCleanup } = fixture(t, existing);
+            source.exec("CREATE TABLE sample(n)");
+            const checkWriter = delayedWriter(t);
+            await assert.rejects(run({ data: { where: { sample: "absent = 1" } } }), /absent/);
+            await checkWriter();
+            if (existing) assert.deepEqual(fs.readFileSync(file), sentinel);
+            checkCleanup();
+        });
+}
+
+test("An exclusive open collision leaves the other file intact", async t => {
+    const { run, file } = fixture(t);
+    const open = fs.openSync;
+    let other;
+    t.mock.method(fs, "openSync", (name, flags, mode) => {
+        if (flags === "wx") {
+            other = name;
+            fs.writeFileSync(name, "other dump");
+        }
+        return open(name, flags, mode);
+    });
+    await assert.rejects(run(), { code: "EEXIST" });
+    assert.equal(fs.readFileSync(other, "utf8"), "other dump");
+    assert.deepEqual(fs.readFileSync(file), sentinel);
+});
+
+test("A cleanup error does not replace the original rename error", async t => {
+    const { run, file } = fixture(t);
+    const log = t.mock.method(Console, "error", () => {});
+    const failure = Error("rename failed");
+    t.mock.method(fs, "renameSync", () => { throw failure; });
+    const remove = fs.rmSync;
+    t.mock.method(fs, "rmSync", (name, config) => {
+        if (name.endsWith(".tmp")) throw Error("cleanup failed for private-path");
+        return remove(name, config);
+    });
+    await assert.rejects(run({ tables: [] }), error => error === failure);
+    assert.doesNotMatch(log.mock.calls.map(call => call.arguments).join(), /private-path/);
+    assert.deepEqual(fs.readFileSync(file), sentinel);
+});
+
+for (const invalid of [true, false]) {
+    test("UNLOCK failure " + (invalid ? "preserves a SELECT error" : "prevents publication"), async t => {
+        const { source, connection, run, file, checkCleanup } = fixture(t);
+        const log = t.mock.method(Console, "error", () => {});
+        source.exec("CREATE TABLE sample(n)");
+        const query = connection.query.bind(connection);
+        const locks = [];
+        t.mock.method(connection, "query", (sql, ...args) => {
+            if (sql === "FLUSH TABLES WITH READ LOCK" || sql === "UNLOCK TABLES") {
+                locks.push(sql);
+                return args[0](sql === "UNLOCK TABLES" ? Error("unlock failed for private-user") : null, []);
+            }
+            return query(sql, ...args);
+        });
+        const where = invalid ? { sample: "absent = 1" } : {};
+        await assert.rejects(run({ data: { lockTables: true, where } }), invalid ? /absent/ : /unlock failed/);
+        assert.deepEqual(locks, ["FLUSH TABLES WITH READ LOCK", "UNLOCK TABLES"]);
+        assert.doesNotMatch(log.mock.calls.map(call => call.arguments).join(), /private-user/);
+        assert.deepEqual(fs.readFileSync(file), sentinel);
+        checkCleanup();
+    });
 }
 
 test("C05 SQLite data preserves zero, empty text and NULL", { timeout: 5000 }, async t => {
@@ -250,21 +344,22 @@ for (const scenario of ["ok", "exit error", "stdout error", "stderr error", "dis
             });
             return child;
         });
-        const create = fs.createWriteStream;
-        t.mock.method(fs, "createWriteStream", temporary => {
-            const stream = create(temporary);
+        const checkWriter = delayedWriter(t, stream => {
             if (scenario === "disk full") stream._write = (_data, _enc, done) => done(Error("ENOSPC"));
             if (scenario === "cancel during drain") stream._final = done => {
                 assert.equal(child.exitCode, 0);
                 cancel();
                 setImmediate(done);
             };
-            return stream;
         });
         await service.dump({ key: "local", dbType: "MySQL", schema: "example", host: "localhost", port: 3306 }, true);
+        await checkWriter();
         const ok = scenario === "ok";
         assert.equal(success.mock.callCount(), Number(ok));
         assert.equal(report.mock.callCount(), Number(!ok && !scenario.startsWith("cancel")));
+        if (scenario === "stderr error" || scenario === "stdout error") {
+            assert.match(report.mock.calls[0].arguments[0].message, /broken pipe/);
+        }
         assert.deepEqual(fs.readFileSync(file), ok ? Buffer.from("data") : sentinel);
         assert.equal(fs.existsSync(config), false);
         assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ["backup.sql", "source.db"]);

@@ -1,3 +1,4 @@
+import { Console } from '@/common/Console';
 import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { IConnection, Row } from '@/service/connect/connection';
@@ -62,16 +63,32 @@ export async function getDataDump(node: Node, sessionId: string, options: Requir
             selections.push({ table, columns });
         }
         if (options.lockTables) await run('FLUSH TABLES WITH READ LOCK');
+        let written = false;
         try {
             connection.dumpMode = true;
             const output = fs.createWriteStream(dumpToFile, { flags: 'a' });
-            // A failed open can occur while the SELECT is still waiting for its first row.
             const reader = new AbortController();
-            output.once('close', () => reader.abort());
-            await pipeline(inserts(connection, node, options, selections, reader.signal), output);
+            // A failed SELECT can reject pipeline before the writer even opens.
+            // Wait for close itself, including when an error precedes it.
+            const closed = new Promise<void>(resolve => output.once('close', () => {
+                reader.abort();
+                resolve();
+            }));
+            try {
+                await pipeline(inserts(connection, node, options, selections, reader.signal), output);
+                written = true;
+            } finally {
+                output.destroy();
+                await closed;
+            }
         } finally {
             connection.dumpMode = false;
-            if (options.lockTables) await run('UNLOCK TABLES');
+            if (options.lockTables) {
+                const unlock = run('UNLOCK TABLES');
+                // Report an unlock failure unless the dump already failed.
+                if (written) await unlock;
+                else await unlock.catch(() => Console.error("Could not release table locks after a failed dump."));
+            }
         }
     });
 }
