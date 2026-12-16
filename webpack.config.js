@@ -126,6 +126,7 @@ module.exports = [
     ],
     module: {
       unknownContextCritical: false,
+      strictExportPresence: true,
       rules: [
         { test: /\.vue$/, loader: 'vue-loader' },
         { test: /(\.css|\.cssx)$/, use: ['vue-style-loader', 'css-loader', 'postcss-loader'] },

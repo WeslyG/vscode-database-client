@@ -125,7 +125,8 @@ export default {
 
       (this.openTrend === SUBMENU_OPEN_TREND_LEFT
         ? this.leftOpen
-        : this.rightOpen)(windowWidth, windowHeight, menuWidth);
+        : this.rightOpen)(windowWidth, menuWidth);
+      this.style.left = Math.max(0, Math.min(this.style.left, windowWidth - menuWidth));
 
       this.style.top = this.position.y;
       if (this.position.y + menuHeight > windowHeight) {
@@ -135,10 +136,11 @@ export default {
           this.style.top = windowHeight - menuHeight;
         }
       }
+      this.style.top = Math.max(0, Math.min(this.style.top, windowHeight - menuHeight));
     });
   },
   methods: {
-    leftOpen(windowWidth, windowHeight, menuWidth) {
+    leftOpen(windowWidth, menuWidth) {
       this.style.left = this.position.x - menuWidth;
       this.openTrend = SUBMENU_OPEN_TREND_LEFT;
       if (this.style.left < 0) {
@@ -150,7 +152,7 @@ export default {
         }
       }
     },
-    rightOpen(windowWidth, windowHeight, menuWidth) {
+    rightOpen(windowWidth, menuWidth) {
       this.style.left = this.position.x + this.position.width;
       this.openTrend = SUBMENU_OPEN_TREND_RIGHT;
       if (this.style.left + menuWidth > windowWidth) {
@@ -170,7 +172,7 @@ export default {
       if (this.activeSubmenu.index === index) {
         return;
       }
-      const rect = e.target.getBoundingClientRect();
+      const rect = e.currentTarget.getBoundingClientRect();
       this.activeSubmenu = {
         index,
         item,
@@ -178,7 +180,7 @@ export default {
           x: rect.x + SUBMENU_X_OFFSET,
           y: rect.y + SUBMENU_Y_OFFSET,
           width: rect.width - 2 * SUBMENU_X_OFFSET,
-          height: rect.width
+          height: rect.height
         }
       };
     },
