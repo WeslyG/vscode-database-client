@@ -88,7 +88,7 @@ async function run() {
 
     // --- the html carries a csp and loads the single list bundle
     assert.match(view.webview.html, /Content-Security-Policy/);
-    assert.match(view.webview.html, /out\/webview\/js\/list\.js/);
+    assert.match(view.webview.html.replaceAll('\\','/'), /out\/webview\/js\/list\.js/);
     assert.match(view.webview.html, /nonce-/);
 
     // --- ready: state and the root rows

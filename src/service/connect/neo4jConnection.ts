@@ -257,7 +257,7 @@ export class Neo4jConnection extends NonAtomicTransactionConnection {
     private driver: Neo4jDriverLike;
 
     constructor(
-        private node: SqlNodeOptions,
+        node: SqlNodeOptions,
         private driverFactory: Neo4jDriverFactory = defaultDriverFactory,
         private authProvider: Neo4jAuthProvider = defaultAuthProvider()
     ) {

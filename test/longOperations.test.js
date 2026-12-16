@@ -1,6 +1,7 @@
 // Long operations: export, dump, import. They used to run their own notifications, had no stop,
 // passed the password through a shell, and left half-written files that looked complete.
 const assert = require("assert");
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -21,13 +22,47 @@ const { describeQueryError } = requireTs("src/common/errorHints.ts");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const tmpFile = (name) => path.join(os.tmpdir(), `dsh-test-${process.pid}-${name}`);
 
-(async () => {
-    // --- a private file for a secret is 0600 and goes away
-    {
-        const file = TempFiles.write("test", "password=secret\n");
+function assertPrivateFile(file) {
+    if (process.platform !== "win32") {
         assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600, "only this user may read it");
-        assert.strictEqual(fs.readFileSync(file, "utf8"), "password=secret\n");
-        TempFiles.remove(file);
+        return;
+    }
+
+    const inspection = `
+        $ErrorActionPreference = 'Stop'
+        $acl = [IO.File]::GetAccessControl($env:DBCLIENT_TEST_SECRET_FILE)
+        $sidType = [Security.Principal.SecurityIdentifier]
+        $allowedSids = @($acl.GetAccessRules($true, $true, $sidType) |
+            Where-Object { $_.AccessControlType -eq 'Allow' } |
+            ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+        @{
+            protected = $acl.AreAccessRulesProtected
+            allowedSids = $allowedSids
+            userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        } | ConvertTo-Json -Compress
+    `;
+    const { protected: protectedAcl, allowedSids, userSid } = JSON.parse(execFileSync("powershell.exe", [
+        "-NoProfile", "-NonInteractive", "-Command", inspection,
+    ], {
+        encoding: "utf8",
+        env: { ...process.env, DBCLIENT_TEST_SECRET_FILE: file },
+        windowsHide: true,
+    }));
+    assert.strictEqual(protectedAcl, true, "the file does not inherit access rules");
+    assert.deepStrictEqual(allowedSids, [userSid], "only this user has access to the file");
+}
+
+(async () => {
+    // --- a secret is private on the current platform and goes away
+    {
+        const content = "password=sécret\n";
+        const file = TempFiles.write("test", content);
+        try {
+            assertPrivateFile(file);
+            assert.strictEqual(fs.readFileSync(file, "utf8"), content);
+        } finally {
+            TempFiles.remove(file);
+        }
         assert.strictEqual(fs.existsSync(file), false, "and it is removed");
         TempFiles.remove(file); // removing twice is not an error
         assert.strictEqual(TempFiles.optionValue('a"b\\c'), '"a\\"b\\\\c"', "option values are quoted and escaped");

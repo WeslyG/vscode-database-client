@@ -122,7 +122,7 @@ export function createKafkaConfig(node: KafkaNodeOptions): KafkaConfig {
 export class KafkaConnection extends NoTransactionConnection {
     private kafka: Kafka;
 
-    constructor(private node: KafkaNodeOptions, private kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
+    constructor(private node: KafkaNodeOptions, kafkaFactory: KafkaFactory = (config) => new Kafka(config)) {
         super("Kafka");
         // kafkajs raises TimeoutNegativeWarning about its own clamped safety timer; see the
         // comment in kafkaWarnings.ts for why it is noise and why it is dropped

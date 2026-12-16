@@ -22,9 +22,9 @@ export class EtcdKeyNode extends EtcdBaseNode {
 
     constructor(
         public readonly keyPath: string,
-        private readonly leaf: boolean,
+        leaf: boolean,
         readonly parent: Node,
-        private readonly note?: string,
+        note?: string,
     ) {
         super(labelFromPath(keyPath));
         this.init(parent);

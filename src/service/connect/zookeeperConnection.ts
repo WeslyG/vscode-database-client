@@ -88,7 +88,7 @@ export class ZooKeeperConnection extends NoTransactionConnection {
     private readonly client: ZooKeeperClientLike;
 
     constructor(
-        private node: ZooKeeperNodeOptions,
+        node: ZooKeeperNodeOptions,
         private clientFactory: ZooKeeperClientFactory = (connectionString, options) => zookeeper.createClient(connectionString, options)
     ) {
         super("ZooKeeper");

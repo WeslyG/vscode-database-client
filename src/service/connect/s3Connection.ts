@@ -211,7 +211,7 @@ export class S3Connection extends NoTransactionConnection {
     private client: S3ClientLike;
 
     constructor(
-        private node: S3NodeOptions,
+        node: S3NodeOptions,
         private clientFactory: S3ClientFactory = (config) => new S3Client(config),
         private presigner: S3Presigner = getSignedUrl as unknown as S3Presigner
     ) {

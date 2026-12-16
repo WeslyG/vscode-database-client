@@ -18,7 +18,7 @@ const enumBody = constants.match(/enum DatabaseType \{([\s\S]*?)\}/)[1];
 const types = [...enumBody.matchAll(/=\s*"([^"]+)"/g)].map((match) => match[1]);
 assert.ok(types.length >= 15, `the enum still lists the databases (${types.length})`);
 
-const registry = read("src/service/databaseTypes.ts");
+const registry = read("src/service/databaseTypes.ts").replaceAll("\r\n", "\n");
 
 // --- every enum member has an entry, and every entry is an enum member
 const entries = [...registry.matchAll(/\[DatabaseType\.([A-Z0-9_]+)\]:\s*\{/g)].map((match) => match[1]);

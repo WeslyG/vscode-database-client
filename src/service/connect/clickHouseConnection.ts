@@ -60,7 +60,7 @@ function fieldsFromRows(rows: Row[]): FieldInfo[] {
 export class ClickHouseConnection extends NoTransactionConnection {
     private client: ClickHouseClientLike;
 
-    constructor(private node: SqlNodeOptions, private clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
+    constructor(node: SqlNodeOptions, clientFactory: ClickHouseFactory = createDefaultClickHouseClient) {
         super("ClickHouse");
         this.client = clientFactory(createClickHouseConfig(node));
     }

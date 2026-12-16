@@ -10,7 +10,7 @@ export class S3BucketNode extends S3PrefixNode {
     public contextValue: string = ModelType.S3_BUCKET;
     public iconPath: string | vscode.ThemeIcon = new vscode.ThemeIcon("database");
 
-    constructor(readonly bucketName: string, parent: Node, private creationDate?: Date) {
+    constructor(readonly bucketName: string, parent: Node, creationDate?: Date) {
         super(bucketName, "", bucketName, parent);
         this.label = bucketName;
         if (creationDate) this.description = creationDate.toISOString();
