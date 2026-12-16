@@ -98,7 +98,15 @@ export async function executeStatusBarCommand(
 }
 
 export function App() {
-  const [state, dispatch] = useReducer(workbenchReducer, initialWorkbenchState);
+  const [state, dispatch] = useReducer(workbenchReducer, {
+    ...initialWorkbenchState,
+    notifications: [{
+      id: "session-credentials",
+      level: "warning",
+      message: "Credentials stay in memory for this session only. Re-enter them after restart. " +
+        "Older versions may have left plaintext passwords in secrets.json. This app leaves that file untouched."
+    }]
+  });
   const [editorCodeLenses, setEditorCodeLenses] = useState<Record<string, LanguageCodeLensDto[]>>({});
   const activeEditor = state.editors.find((editor) => editor.id === state.activeEditorId) ?? state.editors[0];
 

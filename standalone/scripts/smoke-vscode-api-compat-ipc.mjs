@@ -1,7 +1,10 @@
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -82,16 +85,65 @@ await fs.access(path.join(extensionsDir, "compat-extension", "package.json"));
 await fs.mkdir(storageRoot, { recursive: true });
 await fs.mkdir(workspaceRoot, { recursive: true });
 
-const child = spawn(process.execPath, [hostEntry], {
-  cwd: standaloneRoot,
-  env: {
-    ...process.env,
-    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
-    DBCLIENT_STANDALONE_STORAGE: storageRoot,
-    DBCLIENT_STANDALONE_WORKSPACE: workspaceRoot
-  },
-  stdio: ["pipe", "pipe", "pipe"]
-});
+const hostEnv = {
+  ...process.env,
+  DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
+  DBCLIENT_STANDALONE_STORAGE: storageRoot,
+  DBCLIENT_STANDALONE_WORKSPACE: workspaceRoot
+};
+
+try {
+  await checkSessionStorage();
+} catch (error) {
+  await cleanup();
+  throw error;
+}
+
+const child = spawn(process.execPath, [hostEntry], { cwd: standaloneRoot, env: hostEnv });
+
+async function checkSessionStorage() {
+  const profile = { name: "Example", host: "localhost", user: "tester" };
+  const sentinel = "session-only-password";
+  const expected = { empty: true, stored: true, profile };
+  const global = path.join(storageRoot, "fixture.compat-extension", "global");
+  const legacyPath = path.join(global, "secrets.json");
+
+  assert.deepEqual(await runSession(sentinel, profile), expected);
+  assert.deepEqual(await runSession(sentinel), expected);
+  const files = await fs.readdir(storageRoot, { recursive: true, withFileTypes: true });
+  assert.deepEqual(files.filter(entry => entry.isFile()).map(entry => path.join(entry.parentPath, entry.name)),
+    [path.join(global, "state.json")]);
+  assert.equal((await fs.readFile(path.join(global, "state.json"))).includes(sentinel), false);
+
+  const legacy = JSON.stringify({ token: "legacy-password" });
+  await fs.writeFile(legacyPath, legacy, { flag: "wx" });
+  assert.deepEqual(await runSession(sentinel), expected);
+  assert.equal(await fs.readFile(legacyPath, "utf8"), legacy);
+  console.log("Verified session-only secrets, public profile persistence and untouched legacy file across host restarts.");
+}
+
+async function runSession(token, profile) {
+  const host = spawn(process.execPath, [hostEntry], {
+    cwd: standaloneRoot, env: hostEnv, stdio: ["pipe", "pipe", "inherit"], timeout: 15000
+  });
+  const closed = once(host, "close");
+  let response;
+  for await (const line of createInterface({ input: host.stdout })) {
+    if (!line.startsWith("{")) continue;
+    const message = JSON.parse(line);
+    if (message.kind === "notification" && message.group === "extension.activated") {
+      host.stdin.end(JSON.stringify({
+        kind: "request", id: "session", group: "command.execute",
+        payload: { command: "compat.fixture.session", arguments: [token, profile] }
+      }) + "\n");
+    }
+    if (message.kind === "response" && message.id === "session") response = message;
+  }
+  const [code, signal] = await closed;
+  assert.equal(code, 0, `Session host failed (${code ?? signal})`);
+  assert.ok(response?.ok, response?.error ?? "Missing session response");
+  return response.payload;
+}
 
 let sentCommand = false;
 let sentLanguageRequests = false;

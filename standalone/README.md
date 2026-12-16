@@ -4,6 +4,12 @@ This directory contains the Tauri-based standalone host for DB Client and simila
 
 The first version loads extensions only from `standalone/extensions/` and implements a focused VS Code API compatibility layer. It is not a general-purpose VS Code replacement.
 
+## Credentials and saved profiles
+
+Standalone saves public connection settings such as the host and username. It keeps passwords, SSH passphrases, tokens and secret connection URLs in memory only for the current extension host session. After restarting the app or host, edit the saved profile and re-enter its credentials before connecting. The VS Code extension continues to use VS Code SecretStorage.
+
+**Older standalone builds may have left plaintext credentials in `secrets.json`.** This version never reads, imports, updates or deletes that file. On Windows, check `%APPDATA%\net.lingyun.dbclient.standalone\jry.dbclient\global\secrets.json`. For a directly launched Node host, check `jry.dbclient/global/secrets.json` under `DBCLIENT_STANDALONE_STORAGE` (default `standalone/.data`). Keep any existing file private and rotate credentials that may have been exposed.
+
 ## Development
 
 Use Node 24. Install both locked dependency sets from the repository root.

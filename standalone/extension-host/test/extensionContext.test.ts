@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExtensionContext } from "../src/extensionContext";
 
 function normalizePath(value: string): string {
@@ -54,23 +54,50 @@ describe("createExtensionContext", () => {
     expect(reloadedContext.workspaceState.get("workspace.key")).toEqual(["fixture"]);
   });
 
-  it("persists secrets under global storage and emits changes", async () => {
+  it("keeps public profiles but forgets secrets on restart", async () => {
     const context = createExtensionContext({ extensionPath, storageRoot });
+    const profile = { name: "Example", host: "localhost", user: "tester" };
+    await context.globalState.update("profile", profile);
     const changedKeys: string[] = [];
     context.secrets.onDidChange((event) => changedKeys.push(event.key));
 
-    await context.secrets.store("token", "secret-value");
-    await expect(context.secrets.get("token")).resolves.toBe("secret-value");
-
-    const reloadedContext = createExtensionContext({ extensionPath, storageRoot });
-    await expect(reloadedContext.secrets.get("token")).resolves.toBe("secret-value");
-
+    const sentinel = "session-only-password";
+    await context.secrets.store("token", sentinel);
+    await expect(context.secrets.get("token")).resolves.toBe(sentinel);
     await context.secrets.delete("token");
-    const deletedContext = createExtensionContext({ extensionPath, storageRoot });
-    await expect(deletedContext.secrets.get("token")).resolves.toBeUndefined();
+    await expect(context.secrets.get("token")).resolves.toBeUndefined();
+    await context.secrets.store("token", sentinel);
+    expect(changedKeys).toEqual(["token", "token", "token"]);
 
-    expect(changedKeys).toEqual(["token", "token"]);
-    expect(fs.existsSync(path.join(storageRoot, "global", "secrets.json"))).toBe(true);
+    const restarted = createExtensionContext({ extensionPath, storageRoot });
+    expect(restarted.globalState.get("profile")).toEqual(profile);
+    expect(await restarted.secrets.get("token")).toBeUndefined();
+    expect(fs.existsSync(path.join(context.globalStoragePath, "secrets.json"))).toBe(false);
+    const files = fs.readdirSync(storageRoot, { recursive: true, withFileTypes: true });
+    const filesContainSentinel = files.some(entry =>
+      entry.isFile() && fs.readFileSync(path.join(entry.parentPath, entry.name)).includes(sentinel)
+    );
+    expect(filesContainSentinel).toBe(false);
+  });
+
+  it("leaves an existing plaintext file unread and unchanged", async () => {
+    const global = path.join(storageRoot, "global");
+    const legacyPath = path.join(global, "secrets.json");
+    const legacy = JSON.stringify({ token: "legacy-password" });
+    fs.mkdirSync(global, { recursive: true });
+    fs.writeFileSync(legacyPath, legacy);
+
+    const reads = vi.spyOn(fs, "readFileSync");
+    try {
+      const context = createExtensionContext({ extensionPath, storageRoot });
+      expect(await context.secrets.get("token")).toBeUndefined();
+      await context.secrets.store("token", "new-password");
+      await context.secrets.delete("token");
+      expect(reads.mock.calls.map(([file]) => file)).not.toContain(legacyPath);
+    } finally {
+      reads.mockRestore();
+    }
+    expect(fs.readFileSync(legacyPath, "utf8")).toBe(legacy);
   });
 
   it("keeps workspace state isolated by workspace root", async () => {

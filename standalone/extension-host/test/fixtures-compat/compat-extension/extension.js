@@ -10,6 +10,17 @@ exports.activate = function activate(context) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand("compat.fixture.extra", () => "extra-ok"),
+    vscode.commands.registerCommand("compat.fixture.session", async (token, profile) => {
+      const empty = await context.secrets.get("token") === undefined;
+      if (profile) await context.globalState.update("profile", profile);
+      // Leave the token in storage so a restart must discard it.
+      await context.secrets.store("token", token);
+      return {
+        empty,
+        stored: await context.secrets.get("token") === token,
+        profile: context.globalState.get("profile")
+      };
+    }),
     vscode.commands.registerCommand("compat.fixture.run", () => runCompatibilityFixture(context)),
     vscode.commands.registerCommand("compat.fixture.editorLifecycle", () => exerciseEditorLifecycle()),
     vscode.commands.registerCommand("compat.fixture.editorLifecycleStatus", () => editorLifecycle.snapshot())
