@@ -134,3 +134,11 @@ removed after testing.
 | Kafka | — | Unverified for Task 01. The strict runner has no matching suite. |
 | S3 | — | Unverified for Task 01. The strict runner has no matching suite. |
 | ZooKeeper | — | Unverified for Task 01. The strict runner has no matching suite. |
+
+## Reliability Task 03 query routing
+
+| Fixture | Result |
+|---|---|
+| PostgreSQL 17.12, `postgres:17-alpine` | `node test/live/run.js --only pg17 --strict` passed all 25 steps. With the selected-child fixture, `node test/live/queryTargets.js` opened New Query from postgres, selected template1 and read template1 from `current_database()`. Cancellation preserved the active child and panel count. |
+| PostgreSQL 17.12 in the Windows Extension Development Host | On the temporary airdb profile, Open Query offered postgres. The query returned postgres in its originating tab. Dismissing the second picker retained the result and the single Query tab. The loopback container and the image pulled for this run were released. |
+| SQLite 3.53.4, Node 24.22.1 | `node test/live/run.js --only sqlite --strict` passed all 11 steps. Separately, the Windows Extension Development Host opened a temporary SQLite profile with no port. The first SELECT returned the fixture row (1, One) in the original Query webview, with exactly one Query tab. |

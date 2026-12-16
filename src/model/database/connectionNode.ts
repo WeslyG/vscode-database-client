@@ -122,22 +122,24 @@ export class ConnectionNode extends Node implements CopyAble {
     public async newQuery() {
 
         const { QueryWorkspacePage } = await import("../../service/result/queryWorkspace");
-        await QueryWorkspacePage.open(this);
-        const childMap: Record<string, Node> = {};
-        const dbNameList = (await this.getChildren()).filter((databaseNode) => (databaseNode instanceof SchemaNode || databaseNode instanceof CatalogNode)).map((databaseNode) => {
-            childMap[databaseNode.uid] = databaseNode
-            return (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA)
-                ? databaseNode.schema
-                : databaseNode.database!;
-        });
-        let dbName: string | undefined;
-        if (dbNameList.length == 1) {
-            dbName = dbNameList[0]
+        const choices = (await this.getChildren())
+            .filter(node => node instanceof SchemaNode || node instanceof CatalogNode)
+            .map(databaseNode => ({
+                label: (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE ||
+                    this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE ||
+                    this.dbType == DatabaseType.CASSANDRA)
+                    ? databaseNode.schema
+                    : databaseNode.database!,
+                node: databaseNode,
+            }));
+        let target: Node = choices[0]?.node ?? this;
+        if (choices.length > 1) {
+            const choice = await vscode.window.showQuickPick(choices, { placeHolder: vscode.l10n.t("active database") });
+            if (!choice) return;
+            target = choice.node;
         }
-        if (dbNameList.length > 1) {
-            dbName = await vscode.window.showQuickPick(dbNameList, { placeHolder: vscode.l10n.t("active database") })
-        }
-        ConnectionManager.changeActive(dbName ? childMap[`${this.getConnectId()}@${dbName}`] : this)
+        await QueryWorkspacePage.open(target);
+        ConnectionManager.changeActive(target);
 
     }
 

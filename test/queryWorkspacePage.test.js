@@ -99,9 +99,10 @@ async function main() {
         assert.strictEqual(typeof panel.eventHandler, "function");
     }
 
+    const selected = connection();
     const openPage = async (initialSql, message) => {
         calls.panels.length = 0;
-        await QueryWorkspacePage.open(connection(), initialSql, message);
+        await QueryWorkspacePage.open(selected, initialSql, message);
         const handler = fakeHandler();
         calls.panels[0].eventHandler(handler);
         return handler;
@@ -134,6 +135,7 @@ async function main() {
         handler.handlers["execute"]({ sql: "select 3" });
         assert.strictEqual(calls.queries.length, 1);
         assert.strictEqual(calls.queries[0].sql, "select 3");
+        assert.strictEqual(calls.queries[0].connection, selected);
         assert.deepStrictEqual(calls.queries[0].options, {
             viewId: "QueryWorkspace:mysql:user@host:3306/shop",
             split: false,
@@ -177,7 +179,7 @@ async function main() {
         await handler.handlers["export"]({ option });
         assert.strictEqual(calls.exports.length, 1);
         assert.strictEqual(calls.exports[0].type, "csv");
-        assert.strictEqual(calls.exports[0].dbOption.dbType, "MySQL", "the export knows which connection it belongs to");
+        assert.strictEqual(calls.exports[0].dbOption, selected);
         assert.strictEqual(handler.emitted[0].type, "EXPORT_DONE");
     }
 

@@ -12,7 +12,7 @@ export abstract class NodeUtil {
             return node as Node;
         }
         const target = node as Node;
-        if (isNaN(target.port)) {
+        if (target.port !== undefined && isNaN(target.port)) {
             (target as { port: number | null }).port = null;
         }
         if (!(target instanceof Node)) {
