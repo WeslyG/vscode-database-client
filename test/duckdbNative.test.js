@@ -12,6 +12,35 @@ const query = (db, sql, values) => new Promise((resolve, reject) => {
     db.query(sql, values, (error, rows) => error ? reject(error) : resolve(rows));
 });
 
+async function verifyEmptyGrid(db, QueryPage) {
+    const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+    const { mount } = require("./vueMount");
+    const bridge = { on() { return this; }, emit() {} };
+    const { app, vm } = mount("src/vue/queryWorkspace/App.vue", {}, {
+        imports: { getVscodeEvent: () => bridge },
+        stubComponents: ["vxe-column"],
+        globals: { $t: key => key },
+    });
+    async function display(sql) {
+        const reply = QueryUnit.result(sql, await QueryUnit.queryPromise(db, sql), 0);
+        await QueryPage.adaptData({ ...reply, connection: { dbType: "DuckDB" } });
+        vm.handleMessage({ data: { type: reply.type, content: reply.res } });
+    }
+    try {
+        await display("update items set title = title returning id");
+        assert.deepEqual(vm.result.data, [{ id: 1 }]);
+        await display("update items set title = title where id = 99 returning id as empty_field, id as empty_field");
+        assert.deepEqual(vm.result.data, []);
+        assert.deepEqual(vm.result.fields.map(field => field.name), ["empty_field", "empty_field:1"]);
+        assert.equal(vm.result.snapshot, true);
+        assert.equal(vm.page.total, 0);
+        const ddl = "create temporary table scratch(i int)";
+        assert.equal(QueryUnit.result(ddl, await QueryUnit.queryPromise(db, ddl), 0).type, "MESSAGE_BLOCK");
+    } finally {
+        app.unmount();
+    }
+}
+
 async function main() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-duck-"));
     const dbPath = path.join(dir, "sample data.duckdb");
@@ -58,6 +87,7 @@ async function main() {
                 ? [{ Count: "1" }] : [{ n: "9007199254740993", nested: ["777"] }]);
             assert.equal(typeof rows[0][field], "bigint", "the driver keeps the exact native integer");
         }
+        await verifyEmptyGrid(first, QueryPage);
         await connect(second);
         const read = db => query(db, "select * from items");
         await query(first, "begin");

@@ -205,12 +205,16 @@ The package script invokes pinned local VSCE, reads webpack externals and their
 installed runtime dependencies, and sets the VSIX target. It uses the existing
 production output. Rebuild after code changes. VSCE can warn about the file count
 because drivers stay external. The test extracts a trusted local VSIX outside the
-checkout, verifies its target and runtime modules, and rejects test fixtures. The
-CI-only `--archive-only` option stops there. Full verification also removes the
-entry point in the temporary copy, requires the corresponding activation failure,
-restores the entry point and checks `dbclient.connection.add`. A fresh development
-host opens the sidebar and runs SQLite SELECT 1 against a seeded table. The test
-inspects isolated extension host logs and removes its temporary profiles.
+checkout, verifies its target and runtime modules, and rejects test fixtures.
+Both modes temporarily remove the entry point and DuckDB native binding in
+separate checks. Missing entry resolution and driver loading must each fail
+for the expected reason. After restoration all external drivers must load.
+CI uses `--archive-only` for these checks. Full verification additionally checks
+activation failure without the entry point and successful activation with
+`dbclient.connection.add` both with and without the lazy DuckDB binding. A fresh
+development host opens the sidebar and runs SQLite SELECT 1 against a seeded
+table. The test inspects isolated extension host logs and removes its temporary
+profiles.
 
 ### Dependency and source review
 

@@ -492,3 +492,18 @@ entrypoint sizes and performance. The app entrypoint measured 4.78 MiB,
 including 3.26 MiB of vendor code. VSCE also warned about the file count of
 external drivers. Distribution remains blocked pending the rights review in
 [DEVELOP.md](DEVELOP.md).
+
+### Empty DuckDB results and missing native modules
+
+On December 17, 2026, the updated Windows and Linux x64 packages passed the
+installed VS Code checks. After a populated result, an UPDATE RETURNING that
+matched no rows cleared the grid and kept the `empty_field` header. An independent
+reopen verified the stored rows. The mounted workspace regression also retained
+two distinct headers for a duplicate alias and a zero total. The strict DuckDB
+suite passed all 11 steps and the transaction checks passed on both platforms.
+
+The archive checks independently removed the entry point and the native DuckDB
+binding in temporary copies. The extension failed activation without its entry
+point. With only `duckdb.node` missing, activation and command registration still
+worked and driver loading failed on that specific file. Restoring the file let
+all nine external drivers load. The intact VSIX passed the SQLite sidebar query.

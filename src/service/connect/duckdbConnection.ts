@@ -4,7 +4,7 @@ import type {
     DuckDBConnection as NativeConnection, DuckDBInstance, DuckDBValue, DuckDBValueConverter, JS,
 } from "@duckdb/node-api";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { IConnection, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
@@ -12,12 +12,6 @@ async function createDuckDbDatabase(dbPath: string): Promise<DuckDBInstance> {
     const { DuckDBInstance } = await import("@duckdb/node-api");
     // Share the file instance, never the session. Each handle can be closed independently.
     return dbPath === ":memory:" ? DuckDBInstance.create(dbPath) : DuckDBInstance.fromCache(dbPath);
-}
-
-function fieldsFromRows(rows: Row[]): FieldInfo[] {
-    const first = rows[0];
-    if (!first) return [];
-    return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
 export class DuckDBConnection extends IConnection {
@@ -31,7 +25,7 @@ export class DuckDBConnection extends IConnection {
 
     private async read(sql: string, values: unknown) {
         const connection = this.session();
-        const { blobValue, timestampValue, DuckDBTimeValue, JSDuckDBValueConverter, StatementType } = await import("@duckdb/node-api");
+        const { blobValue, timestampValue, DuckDBTimeValue, JSDuckDBValueConverter, ResultReturnType, StatementType } = await import("@duckdb/node-api");
         const params: DuckDBValue[] | undefined = Array.isArray(values) && values.length
             ? values.map(value => {
                 if (value instanceof Uint8Array) return blobValue(value);
@@ -44,7 +38,13 @@ export class DuckDBConnection extends IConnection {
         // Preserve the SQL TIME string, including fractional seconds, instead of bigint microseconds.
         const convert: DuckDBValueConverter<JS> = (value, type, converter) =>
             value instanceof DuckDBTimeValue ? value.toString() : JSDuckDBValueConverter(value, type, converter);
-        return { rows: result.convertRowObjects(convert), snapshot: batch || result.statementType !== StatementType.SELECT };
+        const rows = result.convertRowObjects(convert);
+        // Empty RETURNING results still have columns. DDL also exposes a synthetic
+        // Count or Success column but should keep its normal completion message.
+        const names = result.returnType === ResultReturnType.QUERY_RESULT
+            ? result.deduplicatedColumnNames() : Object.keys(rows[0] ?? {});
+        const fields = names.map(name => ({ name, nullable: "YES" } as unknown as FieldInfo));
+        return { rows, fields, snapshot: batch || result.statementType !== StatementType.SELECT };
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
@@ -55,9 +55,9 @@ export class DuckDBConnection extends IConnection {
             values = undefined;
         }
         const event = new EventEmitter();
-        this.read(sql, values).then(({ rows, snapshot }) => {
-            if (callback && snapshot) callback(null, rows, fieldsFromRows(rows), rows.length, true);
-            else if (callback) callback(null, rows, fieldsFromRows(rows));
+        this.read(sql, values).then(({ rows, fields, snapshot }) => {
+            if (callback && snapshot) callback(null, rows, fields, rows.length, true);
+            else if (callback) callback(null, rows, fields);
             else if (!rows.length) event.emit("end");
             else rows.forEach((row, index) => event.emit("result", this.convertToDump(row), rows.length === index + 1));
         }, error => answerError(event, callback, error));

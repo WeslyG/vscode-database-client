@@ -30,7 +30,7 @@ async function hostTest() {
     await new Promise(() => {});
 }
 
-function unpack(vsix, dir, env) {
+function unpack(vsix, dir) {
     const zip = new Zip(vsix);
     const target = process.platform + "-" + process.arch;
     assert.ok(zip.readAsText("extension.vsixmanifest").includes('TargetPlatform="' + target + '"'));
@@ -42,18 +42,31 @@ function unpack(vsix, dir, env) {
     for (const pkg of runtimePackages()) {
         assert.ok(fs.existsSync(path.join(extension, "node_modules", pkg, "package.json")), pkg);
     }
-    // A fresh Node process loads every external, including native bindings, with no checkout fallback.
-    execFileSync(process.execPath, ["--no-global-search-paths", "-e", `
-        for (const name of process.argv.slice(1)) {
-            const resolved = require.resolve(name);
-            if (!resolved.startsWith(process.cwd() + require("node:path").sep)) throw Error(resolved);
-            require(name);
-        }
-        for (const file of Object.keys(require.cache)) {
-            if (!file.startsWith(process.cwd() + require("node:path").sep)) throw Error(file);
-        }`, ...drivers], { cwd: extension, env, stdio: "inherit", timeout: 30000 });
-    console.log("Loaded packaged drivers", drivers.join(", "));
     return extension;
+}
+
+function loadDrivers(extension, env) {
+    // A fresh Node process loads every external, including native bindings, with no checkout fallback.
+    // Drivers can install process-wide exception listeners that swallow load errors.
+    // Require a positive completion marker and report failures before those listeners run.
+    const output = execFileSync(process.execPath, ["--no-global-search-paths", "-e", `
+        const root = process.cwd() + require("node:path").sep;
+        try {
+            for (const name of process.argv.slice(1)) {
+                const resolved = require.resolve(name);
+                if (!resolved.startsWith(root)) throw Error(resolved);
+                require(name);
+            }
+            for (const file of Object.keys(require.cache)) {
+                if (!file.startsWith(root)) throw Error(file);
+            }
+            console.log("All packaged drivers loaded");
+        } catch (error) {
+            require("node:fs").writeSync(2, String(error));
+            process.exit(1);
+        }`, ...drivers], { cwd: extension, env, stdio: "pipe", encoding: "utf8", timeout: 30000 });
+    assert.match(output, /All packaged drivers loaded/);
+    console.log("Loaded packaged drivers", drivers.join(", "));
 }
 
 function seedProfile(profile) {
@@ -169,13 +182,25 @@ async function main() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-vsix-"));
     try {
         assert.ok(!dir.startsWith(path.resolve(__dirname, "../..") + path.sep), "use a temp dir outside checkout");
-        const extension = unpack(process.argv[2], dir, env);
+        const extension = unpack(process.argv[2], dir);
         const main = path.join(extension, "out", "extension.js");
         assert.ok(fs.statSync(main).size, "extension entry point");
-        if (archiveOnly) return;
         fs.renameSync(main, main + ".missing");
-        await launch(extension, path.join(dir, "negative"), env, "negative");
+        assert.throws(() => require.resolve(extension), { code: "MODULE_NOT_FOUND" });
+        if (!archiveOnly) await launch(extension, path.join(dir, "negative"), env, "negative");
         fs.renameSync(main + ".missing", main);
+
+        // A missing lazy binding must break driver loading without breaking activation.
+        const moduleName = "@duckdb/node-bindings-" + process.platform + "-" + process.arch + "/duckdb.node";
+        const binding = path.join(extension, "node_modules", moduleName);
+        fs.renameSync(binding, binding + ".missing");
+        assert.throws(() => loadDrivers(extension, env), error =>
+            error.status === 1 && error.stderr.includes("Cannot find module '" + moduleName + "'"));
+        console.log("Missing native binding correctly rejected", moduleName);
+        if (!archiveOnly) await launch(extension, path.join(dir, "lazy"), env, "lazy");
+        fs.renameSync(binding + ".missing", binding);
+        loadDrivers(extension, env);
+        if (archiveOnly) return;
         await launch(extension, path.join(dir, "positive"), env, "positive");
         // Test hosts use transient storage. Exercise the seeded profile in a regular development host.
         await launch(extension, path.join(dir, "sqlite"), env, "sqlite");
