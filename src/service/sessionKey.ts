@@ -1,11 +1,11 @@
 import { DatabaseType } from "../common/constants";
 import type { Node } from "../model/interface/node";
 
-// Keep the server address for URL-based drivers without storing userinfo,
-// query parameters or fragments. Never carry the full connection descriptor.
-function address(value?: string): string | undefined {
-    if (!value) return value;
-    const endpoint = value.trim().split(/[?#]/, 1)[0];
+// A comma starts another full URL only when followed by a scheme and ://.
+// Other commas can belong to a password or virtual host.
+const urlBoundary = /,\s*(?=[a-z][a-z\d+.-]*:\/\/)/i;
+
+function stripUserinfo(endpoint: string) {
     // Limit userinfo removal to the authority. Both commas and @ are
     // significant in a path, including a RabbitMQ virtual host.
     const scheme = endpoint.match(/^(?:[a-z][a-z\d+.-]*:)?\/\//i)?.[0] ?? "";
@@ -14,18 +14,21 @@ function address(value?: string): string | undefined {
     const authority = slash < 0 ? rest : rest.slice(0, slash);
     const path = rest.slice(authority.length);
 
-    // A list can also be pasted into a single-address field. Only look
-    // for another scheme before reaching the first URL's path.
-    if (path.startsWith("//") && /,\s*[a-z][a-z\d+.-]*:$/i.test(authority)) {
-        return endpoint.split(/,\s*(?=[a-z][a-z\d+.-]*:\/\/)/i).map(address).join(",");
-    }
     return scheme + authority.slice(authority.lastIndexOf("@") + 1) + path;
+}
+
+function address(value?: string) {
+    // In a single-address field even a full URL can be part of a query or
+    // fragment. Discard that suffix before handling pasted URL lists.
+    if (!value) return value;
+    const endpoint = value.trim().split(/[?#]/, 1)[0];
+    return endpoint.split(urlBoundary).map(stripUserinfo).join(",");
 }
 
 function addressList(value?: string, separator = /,/) {
     // Separate full URLs first, then strip credentials and query values before
     // splitting plain host lists. A bare suffix of a query is not a host.
-    return value?.split(/,\s*(?=[a-z][a-z\d+.-]*:\/\/)/i)
+    return value?.split(urlBoundary)
         .flatMap(part => address(part)?.split(separator).map(host => host.trim()));
 }
 

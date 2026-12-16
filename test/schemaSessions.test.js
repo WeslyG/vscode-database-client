@@ -106,6 +106,16 @@ async function main() {
         assert.notEqual(keyFor(west("alice")), keyFor(west("bob")));
         assert.match(keyFor(west("alice")), /team,alice@west/);
         assert.equal(keyFor(west("bob")), keyFor({ ...rabbit, connectionUrl: "amqp://user:secret,more@broker/team,bob@west?token=a,b" }));
+
+        const pasted = connectionUrl => keyFor({ ...rabbit, connectionUrl });
+        const clean = pasted("amqp://first/vhost,amqp://second");
+        assert.equal(pasted("amqp://first/vhost,amqp://user:secret@second"), clean);
+        assert.match(clean, /first\/vhost,amqp:\/\/second/);
+        assert.equal(pasted("amqp://first/vhost, amqp://user:secret,more@second?token=a,b#hidden"), clean);
+        assert.notEqual(pasted("amqp://first/other,amqp://second"), clean);
+        assert.equal(pasted("amqp://broker/vhost?token=a,https://private/path"), keyFor(rabbit));
+        assert.equal(pasted("amqp://broker/vhost#tail,https://private/path"), keyFor(rabbit));
+
         const etcd = { key: "list", dbType: "Etcd", connectionUrl: list };
         assert.equal(keyFor(etcd), keyFor({ ...etcd, connectionUrl: "https://first,https://second:9876/path,https://third" }));
         const protectedList = "https://first,https://alice:secret,more@second:9876/path?token=private,hidden,https://third";
