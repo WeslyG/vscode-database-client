@@ -245,3 +245,18 @@ one row. Open Connection followed by Open Query opened a fresh tab where
 SELECT returned `reopened-ok`. A loopback ssh2 server delayed its SFTP
 acknowledgement until after close. The cancelled login was rejected, and
 both the sibling profile and a fresh login answered REALPATH.
+
+### Task 07 review fixes
+
+In VS Code 1.151.0, Run All SQL on a saved query under the unavailable
+schema path `reports/2026` displayed an error. The active sibling SQLite
+database kept its single row. Before the fix the same action inserted
+a second row. The strict SQLite 3.53.4 suite passed 11/11 steps again
+on Windows Node 24.22.1 with an isolated database.
+
+With two profiles on a loopback ssh2 server, closing one during READDIR
+rejected the request. The server counted two logins and one read, down
+from three logins and two reads. The other profile and a fresh login
+both answered REALPATH. A delayed module stub exercised the Oracle
+adapter's real connect and end methods. The late handle closed exactly
+once. No live Oracle server was involved in this check.

@@ -100,6 +100,26 @@ function runner(overrides = {}) {
         assert.match(text(), /logged in again, repeating the request/);
     }
 
+    // --- retiring the owner while reconnecting forbids replay and stale status updates
+    {
+        const started = Promise.withResolvers(), finish = Promise.withResolvers();
+        let retired = false, attempts = 0;
+        const { transport } = runner({ connectKey: "retired", config: {
+            ensureCurrent() { if (retired) throw new Error("retired"); },
+            reconnect() { started.resolve(); return finish.promise; },
+        } });
+        const request = transport.run("listing", "/srv", done => {
+            attempts++;
+            done(new Error("server closed the session"));
+        });
+        await started.promise;
+        retired = true;
+        finish.resolve();
+        await assert.rejects(request, /retired/);
+        assert.strictEqual(attempts, 1);
+        assert.strictEqual(AvailabilityRegistry.get("retired").state, "idle");
+    }
+
     // --- an error that is not about the session is not retried
     {
         const { transport, calls } = runner();

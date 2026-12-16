@@ -35,6 +35,8 @@ export interface TransportConfig {
     session?: TransportSession;
     /** Availability key of the connection row, so a successful recovery clears the red. */
     connectKey?: string;
+    /** An intentional profile close must never be recovered as network loss. */
+    ensureCurrent?(): void;
     /** How long a request with a short answer may take. */
     commandTimeoutMs: number;
     /** How long a transfer may take: it is limited by the link, not by the server. */
@@ -95,6 +97,7 @@ export function createTransport(config: TransportConfig): Transport {
         const span = Console.span(`${config.name} ${label}`);
         Console.detail(`${config.name} ${label}`, { ...config.context, target });
         return new Promise<T>((resolve, reject) => {
+            config.ensureCurrent?.();
             let settled = false;
             let unsubscribe: (() => void) | undefined;
             const finish = (error: Error | null, value?: T) => {
@@ -127,7 +130,14 @@ export function createTransport(config: TransportConfig): Transport {
         });
     }
 
+    async function reconnect() {
+        config.ensureCurrent?.();
+        await config.reconnect();
+        config.ensureCurrent?.();
+    }
+
     async function run<T>(label: string, target: string, runner: (done: Responder<T>) => void, timeoutMs?: number): Promise<T> {
+        config.ensureCurrent?.();
         let recovered = false;
         if (!isAlive()) {
             if (config.connectKey) {
@@ -136,17 +146,19 @@ export function createTransport(config: TransportConfig): Transport {
                 AvailabilityRegistry.markOffline(config.connectKey, new Error(`${config.name}: the session is gone.`), 1, 0);
             }
             Console.info(`${config.name} ${label}: the session is gone, logging in again`);
-            await config.reconnect();
+            await reconnect();
             recovered = true;
         }
         try {
             const result = await attempt(label, target, runner, timeoutMs);
+            config.ensureCurrent?.();
             if (recovered && config.connectKey) {
                 // the work went through, so the row is not offline any more
                 AvailabilityRegistry.markOnline(config.connectKey);
             }
             return result;
         } catch (error) {
+            config.ensureCurrent?.();
             if (!config.isLost(error)) {
                 throw error;
             }
@@ -154,12 +166,15 @@ export function createTransport(config: TransportConfig): Transport {
             // the client may still be holding the unanswered request; dropping the session is
             // what stops the next click from waiting for the same timeout again
             config.session?.markDead?.();
-            await config.reconnect();
+            await reconnect();
+            config.ensureCurrent?.();
             if (config.connectKey) {
                 AvailabilityRegistry.markOnline(config.connectKey);
             }
             Console.info(`${config.name} ${label}: logged in again, repeating the request`);
-            return attempt(label, target, runner, timeoutMs);
+            const result = await attempt(label, target, runner, timeoutMs);
+            config.ensureCurrent?.();
+            return result;
         }
     }
 

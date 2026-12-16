@@ -1,6 +1,7 @@
 import { SFTPWrapper } from "ssh2";
 import { SSHConfig } from "@/model/interface/sshConfig";
 import { SshSessions } from "@/service/ssh/sshSession";
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { FileTreeClient, FileTreeEntry, FileTreeProfile } from "./fileTree";
 import { createTransport, Responder } from "./transport";
 
@@ -53,6 +54,10 @@ function looksLikeLostSession(error: unknown): boolean {
 type OnProgress = (transferred: number, total: number) => void;
 
 export function createSshFileTreeClient(sshConfig: SSHConfig, connectKey?: string): FileTreeClient {
+    const version = ProfileLifecycle.version(sshConfig.key);
+    const ensureCurrent = () => {
+        if (version !== ProfileLifecycle.version(sshConfig.key)) throw new Error(ProfileLifecycle.closedMessage());
+    };
     /**
      * The pooled session has no "my socket died" hook of its own, so one is built here: ssh2's
      * client is an event emitter, and its close is what wakes a transfer that is waiting. Without
@@ -92,11 +97,11 @@ export function createSshFileTreeClient(sshConfig: SSHConfig, connectKey?: strin
         name: "sftp",
         session,
         connectKey,
+        ensureCurrent,
         commandTimeoutMs: SFTP_COMMAND_TIMEOUT_MS,
         transferTimeoutMs: SFTP_TRANSFER_TIMEOUT_MS,
         // the session is pooled: a dead one is dropped and the pool hands back a fresh one
         reconnect: async () => {
-            SshSessions.invalidate(sshConfig);
             await SshSessions.getSftp(sshConfig);
         },
         isLost: looksLikeLostSession,
@@ -109,7 +114,10 @@ export function createSshFileTreeClient(sshConfig: SSHConfig, connectKey?: strin
      */
     const withSftp = <T>(label: string, target: string, run: (client: SFTPWrapper, done: Responder<T>) => void, timeoutMs?: number): Promise<T> => {
         return transport.run<T>(label, target, (done) => {
-            SshSessions.getSftp(sshConfig).then((client) => run(client, done), (error) => done(error as Error));
+            SshSessions.getSftp(sshConfig).then(client => {
+                ensureCurrent();
+                run(client, done);
+            }).catch(error => done(error as Error));
         }, timeoutMs);
     };
 

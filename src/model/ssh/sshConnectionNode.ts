@@ -1,5 +1,6 @@
 import { Constants } from "@/common/constants";
 import { Console } from "@/common/Console";
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { SSHConfig } from "@/model/interface/sshConfig";
 import { ForwardService } from "@/service/ssh/forward/forwardService";
 import { TerminalService } from "@/service/ssh/terminal/terminalService";
@@ -39,6 +40,7 @@ export class SSHConnectionNode extends FileTreeConnectionNode {
     }
 
     protected async openClient(): Promise<FileTreeClient> {
+        if (!ProfileLifecycle.canExecute(this)) throw new Error(ProfileLifecycle.closedMessage());
         return createSshFileTreeClient(this.sshConfig, this.getConnectId());
     }
 

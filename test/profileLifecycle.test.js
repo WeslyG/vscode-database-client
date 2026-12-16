@@ -15,10 +15,13 @@ const { ConnectService } = requireTs("src/service/connect/connectService.ts");
 const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
 const { SshSessions } = requireTs("src/service/ssh/sshSession.ts");
 const { EventEmitter } = require("node:events");
+const { FileManager } = requireTs("src/common/filesManager.ts");
+const { createSshFileTreeClient } = requireTs("src/model/fileTree/sshFileTreeClient.ts");
 
 const state = new Map();
 const memento = { get: (key, fallback) => state.get(key) ?? fallback, async update(key, value) { state.set(key, value); } };
 Global.context = { globalState: memento, workspaceState: memento, extensionPath: __dirname };
+FileManager.storagePath = "/jry.dbclient";
 DatabaseCache.initCache();
 const provider = new DbTreeDataProvider(Global.context, "dbclient.connections");
 const sqlite = key => new ConnectionNode(key, { dbType: "SQLite", dbPath: ":memory:", disable: false });
@@ -55,6 +58,17 @@ async function main() {
     assert.equal(CM.activeNode, undefined);
     CM.changeActive(other);
     assert.equal(CM.tryGetConnection(), null, "never fall back to another profile from a stale query file");
+    const pg = new ConnectionNode("pg", { dbType: "PostgreSQL", database: "shop", port: 5432 });
+    const schema = new SchemaNode("reports/2026", pg);
+    const folder = schema.getConnectId({ withSchema: true });
+    vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query/" + folder + "/read.sql" } };
+    assert.equal(CM.tryGetConnection(), schema, "a nested schema path must keep the original owner");
+    CM.closeProfile(pg.key);
+    assert.equal(CM.tryGetConnection(), null, "an unavailable nested target cannot use the active sibling");
+    vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query/unresolved/read.sql" } };
+    assert.equal(CM.tryGetConnection(), null);
+    vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query-backup/" + folder + "/read.sql" } };
+    assert.equal(CM.tryGetConnection(), other, "only managed query files have an implicit target");
     vscodeStub.window.activeTextEditor = undefined;
     assert.equal(CM.tryGetConnection(), other);
     assert.equal(session.isAlive(), false);
@@ -75,10 +89,13 @@ async function main() {
     let releases = 0, creates = 0, queries = 0;
     CM.tunnelService.acquire = async node => ({ node, release() { releases++; } });
     const lateSocket = {
-        connect(done) { started.resolve(done); },
+        connect(done) {
+            // Like Oracle, the driver keeps its dead flag after an early end().
+            started.resolve(() => { this.handle = {}; done(); });
+        },
         query(_sql, done) { queries++; done(null, []); },
-        end() { this.closed = true; },
-        isAlive() { return !this.closed; },
+        end() { this.closed = true; this.handle = null; },
+        isAlive() { return !this.closed && !!this.handle; },
     };
     const create = CM.create;
     CM.create = async () => { creates++; return lateSocket; };
@@ -89,6 +106,7 @@ async function main() {
     finish();
     await rejected;
     assert.equal(lateSocket.closed, true);
+    assert.equal(lateSocket.handle, null, "a late physical handle must close even with a sticky dead flag");
     assert.equal(queries, 0, "no USE after closure");
     assert.equal(releases, 1);
     assert.equal(creates, 1);
@@ -142,6 +160,7 @@ async function main() {
     await closeDuringCommit();
     await cancelForm();
     await closeSsh();
+    await closeDuringRead();
     await closeForwards();
     console.log("profileLifecycle: SQLite deletion, delayed disable, isolated siblings, edits and stale query tabs");
 }
@@ -208,6 +227,34 @@ async function closeSsh() {
     finish(null, {});
     await attempt;
     assert.equal(SshSessions.isConnected(config), false);
+}
+
+async function closeDuringRead() {
+    const config = { host: "loopback", username: "test", port: 22, key: "sftp" };
+    const first = Promise.withResolvers();
+    let logins = 0, reads = 0;
+    SshSessions.clientFactory = () => Object.assign(new EventEmitter(), {
+        connect() { logins++; this.emit("ready"); },
+        sftp(done) {
+            done(null, { readdir(_path, reply) {
+                if (++reads === 1) first.resolve(reply);
+                else reply(null, []);
+            } });
+        },
+        end() { this.emit("close"); },
+    });
+    const tree = createSshFileTreeClient(config);
+    const reading = tree.list("/");
+    const finish = await first.promise;
+    CM.closeProfile(config.key);
+    const fresh = SshSessions.getSession(config);
+    finish(new Error("channel closed"));
+    await assert.rejects(reading);
+    await assert.rejects(tree.list("/"));
+    assert.equal((await fresh).isAlive, true, "an old operation cannot drop a new login");
+    assert.equal(logins, 2);
+    assert.equal(reads, 1, "never replay a retired request");
+    CM.closeProfile(config.key);
 }
 
 async function closeForwards() {

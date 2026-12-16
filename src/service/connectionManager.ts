@@ -1,6 +1,7 @@
 import { ProfileLifecycle } from "@/service/profileLifecycle";
 import * as path from "path";
 import * as vscode from "vscode";
+import { FileManager } from "../common/filesManager";
 import { Global } from "../common/global";
 import { Node } from "../model/interface/node";
 import { QueryUnit } from "./queryUnit";
@@ -83,14 +84,18 @@ export class ConnectionManager {
 
     private static queryFolder(): string | undefined {
         const file = vscode.window.activeTextEditor?.document.fileName;
-        if (!file?.includes("jry.dbclient")) return;
-        const folder = path.basename(path.dirname(file));
-        return folder.includes("@@") ? folder : undefined;
+        if (!file || !FileManager.storagePath) return;
+        // QueryGroup stores the full target id under this root. A schema
+        // containing "/" contributes several directory components.
+        const root = path.join(FileManager.storagePath, "query");
+        const folder = path.relative(root, path.dirname(file));
+        if (path.isAbsolute(folder) || folder === ".." || folder.startsWith(".." + path.sep)) return;
+        return folder.split(path.sep).join("/");
     }
 
     public static tryGetConnection(): Node | null {
         // A saved query whose profile disappeared must not run on the active sibling.
-        return this.queryFolder() ? this.getByActiveFile() : this.activeNode;
+        return this.queryFolder() === undefined ? this.activeNode : this.getByActiveFile();
     }
 
     private static entries(row: string): ConnectionWrapper[] {
@@ -342,8 +347,9 @@ export class ConnectionManager {
                 new Promise<void>((resolve, reject) => {
                     rejectConnect = reject;
                     driver.connect(err => {
-                        // Some drivers install the socket only when connect succeeds.
-                        if (!err && released && driver.isAlive()) this.release(driver);
+                        // Oracle can install a handle after end() has permanently
+                        // set its dead flag. A late success still owns that handle.
+                        if (!err && released) this.release(driver);
                         if (err) reject(err);
                         else resolve();
                     });
@@ -437,7 +443,7 @@ export class ConnectionManager {
     public static getByActiveFile(): Node | null {
         const folder = this.queryFolder();
         const document = vscode.window.activeTextEditor?.document;
-        if (!folder || !document) return null;
+        if (!folder?.includes("@@") || !document) return null;
         const key = folder.split("@@")[0];
         const version = ProfileLifecycle.version(key);
         const original = this.queryFiles.get(document);
