@@ -20,10 +20,10 @@ export function queryCommands(): CommandDefinition {
             if (typeof sql != 'string') {
                 sql = null;
             }
-            QueryUnit.runQuery(sql!, ConnectionManager.tryGetConnection());
+            return QueryUnit.runQuery(sql!, ConnectionManager.tryGetConnection());
         },
         'dbclient.runAllQuery': () => {
-            QueryUnit.runQuery(null!, ConnectionManager.tryGetConnection(), { runAll: true });
+            return QueryUnit.runQuery(null!, ConnectionManager.tryGetConnection(), { runAll: true });
         },
         'dbclient.query.switch': async (databaseOrConnectionNode: SchemaNode | ConnectionNode | EsConnectionNode | ESIndexNode) => {
             if (databaseOrConnectionNode) {
@@ -35,7 +35,7 @@ export function queryCommands(): CommandDefinition {
             }
         },
         'dbclient.query.run': (queryNode: QueryNode) => {
-            queryNode.run();
+            return queryNode.run();
         },
         'dbclient.query.open': (queryNode: QueryNode) => {
             queryNode.open();
@@ -47,7 +47,7 @@ export function queryCommands(): CommandDefinition {
             queryNode.rename();
         },
         'dbclient.codeLens.run': (sql: string) => {
-            QueryUnit.runQuery(sql, ConnectionManager.tryGetConnection(), {
+            return QueryUnit.runQuery(sql, ConnectionManager.tryGetConnection(), {
                 split: true,
                 recordHistory: true
             });

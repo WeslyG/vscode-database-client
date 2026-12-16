@@ -34,7 +34,7 @@ export class QueryNode extends Node {
     public async run() {
         const content = readFileSync(this.getFilePath(), 'utf8')
         ConnectionManager.changeActive(this)
-        QueryUnit.runQuery(content, this)
+        return QueryUnit.runQuery(content, this)
     }
 
     public async open() {

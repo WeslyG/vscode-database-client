@@ -9,3 +9,16 @@ export function dialectOf(databaseType?: string): {
 export function splitStatements(sql: string, databaseType?: string): string[];
 /** True when the text holds nothing but whitespace and comments. */
 export function isOnlyComments(text: string): boolean;
+
+export interface StatementRange {
+    sql: string;
+    start: number;
+    code: number;
+    end: number;
+    comments: Array<{ start: number; end: number }>;
+}
+export function parseScript(sql: string, databaseType?: string, delimiter?: string): {
+    statements: StatementRange[];
+    directives: Array<{ start: number; end: number; delimiter: string }>;
+    delimiter: string;
+};

@@ -44,189 +44,163 @@ export function dialectOf(databaseType) {
     }
 }
 
-/** True while a CQL batch has been opened and not yet applied. */
-function isOpenBatch(text) {
-    return /^\s*begin\s+(unlogged\s+|counter\s+)?batch\b/i.test(text) && !/apply\s+batch\s*$/i.test(text.trim());
-}
-
-/**
- * Split a script into statements.
- * @param {string} sql the script
- * @param {string} [databaseType] the database it is meant for, e.g. "MySQL"
- * @returns {string[]}
- */
-export function splitStatements(sql, databaseType) {
+/** Scan once. Editor ranges and executable text must agree about every boundary. */
+export function parseScript(sql, databaseType, delimiter = ";") {
     const rules = dialectOf(databaseType);
+    const mysql = databaseType === "MySQL";
     const statements = [];
-    let current = "";
+    const directives = [];
+    let start = 0;
+    let code = -1;
     let index = 0;
-
-    const push = () => {
-        const statement = current.trim();
-        current = "";
-        if (statement && !isOnlyComments(statement)) {
-            statements.push(statement);
+    let comments = [];
+    let first = "";
+    let last = "";
+    let depth = 0;
+    let routine = false;
+    let cqlBatch = false;
+    let serverBatch = false;
+    const push = (end, after) => {
+        if (code >= 0) {
+            const raw = sql.slice(start, end);
+            statements.push({
+                sql: raw.trim(), start: start + raw.search(/\S/), code, end: after, comments,
+            });
         }
+        start = after;
+        code = -1;
+        comments = [];
+        first = "";
+        last = "";
+        depth = 0;
+        routine = cqlBatch = serverBatch = false;
     };
 
     while (index < sql.length) {
         const char = sql[index];
         const next = sql[index + 1];
-
-        // a MySQL line comment: everything to the end of the line
-        if (rules.hashComment && char === "#") {
-            while (index < sql.length && sql[index] !== "\n") current += sql[index++];
+        if (/\s/.test(char)) {
+            index++;
             continue;
         }
 
-        if (char === "/" && next === "/") {
-            while (index < sql.length && sql[index] !== "\n") current += sql[index++];
-            continue;
-        }
-
-        if (char === "-" && next === "-") {
-            while (index < sql.length && sql[index] !== "\n") current += sql[index++];
-            continue;
-        }
-
-        if (char === "/" && next === "*") {
-            current += char + next;
-            index += 2;
-            while (index < sql.length && !(sql[index] === "*" && sql[index + 1] === "/")) {
-                current += sql[index++];
-            }
-            if (index < sql.length) {
-                current += "*/";
-                index += 2;
-            }
-            continue;
-        }
-
-        // PostgreSQL and Cassandra wrap a body in $tag$ ... $tag$, and the tag may be empty
-        if (rules.dollarQuote && char === "$") {
-            const tag = dollarTagAt(sql, index);
-            if (tag) {
-                current += tag;
-                index += tag.length;
-                while (index < sql.length && !sql.startsWith(tag, index)) {
-                    current += sql[index++];
-                }
-                if (index < sql.length) {
-                    current += tag;
-                    index += tag.length;
-                }
+        // DELIMITER is a line command of the MySQL client. It is never a SQL
+        // keyword replacement, and the new separator is literal, even for $$ or //.
+        if (mysql && code < 0 && (char === "d" || char === "D") &&
+            !sql.slice(sql.lastIndexOf("\n", index - 1) + 1, index).trim()) {
+            const directive = /^delimiter[ \t]+(\S+)[ \t]*(?:(?:--|#)[^\r\n]*)?(?=\r?\n|$)/i.exec(sql.slice(index));
+            if (directive) {
+                delimiter = directive[1];
+                directives.push({ start: index, end: index + directive[0].length, delimiter });
+                index += directive[0].length;
+                push(index, index);
                 continue;
             }
         }
 
-        // Oracle's alternative quoting: q'[ ... ]' keeps a quote inside the text
+        // Check before line comments: // and ## are common routine separators.
+        if (sql.startsWith(delimiter, index)) {
+            const keep = delimiter === ";" && (depth > 0 || serverBatch || cqlBatch);
+            if (!keep) {
+                const after = index + delimiter.length;
+                push(rules.qQuote && routine ? after : index, after);
+            }
+            index += delimiter.length;
+            continue;
+        }
+
+        const line = (rules.hashComment && char === "#") ||
+            (char === "-" && next === "-" && (!mysql || /\s/.test(sql[index + 2] || " "))) ||
+            (char === "/" && next === "/" && (rules.batch || rules === DIALECTS.generic));
+        if (line || (char === "/" && next === "*")) {
+            const from = index;
+            if (line) {
+                while (index < sql.length && sql[index] !== "\n") index++;
+            } else {
+                // MySQL version comments contain executable SQL.
+                if (mysql && sql[index + 2] === "!" && code < 0) code = index;
+                index += 2;
+                let nesting = 1;
+                while (index < sql.length && nesting) {
+                    if (sql.startsWith("*/", index)) {
+                        nesting--;
+                        index += 2;
+                    } else if ((rules === DIALECTS.postgres || rules === DIALECTS.sqlserver) && sql.startsWith("/*", index)) {
+                        nesting++;
+                        index += 2;
+                    } else index++;
+                }
+            }
+            comments.push({ start: from, end: index });
+            continue;
+        }
+
+        if (code < 0) code = index;
+        if (rules.dollarQuote && char === "$" && !/[\w$]/.test(sql[index - 1] || "")) {
+            const tag = /^\$(?:[A-Za-z_]\w*)?\$/.exec(sql.slice(index))?.[0];
+            if (tag) {
+                const close = sql.indexOf(tag, index + tag.length);
+                index = close < 0 ? sql.length : close + tag.length;
+                continue;
+            }
+        }
+
         if (rules.qQuote && (char === "q" || char === "Q") && next === "'") {
             const close = { "[": "]", "{": "}", "(": ")", "<": ">" }[sql[index + 2]] || sql[index + 2];
-            current += char + "'" + (sql[index + 2] || "");
-            index += 3;
-            while (index < sql.length) {
-                const inner = sql[index];
-                current += inner;
-                index++;
-                if (inner === close && sql[index] === "'") {
-                    current += "'";
-                    index++;
-                    break;
-                }
-            }
+            const end = sql.indexOf(close + "'", index + 3);
+            index = end < 0 ? sql.length : end + 2;
             continue;
         }
 
-        if (char === "'" || char === '"' || char === "`") {
-            const quote = char;
-            // PostgreSQL escapes a backslash only in E'...'
-            const escapePrefix = /[eE]/.test(sql[index - 1] || "") && !/\w/.test(sql[index - 2] || "");
-            const backslash = quote === "'" && (rules.backslashEscape || escapePrefix);
-            current += char;
+        const bracket = char === "[" && (rules === DIALECTS.generic || rules === DIALECTS.sqlserver);
+        if (char === "'" || char === '"' || char === "`" || bracket) {
+            const quote = bracket ? "]" : char;
+            const escapePrefix = rules === DIALECTS.postgres && char === "'" &&
+                /[eE]/.test(sql[index - 1] || "") && !/\w/.test(sql[index - 2] || "");
+            const backslash = (rules.backslashEscape && (char === "'" || char === '"')) || escapePrefix;
             index++;
             while (index < sql.length) {
-                const inner = sql[index];
-                if (backslash && inner === "\\") {
-                    current += inner;
+                const inner = sql[index++];
+                if (backslash && inner === "\\") index++;
+                else if (inner === quote) {
+                    if (sql[index] !== quote) break;
                     index++;
-                    if (index < sql.length) {
-                        current += sql[index++];
-                    }
-                    continue;
                 }
-                current += inner;
-                if (inner === quote) {
-                    // a doubled quote is an escaped quote, not the end of the literal
-                    if (sql[index + 1] === quote) {
-                        current += sql[index + 1];
-                        index += 2;
-                        continue;
-                    }
-                    index++;
-                    break;
-                }
-                index++;
             }
             continue;
         }
 
-        if (char === "[") {
-            current += char;
-            index++;
-            while (index < sql.length) {
-                current += sql[index];
-                if (sql[index] === "]") {
-                    index++;
-                    break;
-                }
-                index++;
+        // Only unquoted keywords affect procedural boundaries. A transaction's
+        // BEGIN in SQLite/Postgres is itself a statement, unlike a trigger body.
+        if (delimiter === ";" && /[a-z_]/i.test(char)) {
+            const from = index++;
+            while (index < sql.length && /\w/.test(sql[index])) index++;
+            const word = sql.slice(from, index).toUpperCase();
+            first ||= word;
+            if (rules.batch && first === "BEGIN" && word === "BATCH") cqlBatch = last !== "APPLY";
+            if (rules === DIALECTS.sqlserver && (first === "DECLARE" || first === "BEGIN" ||
+                (first === "CREATE" && /^(PROC|PROCEDURE|FUNCTION|TRIGGER)$/.test(word)))) serverBatch = true;
+            if ((first === "CREATE" && (word === "TRIGGER" || ((mysql || rules.qQuote) &&
+                /^(PROCEDURE|FUNCTION|EVENT)$/.test(word)))) || (rules.qQuote && /^(BEGIN|DECLARE)$/.test(first))) {
+                routine = true;
             }
+            if (routine) {
+                if (word === "BEGIN" || (depth && word === "CASE" && last !== "END")) depth++;
+                if (depth && word === "END" && !/^\s+(IF|WHILE|LOOP|REPEAT)\b/i.test(sql.slice(index))) depth--;
+            }
+            last = word;
             continue;
         }
-
-        if (char === ";") {
-            // a trigger body holds statements of its own: it ends only after END
-            if (isTrigger(current) && !/\bend\s*$/i.test(current)) {
-                current += char;
-                index++;
-                continue;
-            }
-            // a CQL batch is one statement: BEGIN BATCH ... APPLY BATCH holds semicolons
-            if (rules.batch && isOpenBatch(current)) {
-                current += char;
-                index++;
-                continue;
-            }
-            push();
-            index++;
-            continue;
-        }
-
-        current += char;
         index++;
     }
-
-    push();
-    return statements;
+    push(sql.length, sql.length);
+    return { statements, directives, delimiter };
 }
 
-/** The `$tag$` opening a dollar-quoted body at this position, or null. */
-function dollarTagAt(sql, index) {
-    const match = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(sql.slice(index));
-    return match ? match[0] : null;
+export function splitStatements(sql, databaseType) {
+    return parseScript(sql, databaseType).statements.map(statement => statement.sql);
 }
 
-/** True when the statement is a CREATE TRIGGER, whose body may contain semicolons. */
-function isTrigger(text) {
-    return /^\s*create\s+(?:temp\s+|temporary\s+)?trigger\b/i.test(text);
-}
-
-/** True when the text holds nothing but whitespace and comments. */
 export function isOnlyComments(text) {
-    const stripped = text
-        .replace(/--[^\n]*/g, " ")
-        .replace(/\/\/[^\n]*/g, " ")
-        .replace(/#[^\n]*/g, " ")
-        .replace(/\/\*[\s\S]*?\*\//g, " ");
-    return stripped.trim().length === 0;
+    return !parseScript(text, "Cassandra").statements.length;
 }

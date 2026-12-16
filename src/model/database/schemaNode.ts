@@ -133,6 +133,7 @@ export class SchemaNode extends Node implements CopyAble {
 
         const { QueryWorkspacePage } = await import("../../service/result/queryWorkspace");
         await QueryWorkspacePage.open(this);
+        ConnectionManager.changeActive(this);
 
     }
 

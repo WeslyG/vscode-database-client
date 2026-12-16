@@ -2,9 +2,7 @@
 // statement that a real server accepts; a splitter that does not know the syntax cuts it in
 // half and the server answers with a syntax error the user cannot explain.
 const assert = require("assert");
-const fs = require("fs");
-const path = require("path");
-const { root } = require("./testSetup");
+require("./testSetup");
 
 const { splitStatements, dialectOf, isOnlyComments } = require("../src/common/sqlStatements.js");
 
@@ -70,10 +68,21 @@ assert.deepStrictEqual(dialectOf(undefined), dialectOf("Nope"), "an unknown type
 // the conservative rules never lose a statement
 assert.deepStrictEqual(splitStatements("select ';' as sep;"), ["select ';' as sep"]);
 
-// --- the runner must use this splitter, not a plain split on ';'
-const runner = fs.readFileSync(path.join(root, "src/service/queryUnit.ts"), "utf8");
-assert.ok(!/sql\.split\(\/;/.test(runner), "the runner does not split on a bare semicolon");
-assert.match(runner, /splitStatements\(sql, connectionNode\.dbType\)/, "the runner passes the database type");
+// queryExecution exercises the same grammar through the command and driver.
+const body = "do $body$\nBEGIN\n-- keep this\nperform 'x;y';\nDELIMITER //\nEND\n$body$";
+assert.deepStrictEqual(splitStatements(body + "; select 2;", "PostgreSQL"), [body, "select 2"]);
+one("select 1 /* outer /* inner */ ; still a comment */", "PostgreSQL");
+one("select [a]];b] from t", "SqlServer");
+one("-- batch\n" + batch, "Cassandra");
+one("-- trigger\ncreate trigger t after insert on a begin select case when 1 then 2 end; update b set y=3; end", "SQLite");
+const routine = "CREATE PROCEDURE p()\nBEGIN\n SELECT 'a; // $$';\n -- DELIMITER ;\n SELECT 2;\nEND";
+for (const separator of ["//", "$$", ";;", "|"]) {
+    const script = "  delimiter " + separator + "\r\n" + routine + separator + "\nDelIMITER ;\nselect 3;";
+    assert.deepStrictEqual(splitStatements(script, "MySQL"), [routine, "select 3"]);
+}
+const untouched = "/* DELIMITER @@ */\nselect 'a\nDELIMITER $$\nb', `DELIMITER //`, \"a\\\";b\"";
+assert.deepStrictEqual(splitStatements(untouched + ";select 2", "MySQL"), [untouched, "select 2"]);
+assert.deepStrictEqual(splitStatements("select 1--2;select 2", "MySQL"), ["select 1--2", "select 2"]);
 
 // --- placeholder styles: a database that cannot bind must say so, not guess
 const { placeholderStyle, supportsBindParameters, placeholder } = requireTsDialect();

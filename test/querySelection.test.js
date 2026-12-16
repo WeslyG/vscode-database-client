@@ -54,6 +54,20 @@ async function main() {
     assert.equal(executed, schema);
     assert.equal(ConnectionManager.activeNode, schema);
 
+    // An explicit Open Query on a child also chooses the target for a normal SQL file.
+    const { queryCommands } = requireTs("src/commands/query.ts");
+    const commands = queryCommands();
+    const sibling = new SchemaNode("other", mysql);
+    for (const selected of [sibling, child]) {
+        await selected.newQuery();
+        await commands["dbclient.runAllQuery"]();
+        assert.equal(executed, selected, "editor must follow the explicit child selection");
+    }
+    // A late workspace result for an older query must not steal that selection.
+    const { QueryWorkspacePage } = requireTs("src/service/result/queryWorkspace.ts");
+    await QueryWorkspacePage.open(schema, "", { type: "DATA", content: { sql: "select 1" } });
+    assert.equal(ConnectionManager.activeNode, child);
+
     const sqlite = new ConnectionNode("sqlite", { dbType: "SQLite", dbPath: ":memory:" });
     await sqlite.newQuery();
     actions.execute({ sql: "select 1" });

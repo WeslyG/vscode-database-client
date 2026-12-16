@@ -120,7 +120,7 @@ export default {
           break;
         case "DATA":
           this.result = response;
-          this.sql = response.sql || this.sql;
+          // Pagination needs the last statement. Keep the entire editable script.
           this.result.data = response.data || [];
           this.result.fields = response.fields || [];
           this.table.widthItem = {};

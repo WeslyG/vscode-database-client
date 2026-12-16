@@ -113,10 +113,39 @@ function fakeConnection(answer) {
         const root = path.resolve(__dirname, "..");
         const unit = fs.readFileSync(path.join(root, "src/service/queryUnit.ts"), "utf8");
         assert.match(unit, /QueryRunner\.run<T>\(connection, sql, \{ \.\.\.options, values \}\)/, "every internal statement goes through the runner");
-        assert.match(unit, /QueryRunner\.run\(connection, sql, \{ connectionKey, userInitiated: true \}\)/, "and so does the grid");
-        assert.match(unit, /cancellable: true/, "a long statement can be stopped from the notification");
-        assert.match(unit, /onCancel: \(\) => \{[\s\S]{0,200}QueryRunner\.cancel\(connectionKey\)/, "the notification's button reaches the runner");
-        assert.match(unit, /cancelConnecting\?\.\(\)/, "and also stops a connection attempt the user is waiting on");
+        // Press the actual notification callback both before and after acquisition.
+        requireTs("src/service/secretStore.ts");
+        requireTs("src/model/database/connectionNode.ts");
+        const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+        const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+        const { QueryPage } = requireTs("src/service/result/query.ts");
+        const { sessionKey } = requireTs("src/service/sessionKey.ts");
+        const { Progress } = requireTs("src/common/progress.ts");
+        let cancel;
+        Progress.run = (_title, task, options) => {
+            assert.strictEqual(options.cancellable, true);
+            cancel = options.onCancel;
+            return task({ report() {} });
+        };
+        const node = { key: "grid", dbType: "MySQL" };
+        const messages = [];
+        QueryPage.send = async message => { messages.push(message); };
+        for (const waiting of [true, false]) {
+            const pending = Promise.withResolvers();
+            const connection = fakeConnection(() => {});
+            ConnectionManager.getConnection = () => pending.promise;
+            const script = QueryUnit.runQuery("select 1; select 2;", node);
+            if (!waiting) pending.resolve(connection);
+            await new Promise(resolve => setImmediate(resolve));
+            assert.strictEqual(QueryRunner.active(sessionKey(node)).length, waiting ? 0 : 1);
+            cancel();
+            await script;
+            assert.match(messages.at(-1).res.message, /Cancelled/);
+            pending.resolve(connection);
+            await new Promise(resolve => setImmediate(resolve));
+            assert.deepStrictEqual(connection.calls.queries, waiting ? [] : ["select 1"]);
+            assert.strictEqual(connection.calls.ended, waiting ? 0 : 1);
+        }
         assert.match(unit, /report\.report\(vscode\.l10n\.t\("Connecting to \{0\}…"/, "the connecting phase says what it is doing");
         const query = fs.readFileSync(path.join(root, "src/service/result/query.ts"), "utf8");
         assert.match(query, /on\('cancel'/, "the grid's Stop button reaches the runner");

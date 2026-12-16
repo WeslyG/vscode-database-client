@@ -1,108 +1,42 @@
-import { DelimiterHolder } from '@/service/common/delimiterHolder'
-import { ConnectionManager } from '@/service/connectionManager'
-import * as vscode from 'vscode';
-import { SQLBlock } from './sqlBlcok'
-import { TokenContext } from './tokenContext'
-export class SQLParser {
+import { DelimiterHolder } from "@/service/common/delimiterHolder";
+import { ConnectionManager } from "@/service/connectionManager";
+import * as vscode from "vscode";
+import { SQLBlock } from "./sqlBlcok";
+import { TokenContext } from "./tokenContext";
 
+export class SQLParser {
     public static parseBlockSingle(document: vscode.TextDocument, current?: vscode.Position): SQLBlock {
-        return this.parseBlocks(document, current)[0]
+        return this.parseBlocks(document, current)[0];
     }
 
     public static parseBlocks(document: vscode.TextDocument, current?: vscode.Position): SQLBlock[] {
-
-        const delimter = this.getDelimter();
-
-        const blocks: SQLBlock[] = []
-        let lastLineLength = 0;
-        const context: {
-            inSingleQuoteString: boolean;
-            inDoubleQuoteString: boolean;
-            inComment: boolean;
-            sql: string;
-            start: vscode.Position | null;
-        } = { inSingleQuoteString: false, inDoubleQuoteString: false, inComment: false, sql: '', start: null }
-        let tokenContext = new TokenContext()
-
-        const lineCount = Math.min(document.lineCount, 5000);
-        for (var i = 0; i < lineCount; i++) {
-            var text = document.lineAt(i).text
-            lastLineLength = text.length;
-            for (let j = 0; j < text.length; j++) {
-                const ch = text.charAt(j);
-                // comment check
-                if (ch == '*' && text.charAt(j + 1) == '/') {
-                    j++;
-                    context.inComment = false;
-                    continue;
-                }
-                if (context.inComment) continue;
-                // string check
-                if (ch == `'`) {
-                    context.inSingleQuoteString = !context.inSingleQuoteString;
-                } else if (ch == `"`) {
-                    context.inDoubleQuoteString = !context.inDoubleQuoteString;
-                }
-                const inString = context.inSingleQuoteString || context.inDoubleQuoteString;
-                if (!inString) {
-                    // line comment
-                    if (ch == '-' && text.charAt(j + 1) == '-') break;
-                    // block comment start
-                    if (ch == '/' && text.charAt(j + 1) == '*') {
-                        j++;
-                        context.inComment = true;
-                        continue;
-                    }
-                    // check sql end 
-                    if (ch == delimter) {
-                        if (!context.start) continue;
-                        tokenContext.endToken(i, j)
-                        const range = new vscode.Range(context.start, new vscode.Position(i, j + 1));
-                        const block: SQLBlock = { sql: context.sql, range, tokens: tokenContext.tokens, scopes: tokenContext.scopes };
-                        if (current && (range.contains(current) || range.start.line > current.line)) {
-                            return [block];
-                        }
-                        blocks.push(block);
-                        context.sql = ''
-                        context.start = null
-                        tokenContext = new TokenContext()
-                        continue;
-                    }
-                }
-
-                tokenContext.appendChar(i, j, ch)
-
-                if (!context.start) {
-                    if (ch.match(/\s/)) continue;
-                    context.start = new vscode.Position(i, j)
-                }
-                context.sql = context.sql + ch;
+        const source = document.getText();
+        const { statements } = DelimiterHolder.parse(source, ConnectionManager.tryGetConnection());
+        const cursor = current ? document.offsetAt(current) : undefined;
+        const blocks: SQLBlock[] = [];
+        for (const statement of statements) {
+            if (cursor !== undefined && statement.end < cursor) continue;
+            const { start, end, code, sql, comments } = statement;
+            const range = new vscode.Range(document.positionAt(code), document.positionAt(end));
+            const context = new TokenContext();
+            let { line, character } = document.positionAt(start);
+            let comment = 0;
+            // Keep the source untouched for execution. Completion tokens can
+            // ignore comments without deleting text or shifting their positions.
+            for (let index = start; index < start + sql.length; index++) {
+                if (comments[comment]?.end === index) comment++;
+                const ch = source[index];
+                if (comments[comment]?.start <= index) context.endToken(line, character);
+                else context.appendChar(line, character, ch);
+                if (ch === "\n") {
+                    line++;
+                    character = 0;
+                } else character++;
             }
-            if (context.sql) {
-                context.sql = context.sql + '\n';
-                tokenContext.appendChar(i, text.length, '\n')
-            }
-
+            context.endToken(line, character);
+            blocks.push({ sql, range, tokens: context.tokens, scopes: context.scopes });
+            if (current) break;
         }
-
-        // if end withtout delimter
-        if (context.start) {
-            const range = new vscode.Range(context.start, new vscode.Position(lineCount, lastLineLength));
-            const block: SQLBlock = { sql: context.sql, range, tokens: tokenContext.tokens, scopes: tokenContext.scopes };
-            if (current) return [block];
-            blocks.push(block)
-        }
-
-        return blocks
-
+        return blocks;
     }
-    private static getDelimter() {
-
-        const node = ConnectionManager.tryGetConnection()
-        if (node) {
-            return DelimiterHolder.get(node.getConnectId()).replace(/\\/g, '')
-        }
-        return ";";
-    }
-
 }

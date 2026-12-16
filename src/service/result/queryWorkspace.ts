@@ -59,7 +59,7 @@ export class QueryWorkspacePage {
                     }
                 }).on<SqlMessage>("execute", (params) => {
                     if (!current()) return;
-                    QueryUnit.runQuery(params.sql, connection, {
+                    return QueryUnit.runQuery(params.sql, connection, {
                         viewId,
                         split: false,
                         recordHistory: true,

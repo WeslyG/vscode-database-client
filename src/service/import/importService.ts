@@ -25,12 +25,12 @@ export abstract class ImportService {
         try {
             // a big file must not block the extension host while it is read
             const source = await fs.promises.readFile(importPath, 'utf8');
-            const parseResult = DelimiterHolder.parseBatch(source, node.getConnectId());
+            const sql = DelimiterHolder.parseBatch(source, node.dbType);
             await Progress.run(
                 vscode.l10n.t("Importing {0}", path.basename(importPath)),
                 async (report) => {
                     report.report(vscode.l10n.t("Running the script…"));
-                    await node.execute(parseResult.sql, importSessionId);
+                    await node.execute(sql, importSessionId);
                 },
                 {
                     delayMs: 400,

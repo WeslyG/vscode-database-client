@@ -9,6 +9,7 @@ const { requireTs, root } = require("./testSetup");
 const vscode = require("vscode");
 
 const calls = { queries: [], opened: [] };
+const completed = Promise.resolve();
 
 const stub = (relativePath, exports) => {
     const file = require.resolve(path.join(root, relativePath));
@@ -29,6 +30,7 @@ stub("src/service/queryUnit.ts", {
     QueryUnit: {
         runQuery: (sql, connection, options) => {
             calls.queries.push({ sql, connection, options });
+            return completed;
         },
     },
 });
@@ -44,7 +46,7 @@ async function main() {
     // --- runQuery passes the SQL it was given, and null for anything that is not a string
     {
         calls.queries.length = 0;
-        commands["dbclient.runQuery"]("select 1");
+        assert.strictEqual(commands["dbclient.runQuery"]("select 1"), completed);
         assert.deepStrictEqual(calls.queries[0].sql, "select 1");
         assert.deepStrictEqual(calls.queries[0].connection, { dbType: "MySQL", name: "the-connection" });
         for (const notSql of [undefined, null, 42]) {
@@ -57,9 +59,9 @@ async function main() {
     // --- run all, and a code lens, keep their options
     {
         calls.queries.length = 0;
-        commands["dbclient.runAllQuery"]();
+        assert.strictEqual(commands["dbclient.runAllQuery"](), completed);
         assert.deepStrictEqual(calls.queries[0].options, { runAll: true });
-        commands["dbclient.codeLens.run"]("select 2");
+        assert.strictEqual(commands["dbclient.codeLens.run"]("select 2"), completed);
         assert.strictEqual(calls.queries[1].sql, "select 2");
         assert.deepStrictEqual(calls.queries[1].options, { split: true, recordHistory: true });
     }
@@ -79,7 +81,7 @@ async function main() {
     // --- the saved query nodes forward to themselves
     {
         const seen = [];
-        commands["dbclient.query.run"]({ run: () => seen.push("run") });
+        assert.strictEqual(commands["dbclient.query.run"]({ run() { seen.push("run"); return completed; } }), completed);
         commands["dbclient.query.open"]({ open: () => seen.push("open") });
         commands["dbclient.query.add"]({ add: () => seen.push("add") });
         commands["dbclient.query.rename"]({ rename: () => seen.push("rename") });

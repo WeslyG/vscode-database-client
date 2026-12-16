@@ -44,6 +44,8 @@ export interface QueryOutcome<T = unknown> {
 }
 
 export interface QueryRunOptions {
+    /** A single editor run, including time spent waiting for the session. */
+    signal?: AbortSignal;
     /** Values for a bound query. */
     values?: unknown[];
     /** How long the user waits; 0 means no limit. Defaults to the configured value. */
@@ -145,14 +147,14 @@ export class QueryRunner {
 
     public static exclusive<T>(connection: IConnection, work: (
         run: (sql: string, values?: unknown[]) => Promise<QueryOutcome>
-    ) => Promise<T>): Promise<T> {
+    ) => Promise<T>, options: QueryRunOptions = {}): Promise<T> {
         const prior = this.queries.get(connection) ?? [];
         this.queries.delete(connection);
         const ready = Promise.allSettled([this.barriers.get(connection), ...prior]);
         const result = ready.then(() => {
             this.ensureAvailable(connection);
             // Inside the transaction the session already belongs to this caller.
-            return work((sql, values) => this.execute(connection, sql, { values }));
+            return work((sql, values) => this.execute(connection, sql, { ...options, values }));
         });
         const barrier = result.then(() => undefined, () => undefined);
         this.barriers.set(connection, barrier);
@@ -170,6 +172,23 @@ export class QueryRunner {
 
     private static readonly running = new Map<string, RunningQuery & { stop(error: Error): void; connection?: IConnection }>();
     private static counter = 0;
+
+    // Grid Stop must also find a script while it is connecting or queued
+    // behind another owner. Cancelling a waiter must not drop that owner's socket.
+    private static readonly scripts = new Map<AbortController, string>();
+
+    public static async cancellableScript(key: string, controller: AbortController, work: () => Promise<void>): Promise<void> {
+        const cancelled = new Promise<never>((_, reject) => {
+            controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+        });
+        this.scripts.set(controller, key);
+        try {
+            controller.signal.throwIfAborted();
+            await Promise.race([work(), cancelled]);
+        } finally {
+            this.scripts.delete(controller);
+        }
+    }
 
     /** The bound for one query, from the setting. A negative or missing value means "no limit". */
     public static timeoutMs(): number {
@@ -204,7 +223,14 @@ export class QueryRunner {
         if (targets.length) {
             Console.info(`query: cancelled ${targets.length} running request(s)`);
         }
-        return targets.length > 0;
+        let stopped = targets.length > 0;
+        for (const [controller, key] of this.scripts) {
+            if (!connectionKey || connectionKey === key) {
+                controller.abort(new Error(reason));
+                stopped = true;
+            }
+        }
+        return stopped;
     }
 
     /**
@@ -240,6 +266,7 @@ export class QueryRunner {
                     return;
                 }
                 settled = true;
+                options.signal?.removeEventListener("abort", abort);
                 if (timer) {
                     clearTimeout(timer);
                 }
@@ -275,6 +302,12 @@ export class QueryRunner {
                 stop: (error: Error) => finish(error),
             };
             QueryRunner.running.set(id, entry);
+            const abort = () => {
+                entry.stop(options.signal!.reason);
+                if (entry.connection) QueryRunner.drop(entry.connection);
+            };
+            if (options.signal?.aborted) return abort();
+            options.signal?.addEventListener("abort", abort);
 
             const handler = (error: Error | null, rows?: unknown, fields?: FieldInfo[], total?: number) => {
                 if (error) {

@@ -304,3 +304,25 @@ failed restore.
 A second run created a SQLite connection through Add Connection.
 After a JSON rename and reopen, the export retained all three IDs,
 including the new UUID.
+
+## Task 10 · SQL text and ordered execution
+
+The strict SQLite suite passed 11 steps. In the Windows VS Code 1.151.0
+Extension Development Host, a SQLite workspace query returned both the
+multiline literal (including its line starting with `--`) and the quoted
+`DELIMITER $$` text intact. Run All SQL stopped at a missing table.
+A separate BEGIN, INSERT, UPDATE and ROLLBACK sequence left only the
+original row and the row inserted after the rollback.
+
+PostgreSQL 17.12 passed 25 strict steps, the schema routing check with
+50 pairs in both orders, and the commit outcome check. In the same
+development host, a dollar-quoted DO block stored the exact multiline
+value. The server showed the following `pg_sleep(8)` running. After
+Cancel and an 8.5 second wait the final INSERT had not run.
+
+MySQL 8.4.13 passed 11 strict steps and 50 schema pairs in both orders.
+Open Query on the child database `airdb_reg` selected it for both the
+workspace and a separate SQL file. Run All SQL created and called a
+procedure with `DELIMITER $$`, reset the separator and inserted the last
+row. The three values matched, including the embedded `;$$`, the line
+starting with `--` and the literal `DELIMITER //`.

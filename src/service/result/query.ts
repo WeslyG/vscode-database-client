@@ -97,7 +97,7 @@ export class QueryPage {
                     // Running a statement from inside the tab must not split it: only the
                     // user pins a tab (double-click), and until then every query belongs
                     // to the same reusable slot.
-                    QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
+                    return QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
                 }).on<NextPageMessage>('next', async (params) => {
                     if (!current()) return;
                     const executeTime = new Date().getTime();

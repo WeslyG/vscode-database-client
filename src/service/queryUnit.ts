@@ -9,7 +9,6 @@ import { QueryPage } from "./result/query"
 import { DataResponse, DMLResponse, ErrorResponse, MessageResponse, RunResponse } from "./result/queryResponse"
 import { ConnectionManager } from "./connectionManager"
 import { DelimiterHolder } from "./common/delimiterHolder"
-import { splitStatements } from "@/common/sqlStatements"
 import { describeQueryError } from "@/common/errorHints"
 import { Progress } from "@/common/progress"
 import { isEsWrite } from "@/model/es/esRequest"
@@ -18,11 +17,10 @@ import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
 import { withTimeout } from "./connect/connectSupport"
 import { CommitRejected, IConnection, transactionReply } from "./connect/connection"
-import { QueryRunner, QueryRunOptions } from "./connect/queryRunner"
+import { QueryOutcome, QueryRunner, QueryRunOptions } from "./connect/queryRunner"
 import { affectedRowsOf } from "./result/writeAnswer"
 import { FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
-import { SQLParser } from "@/provider/parser/sqlParser"
 export class QueryUnit {
 
     /** "name / database" for a notification line: a host alone is hard to place. */
@@ -54,159 +52,114 @@ export class QueryUnit {
             return;
         }
 
-        Trans.begin()
-        connectionNode = NodeUtil.of(connectionNode)
-        if (queryOption.split == null)
-            queryOption.split = (sql == null);
-
-        if (!sql) {
-            sql = this.getSqlFromEditor(connectionNode, queryOption.runAll);
-            queryOption.recordHistory = true;
+        Trans.begin();
+        const node = NodeUtil.of(connectionNode);
+        const options = { ...queryOption, split: queryOption.split ?? (sql == null) };
+        let cursor: number | undefined;
+        if (sql == null) {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) throw new Error(vscode.l10n.t("No SQL file selected!"));
+            const { document, selection } = editor;
+            sql = !options.runAll && !selection.isEmpty ? document.getText(selection) : document.getText();
+            if (!options.runAll && selection.isEmpty) cursor = document.offsetAt(selection.active);
+            options.recordHistory = true;
         }
-        if (!sql) {
-            vscode.window.showErrorMessage(vscode.l10n.t("No statement to run."))
-            return;
-        }
-
-        sql = sql.replace(/^\s*--.+/igm, '').trim();
-
-        const parseResult = DelimiterHolder.parseBatch(sql, connectionNode.getConnectId())
-        sql = parseResult.sql
-        if (!sql && parseResult.replace) {
-            QueryPage.send({ connection: connectionNode, type: MessageType.MESSAGE, queryOption,
-                res: { message: vscode.l10n.t(`change delimiter success`), success: true } as MessageResponse });
-            return;
-        }
-
-        let sqlList2 = [''];
-        let viewId = new Date().getTime();
-        if (!queryOption.viewId) {
-            // a plain split on ';' cuts a literal in half: select ';' became three
-            // statements, and every one of them failed. The splitter knows the syntax.
-            let sqlList = splitStatements(sql, connectionNode.dbType);
-            sqlList.forEach(element => {
-                if (element != '') {
-                    if (sql.match(/select/i)) {
-                        sqlList2.push(element + ";");
-                    } else {
-                        sqlList2[0] = sqlList2[0] + element + ";\n";
-                    }
-                }
-            });
-        } else {
-            sqlList2 = [sql];
-        }
-        sqlList2.forEach(async (sql, sqlIndex) => {
-            if (sql != '') {
-                let queryOptionCrt: QueryOption = {...queryOption};
-                if (!queryOptionCrt.viewId) {
-                    if(sqlIndex == 0
-                        || (sqlList2[0] == '' && sqlIndex == 1)
-                    ) {
-                        queryOptionCrt.viewId = 'Query'
-                    } else {
-                        queryOptionCrt.viewId = String(viewId + sqlIndex);
-                    }
-                }
-                QueryPage.send({connection: connectionNode, type: MessageType.RUN, queryOption: queryOptionCrt, res: { sql } as RunResponse });
-
-                let executeTime = new Date().getTime();
-                try {
-                    const connectionKey = sessionKey(connectionNode);
-                    const label = QueryUnit.connectionLabel(connectionNode);
-                    // connecting can take five tries when the user insists, and a statement can
-                    // hang: both are shown on the right, with a button that stops the waiting.
-                    // Nothing here used to be visible at all - the panel just sat there.
-                    let cancelConnecting: (() => void) | undefined;
-                    const outcome = await Progress.run(
-                        vscode.l10n.t("Running query on {0}", label),
-                        async (report) => {
-                            report.report(vscode.l10n.t("Connecting to {0}…", label));
-                            const connecting = ConnectionManager.getConnection(connectionNode, { force: true });
-                            // the losing side of the race must not surface as an unhandled rejection
-                            connecting.catch(() => undefined);
-                            let cancelled: (error: Error) => void = () => undefined;
-                            const stopWaiting = new Promise<never>((_, reject) => {
-                                cancelled = (error: Error) => reject(error);
-                            });
-                            cancelConnecting = () => cancelled(new Error("Cancelled by the user"));
-                            const connection = await Promise.race([connecting, stopWaiting]);
-                            report.report(vscode.l10n.t("Running the statement…"));
-                            return QueryRunner.run(connection, sql, { connectionKey, userInitiated: true });
-                        },
-                        {
-                            delayMs: 500,
-                            cancellable: true,
-                            onCancel: () => {
-                                QueryRunner.cancel(connectionKey);
-                                cancelConnecting?.();
-                            },
-                        },
-                    );
-                    let data = outcome.rows;
-                    let fields = outcome.fields;
-                    const total = outcome.total;
-                    {
-                        let costTime = new Date().getTime() - executeTime;
-                        if (queryOption.recordHistory) {
-                            vscode.commands.executeCommand(CodeCommand.RecordHistory, sql, costTime);
-                        }
-
-                        if (sql.match(/(create|drop|alter)\s+(table|prcedure|FUNCTION|VIEW)/i)) {
-                            vscode.commands.executeCommand(CodeCommand.Refresh);
-                        }
-
-                        const affectedRows = affectedRowsOf(data);
-                        // zero is a row count too: a write that matched nothing has to say so, and
-                        // the grid has to reload
-                        if (affectedRows !== undefined) {
-                            QueryPage.send({ connection: connectionNode, type: MessageType.DML, queryOption: queryOptionCrt,
-                                    res: { sql, costTime, affectedRows } as DMLResponse });
-                            return;
-                        }
-
-                        // query result
-                        if (Array.isArray(fields)) {
-                            const isQuery = fields[0] != null && fields[0].name != undefined;
-                            const isMongoEmptyQuery = fields.length == 0 && sql.match(/\.collection\b/i);
-                            if (isQuery || isMongoEmptyQuery) {
-                                QueryPage.send({ connection: connectionNode, type: MessageType.DATA, queryOption: queryOptionCrt,
-                                    res: { sql, costTime, data, fields, total } as DataResponse });
-                                return;
-                            }
-                        }
-
-                        if (Array.isArray(data)) {
-                            // mysql procedrue call result
-                            const lastEle = data[data.length - 1]
-                            if (data.length > 2 && Util.is(lastEle, 'ResultSetHeader') && Util.is(data[0], 'TextRow')) {
-                                data = data[data.length - 2]
-                                fields = fields![fields!.length - 2] as unknown as FieldInfo[]
-                                QueryPage.send({ connection: connectionNode, type: MessageType.DATA, queryOption: queryOptionCrt,
-                                    res: { sql, costTime, data, fields, total } as DataResponse });
-                                return;
-                            }
-                        }
-
-                        QueryPage.send({ connection: connectionNode, type: MessageType.MESSAGE_BLOCK, queryOption: queryOptionCrt,
-                            // a document write has no "insert" in it: POST /index/_doc and
-                            // DELETE /index/_doc/id are writes too, and the grid has to reload
-                            res: { sql, costTime, isInsert: sql.match(/\binsert\b/i) != null || isEsWrite(sql) } as DMLResponse });
-
-                    }
-                } catch (error) {
-                    // the connection could not be reached: the grid says why, instead of the
-                    // statement looking as if it ran
-                    QueryPage.send({
-                        connection: connectionNode,
-                        type: MessageType.ERROR,
-                        queryOption: queryOptionCrt,
-                        res: { sql, message: describeQueryError(error, connectionNode) } as ErrorResponse,
-                    });
-                }
+        const script = DelimiterHolder.parse(sql, node, true, cursor);
+        const statements = script.statements;
+        if (!statements.length) {
+            if (script.directives.length) {
+                await QueryPage.send({ connection: node, type: MessageType.MESSAGE, queryOption: options,
+                    res: { message: vscode.l10n.t("change delimiter success"), success: true } as MessageResponse });
+            } else {
+                const message = vscode.l10n.t("No statement to run.");
+                if (options.viewId) await QueryPage.send({ connection: node, type: MessageType.ERROR, queryOption: options,
+                    res: { sql, message } as ErrorResponse });
+                else vscode.window.showErrorMessage(message);
             }
-        });
+            return;
+        }
+
+        const connectionKey = sessionKey(node);
+        const label = this.connectionLabel(node);
+        const controller = new AbortController();
+        const runOptions = { connectionKey, userInitiated: true, signal: controller.signal };
+        const viewId = Date.now();
+        let current = statements[0].sql;
+        let target: QueryOption = { ...options, viewId: options.viewId || "Query" };
+        let refresh = false;
+
+        // Rendering DATA can itself query metadata on this connection. Order
+        // messages without waiting for those reads inside the script barrier.
+        let delivery = Promise.resolve();
+        const send = (message: Parameters<typeof QueryPage.send>[0]) => {
+            delivery = delivery.then(() => QueryPage.send(message)).catch(error => Console.reportError(error));
+        };
+        const running = (text: string) => send({ connection: node, type: MessageType.RUN,
+            queryOption: target, res: { sql: text } as RunResponse });
+        running(options.viewMode === "workspace" ? sql : current);
+        try {
+            await Progress.run(vscode.l10n.t("Running query on {0}", label), report =>
+                QueryRunner.cancellableScript(connectionKey, controller, async () => {
+                    report.report(vscode.l10n.t("Connecting to {0}…", label));
+                    const connection = await ConnectionManager.getConnection(node, { force: true });
+                    controller.signal.throwIfAborted();
+                    report.report(vscode.l10n.t("Running the statement…"));
+
+                    // Reserve one physical session without adding any transaction
+                    // verbs. BEGIN, COMMIT and ROLLBACK belong exclusively to the user.
+                    await QueryRunner.exclusive(connection, async run => {
+                        for (const [index, statement] of statements.entries()) {
+                            controller.signal.throwIfAborted();
+                            current = statement.sql;
+                            if (index && !options.viewId) {
+                                target = { ...options, viewId: String(viewId + index) };
+                                running(current);
+                            }
+                            const started = Date.now();
+                            const outcome = await run(current);
+                            const costTime = Date.now() - started;
+                            if (options.recordHistory) {
+                                void vscode.commands.executeCommand(CodeCommand.RecordHistory, current, costTime);
+                            }
+                            refresh ||= /\b(create|drop|alter)\s+(table|procedure|function|view)\b/i.test(current);
+                            // A workspace or an existing result has only one grid.
+                            if (!options.viewId || index === statements.length - 1) {
+                                send({ connection: node, queryOption: target, ...this.result(current, outcome, costTime) });
+                            }
+                        }
+                    }, runOptions);
+                }), {
+                delayMs: 500,
+                cancellable: true,
+                onCancel: () => controller.abort(new Error("Cancelled by the user")),
+            });
+        } catch (error) {
+            send({ connection: node, type: MessageType.ERROR, queryOption: target,
+                res: { sql: current, message: describeQueryError(error, node) } as ErrorResponse });
+        }
+        if (refresh) void vscode.commands.executeCommand(CodeCommand.Refresh);
+        await delivery;
     }
+
+    private static result(sql: string, outcome: QueryOutcome, costTime: number) {
+        let { rows: data, fields } = outcome;
+        const affectedRows = affectedRowsOf(data);
+        if (affectedRows !== undefined) {
+            return { type: MessageType.DML, res: { sql, costTime, affectedRows } as DMLResponse };
+        }
+
+        // A MySQL procedure returns the row set before its final status packet.
+        if (Array.isArray(data) && data.length > 2 && Util.is(data.at(-1), "ResultSetHeader") && Util.is(data[0], "TextRow")) {
+            data = data.at(-2);
+            fields = fields?.at(-2) as unknown as FieldInfo[];
+        }
+        if (Array.isArray(fields) && (fields[0]?.name !== undefined || (!fields.length && /\.collection\b/i.test(sql)))) {
+            return { type: MessageType.DATA, res: { sql, costTime, data, fields, total: outcome.total } as DataResponse };
+        }
+        return { type: MessageType.MESSAGE_BLOCK, res: { sql, costTime,
+            isInsert: /\binsert\b/i.test(sql) || isEsWrite(sql) } as DMLResponse };
+    }
+
     public static runBatch(connection: IConnection, sqlList: string[]) {
         return this.runStatements(connection, sqlList.map(sql => ({ sql })));
     }
@@ -266,24 +219,6 @@ export class QueryUnit {
         const state = driver?.sqlState ?? driver?.code ?? "";
         return state === "ERR_SQLITE_ERROR" || driver?.errorNum === 2091
             || /^(23[0-9A-Z]{3}|40001|40002|40P01)$/.test(state);
-    }
-
-    private static getSqlFromEditor(connectionNode: Node, runAll?: boolean): string {
-        if (!vscode.window.activeTextEditor) {
-            throw new Error(vscode.l10n.t("No SQL file selected!"));
-
-        }
-        const editor = vscode.window.activeTextEditor;
-        if (runAll) {
-            return editor.document.getText()
-        }
-
-        const selection = editor.selection;
-        if (!selection.isEmpty) {
-            return editor.document.getText(selection);
-        }
-
-        return SQLParser.parseBlockSingle(editor.document, editor.selection.active)?.sql
     }
 
     public static async showSQLTextDocument(node: Node, sql: string, template = "template.sql", fileMode: FileModel = FileModel.WRITE): Promise<vscode.TextEditor> {
