@@ -286,3 +286,21 @@ In VS Code 1.151.0 on Windows, opening a second MySQL profile in the
 same Edit Connection tab and enabling its SSH tunnel revealed the first
 profile's test password before the fix. After the rebuild, the second
 profile opened with a blank tunnel password.
+
+## Task 09 · Editing connection profiles
+
+In a Windows VS Code 1.151.0 Extension Development Host, editing one
+name in Edit Connection Config and reopening the file kept both SQLite
+profiles. Saving an empty object left both records intact. An older
+config tab could not overwrite a newer form edit, even when the two
+edits targeted different profiles.
+
+In the opposite order the form displayed a conflict, retained the
+typed name, and a fresh export showed the name saved through config.
+A separate loopback HTTP check authenticated with the saved Elasticsearch
+token after restart. No token appeared in the public state, export or
+logs. Unit tests simulated a locked keychain, failed state writes and a
+failed restore.
+A second run created a SQLite connection through Add Connection.
+After a JSON rename and reopen, the export retained all three IDs,
+including the new UUID.

@@ -1,5 +1,7 @@
 import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { CacheKey, DatabaseType } from "@/common/constants"
+import { isDeepStrictEqual } from "util"
+import { invalidConfig, parseProfileConfig, requireCompleteConfig } from "./profileConfig"
 import { randomUUID } from "crypto"
 import { Console } from "@/common/Console"
 import { FileManager, FileModel } from "@/common/filesManager"
@@ -23,9 +25,12 @@ import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
 
 export class ConnectService {
 
+    private static readonly attempts = new WeakMap<object, symbol>();
+    private static config?: { path: string; profiles: Record<string, Record<string, unknown>>; versions: number[] };
+
     public async openConnect(provider: DbTreeDataProvider, connectionNode?: ConnectionNode) {
         let node: Node | undefined;
-        let version = connectionNode && ProfileLifecycle.generation(connectionNode);
+        let revision = connectionNode && Node.revision(connectionNode);
         if (connectionNode) {
             node = { ...NodeUtil.publicConnection(connectionNode), key: connectionNode.key,
                 connectionKey: connectionNode.connectionKey } as Node;
@@ -48,6 +53,8 @@ export class ConnectService {
                 : vscode.l10n.t("connect"),
             splitView: false, iconPath: Global.getExtPath("resources", "icon", "connection.svg"),
             eventHandler: (handler) => {
+                const panel = handler.panel ?? handler;
+                ConnectService.attempts.delete(panel);
                 handler.on("init", () => {
                     handler.emit('route', 'connect')
                 }).on("route-connect", async () => {
@@ -83,6 +90,10 @@ export class ConnectService {
                         Console.reportError(err, "Create database failed")
                     }
                 }).on("connecting", async (data: { connectionOption: Node }) => {
+                    const attempt = Symbol();
+                    ConnectService.attempts.set(panel, attempt);
+                    const current = () => !disposed && ConnectService.attempts.get(panel) === attempt;
+                    const expected = revision;
                     const connectionOption = data.connectionOption
 
                     let disposed = false
@@ -93,7 +104,7 @@ export class ConnectService {
                     let connectId: string
 
                     const respond = (kind: "success" | "error", payload: unknown) => {
-                        if (responded || disposed) return
+                        if (responded || !current()) return
                         responded = true
                         handler.emit(kind, payload)
                     }
@@ -134,16 +145,14 @@ export class ConnectService {
                         if (NodeUtil.hasUnsafeEndpoint(node)) throw new Error(vscode.l10n.t("Remove credentials from endpoint URLs in Edit Connection and use the authentication fields."));
                         const previous = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {})[node.key];
                         const plaintext = previous && !SecretStore.isEmpty(SecretStore.extract(previous));
-                        if (previous && !initial) throw new Error(ProfileLifecycle.closedMessage());
+                        if (expected) Node.checkRevision(expected, node.key, previous);
+                        else if (previous || node.connectionKey) throw GlobalState.staleProfile();
                         let intent: CredentialIntent = "preserve";
                         if (plaintext || JSON.stringify(credentials) !== JSON.stringify(initial ?? {})) {
                             if (connectionNode && DbTreeDataProvider.credentialsUnavailable(connectionNode)) {
                                 throw SecretStore.unavailable();
                             }
                             intent = SecretStore.isEmpty(credentials) ? "clear" : "replace";
-                        }
-                        if (version !== undefined && version !== ProfileLifecycle.version(node.key)) {
-                            throw new Error(ProfileLifecycle.closedMessage());
                         }
                         // A trial login must not reuse or cancel the current profile's
                         // socket, particularly when only the password changed.
@@ -161,15 +170,12 @@ export class ConnectService {
 
                         await Promise.race([this.connect(node, connectId), deadline])
 
-                        if (disposed) {
-                            dropConnection()
-                            return
-                        }
-
-                        if (!ProfileLifecycle.isCurrent(node)) throw new Error(ProfileLifecycle.closedMessage());
-                        await provider.addConnection(node, intent)
+                        clearTimeout(timer);
+                        if (!current()) return;
+                        if (!ProfileLifecycle.isCurrent(node)) throw GlobalState.staleProfile();
+                        await provider.addConnection(node, intent, expected, current);
                         initial = credentials;
-                        version = ProfileLifecycle.version(node.key);
+                        revision = Node.revision(node);
 
                         const { key, connectionKey } = node
                         respond("success", { message: 'connect success!', key, connectionKey })
@@ -222,43 +228,61 @@ export class ConnectService {
         return workspace.onDidSaveTextDocument(e => {
             const changePath = resolve(e.uri.fsPath);
             if (changePath == configPath) {
-                this.saveConfig(configPath)
+                void this.saveConfig(configPath, e.getText())
             }
         });
     }
 
-    private static async saveConfig(path: string) {
-        const configContent = readFileSync(path, { encoding: 'utf8' })
+    private static snapshot(path: string, saved: Record<string, Node>) {
+        const profiles = Object.fromEntries(Object.entries(saved).map(([id, record]) => [id, NodeUtil.publicConnection(record)]));
+        return { path: resolve(path), profiles, versions: Object.keys(saved).map(id => ProfileLifecycle.version(id)) };
+    }
+
+    private static async saveConfig(path: string, text?: string) {
         try {
-            const imported = JSON.parse(configContent);
-            const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
-            const invalid = new Set<string>();
-            const connections: Record<string, unknown> = {};
-            if (!imported || Array.isArray(imported) || typeof imported !== "object"
-                || Object.keys(saved).length !== Object.keys(imported).length) throw new Error(vscode.l10n.t("Parse connect config fail"));
-            for (const key of Object.keys(saved)) {
-                Node.requireProtected(saved[key]);
-                if (!Object.prototype.hasOwnProperty.call(imported, key) || !imported[key]?.dbType
-                    || !SecretStore.isEmpty(SecretStore.extract(imported[key]))) {
-                    throw new Error(vscode.l10n.t("Parse connect config fail"));
+            const original = this.config;
+            const imported = parseProfileConfig(text ?? readFileSync(path, "utf8"));
+            await GlobalState.withProfiles(async () => {
+                const key = CacheKey.DATBASE_CONECTIONS;
+                const saved = GlobalState.get<Record<string, Node>>(key, {});
+                if (!original || this.config !== original || !isDeepStrictEqual(original, this.snapshot(path, saved))) {
+                    throw GlobalState.staleProfile();
                 }
-                const node = Util.trim(NodeUtil.of({ ...imported[key], key }));
-                if (node.disable || await Node.changed(saved[key], node, "preserve")) invalid.add(key);
-                connections[key] = await Node.serializeConnection(node, "preserve");
-            }
-            await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
-            for (const key of invalid) ConnectionManager.closeProfile(key);
-            DbTreeDataProvider.refresh();
+                requireCompleteConfig(original.profiles, imported);
+                const connections: Record<string, Node> = {};
+                const invalid = new Set<string>();
+                for (const [id, previous] of Object.entries(saved)) {
+                    Node.requireProtected(previous);
+                    const node = imported[id] as unknown as Node;
+                    if ((node.disable && !previous.disable) || await Node.changed(previous, node, "preserve")) invalid.add(id);
+                    connections[id] = await Node.serializeConnection(node, "preserve") as unknown as Node;
+                }
+                await GlobalState.saveProfiles(key, saved, connections, () => {
+                    if (Object.keys(saved).some((id, i) => ProfileLifecycle.version(id) !== original.versions[i])) {
+                        throw GlobalState.staleProfile();
+                    }
+                });
+                for (const id of invalid) ConnectionManager.closeProfile(id);
+                this.config = this.snapshot(path, connections);
+                DbTreeDataProvider.refresh();
+            });
         } catch (error) {
-            // JSON.parse can include the offending plaintext in its message.
-            Console.reportError(error instanceof SyntaxError ? new Error(vscode.l10n.t("Parse connect config fail")) : error);
+            Console.reportError(error instanceof Error && !(error instanceof SyntaxError) ? error : invalidConfig());
         }
     }
 
     public async openConfig() {
-        const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
-        const profiles = Object.fromEntries(Object.entries(saved).map(([key, profile]) => [key, NodeUtil.publicConnection(profile)]));
-        const filePath = await FileManager.record("config.json", JSON.stringify(profiles, null, 2), FileModel.WRITE);
-        FileManager.show(filePath);
+        const path = await GlobalState.withProfiles(async () => {
+            const configPath = FileManager.getPath("config.json");
+            if (workspace.textDocuments?.some(doc => resolve(doc.uri.fsPath) === resolve(configPath) && doc.isDirty)) {
+                throw GlobalState.staleProfile();
+            }
+            const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
+            const snapshot = ConnectService.snapshot(configPath, saved);
+            const file = await FileManager.record("config.json", JSON.stringify(snapshot.profiles, null, 2), FileModel.WRITE);
+            ConnectService.config = { ...snapshot, path: resolve(file) };
+            return file;
+        });
+        await FileManager.show(path);
     }
 }

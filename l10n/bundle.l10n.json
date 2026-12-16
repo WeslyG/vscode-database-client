@@ -1,4 +1,8 @@
 {
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.",
+  "Connection settings changed. Reopen the editor before saving.": "Connection settings changed. Reopen the editor before saving.",
+  "Could not save the connection settings. Check storage and try again.": "Could not save the connection settings. Check storage and try again.",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.",

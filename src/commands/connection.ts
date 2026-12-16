@@ -59,7 +59,7 @@ export function connectionCommands(deps: CommandDeps): CommandDefinition {
             serviceManager.connectService.openConnect(connectionNode.provider!, connectionNode);
         },
         'dbclient.connection.config': () => {
-            serviceManager.connectService.openConfig();
+            return serviceManager.connectService.openConfig();
         },
         'dbclient.connection.open': (connectionNode: ConnectionNode) => {
             return connectionNode.provider!.openConnection(connectionNode);

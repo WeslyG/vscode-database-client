@@ -7,7 +7,7 @@ import { InfoNode } from "@/model/other/infoNode"
 import { CacheKey, DatabaseType, isFileTreeContext } from "../common/constants"
 
 import { UserGroup } from "../model/database/userGroup"
-import { CommandKey, CredentialIntent, Node } from "../model/interface/node"
+import { CommandKey, CredentialIntent, Node, ProfileRevision } from "../model/interface/node"
 import { ConnectionNode } from "../model/database/connectionNode"
 import { createTreeNode } from "./nodeFactory"
 import { EsConnectionNode } from "../model/es/model/esConnectionNode"
@@ -202,7 +202,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
                 return;
             }
-            await connectionNode.indent({ command: CommandKey.update, intent: "preserve" });
+            await connectionNode.indent({ command: CommandKey.update, intent: "preserve", toggle: true });
             return;
         }
         const name = String(connectionNode.label || connectionNode.host || "");
@@ -221,32 +221,62 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
             return;
         }
-        if (ProfileLifecycle.canExecute(connectionNode)) await connectionNode.indent({ command: CommandKey.update, intent: "preserve" })
+        if (ProfileLifecycle.canExecute(connectionNode)) await connectionNode.indent({ command: CommandKey.update, intent: "preserve", toggle: true })
     }
 
     public async disableConnection(connectionNode: ConnectionNode) {
         Console.info('Closing connection')
-        if (connectionNode.dbType == DatabaseType.SSH && connectionNode.ssh) {
+        if (!ProfileLifecycle.isCurrent(connectionNode)) throw GlobalState.staleProfile();
+        if (connectionNode.dbType === DatabaseType.SSH && connectionNode.ssh) {
+            // Stop forwarding immediately, including while persistence is queued.
             SshSessions.close(connectionNode.ssh);
-            // forwards are separate tunnels bound to local ports: closing the connection and
-            // leaving them listening was a silent leak the forward panel then called "running"
             ForwardService.closeFor(connectionNode.ssh);
         }
+        if (!connectionNode.connectionKey) {
+            // A transient connection has no persisted record to disable.
+            ConnectionManager.closeProfile(connectionNode.key);
+            connectionNode.disable = true;
+            return;
+        }
+        const previous = connectionNode.disable;
         connectionNode.disable = true;
-        await connectionNode.indent({ command: CommandKey.update, intent: "preserve" })
+        try {
+            await connectionNode.indent({ command: CommandKey.update, intent: "preserve", toggle: true });
+        } catch (error) {
+            connectionNode.disable = previous;
+            throw error;
+        }
     }
 
-    public async addConnection(node: Node, intent?: CredentialIntent) {
+    public async addConnection(node: Node, intent?: CredentialIntent, revision?: ProfileRevision, current?: () => boolean) {
         const connectionKey = this.getKeyByNode(node);
         const command = node.connectionKey ? CommandKey.update : CommandKey.add;
         node.context = this.context.globalState;
+        await node.indent({ command, connectionKey, intent, revision, current });
         node.connectionKey = connectionKey;
-        await node.indent({ command, connectionKey, intent });
     }
 
     private getKeyByNode(connectionNode: Node): string {
         // every database type is stored in the same place now
         return CacheKey.DATBASE_CONECTIONS;
+    }
+
+    public static async detachTag(id: string): Promise<void> {
+        const key = CacheKey.DATBASE_CONECTIONS;
+        await GlobalState.withProfiles(async () => {
+            const connections = GlobalState.get<Record<string, Node>>(key, {});
+            const updated = { ...connections };
+            let changed = false;
+            for (const [profile, connection] of Object.entries(connections)) {
+                const tags = connection?.tags;
+                if (!Array.isArray(tags) || !tags.includes(id)) continue;
+                Node.requireProtected(connection);
+                const next = { ...connection, tags: tags.filter(candidate => candidate !== id) } as Node;
+                updated[profile] = await Node.serializeConnection(next, "preserve") as unknown as Node;
+                changed = true;
+            }
+            if (changed) await GlobalState.saveProfiles(key, connections, updated);
+        });
     }
 
     /** Order of the connection list: by name, by database type or by last use. */
@@ -293,14 +323,17 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         if (!node || !node.key || !node.connectionKey) return;
         const now = Date.now();
         if (node.lastUsedAt && now - node.lastUsedAt < 60000) return;
-        node.lastUsedAt = now;
+        const { connectionKey, key } = node;
         try {
-            const connections = GlobalState.get<Record<string, Node>>(node.connectionKey, {});
-            const stored = connections[node.key];
-            if (!stored) return;
-            Node.requireProtected(stored);
-            const record = await Node.serializeConnection({ ...stored, lastUsedAt: now } as Node, "preserve");
-            await GlobalState.update(node.connectionKey, { ...connections, [node.key]: record });
+            await GlobalState.withProfiles(async () => {
+                const connections = GlobalState.get<Record<string, Node>>(connectionKey, {});
+                const stored = connections[key];
+                if (!stored || !ProfileLifecycle.isCurrent(node) || (stored.lastUsedAt && now - stored.lastUsedAt < 60000)) return;
+                Node.requireProtected(stored);
+                const record = await Node.serializeConnection({ ...stored, lastUsedAt: now } as Node, "preserve");
+                await GlobalState.saveProfiles(connectionKey, connections, { ...connections, [key]: record });
+                node.lastUsedAt = now;
+            });
         } catch (error) {
             Console.error(`failed to record connection use: ${errorText(error)}`);
         }
@@ -419,6 +452,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         // which class a saved connection becomes lives in nodeFactory, so this stays put
         // whatever types are added or removed
         const node = createTreeNode(key, connectInfo);
+        Node.track(node, connectInfo);
         node.connectionKey = connectionKey;
         node.provider = this
         node.context = this.context.globalState

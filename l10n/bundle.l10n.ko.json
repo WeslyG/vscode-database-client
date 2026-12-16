@@ -1,4 +1,8 @@
 {
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "연결 설정이 올바르지 않습니다. 모든 프로필 ID와 공개 필드를 유지하세요. 자격 증명은 연결 편집 화면에서 변경하세요.",
+  "Connection settings changed. Reopen the editor before saving.": "연결 설정이 변경되었습니다. 저장하기 전에 편집기를 다시 여세요.",
+  "Could not save the connection settings. Check storage and try again.": "연결 설정을 저장하지 못했습니다. 저장소를 확인하고 다시 시도하세요.",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "이전 연결 설정 또는 자격 증명을 복원하지 못했습니다. 다시 연결하기 전에 두 저장소를 모두 확인하세요.",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "저장된 자격 증명에 액세스할 수 없습니다. 키체인 잠금을 해제하고 연결 편집을 다시 여세요.",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "이 프로필에 보호되지 않은 자격 증명이 있습니다. 연결 편집에서 자격 증명을 확인하고 다시 저장하세요.",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "연결 편집에서 엔드포인트 URL의 자격 증명을 제거하고 인증 필드에 입력하세요.",

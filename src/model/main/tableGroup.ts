@@ -9,6 +9,7 @@ import { TableMeta } from "@/common/typeDef";
 import { NodeUtil } from "../nodeUtil";
 import * as vscode from 'vscode';
 import { Console } from "@/common/Console";
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { GlobalState } from "@/common/state";
 import { FilterNode } from "../other/FilterNode";
 import { Global } from "@/common/global";
@@ -47,12 +48,8 @@ export class TableGroup extends Node {
         }
     }
 
-    public async updatePinedTables() {
+    private async updatePinedTables(table: string, pin: boolean) {
         const { connectionKey, key } = this;
-        const connections = GlobalState.get<Record<string, Node>>(connectionKey, {});
-        const stored = connections[key];
-        if (!stored) return;
-        Node.requireProtected(stored);
         let connection: Node;
         let group: string;
         if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
@@ -64,27 +61,33 @@ export class TableGroup extends Node {
         } else {
             return;
         }
-        const pinedTablesMap = { ...stored.pinedTablesMap, [group]: this.pinedTables };
-        const record = await Node.serializeConnection({ ...stored, pinedTablesMap } as Node, "preserve");
-        await GlobalState.update(connectionKey, { ...connections, [key]: record });
-        connection.pinedTablesMap = pinedTablesMap;
+        await GlobalState.withProfiles(async () => {
+            const connections = GlobalState.get<Record<string, Node>>(connectionKey, {});
+            const stored = connections[key];
+            if (!stored || !ProfileLifecycle.isCurrent(this)) throw GlobalState.staleProfile();
+            Node.requireProtected(stored);
+            const current = (stored.pinedTablesMap as Record<string, string[]> | undefined)?.[group] ?? [];
+            const tables = pin ? [...new Set([...current, table])] : current.filter(name => name !== table);
+            const pinedTablesMap = { ...stored.pinedTablesMap, [group]: tables };
+            const record = await Node.serializeConnection({ ...stored, pinedTablesMap } as Node, "preserve");
+            await GlobalState.saveProfiles(connectionKey, connections, { ...connections, [key]: record });
+            this.pinedTables = tables;
+            connection.pinedTablesMap = pinedTablesMap;
+        });
     }
 
     public async pinTable(table: string) {
-        if (!this.pinedTables.includes(table)) await this.savePins([...this.pinedTables, table]);
+        await this.savePins(table, true);
     }
 
     public async unpinTable(table: string) {
-        await this.savePins(this.pinedTables.filter(ele => ele !== table));
+        await this.savePins(table, false);
     }
 
-    private async savePins(tables: string[]) {
-        const previous = this.pinedTables;
-        this.pinedTables = tables;
+    private async savePins(table: string, pin: boolean) {
         try {
-            await this.updatePinedTables();
+            await this.updatePinedTables(table, pin);
         } catch (error) {
-            this.pinedTables = previous;
             Console.reportError(error);
             return;
         }

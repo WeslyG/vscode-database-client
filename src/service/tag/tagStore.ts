@@ -1,5 +1,4 @@
 import { GlobalState } from "@/common/state";
-import { Node } from "@/model/interface/node";
 import { Console } from "@/common/Console";
 
 /**
@@ -97,8 +96,9 @@ export class TagStore {
         const tags = this.all();
         const remaining = tags.filter((tag) => tag.id != id);
         if (remaining.length == tags.length) return;
+        const { DbTreeDataProvider } = await import("@/provider/treeDataProvider");
+        await DbTreeDataProvider.detachTag(id);
         await this.write(remaining);
-        await this.detachFromConnections(id);
     }
 
     /** Resolves the ids stored on a connection to the tags themselves. */
@@ -123,21 +123,6 @@ export class TagStore {
             }
         }
         return ids;
-    }
-
-    private static async detachFromConnections(id: string): Promise<void> {
-        const key = "dbclient.connections";
-        const connections = GlobalState.get<Record<string, unknown>>(key, {});
-        let changed = false;
-        for (const connection of Object.values(connections)) {
-            const tags = (connection as Node)?.tags;
-            if (!Array.isArray(tags) || !tags.includes(id)) continue;
-            (connection as Node).tags = tags.filter((candidate) => candidate != id);
-            changed = true;
-        }
-        if (changed) {
-            await GlobalState.update(key, connections);
-        }
     }
 
     private static normalizeColor(color: string | undefined, index: number): string {

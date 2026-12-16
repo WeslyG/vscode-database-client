@@ -1,4 +1,8 @@
-{  
+{
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "接続設定が無効です。すべてのプロファイル ID と公開フィールドを残してください。認証情報は接続の編集画面で変更してください。",
+  "Connection settings changed. Reopen the editor before saving.": "接続設定が変更されました。保存する前にエディターを開き直してください。",
+  "Could not save the connection settings. Check storage and try again.": "接続設定を保存できませんでした。ストレージを確認してやり直してください。",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "以前の接続設定または認証情報を復元できませんでした。再接続の前に両方の保存先を確認してください。",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "保存された認証情報にアクセスできません。キーチェーンのロックを解除し、接続の編集を開き直してください。",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "このプロファイルには保護されていない認証情報があります。接続の編集を開き、認証情報を確認して再度保存してください。",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "接続の編集でエンドポイント URL から認証情報を削除し、認証欄に入力してください。",

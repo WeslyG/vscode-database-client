@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { DatabaseType } from "@/common/constants";
-import { Node } from "@/model/interface/node";
+import { GlobalState } from "@/common/state";
+import type { Node } from "@/model/interface/node";
 
 /**
  * Credentials live in vscode.SecretStorage (the OS keychain) instead of the
@@ -121,7 +122,7 @@ export class SecretStore {
         }
     }
 
-    public static async save(node: Node, intent: "replace" | "clear" = "replace"): Promise<void> {
+    public static async save(node: Node, intent: "replace" | "clear" = "replace", commit?: () => Promise<void>): Promise<void> {
         const secret: ConnectionSecret = intent === "clear" ? {} : this.extract(node);
         if (!this.secrets || (intent === "replace" && this.isEmpty(secret))) throw this.unavailable();
         const previous = await this.load(node.key);
@@ -136,21 +137,34 @@ export class SecretStore {
                 secret[field] = previous[field];
             }
         }
+        await this.change(node.key, previous, this.isEmpty(secret) ? undefined : secret, commit);
+    }
+
+    public static async forget(key: string, commit?: () => Promise<void>): Promise<void> {
+        await this.change(key, await this.load(key), undefined, commit);
+    }
+
+    private static async change(key: string, previous: ConnectionSecret | undefined, next: ConnectionSecret | undefined,
+        commit?: () => Promise<void>): Promise<void> {
+        const secrets = this.secrets;
+        if (!secrets) throw this.unavailable();
+        const write = (value?: ConnectionSecret) => value === undefined
+            ? secrets.delete(this.id(key))
+            : secrets.store(this.id(key), JSON.stringify(value));
         try {
-            if (this.isEmpty(secret)) await this.secrets.delete(this.id(node.key));
-            else await this.secrets.store(this.id(node.key), JSON.stringify(secret));
+            await write(next);
         } catch {
             throw this.unavailable();
         }
-    }
-
-    public static async forget(key: string): Promise<void> {
-        if (!this.secrets) throw this.unavailable();
-        await this.load(key);
         try {
-            await this.secrets.delete(this.id(key));
-        } catch {
-            throw this.unavailable();
+            await commit?.();
+        } catch (error) {
+            try {
+                await write(previous);
+            } catch {
+                throw GlobalState.recoveryError();
+            }
+            throw error;
         }
     }
 }

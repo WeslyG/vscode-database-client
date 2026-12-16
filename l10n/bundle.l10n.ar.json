@@ -1,4 +1,8 @@
 {
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "إعدادات الاتصال غير صالحة. احتفظ بكل معرّفات ملفات التعريف والحقول العامة. عدّل بيانات الاعتماد في محرّر الاتصال.",
+  "Connection settings changed. Reopen the editor before saving.": "تغيّرت إعدادات الاتصال. أعد فتح المحرّر قبل الحفظ.",
+  "Could not save the connection settings. Check storage and try again.": "تعذّر حفظ إعدادات الاتصال. تحقّق من مساحة التخزين وحاول مرة أخرى.",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "تعذّرت استعادة إعدادات الاتصال أو بيانات الاعتماد السابقة. تحقّق من كلا المخزنين قبل إعادة الاتصال.",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "تعذر الوصول إلى بيانات الاعتماد المحفوظة. ألغِ قفل سلسلة المفاتيح وأعد فتح تحرير الاتصال.",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "يحتوي ملف التعريف هذا على بيانات اعتماد غير محمية. افتح تحرير الاتصال وتحقق من بيانات الاعتماد ثم احفظ مرة أخرى.",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "أزل بيانات الاعتماد من عناوين نقاط النهاية في تحرير الاتصال واستخدم حقول المصادقة.",

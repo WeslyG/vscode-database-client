@@ -470,6 +470,8 @@ export default {
 
     vscodeEvent
       .on("edit", (node) => {
+        if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
+        this.connect = { loading: false, success: false, successMessage: "", error: false, errorMessage: "" };
         this.editModel = true;
         // Not logged: node carries the plaintext password, ssh.password and
         // ssh.passphrase, which would land in the webview devtools console.
@@ -635,6 +637,7 @@ export default {
       vscodeEvent.emit("createSqlite");
     },
     tryConnect() {
+      if (this.connect.loading) return;
       if (this.isFileDatabase && !(this.connectionOption.dbPath || '').trim()) {
         this.connect.loading = false;
         this.connect.success = false;
@@ -662,7 +665,7 @@ export default {
         this.connect.errorMessage = this.$t(
           'No response from the connection attempt. Check the host and port.'
         );
-      }, 9000);
+      }, Math.max(8000, Number(this.connectionOption.connectTimeout) || 0) + 1000);
       vscodeEvent.emit("connecting", {
         connectionOption: this.connectionOption,
       });

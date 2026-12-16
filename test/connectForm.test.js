@@ -28,7 +28,11 @@ function reusedEditPanel() {
     const a = { host: "jump", password: "sentinel-ssh", passphrase: "sentinel-pp", algorithms: { cipher: ["aes"] } };
     events.edit({ key: "A", usingSSH: true, ssh: a });
     assert.equal(vm.connectionOption.ssh.password, "sentinel-ssh");
+    events.error("Storage unavailable");
+    assert.equal(vm.connect.error, true);
+    assert.equal(vm.connectionOption.ssh.password, "sentinel-ssh");
     events.edit({ key: "B", usingSSH: false });
+    assert.equal(vm.connect.error, false, "A's error does not follow B");
     assert.deepStrictEqual(vm.connectionOption.ssh, form.data().connectionOption.ssh);
     assert.doesNotMatch(vm.initialSnapshot, /sentinel/);
     vm.connectionOption.ssh.algorithms.cipher.push("other");

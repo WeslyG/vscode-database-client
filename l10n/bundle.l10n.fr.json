@@ -1,4 +1,8 @@
 {
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "Paramètres de connexion incorrects. Conservez tous les identifiants de profil et les champs publics. Modifiez les données d’authentification dans l’éditeur de connexion.",
+  "Connection settings changed. Reopen the editor before saving.": "Les paramètres de connexion ont changé. Rouvrez l’éditeur avant d’enregistrer.",
+  "Could not save the connection settings. Check storage and try again.": "Impossible d’enregistrer les paramètres de connexion. Vérifiez le stockage et réessayez.",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "Impossible de restaurer les paramètres de connexion ou les données d’authentification précédents. Vérifiez les deux emplacements de stockage avant de vous reconnecter.",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "Impossible d’accéder aux identifiants enregistrés. Déverrouillez le trousseau et rouvrez le formulaire de connexion.",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "Ce profil contient des identifiants non protégés. Ouvrez le formulaire de connexion, vérifiez les identifiants et enregistrez à nouveau.",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "Dans le formulaire de connexion, retirez les identifiants des URL et saisissez-les dans les champs d’authentification.",

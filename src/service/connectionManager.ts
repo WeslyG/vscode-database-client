@@ -31,6 +31,7 @@ interface SessionOwner {
     rows: Set<string>;
     sessionId?: string;
     tunnelScope: string;
+    validation?: boolean;
 }
 
 interface ConnectionWrapper extends SessionOwner {
@@ -233,7 +234,7 @@ export class ConnectionManager {
         rows.add(row);
         const controller = new AbortController();
         const tunnelScope = getRequest.validation ? String(getRequest.sessionId) : String(ProfileLifecycle.generation(connectionNode));
-        const owner = { key, profile, rows, sessionId: getRequest.sessionId, signal: controller.signal, tunnelScope };
+        const owner = { key, profile, rows, sessionId: getRequest.sessionId, signal: controller.signal, tunnelScope, validation: getRequest.validation };
         const attempt = new Promise<IConnection>((resolve, reject) => {
             controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
             // Publish the cancellation handle before status listeners or a
@@ -322,7 +323,7 @@ export class ConnectionManager {
     /** One connection attempt: reuse a live socket, or build a new one and open it. */
     private static async connectOnce(connectionNode: Node, owner: SessionOwner, attempt: number, forced: boolean): Promise<IConnection | { setupError: unknown }> {
         owner.signal.throwIfAborted();
-        void DbTreeDataProvider.markUsed(connectionNode);
+        if (!owner.validation) void DbTreeDataProvider.markUsed(connectionNode);
         const previous = this.sessions.get(owner.key);
         if (previous?.connection.isAlive()) return previous.connection;
         if (previous) this.end(previous);

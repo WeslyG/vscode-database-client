@@ -1,4 +1,8 @@
 {
+  "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "Неверные настройки подключения. Сохраните все идентификаторы профилей и открытые поля. Учётные данные меняйте в редакторе подключения.",
+  "Connection settings changed. Reopen the editor before saving.": "Настройки подключения изменились. Перед сохранением заново откройте редактор.",
+  "Could not save the connection settings. Check storage and try again.": "Не удалось сохранить настройки подключения. Проверьте хранилище и повторите попытку.",
+  "Failed to restore the previous connection settings or credentials. Check both stores before reconnecting.": "Не удалось восстановить прежние настройки подключения или учётные данные. Перед подключением проверьте оба хранилища.",
   "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "Нет доступа к сохранённым учётным данным. Разблокируйте хранилище и снова откройте редактор подключения.",
   "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "В профиле есть незащищённые учётные данные. Откройте редактор подключения, проверьте их и сохраните профиль ещё раз.",
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "В редакторе подключения удалите учётные данные из адресов серверов и укажите их в полях аутентификации.",
