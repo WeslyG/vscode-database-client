@@ -36,7 +36,7 @@ class FakeSocket {
             return done(null, []);
         }
         if (this.current !== this.expected) wrongSchemaQueries++;
-        if (sql === "hold") {
+        if (sql === "hold" || sql === "select hold LIMIT 10,10") {
             this.finish = done;
             return;
         }
@@ -73,7 +73,7 @@ async function main() {
     const a = new SchemaNode("first_db", mysql);
     const b = new SchemaNode("second_db", mysql);
     assert.deepEqual(await Promise.all([a.execute("select 1"), b.execute("select 2")]), [["first_db"], ["second_db"]]);
-    const { sessionKey } = requireTs("src/service/sessionKey.ts");
+    const { sessionKey, tunnelKey } = requireTs("src/service/sessionKey.ts");
     assert.equal(a.getConnectId(), b.getConnectId());
     assert.notEqual(sessionKey(a), sessionKey(b));
     for (const change of [{ host: "other" }, { port: 33 }, { dbType: "PostgreSQL" }, { database: "other" },
@@ -83,6 +83,14 @@ async function main() {
     assert.notEqual(sessionKey({ ...a, database: "a@b", schema: "c" }), sessionKey({ ...a, database: "a", schema: "b@c" }));
     const url = "https://user:secret@example.org:7777/test?token=private";
     assert.doesNotMatch(sessionKey({ ...a, password: "secret", host: url, connectionUrl: url, endpoint: url }), /secret|private/);
+
+    const list = "https://first, https://user:secret@second:9876/path?access=private#hidden,https://third";
+    const endpoints = { ...a, host: list, connectionUrl: list, brokers: list, endpoint: list, usingSSH: true, ssh: { host: list } };
+    for (const key of [sessionKey(endpoints), tunnelKey(endpoints)]) {
+        assert.doesNotMatch(key, /user|secret|private|hidden/);
+        assert.match(key, /second:9876/);
+        assert.match(key, /third/);
+    }
 
     const test = new ConnectionNode("setup", { dbType: "MySQL", host: "test" });
     await assert.rejects(read(new SchemaNode("denied", test)), /no access/);
@@ -111,7 +119,14 @@ async function main() {
     const other = await pool.getConnection(a, { sessionId: "import_10" });
     const importing = a.execute("hold", "import_1");
     await tick();
+    const { Console } = requireTs("src/common/Console.ts");
+    const logged = [];
+    const info = Console.info;
+    Console.info = line => logged.push(line);
     assert.ok(QueryRunner.cancel("import_1"));
+    Console.info = info;
+    assert.match(logged.join(" "), /cancelled/);
+    assert.doesNotMatch(logged.join(" "), /import_1/);
     await assert.rejects(importing, /Cancelled/);
     pool.removeConnection("import_1");
     assert.ok(privateSession.closed);
@@ -121,10 +136,12 @@ async function main() {
 
     // Exercise the actual grid's Stop callback while both siblings are running.
     const actions = {};
+    const messages = [];
     ViewManager.createWebviewPanel = async option => {
         actions[option.type] = {};
         await option.eventHandler({
-            on(type, fn) { actions[option.type][type] = fn; return this; }, emit() {},
+            on(type, fn) { actions[option.type][type] = fn; return this; },
+            emit(type, content) { messages.push({ view: option.type, type, content }); },
         });
     };
     const left = await a.getConnection();
@@ -141,6 +158,20 @@ async function main() {
     assert.equal(AvailabilityRegistry.get(mysql.getConnectId()).state, "online");
     assert.equal(await read(a), "first_db");
     assert.notEqual(await a.getConnection(), left);
+    // Stop is also exposed while fetching a page, outside QueryUnit.runQuery.
+    const paging = await a.getConnection();
+    const pages = ["a", "b"].map(id => actions[id].next({ sql: "select hold", pageNum: 2, pageSize: 10 }));
+    await tick();
+    actions.a.cancel();
+    assert.ok(paging.closed, "Stop must drop the blocked page fetch");
+    assert.ok(right.isAlive());
+    assert.equal(QueryRunner.active(sessionKey(b)).length, 1);
+    right.finish(null, ["second_db"]);
+    await Promise.all(pages);
+    assert.match(messages.find(m => m.view === "a" && m.type === "ERROR").content.message, /Cancelled/);
+    assert.deepEqual(messages.find(m => m.view === "b" && m.type === "NEXT_PAGE").content.data, ["second_db"]);
+    assert.equal(await read(a), "first_db");
+
     // Cancel one export while its peer is still reading a different schema.
     const { ExportService } = requireTs("src/service/export/exportService.ts");
     const { Progress } = requireTs("src/common/progress.ts");

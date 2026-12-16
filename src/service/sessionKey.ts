@@ -4,8 +4,10 @@ import type { Node } from "../model/interface/node";
 // query parameters or fragments. Never carry the full connection descriptor.
 function address(value?: string) {
     if (!value) return value;
-    const endpoint = value.split(/[?#]/, 1)[0];
-    return endpoint.replace(/^([a-z][a-z\d+.-]*:\/\/)?[^/]*@/i, "$1");
+    return value.split(",").map(part => {
+        const endpoint = part.trim().split(/[?#]/, 1)[0];
+        return endpoint.replace(/^((?:[a-z][a-z\d+.-]*:)?\/\/)?[^/]*@/i, "$1");
+    });
 }
 
 function endpoint(node: Node) {

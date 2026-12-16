@@ -161,3 +161,17 @@ A separate cold mysql2 connection without TLS failed with
 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. The routing result covers the warmed fixture.
 No driver security options were changed. The containers and the images pulled
 for these runs were released.
+
+### Stop during pagination
+
+The controller repeated the PostgreSQL 17.12 strict suite (25 steps) and
+queryTargets (50 pairs per order plus template1) with the review fixes. In
+the Windows VS Code 1.151.0 Extension Development Host, two tabs had blocked
+requests on public and peer. On cc86375f, Stop left the public page loading
+after 4.5 seconds. On the rebuilt extension, Stop during public pagination
+cleared its spinner before either lock was released. After the locks were
+released, the original peer workspace received the row (peer, sibling-result).
+
+On the same revision, the controller repeated the MySQL 8.4.13 strict suite
+and queryTargets after the root@% TLS readiness check. All 11 steps and 50
+pairs in each order passed. Both live fixtures and their images were released.

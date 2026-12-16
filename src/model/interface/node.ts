@@ -7,6 +7,7 @@ import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { ConnectionManager } from "@/service/connectionManager"
 import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
+import { sessionKey } from "@/service/sessionKey"
 import { QueryUnit } from "@/service/queryUnit"
 import { ServiceManager } from "@/service/serviceManager"
 import { AvailabilityRegistry, AvailabilitySnapshot } from "@/service/connect/availability"
@@ -441,7 +442,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public async execute<T>(sql: string, sessionId?: string): Promise<T> {
         const connection = await ConnectionManager.getConnection(this, { sessionId });
-        return (await QueryUnit.queryPromise<T>(connection, sql, true, undefined, { connectionKey: sessionId })).rows
+        return (await QueryUnit.queryPromise<T>(connection, sql, true, undefined, { connectionKey: sessionId ?? sessionKey(this) })).rows
     }
 
     public async getConnection() {

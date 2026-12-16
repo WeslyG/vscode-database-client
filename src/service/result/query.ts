@@ -90,11 +90,16 @@ export class QueryPage {
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
                 }).on<NextPageMessage>('next', async (params) => {
                     const executeTime = new Date().getTime();
-                    const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
-                    dbOption.execute(sql).then((rows) => {
-                        const costTime = new Date().getTime() - executeTime;
-                        handler.emit(MessageType.NEXT_PAGE, { sql, data: rows ,costTime})
-                    })
+                    try {
+                        const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
+                        const rows = await dbOption.execute(sql);
+                        const costTime = Date.now() - executeTime;
+                        handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
+                    } catch (error) {
+                        // The grid clears its spinner on a terminal message, including Stop.
+                        const message = error instanceof Error ? error.message : String(error);
+                        handler.emit(MessageType.ERROR, { sql: params.sql, message: message.replace(/&/g, "&amp;").replace(/</g, "&lt;") });
+                    }
                 }).on("full", () => {
                     handler.panel.reveal(ViewColumn.One)
                 }).on<EsQuery["query"]>('esFilter', (query) => {

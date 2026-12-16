@@ -146,7 +146,7 @@ export class QueryRunner {
             QueryRunner.running.delete(query.id);
         }
         if (targets.length) {
-            Console.info(`query: cancelled ${targets.length} running request(s)${connectionKey ? ` on ${connectionKey}` : ""}`);
+            Console.info(`query: cancelled ${targets.length} running request(s)`);
         }
         return targets.length > 0;
     }

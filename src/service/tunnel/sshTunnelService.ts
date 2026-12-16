@@ -123,6 +123,7 @@ export class SSHTunnelService {
                 else resolve({ port, close: () => listening.close() });
             });
             server.on("close", disconnected);
+            server.on("clientError", error => Console.error(`ssh client: ${error.message}`));
             server.on("error", error => {
                 Console.error(`ssh tunnel: ${error.message}`);
                 reject(error);
