@@ -120,3 +120,17 @@ docker run -d --name minio-smoke -p 59000:9000 -p 59001:9001 \
   останавливается на списке коллекций.
 - ClickHouse: `CREATE TABLE ...; INSERT ...` в одном вызове не пройдёт — сервер запрещает
   мультизапросы по HTTP. Через редактор запросов statements выполняются по одному.
+
+## Reliability Task 01 strict live checks
+
+Each suite used a separate temporary Docker container with the loopback port from
+`test/live/docker-compose.yml`. Both containers and their newly pulled images were
+removed after testing.
+
+| Connector | Image and engine | Result |
+|---|---|---|
+| ClickHouse | `clickhouse/clickhouse-server:25.3`, 25.3.14.14 | `node test/live/run.js --only clickhouse25 --strict` passed all 10 steps. |
+| Neo4j | `neo4j:5`, 5.26.35 | `node test/live/run.js --only neo4j5 --strict` passed all 10 steps. |
+| Kafka | — | Unverified for Task 01. The strict runner has no matching suite. |
+| S3 | — | Unverified for Task 01. The strict runner has no matching suite. |
+| ZooKeeper | — | Unverified for Task 01. The strict runner has no matching suite. |
