@@ -217,3 +217,16 @@ The external client reported success once. A second attempt against an
 unknown database (1049) preserved the complete first backup and left no
 option or temporary dump file. Restoring that backup reproduced all three
 rows, including zero, empty text and NULL.
+
+### Task 06 review fixes
+
+On Windows Node 24.22.1 the SQLite 3.53.4 strict suite passed all 11 steps.
+All 18 dump cases passed. After restoring a table with both stored and virtual
+generated columns, changing the inputs recalculated the two results. The
+original C05 and C06 checks also passed with the untyped C05 node.
+
+On Ubuntu 26.04 under WSL, the in-process MySQL 8.4.13 dump failed on
+`37916c1d` with error 1064 while reading the table named `group`. The
+controller repeated the restore with tree `706ef568`. Three mixed rows,
+the empty table and the table named `group` with a column named `order`
+and another containing a backtick all restored successfully.

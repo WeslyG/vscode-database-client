@@ -3,6 +3,7 @@ import { Node } from '@/model/interface/node';
 import { all as merge } from 'deepmerge';
 import { ConnectionManager } from '@/service/connectionManager';
 import { randomUUID } from 'crypto';
+import { MysqlDialect } from '@/service/dialect/mysqlDialect';
 import { writeDumpFile } from '../dumpFile';
 import * as fs from 'fs';
 import { getDataDump } from './getDataDump';
@@ -79,8 +80,9 @@ async function writeContents(options: CompletedOptions, node: Node, sessionId: s
     }
 
     if (node.schema && options.dump.withDatabase && isMysql(node)) {
-        fs.appendFileSync(dumpToFile, `CREATE DATABASE /*!32312 IF NOT EXISTS*/ ${node.schema} /*!40100 DEFAULT CHARACTER SET utf8mb4 */;
-USE ${node.schema};\n\n`);
+        const schema = MysqlDialect.identifier(node.schema);
+        fs.appendFileSync(dumpToFile, `CREATE DATABASE /*!32312 IF NOT EXISTS*/ ${schema} /*!40100 DEFAULT CHARACTER SET utf8mb4 */;
+USE ${schema};\n\n`);
     }
 
     // dump the schema if requested

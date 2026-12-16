@@ -1,4 +1,4 @@
-import { definition } from './definition';
+import { definition, dumpIdentifier } from './definition';
 import { FunctionDumpOptions } from './interfaces/Options';
 import { Node } from '@/model/interface/node';
 
@@ -29,7 +29,7 @@ async function getFunctionDump(node: Node, sessionId: string, options: Required<
             sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
         }
         if (!options || options.dropIfExist) {
-            sql = `DROP Function IF EXISTS ${res.Function};\n${sql}`;
+            sql = `DROP Function IF EXISTS ${dumpIdentifier(node.dbType)(res.Function)};\n${sql}`;
         }
         output.push(`${sql};`);
     }

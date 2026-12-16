@@ -1,4 +1,4 @@
-import { definition } from './definition';
+import { definition, dumpIdentifier } from './definition';
 import { Node } from '@/model/interface/node';
 import { ProcedureDumpOptions } from './interfaces/Options';
 
@@ -29,7 +29,7 @@ async function getProcedureDump(node: Node, sessionId: string, options: Required
             sql = sql.replace(/CREATE DEFINER=.+?@.+? /, 'CREATE ');
         }
         if (!options || options.dropIfExist) {
-            sql = `DROP PROCEDURE IF EXISTS ${res.Procedure};\n${sql}`;
+            sql = `DROP PROCEDURE IF EXISTS ${dumpIdentifier(node.dbType)(res.Procedure)};\n${sql}`;
         }
         output.push(`${sql};`);
     }

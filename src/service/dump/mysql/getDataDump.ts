@@ -8,15 +8,21 @@ import { l10n } from 'vscode';
 import { on } from 'events';
 import * as fs from 'fs';
 import { pipeline } from 'stream/promises';
+import { dumpIdentifier } from './definition';
 import { DataDumpOptions } from './interfaces/Options';
 
-async function* inserts(connection: IConnection, node: Node, options: Required<DataDumpOptions>, tables: string[], signal: AbortSignal) {
-    const identifier = node.dbType === DatabaseType.SQLITE ? SqliTeDialect.identifier : (name: string) => name;
-    for (const table of tables) {
+interface TableSelection {
+    table: string;
+    columns: string;
+}
+
+async function* inserts(connection: IConnection, node: Node, options: Required<DataDumpOptions>, tables: TableSelection[], signal: AbortSignal) {
+    const identifier = dumpIdentifier(node.dbType);
+    for (const { table, columns } of tables) {
         signal.throwIfAborted();
         const name = identifier(table);
         const filter = Object.prototype.hasOwnProperty.call(options.where, table) && options.where[table];
-        const statement = `SELECT * FROM ${name}${filter ? ` WHERE ${filter}` : ''}`;
+        const statement = `SELECT ${columns} FROM ${name}${filter ? ` WHERE ${filter}` : ''}`;
         // A callback makes mysql2 collect the rows and suppress all result events.
         const query = connection.streamQuery(statement) ?? connection.query(statement);
         if (!query) throw new Error(l10n.t("Could not read rows from {0}.", table));
@@ -44,6 +50,17 @@ export async function getDataDump(node: Node, sessionId: string, options: Requir
     if (!tables.length) return;
     const connection = await ConnectionManager.getConnection(node, { sessionId });
     await QueryRunner.exclusive(connection, async run => {
+        const selections: TableSelection[] = [];
+        for (const table of tables) {
+            let columns = '*';
+            if (node.dbType === DatabaseType.SQLITE) {
+                const { rows } = await run(SqliTeDialect.dumpColumns(table));
+                const writable = rows as { name: string }[];
+                if (!writable.length) throw new Error(l10n.t("Could not read rows from {0}.", table));
+                columns = writable.map(column => SqliTeDialect.identifier(column.name)).join(',');
+            }
+            selections.push({ table, columns });
+        }
         if (options.lockTables) await run('FLUSH TABLES WITH READ LOCK');
         try {
             connection.dumpMode = true;
@@ -51,7 +68,7 @@ export async function getDataDump(node: Node, sessionId: string, options: Requir
             // A failed open can occur while the SELECT is still waiting for its first row.
             const reader = new AbortController();
             output.once('close', () => reader.abort());
-            await pipeline(inserts(connection, node, options, tables, reader.signal), output);
+            await pipeline(inserts(connection, node, options, selections, reader.signal), output);
         } finally {
             connection.dumpMode = false;
             if (options.lockTables) await run('UNLOCK TABLES');

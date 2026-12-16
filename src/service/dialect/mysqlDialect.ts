@@ -5,6 +5,11 @@ import { UpdateTableParam } from "./param/updateTableParam";
 import { SqlDialect } from "./sqlDialect";
 
 export class MysqlDialect extends SqlDialect {
+    static identifier(name: string): string {
+        // A raw object name is a single identifier, even if it contains a dot.
+        return '`' + name.replace(/`/g, '``') + '`';
+    }
+
     createIndex(createIndexParam: CreateIndexParam): string {
         return `ALTER TABLE ${createIndexParam.table} ADD ${createIndexParam.type} (${createIndexParam.column})`;
     }
@@ -89,7 +94,7 @@ export class MysqlDialect extends SqlDialect {
             // MySQL does not use a connection pool, so the connection has to be pinged to stay active.
             return "select 1";
         }
-        return `use \`${database}\``;
+        return `use ${MysqlDialect.identifier(database)}`;
     }
     updateTable(update: UpdateTableParam): string {
         const { table, newTableName, comment, newComment } = update
@@ -109,19 +114,19 @@ export class MysqlDialect extends SqlDialect {
         return `create database \`${database}\` default character set = 'utf8mb4' `;
     }
     showTableSource(database: string, table: string): string {
-        return `SHOW CREATE TABLE \`${database}\`.\`${table}\`;`
+        return `SHOW CREATE TABLE ${MysqlDialect.identifier(database)}.${MysqlDialect.identifier(table)};`
     }
     showViewSource(database: string, table: string): string {
-        return `SHOW CREATE VIEW  \`${database}\`.\`${table}\`;`
+        return `SHOW CREATE VIEW  ${MysqlDialect.identifier(database)}.${MysqlDialect.identifier(table)};`
     }
     showProcedureSource(database: string, name: string): string {
-        return `SHOW CREATE PROCEDURE \`${database}\`.\`${name}\`;`
+        return `SHOW CREATE PROCEDURE ${MysqlDialect.identifier(database)}.${MysqlDialect.identifier(name)};`
     }
     showFunctionSource(database: string, name: string): string {
-        return `SHOW CREATE FUNCTION \`${database}\`.\`${name}\`;`;
+        return `SHOW CREATE FUNCTION ${MysqlDialect.identifier(database)}.${MysqlDialect.identifier(name)};`;
     }
     showTriggerSource(database: string, name: string): string {
-        return `SHOW CREATE TRIGGER \`${database}\`.\`${name}\`;`;
+        return `SHOW CREATE TRIGGER ${MysqlDialect.identifier(database)}.${MysqlDialect.identifier(name)};`;
     }
     showColumns(database: string, table: string): string {
         return `SELECT COLUMN_NAME name,DATA_TYPE simpleType,COLUMN_TYPE type,COLUMN_COMMENT comment,COLUMN_KEY \`key\`,IS_NULLABLE nullable,CHARACTER_MAXIMUM_LENGTH maxLength,COLUMN_DEFAULT defaultValue,EXTRA extra FROM information_schema.columns WHERE table_schema = '${database}' AND table_name = '${table}' ORDER BY ORDINAL_POSITION;`;

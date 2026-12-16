@@ -63,11 +63,11 @@ function fixture(t) {
 }
 
 test("C05 SQLite data preserves zero, empty text and NULL", { timeout: 5000 }, async t => {
-    const { source, target, node, file } = fixture(t);
+    const { source, target, file } = fixture(t);
     const schema = "CREATE TABLE sample(id integer, n integer, s text, z text)";
     source.exec(schema + "; INSERT INTO sample VALUES(1,0,'',NULL)");
     fs.writeFileSync(file, "");
-    await getDataDump(node, "local", dataOptions, ["sample"], file);
+    await getDataDump({}, "local", dataOptions, ["sample"], file);
     target.exec(schema + ";" + fs.readFileSync(file, "utf8"));
     assert.deepEqual(target.prepare("SELECT * FROM sample").get(), source.prepare("SELECT * FROM sample").get());
     assert.deepEqual(IConnection.prototype.convertToDump({ n: 0, f: false, s: "", z: null }),
@@ -85,6 +85,53 @@ test("C06 SQLite ends empty and populated row streams exactly once", async t => 
         assert.deepEqual(events, [...Array(limit).fill("result"), "end"]);
     }
 });
+
+test("SQLite restores stored and virtual generated columns from writable inputs", async t => {
+    const { source, target, file, run, checkCleanup } = fixture(t);
+    source.exec(`
+        CREATE TABLE sample("in""put", square AS ("in""put" * "in""put") STORED,
+            "order" TEXT, upper_text AS (upper("order")) VIRTUAL);
+        INSERT INTO sample("in""put", "order") VALUES(3,'abc'),(-2,'def');
+    `);
+    await run();
+    checkCleanup();
+    target.exec(fs.readFileSync(file, "utf8"));
+    const rows = db => db.prepare("SELECT * FROM sample ORDER BY rowid").all();
+    assert.deepEqual(rows(target), rows(source));
+    target.exec(`UPDATE sample SET "in""put"=7, "order"='ghi' WHERE rowid=1`);
+    const updated = rows(target)[0];
+    assert.equal(updated.square, 49);
+    assert.equal(updated.upper_text, "GHI");
+});
+
+test("In-process MySQL dump quotes raw schema, table and column names", async t => {
+    const { node, source, target, file, run, checkCleanup, connection } = fixture(t);
+    const { MysqlDialect } = requireTs("src/service/dialect/mysqlDialect.ts");
+    Object.assign(node, { dbType: "MySQL", schema: "db`one", dialect: new MysqlDialect() });
+    // Exercise the in-process builder with the common subset of MySQL and
+    // SQLite syntax. The source query must also work with a quoted table.
+    const ddl = "CREATE TABLE `group``a`(`order` INTEGER, `a``b` TEXT)";
+    source.exec(ddl + "; INSERT INTO `group``a` VALUES(0,'value')");
+    const queries = [];
+    const query = connection.query.bind(connection);
+    t.mock.method(connection, "query", (sql, ...args) => {
+        queries.push(sql);
+        if (sql.startsWith("SHOW CREATE")) return args[0](null, [{ "Create Table": ddl }]);
+        return query(sql, ...args);
+    });
+    await run({ tables: ["group`a"] });
+    checkCleanup();
+    assert.deepEqual(queries, ["SHOW CREATE TABLE `db``one`.`group``a`;", "SELECT * FROM `group``a`"]);
+    const sql = fs.readFileSync(file, "utf8");
+    assert.ok(sql.includes("IF NOT EXISTS*/ `db``one` "));
+    assert.ok(sql.includes("USE `db``one`;"));
+    assert.ok(sql.includes("DROP TABLE IF EXISTS `group``a`;"));
+    assert.ok(sql.includes("INSERT INTO `group``a`(`order`,`a``b`)"));
+    target.exec(sql.slice(sql.indexOf("DROP TABLE")));
+    const rows = db => db.prepare("SELECT * FROM `group``a`").all();
+    assert.deepEqual(rows(target), rows(source));
+});
+
 test("A complete SQLite dump restores schema, rows and storage classes", { timeout: 5000 }, async t => {
     const { source, target, run, file, checkCleanup, connection } = fixture(t);
     source.exec(`
@@ -148,7 +195,8 @@ for (const failure of ["SELECT", "metadata", "disk full", "rename"]) {
 }
 
 test("An output error interrupts a pending SELECT", { timeout: 5000 }, async t => {
-    const { run, file, checkCleanup, connection } = fixture(t);
+    const { source, run, file, checkCleanup, connection } = fixture(t);
+    source.exec("CREATE TABLE sample(n)");
     const query = new EventEmitter();
     t.mock.method(connection, "streamQuery", () => query);
     const create = fs.createWriteStream;

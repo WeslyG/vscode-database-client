@@ -6,6 +6,11 @@ export class SqliTeDialect extends SqlDialect{
         return '"' + name.replace(/"/g, '""') + '"';
     }
 
+    static dumpColumns(table: string): string {
+        // Restore computes both stored and virtual generated columns from the table definition.
+        return `SELECT name FROM pragma_table_xinfo(${this.dumpLiteral(table)}) WHERE hidden = 0 ORDER BY cid`;
+    }
+
     static dumpLiteral(value: unknown, integersAsBigInt = false): string {
         if (value == null) return "NULL";
         if (typeof value === "boolean") return value ? "1" : "0";

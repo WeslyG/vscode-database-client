@@ -1,4 +1,4 @@
-import { definition } from './definition';
+import { definition, dumpIdentifier } from './definition';
 import { SqliTeDialect } from '@/service/dialect/sqliteDialect';
 import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
@@ -45,7 +45,7 @@ async function getTriggerDump(node: Node, sessionId: string, options: Required<T
             if (node.dbType == DatabaseType.PG) {
                 sql = `DROP TRIGGER IF EXISTS ${res.Trigger} ${sql.match(/ON \S+/)![0]};\n${sql}`;
             } else {
-                sql = `DROP TRIGGER IF EXISTS ${res.Trigger};\n${sql}`;
+                sql = `DROP TRIGGER IF EXISTS ${dumpIdentifier(node.dbType)(res.Trigger)};\n${sql}`;
             }
         }
         output.push(`${sql};`);
