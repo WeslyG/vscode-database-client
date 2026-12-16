@@ -63,7 +63,7 @@ for (const name of ["result", "app", "queryWorkspace"]) {
 // --- the handshake is logged, so a page that never runs is visible in the log
 {
     const viewManager = fs.readFileSync(path.join(root, "src", "common", "viewManager.ts"), "utf8");
-    assert.match(viewManager, /webview \$\{panel\.viewType\}: init received/, "a page that boots says so in the log");
+    assert.match(viewManager, /webview: init received/, "a page that boots says so in the log");
     assert.match(viewManager, /content security policy applied/, "and so does a page that is built");
 }
 

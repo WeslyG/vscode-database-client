@@ -8,6 +8,8 @@ export interface ProgressReporter {
 }
 
 export interface ProgressOptions {
+    /** Use a fixed operation name when the visible title contains connection or query data. */
+    logLabel?: string;
     /**
      * Show the notification only if the task is still running after this many milliseconds.
      * A query that answers in 40ms must not flash a spinner; a 300 MB download must show.
@@ -40,7 +42,8 @@ export class Progress {
         task: (report: ProgressReporter) => Promise<T> | T,
         options: ProgressOptions = {},
     ): Promise<T> {
-        const span = Console.span(title);
+        const label = options.logLabel ?? title;
+        const span = Console.span(label);
         const delayMs = options.delayMs ?? 0;
         let finished = false;
         let progress: vscode.Progress<{ message?: string; increment?: number }> | undefined;
@@ -67,7 +70,7 @@ export class Progress {
             if (finished) {
                 return;
             }
-            Console.debug(`progress: ${title} is still running, showing it`);
+            Console.debug(`progress: ${label} is still running, showing it`);
             await vscode.window.withProgress({
                 location: vscode.ProgressLocation.Notification,
                 title,
@@ -84,12 +87,12 @@ export class Progress {
             });
         })().catch((error) => {
             // a progress notification that fails must never fail the work it describes
-            Console.debug(`progress: ${title} notification failed: ${(error as Error)?.message || String(error)}`);
+            Console.debug(`progress: ${label} notification failed: ${Console.errorCode(error)}`);
         });
 
         try {
             const result = await task(reporter);
-            span.done(lastMessage);
+            span.done();
             return result;
         } catch (error) {
             span.failed(error);

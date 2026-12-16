@@ -1,4 +1,5 @@
 {
+  "change delimiter success": "구분 기호를 변경했습니다.",
   "MongoDB URI conflicts with certificate verification. Remove the validation overrides from the URI.": "MongoDB URI가 인증서 확인 설정과 충돌합니다. URI에서 확인 옵션을 제거하세요.",
   "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "연결 설정이 올바르지 않습니다. 모든 프로필 ID와 공개 필드를 유지하세요. 자격 증명은 연결 편집 화면에서 변경하세요.",
   "Connection settings changed. Reopen the editor before saving.": "연결 설정이 변경되었습니다. 저장하기 전에 편집기를 다시 여세요.",

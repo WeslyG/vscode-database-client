@@ -27,7 +27,7 @@ export class ElasticCompletionItemProvider implements vscode.CompletionItemProvi
         else if (this.isPathParamCompletion(esMatch, position))
             return this.providePathParamCompletionItem(esMatch, restSpec);
 
-        Console.debug(`no completion for ${esMatch.Body.Text}`);
+        Console.debug("No Elasticsearch completion available");
         return [];
     }
 

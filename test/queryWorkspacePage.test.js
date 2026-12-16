@@ -159,6 +159,18 @@ async function main() {
         assert.strictEqual(typeof emitted.payload.costTime, "number");
     }
 
+    // The webview interpolates the original text, including entities.
+    {
+        const handler = await openPage("", undefined);
+        const message = "<b>literal</b> & &lt;";
+        const execute = selected.execute;
+        selected.execute = async () => { throw new Error(message); };
+        await handler.handlers.next({ sql: "select 1", pageNum: 2, pageSize: 5 });
+        assert.equal(handler.emitted[0].type, MessageType.ERROR);
+        assert.equal(handler.emitted[0].payload.message, message);
+        selected.execute = execute;
+    }
+
     // --- a page size change is remembered in the settings
     {
         calls.configs.length = 0;

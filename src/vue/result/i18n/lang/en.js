@@ -1,4 +1,7 @@
 export default {
+    'Error': 'Error',
+    'Success': 'Success',
+    'Result': 'Result',
     'Statement': 'Statement',
     'Run': 'Run',
     'Stop': 'Stop',

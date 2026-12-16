@@ -42,7 +42,7 @@ function fakeConnection(answer) {
         assert.ok(Date.now() - started < 2000, "and it does not wait longer than the bound");
         assert.strictEqual(connection.calls.ended, 1, "the session is dropped, so the next click is not queued behind it");
         assert.strictEqual(AvailabilityRegistry.get("row-1").state, "offline", "and the row says the connection is gone");
-        assert.match(text(), /sql select 1 failed after/, "the failure is in the log with its time");
+        assert.match(text(), /query failed after \d+ms/, "the failure is in the log with its time");
     }
 
     // --- a query can be stopped by the user

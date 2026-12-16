@@ -109,7 +109,7 @@ export class QueryPage {
                     } catch (error) {
                         // The grid clears its spinner on a terminal message, including Stop.
                         const message = error instanceof Error ? error.message : String(error);
-                        handler.emit(MessageType.ERROR, { sql: params.sql, message: message.replace(/&/g, "&amp;").replace(/</g, "&lt;") });
+                        handler.emit(MessageType.ERROR, { sql: params.sql, message });
                     }
                 }).on("full", () => {
                     handler.panel.reveal(ViewColumn.One)

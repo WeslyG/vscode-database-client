@@ -9,6 +9,13 @@ type LogLevel = "off" | "error" | "info" | "debug";
 
 const LEVEL_ORDER: Record<LogLevel, number> = { off: 0, error: 1, info: 2, debug: 3 };
 
+const DIAGNOSTIC_CODES = new Set([
+    "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE", "ENOTFOUND", "EACCES", "ENOENT", "ENOSPC",
+    "ELOGIN", "EREQUEST", "ETIMEOUT", "ECANCEL", "PROTOCOL_CONNECTION_LOST",
+    "ERR_SQLITE_ERROR", "SQLITE_ERROR", "SQLITE_CONSTRAINT", "SQLITE_BUSY", "SQLITE_LOCKED",
+    "ER_PARSE_ERROR", "ER_NO_SUCH_TABLE", "ER_BAD_FIELD_ERROR", "ER_DUP_ENTRY", "ER_ACCESS_DENIED_ERROR",
+]);
+
 export class Console {
     /**
      * Something went wrong and nobody is telling the user about it in a dialog.
@@ -46,17 +53,25 @@ export class Console {
         }
     }
 
+    /**
+     * Driver messages and stacks can echo statements, bind values and login URLs.
+     * Only emit known diagnostic identifiers, even for debug and Show Details.
+     */
+    public static errorCode(error: unknown): string {
+        const code = (error as { code?: unknown })?.code;
+        // SQLSTATE, numeric server codes and Oracle codes have bounded formats.
+        if (typeof code === "number" && Number.isSafeInteger(code) && Math.abs(code) < 1_000_000) return String(code);
+        if (typeof code === "string" && (DIAGNOSTIC_CODES.has(code) || /^(?:\d{2}[A-Z0-9]{3}|\d{1,6}|ORA-\d{5})$/.test(code))) {
+            return code;
+        }
+        return "UNKNOWN";
+    }
+
     private static write(level: Exclude<LogLevel, "off">, value: unknown, force = false) {
         if (!force && LEVEL_ORDER[Console.level()] < LEVEL_ORDER[level]) {
             return;
         }
-        if (this.outputChannel == null) {
-            this.outputChannel = vscode.window.createOutputChannel("Database Client");
-        }
-        if (value instanceof Error && value.stack) {
-            // the stack belongs in the log the user opens, not on the console of whoever runs it
-            Console.appendLine(value.stack);
-        }
+        if (typeof value !== "string") value = Console.errorCode(value);
         const begin = dateFormat.asString('yyyy-MM-dd hh:mm:ss', new Date());
         const tag = level == "debug" ? "DEBUG" : level == "info" ? "INFO" : "ERROR";
         Console.appendLine(`${begin} ${tag} ${value}`);
@@ -75,7 +90,7 @@ export class Console {
         try {
             rendered = typeof data === "string" ? data : JSON.stringify(data, (_key, value) => {
                 if (value instanceof Error) {
-                    return { message: value.message, name: value.name };
+                    return { code: Console.errorCode(value) };
                 }
                 if (Buffer.isBuffer(value)) {
                     return `<${value.length} bytes>`;
@@ -83,7 +98,7 @@ export class Console {
                 return value;
             });
         } catch (error) {
-            rendered = String(data);
+            rendered = "[unavailable]";
         }
         Console.write("debug", `${label}: ${rendered}`);
     }
@@ -99,7 +114,7 @@ export class Console {
                 Console.write("info", `${label} took ${Date.now() - started}ms${detail ? ` (${detail})` : ""}`);
             },
             failed(error: unknown) {
-                Console.write("error", `${label} failed after ${Date.now() - started}ms: ${(error as Error)?.message || String(error)}`);
+                Console.write("error", `${label} failed after ${Date.now() - started}ms: ${Console.errorCode(error)}`);
             },
         };
     }
@@ -138,9 +153,8 @@ export class Console {
             }
         }
         const title = prefix ? `${prefix}: ${message}` : message;
-        Console.write("error", error instanceof Error ? error : message, true);
-        // a one-line notification cannot carry a stack or the state around it; the button
-        // opens the channel where the failure was written in full
+        Console.write("error", `Reported failure: ${Console.errorCode(error)}`, true);
+        // Keep the driver's actionable description in the notification only.
         // VS Code returns a thenable; a stub in a test may return nothing at all
         Promise.resolve(vscode.window.showErrorMessage(title, vscode.l10n.t("Show Details"))).then((choice) => {
             if (choice) {

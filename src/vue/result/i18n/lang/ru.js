@@ -1,4 +1,7 @@
 export default {
+    'Error': 'Ошибка',
+    'Success': 'Успешно',
+    'Result': 'Результат',
     'Statement': 'Запрос',
     'Run': 'Выполнить',
     'Stop': 'Остановить',

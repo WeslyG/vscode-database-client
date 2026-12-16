@@ -206,7 +206,7 @@ export class ViewManager {
         panel.webview.onDidReceiveMessage((message) => {
             if (message.type == 'init') {
                 // the first proof that the page's scripts actually ran under its policy
-                Console.debug(`webview ${panel.viewType}: init received`);
+                Console.debug("webview: init received");
                 if (status.creating) {
                     status.eventEmitter.emit(message.type, message.content)
                     status.creating = false

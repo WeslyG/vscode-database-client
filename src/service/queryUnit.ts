@@ -28,17 +28,10 @@ export class QueryUnit {
         return node?.database ? `${name} / ${node.database}` : name;
     }
 
-    /** One-line form of a statement for the log, without dumping a whole script. */
-    private static preview(sql: string, limit = 300): string {
-        const oneLine = String(sql || "").replace(/\s+/g, " ").trim();
-        return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
-    }
-
     public static queryPromise<T>(connection: IConnection, sql: string, showError = true, values?: unknown[], options: QueryRunOptions = {}): Promise<QueryResult<T>> {
         return QueryRunner.run<T>(connection, sql, { ...options, values }).catch((error: Error) => {
             if (showError) {
-                Console.error(`Execute sql fail : ${QueryUnit.preview(sql)}`);
-                Console.error(error);
+                Console.error(`Query request failed: ${Console.errorCode(error)}`);
             }
             throw error;
         });
@@ -148,6 +141,7 @@ export class QueryUnit {
                         script.applyThrough(sql.length);
                     }, runOptions);
                 }), {
+                logLabel: "query script",
                 delayMs: 500,
                 cancellable: true,
                 onCancel: () => controller.abort(new Error("Cancelled by the user")),

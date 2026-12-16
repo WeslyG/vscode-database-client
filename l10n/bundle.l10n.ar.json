@@ -1,4 +1,5 @@
 {
+  "change delimiter success": "تم تغيير الفاصل.",
   "MongoDB URI conflicts with certificate verification. Remove the validation overrides from the URI.": "يتعارض عنوان MongoDB مع إعدادات التحقق من الشهادة. أزل خيارات التحقق من العنوان.",
   "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "إعدادات الاتصال غير صالحة. احتفظ بكل معرّفات ملفات التعريف والحقول العامة. عدّل بيانات الاعتماد في محرّر الاتصال.",
   "Connection settings changed. Reopen the editor before saving.": "تغيّرت إعدادات الاتصال. أعد فتح المحرّر قبل الحفظ.",

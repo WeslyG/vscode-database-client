@@ -54,7 +54,7 @@ function commandWrapper(defs, command) {
 }
 function reportCommandError(err, command) {
   if (Console.isReported(err)) {
-    Console.error(`${command}: ${err?.message || err}`);
+    Console.error(`${command}: ${Console.errorCode(err)}`);
     return;
   }
   Console.reportError(err, command);

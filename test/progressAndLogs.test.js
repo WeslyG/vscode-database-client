@@ -26,12 +26,88 @@ const { Console } = requireTs("src/common/Console.ts");
 const { Progress, formatBytes } = requireTs("src/common/progress.ts");
 const { Global } = requireTs("src/common/global.ts");
 
-const saved = { globalState: { get: () => undefined, update: async () => undefined }, workspaceState: { get: () => undefined, update: async () => undefined } };
-Global.context = { ...saved, extensionUri: { fsPath: root }, subscriptions: [], globalStorageUri: { fsPath: "/tmp/x" } };
+const saved = { globalState: { get: (_, fallback) => fallback, update: async () => undefined }, workspaceState: { get: () => undefined, update: async () => undefined } };
+Global.context = { ...saved, extensionPath: root, extensionUri: { fsPath: root }, subscriptions: [], globalStorageUri: { fsPath: "/tmp/x" } };
 
 const text = () => channel.lines.join("\n");
 
 (async () => {
+    requireTs("src/service/secretStore.ts");
+    const { ConnectionNode } = requireTs("src/model/database/connectionNode.ts");
+    const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+    const { ViewManager } = requireTs("src/common/viewManager.ts");
+    const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+    const { AvailabilityRegistry } = requireTs("src/service/connect/availability.ts");
+    const uri = "postgres://user:uri-secret@host/db";
+    requireTs("src/service/common/databaseCache.ts").DatabaseCache.initCache();
+    const node = new ConnectionNode("private-key", { dbType: "MySQL", name: uri });
+    const messages = [];
+    const actions = {};
+    ViewManager.createWebviewPanel = option => {
+        option.eventHandler({
+            panel: {},
+            on(type, fn) { actions[type] = fn; return this; },
+            emit(type, res) { messages.push({ type, res }); },
+        });
+        actions.init();
+    };
+    const session = {
+        query(sql, values, callback) {
+            if (!callback) callback = values;
+            if (sql.includes("bad")) {
+                const failure = new Error(`syntax error near ${sql}, ${uri}, bind-secret`);
+                failure.code = "ER_PARSE_ERROR";
+                callback(failure);
+            } else callback(null, [{ x: 1 }], [{ name: "x" }]);
+        },
+        withTransaction: task => task(session),
+    };
+    ConnectionManager.getConnection = async () => session;
+    for (const logLevel of ["info", "error", "off", "debug"]) {
+        channel.lines.length = 0;
+        settings = { logLevel };
+        const good = "select 'dummy-value' as x";
+        const bad = "select bad('dummy-value', 'password-secret')";
+        await QueryUnit.queryPromise(session, good);
+        assert.equal(text().includes("dummy-value"), false, `successful query at ${logLevel}: ${text()}`);
+        await assert.rejects(QueryUnit.queryPromise(session, bad), /syntax error near/);
+        await QueryUnit.runQuery(good, node);
+        await QueryUnit.runQuery(bad, node);
+        assert.equal(messages.at(-1).type, "ERROR");
+        assert.match(messages.at(-1).res.message, /syntax error near/);
+        if (logLevel === "off") assert.equal(text(), "");
+        await actions.next({ sql: "select bad('<b>literal</b> & &lt;')", pageNum: 2, pageSize: 5 });
+        assert.equal(messages.at(-1).type, "ERROR");
+        assert.ok(messages.at(-1).res.message.includes("<b>literal</b> & &lt;"));
+        await actions.saveModify({ statements: [{ sql: "update bad set x=?", values: ["bind-secret"] }] });
+        assert.equal(messages.at(-1).type, "updateFail");
+        assert.match(dialogs.at(-1).message, /Save failed: syntax error near/);
+        const error = Object.assign(new Error("dummy-value"), { code: "ER_BAD\npassword-secret" });
+        Console.error(error);
+        assert.equal(Console.errorCode({ code: "ER_PASSWORD_SECRET" }), "UNKNOWN");
+        assert.equal(Console.errorCode({ code: "42P01" }), "42P01");
+        Console.detail("failure", { error });
+        AvailabilityRegistry.markOffline(uri, error, 1);
+        AvailabilityRegistry.clear(uri);
+        assert.doesNotMatch(text(), /dummy-value|syntax error|password-secret|bind-secret|private-key|uri-secret/, logLevel);
+        if (logLevel !== "off") assert.match(text(), /query failed after \d+ms: ER_PARSE_ERROR/);
+        if (["info", "debug"].includes(logLevel)) assert.match(text(), /query took \d+ms/);
+        if (logLevel === "debug") assert.match(text(), /1 bind/);
+    }
+
+    // The built-in driver has a different code from sqlite3.
+    const { SqliteConnection } = requireTs("src/service/connect/sqliteConnection.ts");
+    const sqlite = new SqliteConnection({ dbPath: ":memory:" });
+    channel.lines.length = 0;
+    settings = { logLevel: "error" };
+    try {
+        await assert.rejects(QueryUnit.queryPromise(sqlite, 'select * from "dummy-value"'), /no such table/);
+        assert.doesNotMatch(text(), /dummy-value/);
+        assert.match(text(), /query failed after \d+ms: ERR_SQLITE_ERROR/);
+    } finally {
+        sqlite.end();
+    }
+
     // --- progress: the notification is on the right and carries what the task says
     notifications.length = 0;
     settings = { logLevel: "info" };
@@ -78,11 +154,11 @@ const text = () => channel.lines.join("\n");
     // --- a failure is logged and still rethrown, so the caller decides
     notifications.length = 0;
     await assert.rejects(
-        () => Progress.run("Broken", async () => { throw new Error("no route to host"); }),
+        () => Progress.run("Broken", async () => { throw Object.assign(new Error("no route to host"), { code: "ECONNREFUSED" }); }),
         /no route to host/,
         "the error is not swallowed",
     );
-    assert.match(text(), /Broken failed after \d+ms: no route to host/, "and the log says which operation failed and why");
+    assert.match(text(), /Broken failed after \d+ms: ECONNREFUSED/, "and the log says which operation failed and why");
 
     // --- the log level is what switches detail on
     settings = { logLevel: "off" };
@@ -110,7 +186,7 @@ const text = () => channel.lines.join("\n");
     assert.equal(dialogs.length, 1, "the user gets a notification");
     assert.match(dialogs[0].message, /Cannot connect to alpha-smb: connect ECONNREFUSED/, "with the reason in it");
     assert.ok(dialogs[0].actions.includes("Show Details"), "and a way to see the details");
-    assert.match(text(), /ERROR/, "the channel has the full failure even at level off");
+    assert.match(text(), /ERROR/, "the channel has a safe diagnostic even at level off");
 
     // --- clicking Show Details opens the channel
     vscodeStub.window.showErrorMessage = () => Promise.resolve("Show Details");

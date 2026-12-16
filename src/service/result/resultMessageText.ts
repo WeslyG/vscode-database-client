@@ -21,7 +21,7 @@ export function resultMessageText(type: MessageType | string, res: MessageTextSo
         case MessageType.DDL:
             return `EXECUTE SUCCESS: Affected ${res?.affectedRows} Rows.`;
         case MessageType.ERROR:
-            return `EXECUTE FAIL: &nbsp;&nbsp;${res?.message}.`;
+            return `EXECUTE FAIL: ${res?.message}.`;
         default:
             return undefined;
     }

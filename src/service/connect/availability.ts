@@ -128,8 +128,7 @@ export class AvailabilityRegistry {
         // which connects again, which marks again: the panel would spin forever.
         if (previous.state !== next.state || previous.lastError !== next.lastError) {
             // the state history is what explains a red row after the fact
-            const reason = next.lastError ? `: ${next.lastError}` : "";
-            Console.debug(`availability ${key}: ${previous.state} -> ${next.state}${reason}${next.attempts ? ` (attempt ${next.attempts})` : ""}`);
+            Console.debug(`availability: ${previous.state} -> ${next.state}${next.attempts ? ` (attempt ${next.attempts})` : ""}`);
             this.notify(key);
         }
         return next;
@@ -248,7 +247,7 @@ export async function withRetries<T>(connect: (attempt: number) => Promise<T>, o
     throw lastError instanceof Error ? lastError : new Error(messageOf(lastError));
 }
 
-/** The one-line form of an error that the tree, the status bar and the log all show. */
+/** The one-line form of an error that the tree and status bar show. */
 export function messageOf(error: unknown): string {
     if (!error) return "unknown error";
     if (typeof error === "string") return error;

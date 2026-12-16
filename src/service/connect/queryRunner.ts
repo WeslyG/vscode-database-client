@@ -25,7 +25,7 @@ import type { IConnection, ScriptOwner } from "./connection";
  *  - a stop: the user can cancel, and the session is dropped so the driver stops working on it -
  *    a single-socket driver queues the next query behind the hung one, so "stop waiting" alone
  *    would leave the connection useless;
- *  - a name: the error and the log say which server and database, in the driver's own words;
+ *  - a description for the user, with only timing and diagnostic codes in the log;
  *  - a state: a lost session marks the row offline, a successful user query clears it.
  */
 
@@ -81,12 +81,6 @@ const LOST_SESSION = new RegExp([
     "No node answered",
     "ECONNREFUSED",
 ].join("|"), "i");
-
-/** One line of a statement for the log, without dumping a whole script. */
-function preview(sql: string, limit = 300): string {
-    const oneLine = String(sql || "").replace(/\s+/g, " ").trim();
-    return oneLine.length > limit ? `${oneLine.slice(0, limit)}…` : oneLine;
-}
 
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error ?? "");
@@ -287,8 +281,8 @@ export class QueryRunner {
         const id = `query-${++QueryRunner.counter}`;
         const connectionKey = options.connectionKey || "";
         const startedAt = Date.now();
-        const span = Console.span(`sql ${preview(sql, 60)}`);
-        Console.debug(`sql: ${preview(sql)}${options.values && options.values.length ? ` [${options.values.length} binds]` : ""}`);
+        const span = Console.span("query");
+        Console.debug(`${id}: ${options.values?.length ?? 0} bind(s), timeout ${timeoutMs}ms`);
 
         return new Promise<QueryOutcome<T>>((resolve, reject) => {
             let settled = false;
@@ -312,7 +306,6 @@ export class QueryRunner {
                         else if (connectionKey) AvailabilityRegistry.markOffline(connectionKey, error, 1, 0);
                     }
                     span.failed(error);
-                    Console.debug(`sql failed after ${elapsed}ms: ${messageOf(error)}`);
                     reject(error);
                     return;
                 }
@@ -392,7 +385,7 @@ export class QueryRunner {
         if (described === source.message) {
             return source;
         }
-        const describedError = new Error(described);
+        const describedError = Object.assign(new Error(described), { code: Console.errorCode(source) });
         describedError.stack = source.stack;
         return describedError;
     }

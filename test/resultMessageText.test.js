@@ -28,7 +28,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 {
     assert.strictEqual(resultMessageText("MESSAGE_BLOCK", {}), "EXECUTE SUCCESS !");
     assert.strictEqual(resultMessageText("ERROR", { message: "ORA-00942: table or view does not exist" }),
-        "EXECUTE FAIL: &nbsp;&nbsp;ORA-00942: table or view does not exist.");
+        "EXECUTE FAIL: ORA-00942: table or view does not exist.");
     assert.strictEqual(resultMessageText("DATA", { affectedRows: 1 }), undefined, "a grid has no such line");
     assert.strictEqual(resultMessageText("RUN", {}), undefined);
 }

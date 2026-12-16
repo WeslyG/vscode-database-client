@@ -22,7 +22,6 @@ import { SshSessions } from "@/service/ssh/sshSession"
 import { ForwardService } from "@/service/ssh/forward/forwardService"
 import { SecretStore } from "@/service/secretStore"
 import { TagStore } from "@/service/tag/tagStore"
-import { errorText } from "./errorText"
 import { AvailabilityRegistry, AvailabilitySnapshot } from "@/service/connect/availability"
 import { Global } from "@/common/global"
 export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
@@ -127,7 +126,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 let hint: NodeJS.Timeout | undefined;
                 const tooSlow = new Promise<never>((_, reject) => {
                     hint = setTimeout(() => {
-                        Console.info(`tree: ${label || "a branch"} did not answer within ${timeoutMs} ms`);
+                        Console.info(`tree: a branch did not answer within ${timeoutMs} ms`);
                         reject(new Error(`${label || "The branch"} did not answer within ${Math.round(timeoutMs / 1000)} s. It is still loading; the list appears when the answer arrives.`));
                     }, timeoutMs);
                 });
@@ -137,14 +136,14 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     const children = await Progress.run(
                         vscode.l10n.t("Loading {0}…", label || "the branch"),
                         () => Promise.race([load, tooSlow]),
-                        { delayMs: 1200 },
+                        { delayMs: 1200, logLabel: "load tree branch" },
                     );
                     for (const child of children) {
                         child.parent = element;
                     }
                     res(children);
                 } catch (error) {
-                    Console.error(`tree: ${label || "a branch"} failed: ${error instanceof Error ? error.message : String(error)}`);
+                    Console.error(`tree: branch failed: ${Console.errorCode(error)}`);
                     // InfoNode unwraps an Error into its message; its constructor only declares string
                     res([new InfoNode(error as string)])
                     // the slow answer is not thrown away: the branch refreshes when it arrives
@@ -192,7 +191,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                         report.report(vscode.l10n.t("logging in and reading the root folder"));
                         return (connectionNode as unknown as { getChildren(): Promise<Node[]> }).getChildren();
                     },
-                    { delayMs: 200 },
+                    { delayMs: 200, logLabel: "connect file tree" },
                 );
                 if (!ProfileLifecycle.canExecute(connectionNode)) return;
                 AvailabilityRegistry.markOnline(key);
@@ -215,7 +214,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     report.report(vscode.l10n.t("opening {0}", String(connectionNode.dbType || "")));
                     return ConnectionManager.getConnection(connectionNode, { force: true });
                 },
-                { delayMs: 200 },
+                { delayMs: 200, logLabel: "connect database" },
             );
         } catch (error) {
             Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
@@ -335,7 +334,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 node.lastUsedAt = now;
             });
         } catch (error) {
-            Console.error(`failed to record connection use: ${errorText(error)}`);
+            Console.error(`failed to record connection use: ${Console.errorCode(error)}`);
         }
     }
 
@@ -418,7 +417,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 if (node.dbType && supported.includes(node.dbType)) {
                     return true;
                 }
-                Console.info(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
+                Console.info("connection skipped: unsupported database type");
                 return false;
             });
         // the memento holds no credentials any more: they come back from the keychain

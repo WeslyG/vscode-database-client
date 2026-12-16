@@ -60,11 +60,11 @@
             <span class="cursor-pointer" style="padding: 0px 5px 0px 0px; cursor: pointer;" v-if="info.message" @click="openResult">
               <span v-if="!info.error" style="display:inline-flex;align-items: center;">
                 <svg t="1730897237521" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4311" width="17" height="17"><path d="M512 97.52381c228.912762 0 414.47619 185.563429 414.47619 414.47619s-185.563429 414.47619-414.47619 414.47619S97.52381 740.912762 97.52381 512 283.087238 97.52381 512 97.52381z m193.194667 218.331428L447.21981 581.315048l-103.936-107.812572-52.662858 50.761143 156.379429 162.230857 310.662095-319.683047-52.467809-50.956191z" p-id="4312" fill="#15d422"></path></svg>
-                Success
+                {{ $t("Success") }}
               </span>
               <span v-if="info.error" style="display:inline-flex;align-items: center;">
                 <svg t="1730897350201" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="8866" width="17" height="17"><path d="M509.994667 85.333333C275.84 85.333333 85.333333 276.736 85.333333 512s191.402667 426.666667 426.666667 426.666667 426.666667-191.402667 426.666667-426.666667S746.368 85.333333 509.994667 85.333333zM554.666667 725.333333h-85.333334v-85.333333h85.333334v85.333333z m0-170.666666h-85.333334V298.666667h85.333334v256z" p-id="8867" fill="#d81e06"></path></svg>
-                Error
+                {{ $t("Error") }}
               </span>
             </span>
           </div>
@@ -98,7 +98,7 @@
         <div v-if="info.message ">
           <div class="info-panel" style="color:red !important;line-height: 1.4;"
             :style="{color: info.error ? 'red !important' : 'green !important'}">
-            <div v-html="info.message"></div>
+            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ info.message }}</div>
             <div style="margin-top: 10px;">{{ $t('Statement') }}: {{ info.sql }}</div>
           </div>
         </div>

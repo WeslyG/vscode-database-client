@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
 import { Console } from "@/common/Console";
-import { errorText } from "@/provider/errorText";
 import type { ServiceManager } from "@/service/serviceManager";
 
 /** What the command groups need from the extension host. */
@@ -44,7 +43,7 @@ function reportCommandError(err: unknown, command: string) {
     // Handlers that already told the user (via Console.reportError) are only logged,
     // so a single failure does not stack up two notifications.
     if (Console.isReported(err)) {
-        Console.error(`${command}: ${errorText(err)}`);
+        Console.error(`${command}: ${Console.errorCode(err)}`);
         return;
     }
     Console.reportError(err, command);

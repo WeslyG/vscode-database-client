@@ -61,7 +61,8 @@ function install(key, connection) {
         assert.strictEqual(await ConnectionManager.probe("row-b", { timeoutMs: 80 }), false,
             "a silent server is dead for our purposes");
         assert.ok(Date.now() - started < 2000, "and the bound is what stopped it");
-        assert.match(channel.lines.join("\n"), /probe row-b failed: .*did not answer/, "the reason is in the log");
+        assert.match(channel.lines.join("\n"), /probe failed: ETIMEDOUT/, "the reason is in the log");
+        assert.doesNotMatch(channel.lines.join("\n"), /row-b/);
     }
 
     // --- a probe that throws is dead, not an exception in the panel

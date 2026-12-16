@@ -1,4 +1,7 @@
 export default {
+    'Error': '错误',
+    'Success': '成功',
+    'Result': '结果',
     'Statement': '语句',
     'Stop': '停止',
     'Connect to Database Server': '连接数据库',

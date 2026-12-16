@@ -13,7 +13,7 @@
         <span class="query-workspace__cost">Cost: {{ result.costTime || 0 }}ms</span>
         <el-button size="small" @click="exportOption.visible = true" :disabled="!result.data.length"><el-icon><Download /></el-icon>{{ $t('Export') }}</el-button>
         <span class="query-workspace__status" v-if="info.message" :class="{ error: info.error }" @click="resultDialog = true">
-          {{ info.error ? "Error" : "Success" }}
+          {{ info.error ? $t("Error") : $t("Success") }}
         </span>
       </div>
     </div>
@@ -55,8 +55,8 @@
       ></el-pagination>
     </div>
 
-    <el-dialog title="Result" v-model="resultDialog" top="5vh">
-      <div v-html="info.message"></div>
+    <el-dialog :title="$t('Result')" v-model="resultDialog" top="5vh">
+      <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ info.message }}</div>
       <div class="query-workspace__dialog-sql">SQL: {{ info.sql }}</div>
     </el-dialog>
 
@@ -143,6 +143,9 @@ export default {
         case "MESSAGE_BLOCK":
           this.info = { message: response.message, sql: response.sql, error: false };
           this.result.costTime = response.costTime;
+          break;
+        case "MESSAGE":
+          this.info = { message: response.message, sql: this.sql, error: !response.success };
           break;
         case "ERROR":
           this.info = { message: response.message, sql: response.sql, error: true };

@@ -15,7 +15,7 @@ import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { IConnection } from "./connect/connection";
 import { Console } from "@/common/Console";
 import { createConnection } from "./databaseTypes";
-import { withTimeout } from "./connect/connectSupport";
+import { DriverTimeout, withTimeout } from "./connect/connectSupport";
 import {
     AttemptLimiter,
     AvailabilityRegistry,
@@ -152,7 +152,7 @@ export class ConnectionManager {
                 alive = await withTimeout(Promise.resolve(connection.probe()), timeoutMs,
                     `the server did not answer a health check within ${Math.round(timeoutMs / 1000)} s`);
             } catch (error) {
-                Console.debug(`probe ${key} failed: ${messageOf(error)}`);
+                Console.debug(`probe failed: ${error instanceof DriverTimeout ? "ETIMEDOUT" : Console.errorCode(error)}`);
                 alive = false;
             }
             // a connection closed while the probe ran is not evidence of anything
@@ -288,7 +288,7 @@ export class ConnectionManager {
                     onAttempt: (attempt) => {
                         owner.signal.throwIfAborted();
                         lastAttempt = attempt;
-                        Console.debug(`connect ${key}, attempt ${attempt}${forced ? "" : " (single try)"}`);
+                        Console.debug(`connect, attempt ${attempt}${forced ? "" : " (single try)"}`);
                     },
                 },
             );
@@ -309,7 +309,7 @@ export class ConnectionManager {
             return value;
         } catch (error) {
             owner.signal.throwIfAborted();
-            Console.error(`connect ${key} failed: ${messageOf(error)}`);
+            Console.error(`connect failed: ${Console.errorCode(error)}`);
             for (const row of owner.rows) {
                 if (this.peek(row)?.isAlive()) AvailabilityRegistry.markOnline(row);
                 else if (setupFailed) AvailabilityRegistry.clear(row);
@@ -394,9 +394,7 @@ export class ConnectionManager {
         try {
             return await createConnection(opt);
         } catch (error) {
-            // Log the type only: opt is the full node, so stringifying it wrote the
-            // password, SSH credentials and access keys into the output channel.
-            Console.error(`create connection failed: unsupported dbType ${opt?.dbType}`)
+            Console.error(`create connection failed: ${Console.errorCode(error)}`);
             throw error instanceof Error ? error : new Error(vscode.l10n.t('no dbType'))
         }
     }
