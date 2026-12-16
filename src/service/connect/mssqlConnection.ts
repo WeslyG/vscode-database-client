@@ -132,6 +132,8 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
     // A pool with no remaining sockets can be replaced between clicks. Only
     // keep the interrupted editor/target identity, never a dead lease or panel.
     private static readonly lostEditors = new WeakMap<object, Set<string>>();
+    // Programmatic view IDs have no close event. Consume these warnings on
+    // the next attempt. Evicting by age could silently autocommit that attempt.
     private static readonly lostViews = new Set<string>();
 
     private static lostTransactions(owner: ScriptOwner) {
@@ -196,9 +198,15 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
         if (session) {
             this.leases.delete(driver);
             session.listener?.dispose();
-            if (session.editor && this.editors.delete(session.editor.key)) {
-                const { lost, target } = MSSqlConnnection.lostTransactions(session.editor);
-                lost.add(target);
+            const owner = session.editor;
+            if (owner?.key) {
+                this.editors.delete(owner.key);
+                // The first script can be between BEGIN and its last reply.
+                // It isn't retained yet, and close can clear inTransaction.
+                if (!owner.closed) {
+                    const { lost, target } = MSSqlConnnection.lostTransactions(owner);
+                    lost.add(target);
+                }
             }
             session.dead = true;
             QueryRunner.retire(session);
@@ -256,6 +264,7 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             session.editor = owner;
             session.listener ??= owner.onClose?.(() => {
                 this.editors.delete(id);
+                session.editor = undefined;
                 session.end();
             });
             return await work(session);
@@ -267,6 +276,8 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
                 this.fill();
             } else if (!session.dead) {
                 this.editors.delete(id);
+                // A reset failure after SQL Server answered is cleanup only.
+                session.editor = undefined;
                 // USE, SET and temporary tables survive a SQL batch. No other
                 // owner may borrow this socket before SQL Server resets it.
                 try {

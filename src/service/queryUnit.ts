@@ -94,9 +94,8 @@ export class QueryUnit {
         }
         // Cover connecting and queuing too. The editor's previous transaction
         // may be gone by the time this script reaches the front of the queue.
-        let closed = false;
         const pending = scriptOwner.onClose?.(() => {
-            closed = true;
+            scriptOwner.closed = true;
             controller.abort();
         });
         const runOptions = { connectionKey, scriptOwner, userInitiated: true, signal: controller.signal };
@@ -109,7 +108,7 @@ export class QueryUnit {
         // messages without waiting for those reads inside the script barrier.
         let delivery = Promise.resolve();
         const send = (message: Parameters<typeof QueryPage.send>[0]) => {
-            delivery = delivery.then(() => closed ? undefined : QueryPage.send(message)).catch(error => Console.reportError(error));
+            delivery = delivery.then(() => scriptOwner.closed ? undefined : QueryPage.send(message)).catch(error => Console.reportError(error));
         };
         const running = (text: string) => send({ connection: node, type: MessageType.RUN,
             queryOption: target, res: { sql: text } as RunResponse });

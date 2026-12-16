@@ -391,3 +391,20 @@ SQL Server profiles with no verification setting opened with verification
 on. Both displayed a warning after switching verification off. Profiles
 saved with verification off reopened with the switch off and the warning
 visible.
+
+## SQL Server connection loss during the first editor script
+
+On December 17, 2026, SQL Server 2022 CU28 GDR (16.0.4335.5,
+`mcr.microsoft.com/mssql/server:2022-latest`) passed all 27 strict steps.
+Closing the socket during `WAITFOR` after `BEGIN TRAN` and an insert
+blocked the same editor's queued insert. Another editor ran normally.
+An independent reproduction closed the only socket in the pool. Both
+runs reported errors and `sqlcmd` found zero persisted rows.
+
+The same fixture rejected the untrusted TLS certificate with verification
+enabled or omitted. SPID 71 returned from `tempdb` to `master` without
+the previous editor's temporary table. Neither queued write after an idle
+transaction loss reached the table. Closing a waiting panel also left
+zero rows. In the Windows VS Code Extension Development Host, manual
+statements reused SPID 71. After rollback and closing an editor with an
+open transaction, `sqlcmd` found only the two committed rows.

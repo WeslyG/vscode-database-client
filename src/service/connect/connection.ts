@@ -15,6 +15,7 @@ export interface ScriptOwner {
     key: object | string;
     target: string;
     signal: AbortSignal;
+    closed?: boolean;
     onClose?: (close: () => void) => { dispose(): void };
 }
 

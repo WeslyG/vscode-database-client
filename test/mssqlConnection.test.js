@@ -283,7 +283,7 @@ function scriptPool() {
             execSqlBatch(req) {
                 calls.push([this.database, req.sql]);
                 if (req.sql === "BEGIN TRAN") this.inTransaction = true;
-                if (req.sql === "ROLLBACK") this.inTransaction = false;
+                if (req.sql === "ROLLBACK" || req.sql === "COMMIT") this.inTransaction = false;
                 if (req.sql === "USE tempdb") this.database = "tempdb";
                 if (req.sql === "wait") this.finish = req.callback;
                 else req.callback(null);
@@ -302,6 +302,79 @@ function scriptPool() {
     const run = (owner, sql, key = "script") =>
         QueryUnit.runQuery(sql, { key, dbType: "SqlServer" }, { viewId: "work" }, owner);
     return { pool, drivers, calls, messages, run };
+}
+
+async function interruptedFirstScript() {
+    for (const reason of ["end", "callback", "timeout", "stop", "dispose"]) {
+        const { pool, drivers, calls, messages, run } = scriptPool();
+        const owner = panel();
+        const timeout = QueryRunner.timeoutMs;
+        if (reason === "timeout") QueryRunner.timeoutMs = () => 50;
+        try {
+            const running = run(owner, "BEGIN TRAN; INSERT first; wait; never");
+            await tick();
+            assert.strictEqual(drivers[0].inTransaction, true);
+            assert.strictEqual(typeof drivers[0].finish, "function");
+            const pending = [run(owner, "INSERT stale"), run(owner, "INSERT stale2")];
+            // Stop targets every script on a connection. Other losses only affect this editor.
+            if (reason !== "stop") pending.push(run(panel(), "other"));
+            await tick();
+            drivers[0].inTransaction = false; // Closing can erase the driver's descriptor.
+            if (reason === "end") drivers[0].emit("end");
+            if (reason === "callback") drivers[0].finish(Error("Connection closed before request completed."));
+            if (reason === "stop") QueryRunner.cancel(QueryRunner.active()[0].connectionKey);
+            if (reason === "dispose") owner.dispose();
+            await Promise.all([running, ...pending]);
+            await tick();
+            const expected = ["BEGIN TRAN", "INSERT first", "wait"];
+            if (reason !== "stop") expected.push("other");
+            assert.deepStrictEqual(calls.map(c => c[1]), expected, reason);
+            assert.strictEqual(drivers[0].closed, true);
+            assert.strictEqual(pool.leases.size, 0);
+            assert.strictEqual(pool.editors.size, 0);
+            assert.strictEqual(owner.listeners.size, 0);
+            assert.ok(!messages.some(m => m.type === "DML"));
+            if (reason === "dispose") {
+                assert.ok(!messages.some(m => m.type === "ERROR"));
+                assert.strictEqual(MSSqlConnnection.lostEditors.get(owner)?.size, 0);
+                continue;
+            }
+            assert.ok(messages.some(m => m.type === "ERROR" && m.res.sql === "wait"));
+            if (reason === "stop") await run(owner, "INSERT stale");
+            const blocked = messages.filter(m => m.type === "ERROR" && m.res.sql.startsWith("INSERT stale"));
+            assert.strictEqual(blocked.length, reason === "stop" ? 3 : 2);
+            for (const message of reason === "stop" ? blocked.slice(-1) : blocked) {
+                assert.match(message.res.message, /transaction.*lost/i);
+            }
+            await run(owner, "explicit retry");
+            assert.strictEqual(calls.at(-1)[1], "explicit retry");
+        } finally {
+            QueryRunner.timeoutMs = timeout;
+        }
+    }
+    {
+        const { drivers, run } = scriptPool();
+        const before = MSSqlConnnection.lostViews.size;
+        const first = run(undefined, "BEGIN TRAN; wait");
+        await tick();
+        drivers[0].emit("end");
+        await first;
+        const next = scriptPool();
+        await next.run(undefined, "INSERT stale");
+        assert.deepStrictEqual(next.calls, []);
+        assert.match(next.messages.at(-1).res.message, /transaction.*lost/i);
+        assert.strictEqual(MSSqlConnnection.lostViews.size, before);
+    }
+    for (const verb of ["COMMIT", "ROLLBACK"]) {
+        const { drivers, messages, run } = scriptPool();
+        const owner = panel();
+        await run(owner, "BEGIN TRAN");
+        drivers[0].reset = cb => cb(Error("reset failed"));
+        await run(owner, verb + "; INSERT confirmed");
+        await run(owner, "INSERT next");
+        assert.strictEqual(drivers[0].closed, true);
+        assert.deepStrictEqual(messages.slice(-4).map(m => m.type), ["RUN", "DML", "RUN", "DML"]);
+    }
 }
 
 async function editorLifetime() {
@@ -396,6 +469,7 @@ async function editorLifetime() {
 }
 
 async function transactions() {
+    await interruptedFirstScript();
     await editorLifetime();
     {
         const { pool, calls, releases, driver } = twoEntries();

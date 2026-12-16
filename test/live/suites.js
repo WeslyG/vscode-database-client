@@ -76,6 +76,54 @@ async function sqlServerTransactions({ connection }) {
   }
 }
 
+async function sqlServerInterruptedScript({ connection }) {
+  const assert = require("node:assert/strict");
+  const { requireTs } = require("../testSetup");
+  const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+  const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+  const { QueryPage } = requireTs("src/service/result/query.ts");
+  const get = ConnectionManager.getConnection;
+  const send = QueryPage.send;
+  const messages = [];
+  const node = { key: "script", dbType: "SqlServer" };
+  const run = (viewId, sql) => QueryUnit.runQuery(sql, node, { viewId });
+  // Read on a second socket without waiting behind the script barrier.
+  const read = sql => new Promise((resolve, reject) =>
+    connection.query(sql, (err, rows) => err ? reject(err) : resolve(rows)));
+  try {
+    ConnectionManager.getConnection = async () => connection;
+    QueryPage.send = async m => messages.push(m);
+    const first = run("interrupted", "BEGIN TRAN; INSERT INTO airdb_reg VALUES (7,N'pending',@@SPID); WAITFOR DELAY '00:00:09'");
+    try {
+      let waiting = false;
+      for (let i = 0; i < 100; i++) {
+        await new Promise(resolve => setTimeout(resolve, 30));
+        const rows = await read("SELECT id FROM airdb_reg WITH (NOLOCK) WHERE id = 7 AND amount IN " +
+          "(SELECT session_id FROM sys.dm_exec_requests WHERE wait_type = 'WAITFOR')");
+        if (rows.length) { waiting = true; break; }
+      }
+      assert.ok(waiting, "first editor script reached WAITFOR inside its open transaction");
+      const socket = connection.connections.find(entry => entry?.actual?.inTransaction).actual;
+      const queued = run("interrupted", "INSERT INTO airdb_reg VALUES (8,N'stale',@@SPID)");
+      const other = run("other", "SELECT @@TRANCOUNT AS depth");
+      await new Promise(resolve => setImmediate(resolve));
+      socket.close();
+      await Promise.all([first, queued, other]);
+      assert.deepEqual(await read("SELECT id FROM airdb_reg WHERE id IN (7,8)"), []);
+      const errors = messages.filter(m => m.queryOption.viewId === "interrupted" && m.type === "ERROR");
+      assert.equal(errors.length, 2);
+      assert.match(errors.find(m => m.res.sql.startsWith("INSERT")).res.message, /transaction.*lost/i);
+      assert.deepEqual(messages.find(m => m.queryOption.viewId === "other" && m.type === "DATA").res.data, [{ depth: 0 }]);
+      return "Lost the first script inside WAITFOR, refused the queued insert, independent editor ran, zero rows";
+    } finally {
+      await first;
+    }
+  } finally {
+    ConnectionManager.getConnection = get;
+    QueryPage.send = send;
+  }
+}
+
 const sqlCrud = (t, ddl) => (t2) => [
   { name: "select 1", sql: "select 1 as one", expect: "rows" },
   { name: "drop table", sql: `drop table if exists ${t2.table}` },
@@ -923,6 +971,7 @@ module.exports = {
       { name: "drop table", sql: "if object_id('airdb_reg') is not null drop table airdb_reg" },
       { name: "create table", sql: "create table airdb_reg (id int primary key, name nvarchar(50), amount decimal(10,2))" },
       { name: "SQL Server transaction ownership", run: sqlServerTransactions },
+      { name: "SQL Server first script connection loss", run: sqlServerInterruptedScript },
       { name: "insert", sql: "insert into airdb_reg values (1,N'alpha',1.5),(2,N'beta',2.5)" },
       { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
       { name: "semicolon in literal", sql: "select N'a;b' as sep", expect: "rows" },
