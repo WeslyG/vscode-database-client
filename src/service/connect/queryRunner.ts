@@ -47,7 +47,7 @@ export interface QueryRunOptions {
     values?: unknown[];
     /** How long the user waits; 0 means no limit. Defaults to the configured value. */
     timeoutMs?: number;
-    /** The connection row this query belongs to, for the red/green state and for cancelling. */
+    /** The exact cancellation key for the session or explicit operation. */
     connectionKey?: string;
     /** The user asked for this query: it may clear a red row and it is worth a notification. */
     userInitiated?: boolean;
@@ -87,7 +87,26 @@ function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error ?? "");
 }
 
+interface SessionOwner {
+    online(): void;
+    discard(error?: Error): void;
+}
+
 export class QueryRunner {
+
+    // A physical session may belong to a shared tree row. Let its owner
+    // aggregate status and release resources when a statement drops it.
+    private static readonly owners = new WeakMap<IConnection, SessionOwner>();
+
+    public static bindSession(connection: IConnection, owner: SessionOwner): void {
+        this.owners.set(connection, owner);
+    }
+
+    private static drop(connection: IConnection, error?: Error) {
+        const owner = this.owners.get(connection);
+        if (owner) owner.discard(error);
+        else connection.end();
+    }
 
     private static readonly running = new Map<string, RunningQuery>();
     private static counter = 0;
@@ -120,7 +139,7 @@ export class QueryRunner {
             const entry = QueryRunner.running.get(query.id) as RunningQuery & { stop?: (error: Error) => void; connection?: IConnection };
             entry?.stop?.(new Error(reason));
             try {
-                entry?.connection?.end();
+                if (entry?.connection) QueryRunner.drop(entry.connection);
             } catch (_error) {
                 // a half-dead session cannot be closed politely; the caller already got its error
             }
@@ -158,9 +177,10 @@ export class QueryRunner {
                 QueryRunner.running.delete(id);
                 const elapsed = Date.now() - startedAt;
                 if (error) {
-                    if (QueryRunner.isLostSession(error) && connectionKey) {
-                        // the row is the user's evidence that the connection is not there
-                        AvailabilityRegistry.markOffline(connectionKey, error, 1, 0);
+                    if (QueryRunner.isLostSession(error)) {
+                        const owner = QueryRunner.owners.get(connection);
+                        if (owner) owner.discard(error);
+                        else if (connectionKey) AvailabilityRegistry.markOffline(connectionKey, error, 1, 0);
                     }
                     span.failed(error);
                     Console.debug(`sql failed after ${elapsed}ms: ${messageOf(error)}`);
@@ -168,7 +188,9 @@ export class QueryRunner {
                     return;
                 }
                 if (options.userInitiated && connectionKey) {
-                    AvailabilityRegistry.markOnline(connectionKey);
+                    const owner = QueryRunner.owners.get(connection);
+                    if (owner) owner.online();
+                    else AvailabilityRegistry.markOnline(connectionKey);
                 }
                 span.done();
                 const rows = outcome?.rows;
@@ -184,7 +206,7 @@ export class QueryRunner {
                     try {
                         // the driver may still be holding the query: drop the session so the next
                         // click is not queued behind something nobody waits for
-                        connection.end();
+                        if (!QueryRunner.owners.has(connection)) connection.end();
                     } catch (_error) {
                         // already gone
                     }

@@ -25,8 +25,7 @@ export class ConnectService {
         if (connectionNode) {
             node = { ...NodeUtil.removeParent(connectionNode) } as Node
             if (node.ssh) {
-                // the model types the field as number, while a stale port is cleared to null here
-                node.ssh.tunnelPort = null as unknown as number
+                node.ssh = { ...node.ssh }
                 if (!node.ssh.algorithms) {
                     node.ssh.algorithms = { cipher: [] }
                 }
@@ -112,6 +111,7 @@ export class ConnectService {
 
                     try {
                         const node: Node = Util.trim(NodeUtil.of(connectionOption))
+                        node.initKey();
                         connectId = node.getConnectId()
 
                         // The panel can be closed while we are still dialling: abort the
@@ -123,8 +123,6 @@ export class ConnectService {
                                 dropConnection()
                             })
                             : null
-
-                        node.initKey();
 
                         await Promise.race([this.connect(node), deadline])
 

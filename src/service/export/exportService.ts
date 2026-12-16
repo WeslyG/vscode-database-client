@@ -1,3 +1,4 @@
+import { sessionKey } from "@/service/sessionKey";
 import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
 import * as fs from "fs";
@@ -35,7 +36,7 @@ export class ExportService {
             context.sql = context.sql.replace(/\blimit\s.+/gi, "");
         }
 
-        const connectionKey = context.dbOption.getConnectId();
+        const connectionKey = sessionKey(context.dbOption);
         let cancelled = false;
         try {
             await Progress.run(

@@ -50,7 +50,7 @@ export abstract class NodeUtil {
     }
 
     public static getTunnelPort(connectId: string): number {
-        return ConnectionManager.getActiveConnectByKey(connectId).ssh.tunnelPort
+        return ConnectionManager.getTunnelPort(connectId)
     }
 
 }

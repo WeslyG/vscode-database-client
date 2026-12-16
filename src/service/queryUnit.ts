@@ -1,4 +1,5 @@
 "use strict";
+import { sessionKey } from "@/service/sessionKey";
 import * as vscode from "vscode";
 import { CodeCommand, MessageType } from "../common/constants"
 import { Console } from "../common/Console"
@@ -110,7 +111,7 @@ export class QueryUnit {
 
                 let executeTime = new Date().getTime();
                 try {
-                    const connectionKey = connectionNode.getConnectId();
+                    const connectionKey = sessionKey(connectionNode);
                     const label = QueryUnit.connectionLabel(connectionNode);
                     // connecting can take five tries when the user insists, and a statement can
                     // hang: both are shown on the right, with a button that stops the waiting.

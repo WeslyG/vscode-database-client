@@ -101,6 +101,26 @@ const bar = () => items[items.length - 1] || { text: "", shown: false, backgroun
     assert.equal(ConnectionManager.peek(live.getConnectId()), undefined, "a closed connection holds no socket");
     assert.equal(live.disable, true, "and the row says closed");
 
+    // Catalog and schema rows also contribute to their saved profile's status.
+    const { SchemaNode } = requireTs("src/model/database/schemaNode.ts");
+    const profile = createTreeNode("profile", { key: "profile", dbType: "PostgreSQL", host: "test", port: 5432 });
+    const children = ["public", "pg_catalog"].map(name => new SchemaNode(name, profile));
+    for (const child of children) child.database = "app";
+    ConnectionManager.create = async node => ({
+        connect(done) { done(); }, query(_, done) { done(null, []); },
+        isAlive() { return !this.closed; }, probe() { return node.schema === "pg_catalog"; },
+        end() { this.closed = true; },
+    });
+    const sessions = await Promise.all(children.map(child => child.getConnection()));
+    const row = profile.getConnectId();
+    assert.notEqual(row, children[0].getConnectId());
+    assert.equal(AvailabilityRegistry.get(row).state, "online");
+    assert.equal(await ConnectionManager.probe(row), true, "a healthy sibling answers the row probe");
+    ConnectionManager.close(row);
+    assert.ok(sessions.every(session => session.closed));
+    assert.equal(AvailabilityRegistry.get(row).state, "idle");
+    assert.equal(AvailabilityRegistry.get(children[0].getConnectId()).state, "idle");
+
     // the source: the status bar is right-aligned and every attempt updates it
     const global = fs.readFileSync(path.join(root, "src", "common", "global.ts"), "utf8");
     assert.match(global, /StatusBarAlignment\.Right/, "the activity item sits on the right");

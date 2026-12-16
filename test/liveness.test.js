@@ -36,7 +36,7 @@ function fakeConnection(probe, alive = true) {
 
 /** Put a connection in the manager's table the way connectOnce would. */
 function install(key, connection) {
-    ConnectionManager.alivedConnection[key] = { connection };
+    ConnectionManager.sessions.set(key, { key, profile: key, rows: new Set([key]), connection });
 }
 
 (async () => {

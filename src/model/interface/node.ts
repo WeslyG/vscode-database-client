@@ -20,6 +20,7 @@ import { CopyAble } from "./copyAble"
 import { SSHConfig } from "./sshConfig"
 
 interface SwitchOpt {
+    profile?: boolean;
     withSchema?: boolean;
     schema?: string;
 }
@@ -422,7 +423,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         uid = `${this.key}@@${uid}`
 
         const database = this.database;
-        if (database && this?.contextValue != ModelType.CONNECTION) {
+        if (database && !opt?.profile && this?.contextValue != ModelType.CONNECTION) {
             uid = `${uid}@${database}`;
         }
 
@@ -439,7 +440,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public getUser(): string { return this.usingSSH && this.ssh ? this.ssh.username : this.user }
 
     public async execute<T>(sql: string, sessionId?: string): Promise<T> {
-        return (await QueryUnit.queryPromise<T>(await ConnectionManager.getConnection(this, { sessionId }), sql)).rows
+        const connection = await ConnectionManager.getConnection(this, { sessionId });
+        return (await QueryUnit.queryPromise<T>(connection, sql, true, undefined, { connectionKey: sessionId })).rows
     }
 
     public async getConnection() {

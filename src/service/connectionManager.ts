@@ -3,10 +3,11 @@ import * as vscode from "vscode";
 import { Global } from "../common/global";
 import { Node } from "../model/interface/node";
 import { QueryUnit } from "./queryUnit";
-import { SSHConfig } from "../model/interface/sshConfig";
+import { QueryRunner } from "./connect/queryRunner";
+import { sessionKey } from "./sessionKey";
 import { DatabaseCache } from "./common/databaseCache";
 import { NodeUtil } from "../model/nodeUtil";
-import { SSHTunnelService } from "./tunnel/sshTunnelService";
+import { SSHTunnelService, TunnelLease } from "./tunnel/sshTunnelService";
 import { DbTreeDataProvider } from "../provider/treeDataProvider";
 import { IConnection } from "./connect/connection";
 import { Console } from "@/common/Console";
@@ -20,10 +21,17 @@ import {
     withRetries,
 } from "./connect/availability";
 
-interface ConnectionWrapper {
+interface SessionOwner {
+    key: string;
+    profile: string;
+    rows: Set<string>;
+    sessionId?: string;
+}
+
+interface ConnectionWrapper extends SessionOwner {
     connection: IConnection;
-    ssh: SSHConfig;
-    schema?: string
+    tunnel?: TunnelLease;
+    schema?: string;
 }
 
 interface GetRequest {
@@ -39,30 +47,30 @@ interface GetRequest {
 export class ConnectionManager {
 
     public static activeNode: Node;
-    private static alivedConnection: { [key: string]: ConnectionWrapper | null } = {};
+    private static readonly sessions = new Map<string, ConnectionWrapper>();
     private static tunnelService = new SSHTunnelService();
     /** The attempt in flight per connection, so ten callers share one socket. */
-    private static pending: Map<string, Promise<IConnection>> = new Map();
+    private static readonly pending = new Map<string, SessionOwner & { promise: Promise<IConnection> }>();
 
     public static tryGetConnection(): Node {
 
         return this.getByActiveFile() || this.activeNode;
     }
 
-    public static getActiveConnectByKey(key: string): ConnectionWrapper {
-        // null marks a connection that was already ended; tunnel callers only use live keys.
-        return this.alivedConnection[key] as ConnectionWrapper
+    private static entries(row: string): ConnectionWrapper[] {
+        return [...this.sessions.values()].filter(entry => entry.rows.has(row));
     }
 
-    /**
-     * The connection if it is already open, without opening one.
-     *
-     * The list asks this to draw a row: a socket that died since the last refresh is the
-     * difference between a row that looks fine and one that is red because it is dead.
-     */
+    public static getTunnelPort(row: string): number {
+        const tunnel = this.entries(row).find(entry => entry.tunnel)?.tunnel;
+        if (!tunnel) throw new Error(vscode.l10n.t("create ssh tunnel fail!"));
+        return tunnel.node.port;
+    }
+
+    /** A tree row can have several live schemas. Prefer a session that is still usable. */
     public static peek(key: string): IConnection | undefined {
-        const wrapper = this.alivedConnection[key] as ConnectionWrapper | null | undefined;
-        return wrapper ? wrapper.connection : undefined;
+        const entries = this.entries(key);
+        return (entries.find(entry => entry.connection.isAlive()) || entries[0])?.connection;
     }
 
     /**
@@ -78,17 +86,20 @@ export class ConnectionManager {
      * row that was never opened must not turn red on its own.
      */
     public static async probe(key: string, options: { maxAgeMs?: number; timeoutMs?: number } = {}): Promise<boolean | undefined> {
-        const connection = this.peek(key);
-        if (!connection) {
-            return undefined;
-        }
+        const entries = this.entries(key);
+        if (!entries.length) return undefined;
+        const answers = await Promise.all(entries.map(entry => this.probeSession(key, entry.connection, options)));
+        return answers.some(Boolean);
+    }
+
+    private static async probeSession(key: string, connection: IConnection, options: { maxAgeMs?: number; timeoutMs?: number }) {
         const maxAgeMs = options.maxAgeMs ?? 15000;
         const timeoutMs = options.timeoutMs ?? 3000;
-        const cached = this.probes.get(key);
+        const cached = this.probes.get(connection);
         if (cached && Date.now() - cached.at < maxAgeMs) {
             return cached.alive;
         }
-        const inFlight = this.probesInFlight.get(key);
+        const inFlight = this.probesInFlight.get(connection);
         if (inFlight) {
             return inFlight;
         }
@@ -102,36 +113,30 @@ export class ConnectionManager {
                 alive = false;
             }
             // a connection closed while the probe ran is not evidence of anything
-            const stillThere = this.peek(key) === connection;
+            const stillThere = this.entries(key).some(entry => entry.connection === connection);
             if (stillThere) {
-                this.probes.set(key, { alive, at: Date.now() });
+                this.probes.set(connection, { alive, at: Date.now() });
             }
             return alive;
         })().finally(() => {
-            this.probesInFlight.delete(key);
+            this.probesInFlight.delete(connection);
         });
-        this.probesInFlight.set(key, probe);
+        this.probesInFlight.set(connection, probe);
         return probe;
     }
 
     public static removeConnection(uid: string) {
 
-        try {
-            const lcp = this.activeNode;
-            if (lcp?.getConnectId() == uid) {
-                // The static property is removed, not merely cleared; the declared type stays non-optional for callers.
-                delete (ConnectionManager as { activeNode?: Node }).activeNode
-            }
-            const activeConnect = this.alivedConnection[uid];
-            if (activeConnect) {
-                this.end(uid, activeConnect)
-            }
-            AvailabilityRegistry.clear(uid)
-            DatabaseCache.clearDatabaseCache(uid)
-        } catch (error) {
-            Console.error(error)
+        // Explicit operation ids are exact aliases, never tree-id prefixes.
+        const operations = [...this.sessions.values()].filter(entry => entry.sessionId === uid);
+        if (operations.length) {
+            for (const entry of operations) this.discard(entry);
+            return;
         }
-
+        if (this.activeNode?.getConnectId() === uid) {
+            delete (ConnectionManager as { activeNode?: Node }).activeNode;
+        }
+        this.close(uid);
     }
 
     public static changeActive(connectionNode: Node) {
@@ -148,27 +153,33 @@ export class ConnectionManager {
         if (!connectionNode) {
             throw new Error(vscode.l10n.t("Connection is dead!"))
         }
-        const key = getRequest.sessionId || connectionNode.getConnectId();
+        NodeUtil.of(connectionNode);
+        const key = sessionKey(connectionNode, getRequest.sessionId);
+        const row = connectionNode.getConnectId();
         const forced = !!getRequest.force;
 
         // one attempt per connection, shared: expanding a branch twice, or a reload asking
         // while the first answer is still on its way, must not open a second socket
         const inFlight = this.pending.get(key);
         if (inFlight) {
-            return inFlight;
+            inFlight.rows.add(row);
+            return inFlight.promise;
         }
 
         // a connection that just failed answers from memory until the cooldown passes; a
         // background caller must not turn a dead network into a stream of sockets
-        if (!forced && AvailabilityRegistry.isCoolingDown(key)) {
-            const cached = AvailabilityRegistry.get(key);
+        if (!forced && this.coolingDown(row)) {
+            const cached = AvailabilityRegistry.get(row);
             return Promise.reject(new Error(cached.lastError || vscode.l10n.t("Connection is not available.")));
         }
 
-        const attempt = this.open(connectionNode, key, getRequest, forced);
-        this.pending.set(key, attempt);
+        const rows = this.sessions.get(key)?.rows || new Set([connectionNode.getConnectId({ profile: true })]);
+        rows.add(row);
+        const owner = { key, profile: connectionNode.key, rows, sessionId: getRequest.sessionId };
+        const attempt = this.open(connectionNode, owner, forced);
+        this.pending.set(key, { ...owner, promise: attempt });
         const forget = () => {
-            if (this.pending.get(key) === attempt) {
+            if (this.pending.get(key)?.promise === attempt) {
                 this.pending.delete(key);
             }
         };
@@ -176,13 +187,19 @@ export class ConnectionManager {
         return attempt;
     }
 
+    private static coolingDown(key: string) {
+        return AvailabilityRegistry.isCoolingDown(key) && !this.peek(key)?.isAlive();
+    }
+
     /**
      * Tries to reach the connection. A forced call gets up to five tries with a growing
      * timeout and a jittered pause; a background call gets one, so a hundred unreachable
      * connections cost a hundred short attempts and nothing more.
      */
-    private static async open(connectionNode: Node, key: string, getRequest: GetRequest, forced: boolean): Promise<IConnection> {
+    private static async open(connectionNode: Node, owner: SessionOwner, forced: boolean): Promise<IConnection> {
+        const key = connectionNode.getConnectId();
         let lastAttempt = 0;
+        let setupFailed = false;
         // a connection that is red stays red while something retries it in the background:
         // only the user asking again may clear it
         const wasOffline = AvailabilityRegistry.get(key).state === "offline";
@@ -191,10 +208,13 @@ export class ConnectionManager {
                 (attempt) => {
                     if (forced || !wasOffline) {
                         AvailabilityRegistry.markConnecting(key, attempt);
+                        for (const row of owner.rows) {
+                            if (row !== key && !this.peek(row)) AvailabilityRegistry.markConnecting(row, attempt);
+                        }
                         // a connect has to be visible while it runs, wherever it was started
                         Global.updateStatusBarItems(connectionNode);
                     }
-                    return AttemptLimiter.run(() => this.connectOnce(connectionNode, key, getRequest, attempt, forced), forced);
+                    return AttemptLimiter.run(() => this.connectOnce(connectionNode, owner, attempt, forced), forced);
                 },
                 {
                     forced,
@@ -204,10 +224,15 @@ export class ConnectionManager {
                     },
                 },
             );
+            if ("setupError" in value) {
+                setupFailed = true;
+                throw value.setupError;
+            }
             // only the user clears the red: a background call that quietly found the socket
             // alive again must not make a dead connection look healthy on its own
             if (forced || !wasOffline) {
                 AvailabilityRegistry.markOnline(key);
+                for (const row of owner.rows) if (row !== key) AvailabilityRegistry.markOnline(row);
             }
             // back to what the status bar showed before the attempt: the active connection, or
             // the one that just came up when nothing else is active
@@ -215,77 +240,60 @@ export class ConnectionManager {
             return value;
         } catch (error) {
             Console.error(`connect ${key} failed: ${messageOf(error)}`);
-            AvailabilityRegistry.markOffline(key, error, lastAttempt || 1);
+            for (const row of owner.rows) {
+                if (this.peek(row)?.isAlive()) AvailabilityRegistry.markOnline(row);
+                else if (setupFailed) AvailabilityRegistry.clear(row);
+                else AvailabilityRegistry.markOffline(row, error, lastAttempt || 1);
+            }
             Global.updateStatusBarItems(connectionNode);
             throw error instanceof Error ? error : new Error(messageOf(error));
         }
     }
 
     /** One connection attempt: reuse a live socket, or build a new one and open it. */
-    private static async connectOnce(connectionNode: Node, key: string, getRequest: GetRequest, attempt: number, forced: boolean): Promise<IConnection> {
-        NodeUtil.of(connectionNode)
-        const connection = this.alivedConnection[key];
+    private static async connectOnce(connectionNode: Node, owner: SessionOwner, attempt: number, forced: boolean): Promise<IConnection | { setupError: unknown }> {
         void DbTreeDataProvider.markUsed(connectionNode);
-        Console.info(`connect ${connectionNode.dbType} ${connectionNode.host || connectionNode.dbPath || ""}${connectionNode.port ? ":" + connectionNode.port : ""}${connectionNode.usingSSH ? " over ssh" : ""}`);
-        if (connection) {
-            if (connection.connection.isAlive()) {
-                if (connection.schema != connectionNode.schema) {
-                    const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
-                    try {
-                        if (sql) {
-                            await QueryUnit.queryPromise(connection.connection, sql, false)
-                        }
-                        connection.schema = connectionNode.schema
-                        return connection.connection;
-                    } catch (err) {
-                        ConnectionManager.end(key, connection);
-                    }
-                } else {
-                    return connection.connection;
-                }
-            }
-        }
+        const previous = this.sessions.get(owner.key);
+        if (previous?.connection.isAlive()) return previous.connection;
+        if (previous) this.end(previous);
 
-        const ssh = connectionNode.ssh;
-        let connectOption: Node | null = connectionNode;
-        if (connectOption.usingSSH) {
-            connectOption = await this.tunnelService.createTunnel(connectOption, () => {
-                // the tunnel reports its own failure through the returned null; the reason
-                // has already been logged, and a second rejection here would race the caller
-            })
-            if (!connectOption) {
-                throw new Error(vscode.l10n.t("create ssh tunnel fail!"));
-            }
-        }
-        const newConnection = await this.create(connectOption);
-        // ssh is only set for tunnel connections; getActiveConnectByKey is only used for those.
-        this.alivedConnection[key] = { connection: newConnection, ssh: ssh as SSHConfig };
-        this.probes.delete(key);
+        const tunnel = connectionNode.usingSSH ? await this.tunnelService.acquire(connectionNode) : undefined;
+        let connection: IConnection | undefined;
+        let selecting = false;
         try {
+            const driver = await this.create(tunnel?.node || connectionNode);
+            connection = driver;
             await withTimeout(
                 new Promise<void>((resolve, reject) => {
-                    newConnection.connect((err: Error | null) => (err ? reject(err) : resolve()));
+                    driver.connect(err => err ? reject(err) : resolve());
                 }),
-                // a background attempt gets less time: nobody is waiting for it, and a
-                // hundred of them must not hold the limiter for a minute
                 attemptTimeout(attempt, forced ? (connectionNode.connectTimeout || 5000) : Math.min(connectionNode.connectTimeout || 5000, 2500)),
                 `Connect to ${connectionNode.label || connectionNode.host || connectionNode.dbPath || "the server"}`,
             );
+            selecting = true;
+            const schema = connectionNode.schema;
+            const sql = schema && connectionNode.dialect?.pingDataBase(schema);
+            if (sql) await QueryUnit.queryPromise(driver, sql, false);
+
+            selecting = false;
+            const entry = { ...owner, connection, schema, tunnel };
+            this.sessions.set(owner.key, entry);
+            QueryRunner.bindSession(driver, {
+                online: () => {
+                    if (this.sessions.get(entry.key) === entry) {
+                        for (const row of entry.rows) AvailabilityRegistry.markOnline(row);
+                    }
+                },
+                discard: error => this.discard(entry, error),
+            });
+            return driver;
         } catch (error) {
-            this.end(key, this.alivedConnection[key]);
+            this.release(connection, tunnel);
+            // A rejected USE is specific to one target. Do not retry it as a
+            // transport problem or impose the row cooldown on other schemas.
+            if (selecting) return { setupError: error };
             throw error;
         }
-        try {
-            if (connectionNode?.dialect) {
-                const sql = connectionNode?.dialect?.pingDataBase(connectionNode.schema);
-                if (connectionNode.schema && sql) {
-                    await QueryUnit.queryPromise(newConnection, sql, false)
-                }
-            }
-        } catch (error) {
-            Console.error(`ping database after connect failed: ${messageOf(error)}`)
-        }
-        return newConnection;
     }
 
     private static async create(opt: Node): Promise<IConnection> {
@@ -299,30 +307,40 @@ export class ConnectionManager {
         }
     }
 
-    /**
-     * Closes an open connection and forgets it. A row that says "closed" must not still hold a
-     * session, so the flag and the socket are changed together.
-     */
-    /** Last health-check answer per connection, and the probes still running. */
-    private static readonly probes = new Map<string, { alive: boolean; at: number }>();
-    private static readonly probesInFlight = new Map<string, Promise<boolean>>();
+    private static readonly probes = new WeakMap<IConnection, { alive: boolean; at: number }>();
+    private static readonly probesInFlight = new WeakMap<IConnection, Promise<boolean>>();
 
     public static close(key: string): void {
-        this.probes.delete(key);
-        const wrapper = this.alivedConnection[key];
-        this.end(key, wrapper || null);
+        for (const entry of this.entries(key)) this.discard(entry);
         AvailabilityRegistry.clear(key);
         DatabaseCache.clearDatabaseCache(key);
     }
 
-    private static end(key: string, connection: ConnectionWrapper | null) {
-        this.alivedConnection[key] = null
-        this.probes.delete(key)
+    private static discard(entry: ConnectionWrapper, error?: Error) {
+        if (this.sessions.get(entry.key) !== entry) return;
+        this.end(entry);
+        for (const row of entry.rows) {
+            if (this.peek(row)?.isAlive()) AvailabilityRegistry.markOnline(row);
+            else if (error) AvailabilityRegistry.markOffline(row, error, 1, 0);
+            else AvailabilityRegistry.clear(row);
+        }
+    }
+
+    private static end(entry: ConnectionWrapper) {
+        this.sessions.delete(entry.key);
+        this.release(entry.connection, entry.tunnel);
+    }
+
+    private static release(connection?: IConnection, tunnel?: TunnelLease) {
         try {
-            this.tunnelService.closeTunnel(key)
-            connection?.connection.end();
+            connection?.end();
+        } catch {
+            // A half-dead driver must not prevent releasing the tunnel.
+        }
+        try {
+            tunnel?.release();
         } catch (error) {
-            // best effort: a half-dead connection must not block the removal
+            Console.error(error);
         }
     }
 

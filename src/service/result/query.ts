@@ -1,3 +1,4 @@
+import { sessionKey } from "@/service/sessionKey";
 import { ColumnMeta, FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { ConnectionManager } from "@/service/connectionManager"
@@ -81,7 +82,7 @@ export class QueryPage {
                 }).on('cancel', () => {
                     // the grid's Stop button: the session is dropped, which is what actually
                     // stops the driver; the statement then reports itself as cancelled
-                    QueryRunner.cancel(dbOption.getConnectId());
+                    QueryRunner.cancel(sessionKey(dbOption));
                 }).on<SqlMessage>('execute', (params) => {
                     // Running a statement from inside the tab must not split it: only the
                     // user pins a tab (double-click), and until then every query belongs
