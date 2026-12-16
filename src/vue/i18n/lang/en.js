@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': 'Verify Certificate',
+    'CA Certificate': 'CA Certificate',
+    'Encrypt': 'Encrypt',
+    'TLS verification warning': 'Warning: Certificate verification is disabled. An attacker could impersonate the server.',
     'Management URL': 'Management URL',
     'Tags': 'Tags',
     'No tags yet': 'No tags yet',

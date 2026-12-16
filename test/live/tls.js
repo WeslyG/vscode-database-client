@@ -1,4 +1,5 @@
-// The connectors' TLS options against a server with a self-signed certificate.
+// The connectors' TLS options against a server with a private CA.
+const assert = require("node:assert/strict");
 const path = require("path");
 const root = require("path").join(__dirname, "..", "..");
 const CERT = require("path").join(__dirname, ".tls");
@@ -33,22 +34,29 @@ const query = (conn, sql) => new Promise((res, rej) => conn.query(sql, (e, d) =>
         if (!rows[0] || rows[0].ssl !== true) throw new Error("the server reports no ssl");
         return "encrypted with client certificate";
     });
-    await step("pg: verification on refuses the self-signed certificate", async () => {
-        const conn = new PostgreSqlConnection({ ...base, caPath: undefined, sslVerify: true });
+    await step("pg: default verification rejects the untrusted CA", async () => {
+        const conn = new PostgreSqlConnection({ ...base, caPath: undefined });
+        try {
+            await assert.rejects(connect(conn), /self[- ]signed certificate|unable to verify the first certificate|unable to get (?:local )?issuer certificate/i);
+            return "untrusted certificate rejected";
+        } finally { conn.end(); }
+    });
+    await step("pg: explicit opt-out accepts the untrusted CA", async () => {
+        const conn = new PostgreSqlConnection({ ...base, caPath: undefined, sslVerify: false });
         try {
             await connect(conn);
-            conn.end();
-        } catch (error) {
-            return `refused: ${String(error.message).split("\n")[0].slice(0, 70)}`;
-        }
-        throw new Error("a self-signed certificate was accepted with verification on");
+            const rows = await query(conn, "select ssl from pg_stat_ssl where pid = pg_backend_pid()");
+            assert.equal(rows[0].ssl, true);
+            return "connected";
+        } finally { conn.end(); }
     });
     await step("pg: plain connection still works", async () => {
         const conn = new PostgreSqlConnection({ ...base, useSSL: false });
         await connect(conn);
-        const rows = await query(conn, "select 1 as one");
+        const rows = await query(conn, "select ssl from pg_stat_ssl where pid = pg_backend_pid()");
         conn.end();
-        return rows.length ? "plain ok" : "no rows";
+        assert.equal(rows[0].ssl, false);
+        return "plain ok";
     });
     const failed = results.filter((r) => !r.ok);
     console.log(JSON.stringify({ name: "PostgreSQL TLS", results, failed: failed.length }, null, 2));

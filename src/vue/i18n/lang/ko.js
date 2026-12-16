@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': '인증서 확인',
+    'CA Certificate': 'CA 인증서',
+    'Encrypt': '암호화',
+    'TLS verification warning': '경고: 인증서 확인이 꺼져 있습니다. 공격자가 서버를 사칭할 수 있습니다.',
     'Management URL': '관리 URL',
     'Tags': '태그',
     'No tags yet': '태그 없음',

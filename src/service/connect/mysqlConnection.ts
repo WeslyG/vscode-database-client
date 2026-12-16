@@ -33,9 +33,10 @@ export class MysqlConnection extends IConnection {
                 return buf?.toString();
             }
         } as mysql.ConnectionConfig;
-        const tlsOptions = buildTlsOptions(node, { minVersion: "TLSv1" });
+        const tlsOptions = buildTlsOptions(node);
         if (tlsOptions) {
-            config.ssl = tlsOptions as unknown as mysql.ConnectionConfig["ssl"];
+            // mysql2 checks the host name separately from the certificate chain.
+            config.ssl = { ...tlsOptions, verifyIdentity: tlsOptions.rejectUnauthorized } as mysql.ConnectionConfig["ssl"];
         }
         this.con = mysql.createConnection(config);
     }

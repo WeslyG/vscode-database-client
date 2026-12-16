@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': 'التحقق من الشهادة',
+    'CA Certificate': 'شهادة المرجع المصدّق',
+    'Encrypt': 'تشفير',
+    'TLS verification warning': 'تحذير: التحقق من الشهادة معطّل. قد ينتحل مهاجم هوية الخادم.',
     'Management URL': 'عنوان URL للإدارة',
     'Tags': 'الوسوم',
     'No tags yet': 'لا توجد وسوم',

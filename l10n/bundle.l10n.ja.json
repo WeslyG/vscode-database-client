@@ -1,4 +1,5 @@
 {
+  "MongoDB URI conflicts with certificate verification. Remove the validation overrides from the URI.": "MongoDB URI と証明書の検証設定が競合しています。URI から検証オプションを削除してください。",
   "Invalid connection settings. Keep all profile IDs and public fields. Edit credentials in Edit Connection.": "接続設定が無効です。すべてのプロファイル ID と公開フィールドを残してください。認証情報は接続の編集画面で変更してください。",
   "Connection settings changed. Reopen the editor before saving.": "接続設定が変更されました。保存する前にエディターを開き直してください。",
   "Could not save the connection settings. Check storage and try again.": "接続設定を保存できませんでした。ストレージを確認してやり直してください。",

@@ -25,7 +25,7 @@
         </el-select>
       </div>
       <div class="inline-block mr-10">
-        <label class="inline-block mr-5 font-bold w-18">Encrypt</label>
+        <label class="inline-block mr-5 font-bold w-18">{{$t('Encrypt')}}</label>
         <el-switch v-model="connectionOption.encrypt"></el-switch>
       </div>
     </section>

@@ -289,7 +289,7 @@
         <label>{{$t('SSH Tunnel')}}</label>
         <el-switch v-model="connectionOption.usingSSH"></el-switch>
       </div>
-      <div class="switch-row" v-if="schema.showSsl">
+      <div class="switch-row" v-if="schema.showSsl && uriTls === undefined">
         <label>{{$t('Use SSL')}}</label>
         <el-switch v-model="connectionOption.useSSL"></el-switch>
       </div>
@@ -325,7 +325,7 @@
       </div>
     </section>
 
-    <SSL :connectionOption="connectionOption" v-if="connectionOption.useSSL && schema.showSsl" />
+    <SSL :connectionOption="connectionOption" v-if="showCertificates" />
     <SSH :connectionOption="connectionOption" v-if="connectionOption.usingSSH && schema.showSsh" />
 
     <div class="form-actions">
@@ -373,7 +373,8 @@ import SSH from "./component/SSH.vue";
 import SSL from "./component/SSL.vue";
 import { getVscodeEvent } from "../util/vscode";
 import { databaseGroups, dbLogoMap, fallbackDbLogo } from "./catalog.js";
-import { defaultsFor } from "./defaults.js";
+import { certificateDrivers, defaultsFor } from "./defaults.js";
+import { mongoUriTls } from "@/common/mongoUriTls";
 import { formSchemaFor } from "./formSchema.js";
 import { parseConnectionUrl } from "./connectionUrl.js";
 function freshSshOptions() {
@@ -414,6 +415,7 @@ export default {
         includeDatabases: null,
         dbType: "MySQL",
         encrypt: true,
+        sslVerify: true,
         connectionUrl: "",
         srv: false,
         esAuth: "none",
@@ -475,7 +477,8 @@ export default {
         this.editModel = true;
         // Not logged: node carries the plaintext password, ssh.password and
         // ssh.passphrase, which would land in the webview devtools console.
-        this.connectionOption = { ...node, ssh: node.ssh || freshSshOptions() };
+        this.connectionOption = { ...node, sslVerify: node.sslVerify !== false, ssh: node.ssh || freshSshOptions() };
+        if (node.dbType === "SqlServer") this.connectionOption.encrypt = node.encrypt ?? true;
         this.takeSnapshot();
       })
       .on("connect", (node) => {
@@ -531,6 +534,20 @@ export default {
     vscodeEvent.destroy();
   },
   computed: {
+    uriTls() {
+      const node = this.connectionOption;
+      if (node.dbType === "MongoDB") return mongoUriTls(node.connectionUrl).enabled;
+      if (node.dbType === "ElasticSearch") {
+        const url = node.esUrl || node.host;
+        if (/^https?:/.test(url)) return url.startsWith("https:");
+      }
+      return undefined;
+    },
+    showCertificates() {
+      const node = this.connectionOption;
+      if (node.dbType === "SqlServer") return node.encrypt;
+      return certificateDrivers.has(node.dbType) && (this.uriTls ?? node.useSSL);
+    },
     // which rows this database type shows, and what the database field is called
     schema() {
       return formSchemaFor(this.connectionOption.dbType);

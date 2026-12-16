@@ -359,3 +359,31 @@ rows. Closing a tab while its write waited behind another editor's
 Development Host two committed rows survived a rollback, a separate
 manual transaction and closing an editor with an open transaction.
 An independent `sqlcmd` check confirmed the final count of two.
+
+## Task 12 · TLS verification
+
+On December 17, 2026, each disposable server ran separately on loopback.
+All strict steps passed without skips. PostgreSQL, MySQL, Redis and MongoDB
+each rejected the untrusted certificate by default, connected with the
+temporary CA and connected with verification explicitly disabled.
+
+| Server and image | Strict steps | TLS probes |
+|---|---|---|
+| PostgreSQL 17.12, `postgres:17-alpine` | 25/25 | 5/5, including client credentials and a separate plain session |
+| MySQL 8.4.13, `mysql:8.4` | 11/11 | 4/4, including a client certificate and a negotiated cipher |
+| Redis 7.4.12, `redis:7.4-alpine` | 16/16 | 4/4, including SET and GET |
+| MongoDB 7.0.50, `mongo:7` | 11/11 | 5/5, including a plain session and a missing CA file |
+| SQL Server 2022 16.0.4335.5, `mcr.microsoft.com/mssql/server:2022-latest` | 26/26 | 3/3, including explicit verification and opt-out |
+
+SQL Server rejected its self-signed certificate with verification omitted
+or enabled. With `sslVerify: false`, the server reported `encrypt_option = TRUE`.
+A unit test checked CA forwarding to Tedious. The SQL Server fixture used
+only the built-in self-signed certificate. MySQL readiness used a prior TLS
+login with `--ssl-mode=REQUIRED`, so these results do not cover a cold
+non-TLS login.
+
+In the Windows VS Code Extension Development Host, encrypted MySQL and
+SQL Server profiles with no verification setting opened with verification
+on. Both displayed a warning after switching verification off. Profiles
+saved with verification off reopened with the switch off and the warning
+visible.

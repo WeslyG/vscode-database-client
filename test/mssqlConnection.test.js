@@ -55,9 +55,21 @@ const options = (extra = {}) => ({
     assert.strictEqual(connection.config.options.connectTimeout, 3000);
     assert.strictEqual(connection.config.options.requestTimeout, 7000);
     assert.strictEqual(connection.config.options.useUTC, false);
-    assert.strictEqual(connection.config.options.trustServerCertificate, true);
+    assert.strictEqual(connection.config.options.trustServerCertificate, false);
     assert.strictEqual(connection.config.authentication.options.userName, "sa");
     assert.strictEqual(connection.config.authentication.options.password, "secret");
+}
+{
+    const config = extra => new MSSqlConnnection(options(extra)).config.options;
+    for (const values of [{}, { encrypt: true }, { encrypt: true, sslVerify: true }]) {
+        const tls = config({ ...values, caPath: __filename });
+        assert.strictEqual(tls.trustServerCertificate, false);
+        assert.deepStrictEqual(tls.cryptoCredentialsDetails.ca, require("fs").readFileSync(__filename));
+    }
+    assert.strictEqual(config({ encrypt: true, sslVerify: false }).trustServerCertificate, true);
+    const plain = config({ encrypt: false, useSSL: true, caPath: "missing" });
+    assert.strictEqual(plain.encrypt, false);
+    assert.strictEqual(plain.cryptoCredentialsDetails, undefined);
 }
 {
     // a named instance travels instead of the port: tedious rejects a config with both

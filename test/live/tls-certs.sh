@@ -6,7 +6,7 @@
 #   ./test/live/tls-certs.sh          create the certificates if they are not there
 #   ./test/live/tls-certs.sh --force  recreate them
 #
-# The probes start their own containers on 594xx ports, so this script only makes files.
+# This script only creates files. Start the server before running a probe (see README.md).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

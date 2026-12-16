@@ -19,12 +19,38 @@ function reusedEditPanel() {
     const load = new Function("module", "exports", "require", "document", compileSfc(file));
     load(component, component.exports, name => {
         if (name === "vue") return require("vue");
+        if (name === "./defaults.js") return requireTs("src/vue/connect/defaults.js");
+        if (name === "@/common/mongoUriTls") return requireTs("src/common/mongoUriTls.js");
         if (name === "../util/vscode") return { getVscodeEvent: () => events };
         return {};
     }, { addEventListener() {} });
     const form = component.exports.default;
     const vm = { ...form.data(), ...form.methods, $route: { name: "connect" } };
     form.mounted.call(vm);
+    assert.strictEqual(vm.connectionOption.sslVerify, true);
+    events.edit({ key: "tls", useSSL: true, sslVerify: false });
+    assert.strictEqual(vm.connectionOption.sslVerify, false);
+    events.edit({ key: "default", useSSL: true });
+    assert.strictEqual(vm.connectionOption.sslVerify, true);
+    events.edit({ key: "sql", dbType: "SqlServer" });
+    assert.strictEqual(vm.connectionOption.encrypt, true);
+    events.edit({ key: "sql", dbType: "SqlServer", encrypt: false });
+    assert.strictEqual(vm.connectionOption.encrypt, false);
+    function showsCertificates(node) {
+        events.edit(node);
+        vm.uriTls = form.computed.uriTls.call(vm);
+        return !!form.computed.showCertificates.call(vm);
+    }
+    assert.ok(showsCertificates({ dbType: "SqlServer" }));
+    assert.ok(!showsCertificates({ dbType: "SqlServer", encrypt: false, useSSL: true }));
+    assert.ok(showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb+srv://db" }));
+    assert.ok(showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb://db/?tls=true", useSSL: false }));
+    assert.ok(!showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb://db/?tls=false", useSSL: true }));
+    assert.ok(showsCertificates({ dbType: "ElasticSearch", host: "https://db" }));
+    assert.ok(!showsCertificates({ dbType: "ElasticSearch", host: "http://db", useSSL: true }));
+    assert.ok(!showsCertificates({ dbType: "S3", useSSL: true }));
+    assert.ok(showsCertificates({ dbType: "Redis", useSSL: true }));
+    assert.ok(!showsCertificates({ dbType: "Redis" }));
     const a = { host: "jump", password: "sentinel-ssh", passphrase: "sentinel-pp", algorithms: { cipher: ["aes"] } };
     events.edit({ key: "A", usingSSH: true, ssh: a });
     assert.equal(vm.connectionOption.ssh.password, "sentinel-ssh");
@@ -40,18 +66,41 @@ function reusedEditPanel() {
     assert.deepStrictEqual(vm.connectionOption.ssh.algorithms.cipher, []);
 }
 
+async function warningOnOptOut() {
+    const { compileSfc } = require("./ui/mount");
+    const { createSSRApp } = require("vue");
+    const { renderToString } = require("vue/server-renderer");
+    const file = require("path").resolve(__dirname, "../src/vue/connect/component/SSL.vue");
+    const component = { exports: {} };
+    new Function("module", "exports", "require", compileSfc(file))(component, component.exports, require);
+    for (const sslVerify of [true, false]) {
+        const app = createSSRApp(component.exports.default, { connectionOption: { sslVerify } });
+        app.component("el-switch", { render() { return null; } });
+        app.config.globalProperties.$t = key => key;
+        const html = await renderToString(app);
+        assert.equal(html.includes('role="alert"'), !sslVerify);
+        assert.equal(html.includes("TLS verification warning"), !sslVerify);
+    }
+}
+
 async function test() {
     reusedEditPanel();
+    await warningOnOptOut();
+    for (const type of ["Redis", "MongoDB", "MySQL", "PostgreSQL", "SqlServer", "Kafka", "Cassandra", "ElasticSearch", "Etcd"]) {
+        assert.strictEqual(defaultsFor(type).sslVerify, true, type);
+    }
     // --- defaults start from localhost, whatever the type
     assert.deepStrictEqual(defaultsFor("MySQL"), {
         host: "127.0.0.1",
         user: "root",
+        sslVerify: true,
         port: 3306,
         database: null,
     });
     assert.deepStrictEqual(defaultsFor("PostgreSQL"), {
         host: "127.0.0.1",
         user: "postgres",
+        sslVerify: true,
         encrypt: false,
         port: 5432,
         database: "postgres",

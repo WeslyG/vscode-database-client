@@ -1,8 +1,7 @@
 // The connection form used to decide what to show with eighteen v-if branches in the
 // template: the database row's label was a nested ternary, "Include Databases" was hidden by
 // a four-way != chain, and the SSL switch was a hardcoded array of eleven type names. A type
-// missing from that array had no TLS switch and nothing said so -- S3 was in the switch list
-// but not in the panel list, so turning TLS on showed no certificate fields.
+// missing from that array had no TLS switch and nothing said so.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -54,7 +53,7 @@ for (const [type, rule] of Object.entries(rules)) {
     assert.ok(schema.slice(start, next).includes(rule), `${type} says ${rule}`);
 }
 
-// --- TLS is one rule, and every type that has the switch has the panel too
+// --- TLS transport and support for certificate files are distinct capabilities.
 const sslTypes = [];
 for (const type of ruleTypes) {
     const start = schema.indexOf(`${type}: {`);
@@ -64,10 +63,10 @@ for (const type of ruleTypes) {
     }
 }
 assert.ok(sslTypes.includes("MySQL") && sslTypes.includes("Kafka") && sslTypes.includes("S3"), "the TLS types are listed");
-const switchRow = form.match(/v-if="schema\.showSsl"/g) || [];
+const switchRow = form.match(/v-if="schema\.showSsl && uriTls === undefined"/g) || [];
 assert.strictEqual(switchRow.length, 1, "the switch follows the rule");
-assert.match(form, /<SSL :connectionOption="connectionOption" v-if="connectionOption\.useSSL && schema\.showSsl" \/>/,
-    "the certificate panel follows the same rule, so S3 is not left without one");
+assert.match(form, /<SSL :connectionOption="connectionOption" v-if="showCertificates" \/>/,
+    "the panel uses the effective transport and driver certificate support");
 
 // --- the template no longer compares the type for these rows
 for (const gone of [

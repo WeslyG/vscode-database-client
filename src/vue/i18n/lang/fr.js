@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': 'Vérifier le certificat',
+    'CA Certificate': 'Certificat de l’autorité',
+    'Encrypt': 'Chiffrer',
+    'TLS verification warning': 'Attention, la vérification du certificat est désactivée. Un attaquant pourrait se faire passer pour le serveur.',
     'Management URL': 'URL de gestion',
     'Tags': 'Étiquettes',
     'No tags yet': 'Aucune étiquette',

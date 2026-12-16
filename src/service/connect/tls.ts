@@ -12,8 +12,7 @@ import { TlsNodeOptions } from "@/model/interface/nodeOptions";
 export interface TlsPolicy {
     /** The user asked for TLS. */
     enabled: boolean;
-    /** A certificate that does not chain to caPath is refused. Off by default: a
-     *  self-signed certificate is the common case for a database on a private network. */
+    /** Verify any TLS peer unless the profile explicitly opts out. */
     verify: boolean;
     caPath?: string;
     certPath?: string;
@@ -23,7 +22,7 @@ export interface TlsPolicy {
 export function tlsPolicy(node: TlsNodeOptions): TlsPolicy {
     return {
         enabled: node.useSSL === true,
-        verify: node.sslVerify === true,
+        verify: node.sslVerify !== false,
         caPath: node.caPath || undefined,
         certPath: node.clientCertPath || undefined,
         keyPath: node.clientKeyPath || undefined,
@@ -31,9 +30,7 @@ export function tlsPolicy(node: TlsNodeOptions): TlsPolicy {
 }
 
 export interface TlsOptionOverrides {
-    /** Drivers that still accept TLS 1.0 (mysql2, ioredis) get told not to. */
-    minVersion?: tls.SecureVersion;
-    /** Callers whose scheme already says https (Elasticsearch) force TLS on. */
+    /** Use the driver's own TLS switch, e.g. SQL Server Encrypt or an HTTPS URL. */
     enabled?: boolean;
 }
 
@@ -58,9 +55,6 @@ export function buildTlsOptions(node: TlsNodeOptions, overrides: TlsOptionOverri
     }
     if (policy.keyPath) {
         options.key = readTlsFile(policy.keyPath, "client key");
-    }
-    if (overrides.minVersion) {
-        options.minVersion = overrides.minVersion;
     }
     return options;
 }

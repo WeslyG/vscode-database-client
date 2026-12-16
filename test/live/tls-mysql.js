@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const path = require("path");
 const root = require("path").join(__dirname, "..", "..");
 const CERT = require("path").join(__dirname, ".tls");
@@ -28,11 +29,21 @@ const query = (conn, sql) => new Promise((res, rej) => conn.query(sql, (e, d) =>
         conn.end();
         return rows.length ? "ok" : "no rows";
     });
-    await step("mysql: verification on refuses the self-signed certificate", async () => {
-        const conn = new MysqlConnection({ ...base, caPath: undefined, sslVerify: true });
-        try { await connect(conn); conn.end(); }
-        catch (error) { return `refused: ${String(error.message).split("\n")[0].slice(0, 70)}`; }
-        throw new Error("a self-signed certificate was accepted");
+    await step("mysql: default verification rejects the untrusted CA", async () => {
+        const conn = new MysqlConnection({ ...base, caPath: undefined });
+        try {
+            await assert.rejects(connect(conn), /self[- ]signed certificate|unable to verify the first certificate|unable to get (?:local )?issuer certificate/i);
+            return "untrusted certificate rejected";
+        } finally { conn.end(); }
+    });
+    await step("mysql: explicit opt-out accepts the untrusted CA", async () => {
+        const conn = new MysqlConnection({ ...base, caPath: undefined, sslVerify: false });
+        try {
+            await connect(conn);
+            const rows = await query(conn, "select variable_value from performance_schema.session_status where variable_name = 'Ssl_cipher'");
+            assert.ok(Object.values(rows[0])[0]);
+            return "connected";
+        } finally { conn.end(); }
     });
     const failed = results.filter((r) => !r.ok);
     console.log(JSON.stringify({ name: "MySQL TLS", results, failed: failed.length }, null, 2));

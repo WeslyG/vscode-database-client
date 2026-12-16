@@ -55,6 +55,36 @@ Passwords, tokens and private keys are kept in the OS keychain through VS Code's
 non-secret fields, so a `settings.json` or `state.vscdb` copy of your profile does not
 contain passwords.
 
+## TLS and private certificate authorities
+
+Enable **Use SSL** for a TLS connection. SQL Server has its own **Encrypt**
+setting, on by default. Enabling TLS also enables **Verify Certificate**,
+including for saved connections with no verification setting. An explicit
+`sslVerify: false` remains in effect and the form shows a warning. With
+verification off, someone impersonating the server can receive credentials
+and queries even over an encrypted connection.
+
+For a private CA, use a server name covered by the certificate. Enter the
+absolute path to the issuing CA's PEM file in **CA Certificate** and keep
+**Verify Certificate** on. The path must be readable by the VS Code extension
+host. If verification fails, check the server name and certificate chain.
+The client does not retry with weaker verification or switch to plaintext.
+For MySQL 8, a first login without TLS can fail with
+`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Use verified TLS for that connection.
+
+- MySQL, PostgreSQL, Redis, Kafka, Cassandra, Elasticsearch and etcd use the
+  shared certificate settings with **Use SSL**. For Elasticsearch an explicit
+  HTTP or HTTPS URL selects the transport. SQL Server uses the same certificate
+  settings with **Encrypt**.
+- MongoDB URI `tls` or `ssl` takes precedence over **Use SSL**.
+  `mongodb+srv://` enables TLS unless explicitly disabled in the URI.
+  Remove conflicting validation options such as `tlsInsecure=true` from the
+  URI and set verification in the form. MongoDB expects the client certificate
+  and its key in one PEM file in **Client Cert**.
+- ClickHouse, TDengine, RabbitMQ, S3 and Neo4j use driver or URL settings for
+  transport security. Their SSL switch does not configure the shared CA or
+  verification options.
+
 ## Logging
 
 `dbclient-config.logLevel` controls what DB Client writes to the **Database Client**

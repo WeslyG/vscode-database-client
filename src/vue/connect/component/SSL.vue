@@ -2,14 +2,16 @@
   <div>
     <section class="flex items-center mb-2">
       <div class="inline-block mr-10">
-        <label class="inline-block w-32 mr-5 font-bold">Verify Certificate</label>
+        <label class="inline-block w-32 mr-5 font-bold">{{$t('Verify Certificate')}}</label>
         <el-switch v-model="connectionOption.sslVerify"></el-switch>
-        <span class="ml-2 opacity-70 text-xs">off accepts a self-signed certificate</span>
+        <p v-if="connectionOption.sslVerify === false" role="alert" class="mt-2" style="color: var(--vscode-editorWarning-foreground)">
+          {{$t('TLS verification warning')}}
+        </p>
       </div>
     </section>
     <section class="flex items-center mb-2">
       <div class="inline-block mr-10">
-        <label class="inline-block w-32 mr-5 font-bold">CA Certificate</label>
+        <label class="inline-block w-32 mr-5 font-bold">{{$t('CA Certificate')}}</label>
         <input class="w-64 field__input" placeholder="SSL CA Certificate Path" v-model="connectionOption.caPath" />
       </div>
     </section>

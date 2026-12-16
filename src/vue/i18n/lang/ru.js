@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': 'Проверять сертификат',
+    'CA Certificate': 'Сертификат УЦ',
+    'Encrypt': 'Шифрование',
+    'TLS verification warning': 'Внимание! Проверка сертификата отключена. Злоумышленник может выдать себя за сервер.',
     'Management URL': 'Адрес управления',
     'Tags': 'Теги',
     'No tags yet': 'Тегов пока нет',

@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': '証明書を検証',
+    'CA Certificate': 'CA 証明書',
+    'Encrypt': '暗号化',
+    'TLS verification warning': '警告：証明書の検証が無効です。攻撃者がサーバーになりすますおそれがあります。',
     'Management URL': '管理 URL',
     'Tags': 'タグ',
     'No tags yet': 'タグはありません',

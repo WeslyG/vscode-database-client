@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const path = require("path");
 const root = require("path").join(__dirname, "..", "..");
 const CERT = require("path").join(__dirname, ".tls");
@@ -14,15 +15,34 @@ const connect = (c) => new Promise((res, rej) => c.connect((e) => (e ? rej(e) : 
         const c = new MongoConnection({ host: "127.0.0.1", port: 59421, dbType: "MongoDB" });
         await connect(c); c.end(); return "connected";
     });
-    await step("mongo: verification on refuses the self-signed certificate", async () => {
-        const c = new MongoConnection({ host: "127.0.0.1", port: 59421, dbType: "MongoDB", useSSL: true, sslVerify: true, caPath: undefined, connectTimeout: 4000 });
-        try { await connect(c); c.end(); } catch (e) { return `refused: ${String(e.message).split("\n")[0].slice(0, 60)}`; }
-        throw new Error("a plain server accepted a verified TLS connection");
+    const base = { host: "127.0.0.1", port: 59421, dbType: "MongoDB", useSSL: true, connectTimeout: 4000 };
+    await step("mongo: tls with ca", async () => {
+        const conn = new MongoConnection({ ...base, caPath: CERT + "/ca.crt" });
+        try {
+            await connect(conn);
+            assert.ok(await conn.probe());
+            return "connected";
+        } finally { conn.end(); }
+    });
+    await step("mongo: default verification rejects the untrusted CA", async () => {
+        const conn = new MongoConnection({ ...base, caPath: undefined });
+        try {
+            await assert.rejects(connect(conn), /self[- ]signed certificate|unable to verify the first certificate|unable to get (?:local )?issuer certificate/i);
+            return "untrusted certificate rejected";
+        } finally { conn.end(); }
+    });
+    await step("mongo: explicit opt-out accepts the untrusted CA", async () => {
+        const conn = new MongoConnection({ ...base, caPath: undefined, sslVerify: false });
+        try {
+            await connect(conn);
+            assert.ok(await conn.probe());
+            return "connected";
+        } finally { conn.end(); }
     });
     await step("mongo: a bad CA path names the file", async () => {
         const c = new MongoConnection({ host: "127.0.0.1", port: 59421, dbType: "MongoDB", useSSL: true, caPath: CERT + "/nope.pem" });
-        try { await connect(c); c.end(); } catch (e) { return String(e.message).split("\n")[0].slice(0, 90); }
-        throw new Error("a missing CA file was accepted");
+        try { await assert.rejects(connect(c), /nope\.pem/); }
+        finally { c.end(); }
     });
     const failed = results.filter((r) => !r.ok);
     console.log(JSON.stringify({ name: "MongoDB TLS policy", results, failed: failed.length }, null, 2));

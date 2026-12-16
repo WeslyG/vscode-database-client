@@ -80,11 +80,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     public caPath?: string;
     public clientCertPath?: string;
     public clientKeyPath?: string;
-    /**
-     * Verify the server certificate against caPath. Off by default: a self-signed
-     * certificate is the common case, and TLS that refuses to start is worse than TLS
-     * without verification. Turned on, a wrong or missing certificate is refused.
-     */
+    /** With TLS enabled, only an explicit false disables server certificate verification. */
     public sslVerify?: boolean;
 
     /**

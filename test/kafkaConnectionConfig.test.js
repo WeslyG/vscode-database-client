@@ -42,9 +42,7 @@ const plain = createKafkaConfig({
 
 assert.strictEqual(plain.clientId, "dbclient-ui");
 assert.deepStrictEqual(plain.brokers, ["kafka-a:9092", "kafka-b:9092"]);
-// the switch is on and verification was not asked for, so the certificate is accepted:
-// this used to be hardcoded to false whatever the form said
-assert.deepStrictEqual(plain.ssl, { rejectUnauthorized: false });
+assert.deepStrictEqual(plain.ssl, { rejectUnauthorized: true });
 assert.strictEqual(plain.sasl.mechanism, "plain");
 assert.strictEqual(plain.sasl.username, "alice");
 assert.strictEqual(plain.sasl.password, "secret");
@@ -77,7 +75,8 @@ const caPath = require("path").join(dir, "ca.pem");
 require("fs").writeFileSync(caPath, "CA");
 const withCa = createKafkaConfig({ host: "kafka-e", port: 9096, useSSL: true, caPath });
 assert.ok(Buffer.isBuffer(withCa.ssl.ca), "the CA file is read");
-assert.strictEqual(withCa.ssl.rejectUnauthorized, false, "a self-signed cluster still connects");
+assert.strictEqual(withCa.ssl.rejectUnauthorized, true);
+assert.deepStrictEqual(createKafkaConfig({ host: "kafka-f", useSSL: true, sslVerify: false }).ssl, { rejectUnauthorized: false });
 require("fs").rmSync(dir, { recursive: true, force: true });
 
 console.log("kafkaConnectionConfig tests passed");

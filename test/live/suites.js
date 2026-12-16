@@ -917,7 +917,7 @@ module.exports = {
     database: "master",
     table: "airdb_reg",
     diff: { schema: "dbo", typeMarker: "varchar" },
-    node: { host: "127.0.0.1", port: 59381, user: "sa", password: "AirDBpass1!", database: "master" },
+    node: { host: "127.0.0.1", port: 59381, user: "sa", password: "AirDBpass1!", database: "master", encrypt: true, sslVerify: false },
     steps: (ctx) => [
       { name: "select 1", sql: "select 1 as one", expect: "rows" },
       { name: "drop table", sql: "if object_id('airdb_reg') is not null drop table airdb_reg" },

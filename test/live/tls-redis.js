@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const path = require("path");
 const root = require("path").join(__dirname, "..", "..");
 const CERT = require("path").join(__dirname, ".tls");
@@ -28,11 +29,20 @@ const query = (conn, sql) => new Promise((res, rej) => conn.query(sql, (e, d) =>
         if (!JSON.stringify(value).includes("hello")) throw new Error(`got ${JSON.stringify(value).slice(0, 40)}`);
         return "hello";
     });
-    await step("redis: verification on refuses the self-signed certificate", async () => {
-        const conn = new RedisConnection({ ...base, caPath: undefined, sslVerify: true });
-        try { await connect(conn); conn.end(); }
-        catch (error) { return `refused: ${String(error.message).split("\n")[0].slice(0, 60)}`; }
-        throw new Error("a self-signed certificate was accepted");
+    await step("redis: default verification rejects the untrusted CA", async () => {
+        const conn = new RedisConnection({ ...base, caPath: undefined });
+        try {
+            await assert.rejects(connect(conn), /self[- ]signed certificate|unable to verify the first certificate|unable to get (?:local )?issuer certificate/i);
+            return "untrusted certificate rejected";
+        } finally { conn.end(); }
+    });
+    await step("redis: explicit opt-out accepts the untrusted CA", async () => {
+        const conn = new RedisConnection({ ...base, caPath: undefined, sslVerify: false });
+        try {
+            await connect(conn);
+            await query(conn, "ping");
+            return "connected";
+        } finally { conn.end(); }
     });
     const failed = results.filter((r) => !r.ok);
     console.log(JSON.stringify({ name: "Redis TLS", results, failed: failed.length }, null, 2));

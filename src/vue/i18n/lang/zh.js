@@ -1,4 +1,8 @@
 export default {
+    'Verify Certificate': '验证证书',
+    'CA Certificate': 'CA 证书',
+    'Encrypt': '加密',
+    'TLS verification warning': '警告：证书验证已关闭。攻击者可能会冒充服务器。',
     'Management URL': 'Management URL',
     'Tags': '标签',
     'No tags yet': '暂无标签',

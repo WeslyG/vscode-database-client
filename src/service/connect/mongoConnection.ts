@@ -1,6 +1,8 @@
 import { MongoClient, MongoClientOptions, ObjectId as MObjectId } from "mongodb";
 import { FieldInfo } from "@/common/typeDef";
 import { NoTransactionConnection, Row, queryCallback } from "./connection";
+import { l10n } from "vscode";
+import { mongoUriTls } from "@/common/mongoUriTls";
 import { tlsPolicy } from "./tls";
 import { MongoNodeOptions } from "@/model/interface/nodeOptions";
 
@@ -13,18 +15,24 @@ export class MongoConnection extends NoTransactionConnection {
         // a certificate plus a key; the old names are gone, not deprecated. It also wants
         // paths rather than the certificate bytes, so it takes the policy, not the options.
         const policy = tlsPolicy(node);
+        const uri = mongoUriTls(node.connectionUrl);
+        const tls = uri.enabled ?? policy.enabled;
+        if (tls && (uri.invalid || (uri.insecure !== undefined && uri.insecure === policy.verify))) {
+            throw new Error(l10n.t("MongoDB URI conflicts with certificate verification. Remove the validation overrides from the URI."));
+        }
         this.option = {
             connectTimeoutMS: this.node.connectTimeout || 5000,
             // without this the driver keeps looking for a server for its own 30 s,
             // whatever connect timeout the form says
             serverSelectionTimeoutMS: this.node.connectTimeout || 5000,
             waitQueueTimeoutMS: this.node.requestTimeout,
-            tls: policy.enabled,
-            // a self-signed certificate is the common case; verification is a choice, and
-            // with it on the certificate is checked against caPath
-            tlsAllowInvalidCertificates: !policy.verify,
-            tlsCAFile: policy.caPath,
-            tlsCertificateKeyFile: policy.certPath,
+            tls,
+            // tlsInsecure cannot be combined with tlsAllowInvalidCertificates.
+            ...(tls && {
+                rejectUnauthorized: policy.verify,
+                tlsCAFile: policy.caPath,
+                tlsCertificateKeyFile: policy.certPath,
+            }),
         } as MongoClientOptions;
     }
 

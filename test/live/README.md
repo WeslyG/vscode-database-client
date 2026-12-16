@@ -85,11 +85,24 @@ same fact, and a suite whose port nothing publishes simply skips.
 
 ## TLS
 
-TLS is verified separately, because it needs certificates rather than another server:
-`test/tlsOptions.test.js` covers the option matrix, and the probes that check a real
-handshake live in the same `test/live` directory as `tls.js` (PostgreSQL), `tls-mysql.js`,
-`tls-redis.js` and `tls-mongo.js`. They generate a throwaway CA and server certificate with
-`test/live/tls-certs.sh` and start a container per database, so they do not need the stand.
+Run `node test/tlsOptions.test.js` for the offline option matrix. For real handshakes,
+run `bash test/live/tls-certs.sh` to generate one-day certificates in `test/live/.tls`
+(use `--force` to replace expired test files). Start one disposable TLS server at a time
+on the listed loopback port, then run its probe from the repository root. The probes
+require a running server. They leave container startup and teardown to the caller.
+
+| Probe | Local port | Fixture |
+|---|---|---|
+| `node test/live/tls.js` | 59411 | PostgreSQL with SSL and plain connections, user, password and database all `airdb` |
+| `node test/live/tls-mysql.js` | 59413 | MySQL with TLS, user `root`, password `airdb`, database `airdb_reg` |
+| `node test/live/tls-redis.js` | 59412 | Redis TLS listener, no password, client certificate optional |
+| `node test/live/tls-mongo.js` | 59421 | MongoDB with `preferTLS`, no authentication, client certificate optional |
+
+Configure the server with `server.crt`, `server.key` and `ca.crt`. For MongoDB combine
+the server certificate and key into one PEM file. Keep the CA private key outside
+the container. The probes check that an untrusted peer fails verification by default,
+a trusted CA works and an explicit opt-out still connects. The separate SQL Server
+strict fixture opts out explicitly for its disposable self-signed server.
 
 A server that asks for a client certificate needs its own trust store. ScyllaDB, for one,
 ignores the CA in `certificate` for client verification and wants it named explicitly:

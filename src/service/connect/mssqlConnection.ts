@@ -8,6 +8,7 @@ import { IpoolConnection } from "./pool/poolConnection"
 import { ConnectionPool } from "./pool/connectionPool"
 import * as dateFormat from 'date-format';
 import { answerError, withTimeout } from "./connectSupport";
+import { buildTlsOptions } from "./tls";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
@@ -49,6 +50,7 @@ interface ConnectionConfig {
         instanceName?: string;
         useUTC: boolean;
         trustServerCertificate: boolean;
+        cryptoCredentialsDetails?: import("tls").SecureContextOptions;
         database?: string;
         connectTimeout: number;
         requestTimeout: number;
@@ -81,13 +83,16 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
     private config: ConnectionConfig;
     constructor(node: SqlNodeOptions) {
         super()
+        // Tedious defaults Encrypt to true, independently of the shared Use SSL switch.
+        const tls = buildTlsOptions(node, { enabled: node.encrypt ?? true });
         this.config = {
             server: node.host,
             options: {
                 port: node.instanceName?undefined:parseInt(String(node.port)),
                 instanceName: node.instanceName,
                 useUTC: false,
-                trustServerCertificate: true,
+                trustServerCertificate: tls?.rejectUnauthorized === false,
+                cryptoCredentialsDetails: tls && { ca: tls.ca, cert: tls.cert, key: tls.key },
                 database: node.database || undefined,
                 connectTimeout: node.connectTimeout ? parseInt(String(node.connectTimeout)) : 5000,
                 requestTimeout: node.requestTimeout ? parseInt(String(node.requestTimeout)) : 10000,

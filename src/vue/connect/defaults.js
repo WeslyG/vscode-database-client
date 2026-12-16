@@ -115,7 +115,6 @@ export const connectionDefaults = {
     sentinelMaster: "",
     sentinels: "",
     useSSL: false,
-    sslVerify: false,
   },
   MongoDB: {
     user: null,
@@ -123,7 +122,6 @@ export const connectionDefaults = {
     port: 27017,
     replicaSet: "",
     useSSL: false,
-    sslVerify: false,
   },
   Neo4j: {
     user: "neo4j",
@@ -159,14 +157,17 @@ export const connectionDefaults = {
   },
 };
 
+// Other drivers pick a transport but do not consume the shared certificate fields.
+export const certificateDrivers = new Set([
+  "MySQL", "PostgreSQL", "SqlServer", "MongoDB", "Redis", "Kafka", "Cassandra", "ElasticSearch", "Etcd",
+]);
+
 /**
  * The option fields a type resets, starting from localhost. Types with no entry keep
  * whatever the form already had.
  */
 export function defaultsFor(dbType) {
-  const values = connectionDefaults[dbType];
-  if (!values) {
-    return { host: defaultHost };
-  }
-  return { host: defaultHost, ...values };
+  const defaults = { host: defaultHost, ...connectionDefaults[dbType] };
+  if (certificateDrivers.has(dbType)) defaults.sslVerify = true;
+  return defaults;
 }

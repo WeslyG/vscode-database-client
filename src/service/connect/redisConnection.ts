@@ -21,9 +21,7 @@ export class RedisConnection extends NoTransactionConnection {
 
     constructor(node: RedisNodeOptions) {
         super("Redis")
-        // a self-signed certificate is the common case, so verification is a choice;
-        // with it on, a certificate that does not match caPath is refused
-        const tls = buildTlsOptions(node, { minVersion: "TLSv1" })
+        const tls = buildTlsOptions(node)
         const options = {
             // Redis 6 and later authenticate as an ACL user: with only a password the
             // server answers as "default", so a user restricted to reads was able to write

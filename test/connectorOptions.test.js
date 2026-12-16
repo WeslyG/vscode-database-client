@@ -50,7 +50,7 @@ assert.match(read("src/service/connect/esConnection.ts"), /EsIndexGroup/);
 const narrowed = {
     "src/service/connect/kafkaConnection.ts": "createKafkaConfig(node: KafkaNodeOptions)",
     "src/service/connect/s3Connection.ts": "createS3ClientConfig(node: S3NodeOptions)",
-    "src/service/connect/redisConnection.ts": "buildTlsOptions(node, { minVersion: \"TLSv1\" })",
+    "src/service/connect/redisConnection.ts": "buildTlsOptions(node)",
     "src/service/connect/mongoConnection.ts": "tlsPolicy(node)",
     "src/service/connect/rabbitmqConnection.ts": "createRabbitMQAmqpUrl(node: RabbitMQNodeOptions)",
     "src/service/connect/zookeeperConnection.ts": "createZooKeeperConfig(node: ZooKeeperNodeOptions)",
