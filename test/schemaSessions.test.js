@@ -107,19 +107,30 @@ async function main() {
         assert.match(keyFor(west("alice")), /team,alice@west/);
         assert.equal(keyFor(west("bob")), keyFor({ ...rabbit, connectionUrl: "amqp://user:secret,more@broker/team,bob@west?token=a,b" }));
 
-        const pasted = connectionUrl => keyFor({ ...rabbit, connectionUrl });
-        const clean = pasted("amqp://first/vhost,amqp://second");
-        assert.equal(pasted("amqp://first/vhost,amqp://user:secret@second"), clean);
-        assert.match(clean, /first\/vhost,amqp:\/\/second/);
-        assert.equal(pasted("amqp://first/vhost, amqp://user:secret,more@second?token=a,b#hidden"), clean);
-        assert.notEqual(pasted("amqp://first/other,amqp://second"), clean);
-        assert.equal(pasted("amqp://broker/vhost?token=a,https://private/path"), keyFor(rabbit));
-        assert.equal(pasted("amqp://broker/vhost#tail,https://private/path"), keyFor(rabbit));
+        // AMQP uses the entire pathname as one virtual host, even if it resembles a URL list.
+        const amqp = connectionUrl => keyFor({ ...rabbit, connectionUrl });
+        const alice = amqp("amqp://broker/team,https://alice@west");
+        const bob = amqp("amqp://broker/team,https://bob@west");
+        assert.notEqual(alice, bob);
+        assert.equal(alice, amqp("amqp://user:secret,more@broker/team,https://alice@west?token=private,hidden#tail"));
+        const clean = amqp("amqp://first/vhost,amqp://second");
+        const embedded = amqp("amqp://first/vhost,amqp://user:secret@second");
+        const spaced = amqp("amqp://first/vhost, amqp://user:secret,more@second?token=a,b#hidden");
+        assert.notEqual(embedded, clean);
+        assert.notEqual(spaced, clean);
+        assert.notEqual(embedded, amqp("amqp://first/vhost,amqp://user:other@second"));
+        assert.notEqual(amqp("amqp://first/other,amqp://second"), clean);
+        for (const key of [alice, bob, embedded, spaced]) {
+            assert.doesNotMatch(key, /alice|bob|user|secret|more|@|token|private|hidden|tail/);
+        }
+        assert.equal(amqp("amqp://broker/vhost?token=a,https://private/path"), keyFor(rabbit));
+        assert.equal(amqp("amqp://broker/vhost#tail,https://private/path"), keyFor(rabbit));
 
         const etcd = { key: "list", dbType: "Etcd", connectionUrl: list };
         assert.equal(keyFor(etcd), keyFor({ ...etcd, connectionUrl: "https://first,https://second:9876/path,https://third" }));
         const protectedList = "https://first,https://alice:secret,more@second:9876/path?token=private,hidden,https://third";
         assert.equal(keyFor({ ...etcd, connectionUrl: protectedList }), keyFor(etcd));
+        assert.notEqual(keyFor({ ...etcd, connectionUrl: protectedList.replace("third", "fourth") }), keyFor(etcd));
     }
 
     const test = new ConnectionNode("setup", { dbType: "MySQL", host: "test" });

@@ -1,35 +1,35 @@
+import { createHmac, randomBytes } from "crypto";
 import { DatabaseType } from "../common/constants";
 import type { Node } from "../model/interface/node";
 
-// A comma starts another full URL only when followed by a scheme and ://.
-// Other commas can belong to a password or virtual host.
+const pathKey = randomBytes(32);
 const urlBoundary = /,\s*(?=[a-z][a-z\d+.-]*:\/\/)/i;
 
-function stripUserinfo(endpoint: string) {
-    // Limit userinfo removal to the authority. Both commas and @ are
-    // significant in a path, including a RabbitMQ virtual host.
+function address(value?: string) {
+    if (!value) return value;
+    const endpoint = value.trim().split(/[?#]/, 1)[0];
     const scheme = endpoint.match(/^(?:[a-z][a-z\d+.-]*:)?\/\//i)?.[0] ?? "";
     const rest = endpoint.slice(scheme.length);
     const slash = rest.indexOf("/");
     const authority = slash < 0 ? rest : rest.slice(0, slash);
+    const server = scheme + authority.slice(authority.lastIndexOf("@") + 1);
     const path = rest.slice(authority.length);
 
-    return scheme + authority.slice(authority.lastIndexOf("@") + 1) + path;
-}
-
-function address(value?: string) {
-    // In a single-address field even a full URL can be part of a query or
-    // fragment. Discard that suffix before handling pasted URL lists.
-    if (!value) return value;
-    const endpoint = value.trim().split(/[?#]/, 1)[0];
-    return endpoint.split(urlBoundary).map(stripUserinfo).join(",");
+    // An embedded URL can contain secrets, yet the full path identifies
+    // the AMQP virtual host. Keep its fingerprint distinct from literal paths.
+    if (path.includes("//")) {
+        return { server, pathHmac: createHmac("sha256", pathKey).update(path).digest("hex") };
+    }
+    return server + path;
 }
 
 function addressList(value?: string, separator = /,/) {
     // Separate full URLs first, then strip credentials and query values before
     // splitting plain host lists. A bare suffix of a query is not a host.
-    return value?.split(urlBoundary)
-        .flatMap(part => address(part)?.split(separator).map(host => host.trim()));
+    return value?.split(urlBoundary).flatMap<ReturnType<typeof address>>(part => {
+        const target = address(part);
+        return typeof target === "string" ? target.split(separator).map(host => host.trim()) : target;
+    });
 }
 
 function host(node: Node) {
