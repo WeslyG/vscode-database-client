@@ -1,4 +1,5 @@
 export default {
+    'Management URL': 'عنوان URL للإدارة',
     'Tags': 'الوسوم',
     'No tags yet': 'لا توجد وسوم',
     'New tag name': 'اسم وسم جديد',

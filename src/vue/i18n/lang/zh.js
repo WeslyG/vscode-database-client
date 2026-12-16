@@ -1,4 +1,5 @@
 export default {
+    'Management URL': 'Management URL',
     'Tags': '标签',
     'No tags yet': '暂无标签',
     'New tag name': '新标签名称',

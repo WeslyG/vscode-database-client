@@ -7,7 +7,7 @@ import { DbTreeDataProvider } from "../../provider/treeDataProvider"
 import { DatabaseCache } from "../../service/common/databaseCache"
 import { ConnectionManager } from "../../service/connectionManager"
 import { CopyAble } from "../interface/copyAble"
-import { CommandKey, Node } from "../interface/node"
+import { Node } from "../interface/node"
 import { TableGroup } from "../main/tableGroup"
 import { ViewGroup } from "../main/viewGroup"
 import { CatalogNode } from "./catalogNode"
@@ -157,7 +157,7 @@ export class ConnectionNode extends Node implements CopyAble {
 
     public async deleteConnection(context: vscode.ExtensionContext) {
         Util.confirm(vscode.l10n.t(`Are you sure you want to delete Connection {0} ? `, this.label), async () => {
-            this.indent({ command: CommandKey.delete })
+            this.deleteProfile()
 
         })
     }

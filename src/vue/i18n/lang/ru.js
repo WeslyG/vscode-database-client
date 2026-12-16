@@ -1,4 +1,5 @@
 export default {
+    'Management URL': 'Адрес управления',
     'Tags': 'Теги',
     'No tags yet': 'Тегов пока нет',
     'New tag name': 'Название тега',

@@ -1,4 +1,5 @@
 export default {
+    'Management URL': 'Management URL',
     'Tags': 'Tags',
     'No tags yet': 'No tags yet',
     'New tag name': 'New tag name',

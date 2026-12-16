@@ -21,6 +21,8 @@ import { NodeUtil } from "../nodeUtil"
 import { CopyAble } from "./copyAble"
 import { SSHConfig } from "./sshConfig"
 
+export type CredentialIntent = "preserve" | "replace" | "clear";
+
 interface SwitchOpt {
     profile?: boolean;
     withSchema?: boolean;
@@ -96,7 +98,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      */
     public scheme!: string;
     public esAuth!: string;
-    public esToken!: string;
+    public esToken?: string;
     /**
      * using when ssh tunnel
      */
@@ -150,6 +152,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      * mongodb only: the replica set to join when host lists its members
      */
     public replicaSet?: string;
+    public srv?: boolean;
+    public useConnectionString?: boolean;
 
     /**
      * encoding, ftp only
@@ -189,6 +193,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.sentinelMaster = source.sentinelMaster
         this.sentinels = source.sentinels
         this.replicaSet = source.replicaSet
+        this.srv = source.srv
+        this.useConnectionString = source.useConnectionString
         this.clientCertPath = source.clientCertPath
         this.clientKeyPath = source.clientKeyPath
         this.ssh = source.ssh
@@ -306,32 +312,48 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
      * keychain and the returned copy carries only the rest. Any other write path
      * would put passwords back into the state file.
      */
-    public static async serializeConnection(node: Node): Promise<Record<string, unknown>> {
-        const stored = await SecretStore.save(node);
-        const serialized = NodeUtil.removeParent(node);
-        if (stored) {
-            SecretStore.strip(serialized);
+    public static async serializeConnection(node: Node, intent: CredentialIntent): Promise<Record<string, unknown>> {
+        if (NodeUtil.hasUnsafeEndpoint(node)) throw new Error(vscode.l10n.t("Remove credentials from endpoint URLs in Edit Connection and use the authentication fields."));
+        const record = NodeUtil.publicConnection(node);
+        switch (intent) {
+            case "preserve": break;
+            case "replace": await SecretStore.save(node); break;
+            case "clear": await SecretStore.forget(node.key); break;
+            default: throw SecretStore.unavailable();
         }
-        return serialized as unknown as Record<string, unknown>;
+        return record;
+    }
+
+    /** An older 3.x build may have stored the only copy here. A metadata edit
+     * cannot discard it, even though the export must hide it. */
+    public static requireProtected(previous: Node, edited?: Node): void {
+        if (NodeUtil.hasUnsafeEndpoint(previous, edited)) throw new Error(vscode.l10n.t("Remove credentials from endpoint URLs in Edit Connection and use the authentication fields."));
+        if (!SecretStore.isEmpty(SecretStore.extract(previous))) {
+            throw new Error(vscode.l10n.t("This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again."));
+        }
     }
 
     /** Only a change to what the connector uses invalidates open sessions.
      * Compare before serialization moves passwords into SecretStorage. */
-    public static async changed(previous: Node, next: Node): Promise<boolean> {
+    public static async changed(previous: Node, next: Node, intent: CredentialIntent): Promise<boolean> {
         const fields: Array<keyof Node> = [
             "dbType", "host", "port", "user", "database", "schema", "dbPath", "instanceName",
             "domain", "authType", "scheme", "encrypt", "useSSL", "sslVerify", "caPath",
-            "clientCertPath", "clientKeyPath", "usingSSH", "timezone", "encoding", "esAuth", "esToken",
+            "clientCertPath", "clientKeyPath", "usingSSH", "timezone", "encoding", "esAuth",
             "brokers", "clientId", "kafkaAuth", "vhost", "managementPort", "managementUrl", "managementUseSSL",
             "region", "endpoint", "accessKeyId", "bucket", "forcePathStyle", "zookeeperAuthScheme",
             "localDataCenter", "redisMode", "sentinelMaster", "sentinels", "replicaSet",
         ];
-        if (fields.some(key => (previous[key] ?? "") !== (next[key] ?? ""))) return true;
+        const oldRecord = NodeUtil.publicConnection(previous);
+        const newRecord = NodeUtil.publicConnection(next);
+        if (fields.some(key => (oldRecord[key] ?? "") !== (newRecord[key] ?? ""))) return true;
         if (next.usingSSH || next.dbType === DatabaseType.SSH) {
             const ssh = (config?: SSHConfig) => JSON.stringify([config?.host, config?.port, config?.username,
                 config?.type, config?.privateKeyPath, config?.privateKey, config?.algorithms?.cipher ?? []]);
             if (ssh(previous.ssh) !== ssh(next.ssh)) return true;
         }
+        if (intent === "preserve") return false;
+        if (intent === "clear") return true;
         const before = await SecretStore.load(next.key) ?? SecretStore.extract(previous);
         const after = SecretStore.extract(next);
         return (Object.keys(after) as Array<keyof typeof after>).some(key => before[key] !== after[key]);
@@ -342,43 +364,42 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     private static readonly saved = new WeakMap<Node, number>();
 
     public async indent(command: IndentCommand) {
+        const connectionKey = getKey(command.connectionKey || this.connectionKey);
+        const connections = { ...GlobalState.get<Record<string, Node>>(connectionKey, {}) };
+        const key = this.key;
+        const previous = connections[key];
+        const version = ProfileLifecycle.version(key);
+        if (!ProfileLifecycle.isCurrent(this) && Node.saved.get(this) !== version) return;
+        const remove = command.command === CommandKey.delete;
+        const intent = command.intent ?? (command.command === CommandKey.add && !SecretStore.isEmpty(SecretStore.extract(this))
+            ? "replace" : "preserve");
+        if (!remove && previous && intent === "preserve") Node.requireProtected(previous, this);
+        const invalidate = remove || this.disable || (previous && await Node.changed(previous, this, intent));
+        if (ProfileLifecycle.version(key) !== version) return;
 
-        try {
-            const connectionKey = getKey(command.connectionKey || this.connectionKey);
-            const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
-            const key = this.key
-
-            const previous = connections[key];
-            const version = ProfileLifecycle.version(key);
-            if (!ProfileLifecycle.isCurrent(this) && Node.saved.get(this) !== version) return;
-            const remove = command.command === CommandKey.delete;
-            const invalidate = remove || this.disable || (previous && await Node.changed(previous, this));
-            if (ProfileLifecycle.version(key) !== version) return;
-
-            const persist = async () => {
-                if (invalidate) ConnectionManager.closeProfile(key);
-                const revision = ProfileLifecycle.version(key);
-                if (remove) {
-                    delete connections[key]
-                    await SecretStore.forget(key)
-                } else {
-                    const record = await Node.serializeConnection(this);
-                    if (ProfileLifecycle.version(key) !== revision) return;
-                    connections[key] = record as unknown as Node;
-                }
-                await GlobalState.update(connectionKey, connections);
-                if (!remove) Node.saved.set(this, revision);
-            };
-            if (invalidate) await ProfileLifecycle.duringChange(key, persist);
-            else await persist();
-
-            if (command.refresh !== false) {
-                DbTreeDataProvider.refresh();
+        const persist = async () => {
+            const revision = ProfileLifecycle.version(key);
+            if (remove) {
+                await SecretStore.forget(key);
+                delete connections[key];
+            } else {
+                const record = await Node.serializeConnection(this, intent);
+                if (ProfileLifecycle.version(key) !== revision) return;
+                connections[key] = record as unknown as Node;
             }
-        } catch (error) {
-            Console.error(error)
-        }
+            if (invalidate) ConnectionManager.closeProfile(key);
+            await GlobalState.update(connectionKey, connections);
+            if (!remove) Node.saved.set(this, ProfileLifecycle.version(key));
+        };
+        if (invalidate) await ProfileLifecycle.duringChange(key, persist);
+        else await persist();
 
+        if (command.refresh !== false) DbTreeDataProvider.refresh();
+    }
+
+    /** Quick-pick callbacks do not await the deletion promise. */
+    protected deleteProfile(): void {
+        this.indent({ command: CommandKey.delete }).catch(error => Console.reportError(error));
     }
 
     public getChildCache<T extends Node>(): T[] {
@@ -527,6 +548,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 }
 class IndentCommand {
     command!: CommandKey;
+    intent?: CredentialIntent;
     refresh?: boolean;
     connectionKey?: string;
 }

@@ -40,6 +40,7 @@
         style="width: 40rem"
         placeholder="Basic Auth Token. e.g Bearer <token>"
         required
+        type="password"
         v-model="connectionOption.esToken"
       />
     </section>

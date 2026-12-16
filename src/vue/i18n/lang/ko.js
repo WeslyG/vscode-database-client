@@ -1,4 +1,5 @@
 export default {
+    'Management URL': '관리 URL',
     'Tags': '태그',
     'No tags yet': '태그 없음',
     'New tag name': '새 태그 이름',

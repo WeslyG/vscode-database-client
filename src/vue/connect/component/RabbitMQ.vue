@@ -15,6 +15,10 @@
         <label class="inline-block w-32 mr-5 font-bold">Management Port</label>
         <input class="w-64 field__input" placeholder="15672" type="number" v-model="connectionOption.managementPort" />
       </div>
+      <div v-if="connectionOption.managementUrl != null" class="inline-block mb-2 mr-10">
+        <label class="inline-block w-32 mr-5 font-bold">{{ $t('Management URL') }}</label>
+        <input class="w-64 field__input" type="password" v-model="connectionOption.managementUrl" />
+      </div>
       <div class="inline-block mb-2 mr-10">
         <label class="inline-block w-32 mr-5 font-bold">VHost</label>
         <input class="w-64 field__input" placeholder="/" v-model="vhost" />

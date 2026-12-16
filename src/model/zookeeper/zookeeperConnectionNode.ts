@@ -2,7 +2,7 @@ import { ConfigKey, Constants, ModelType } from "@/common/constants";
 import { applyConnectionNaming } from "@/model/connectionNodeName";
 import { Global } from "@/common/global";
 import { Util } from "@/common/util";
-import { CommandKey, Node } from "@/model/interface/node";
+import { Node } from "@/model/interface/node";
 import * as path from "path";
 import * as vscode from "vscode";
 import { ZooKeeperBaseNode } from "./zookeeperBaseNode";
@@ -40,7 +40,7 @@ export class ZooKeeperConnectionNode extends ZooKeeperBaseNode {
 
     public async deleteConnection() {
         Util.confirm(vscode.l10n.t(`Are you sure you want to Delete Connection {0} ? `, this.label), async () => {
-            this.indent({ command: CommandKey.delete });
+            this.deleteProfile();
         });
     }
 }

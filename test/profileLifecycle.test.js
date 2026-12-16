@@ -18,6 +18,13 @@ const { EventEmitter } = require("node:events");
 const { FileManager } = requireTs("src/common/filesManager.ts");
 const { createSshFileTreeClient } = requireTs("src/model/fileTree/sshFileTreeClient.ts");
 
+const { SecretStore } = requireTs("src/service/secretStore.ts");
+const secrets = new Map();
+SecretStore.init({
+    async get(key) { return secrets.get(key); },
+    async store(key, value) { secrets.set(key, value); },
+    async delete(key) { secrets.delete(key); },
+});
 const state = new Map();
 const memento = { get: (key, fallback) => state.get(key) ?? fallback, async update(key, value) { state.set(key, value); } };
 Global.context = { globalState: memento, workspaceState: memento, extensionPath: __dirname };
@@ -154,7 +161,7 @@ async function main() {
     await provider.addConnection(auth);
     await auth.getConnection();
     auth.password = "changed";
-    await save(auth);
+    await auth.indent({ command: CommandKey.update, intent: "replace", refresh: false });
     assert.equal(CM.peek(auth.getConnectId()), undefined);
 
     await closeDuringCommit();

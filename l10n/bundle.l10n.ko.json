@@ -1,4 +1,7 @@
 {
+  "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "저장된 자격 증명에 액세스할 수 없습니다. 키체인 잠금을 해제하고 연결 편집을 다시 여세요.",
+  "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "이 프로필에 보호되지 않은 자격 증명이 있습니다. 연결 편집에서 자격 증명을 확인하고 다시 저장하세요.",
+  "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "연결 편집에서 엔드포인트 URL의 자격 증명을 제거하고 인증 필드에 입력하세요.",
   "This connection was closed or changed. Open a new query to continue.": "이 연결이 닫혔거나 변경되었습니다. 계속하려면 새 쿼리를 여세요.",
   "Could not read the definition of {0}.": "{0}의 정의를 읽을 수 없습니다.",
   "Could not read rows from {0}.": "{0}에서 행을 읽을 수 없습니다.",

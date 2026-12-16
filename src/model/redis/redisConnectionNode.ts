@@ -3,7 +3,7 @@ import { ConfigKey, Constants, ModelType } from "@/common/constants"
 import { Global } from "@/common/global"
 import { Util } from "@/common/util"
 import { ViewManager } from "@/common/viewManager"
-import { CommandKey, Node } from "@/model/interface/node"
+import { Node } from "@/model/interface/node"
 import { NodeUtil } from "@/model/nodeUtil"
 import * as path from "path";
 import * as vscode from "vscode";
@@ -164,7 +164,7 @@ export class RedisConnectionNode extends RedisBaseNode {
     public async deleteConnection(context: vscode.ExtensionContext) {
 
         Util.confirm(vscode.l10n.t(`Are you sure you want to Delete Connection {0} ? `, this.label), async () => {
-            this.indent({ command: CommandKey.delete })
+            this.deleteProfile()
         })
 
     }

@@ -1,4 +1,7 @@
 {
+  "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "Impossible d’accéder aux identifiants enregistrés. Déverrouillez le trousseau et rouvrez le formulaire de connexion.",
+  "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "Ce profil contient des identifiants non protégés. Ouvrez le formulaire de connexion, vérifiez les identifiants et enregistrez à nouveau.",
+  "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "Dans le formulaire de connexion, retirez les identifiants des URL et saisissez-les dans les champs d’authentification.",
   "This connection was closed or changed. Open a new query to continue.": "Cette connexion a été fermée ou modifiée. Ouvrez une nouvelle requête pour continuer.",
   "Could not read the definition of {0}.": "Impossible de lire la définition de {0}.",
   "Could not read rows from {0}.": "Impossible de lire les lignes de {0}.",

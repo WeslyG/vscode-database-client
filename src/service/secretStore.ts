@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { Console } from "@/common/Console";
+import { DatabaseType } from "@/common/constants";
 import { Node } from "@/model/interface/node";
 
 /**
@@ -13,6 +13,7 @@ interface ConnectionSecret {
     sshPassphrase?: string;
     secretAccessKey?: string;
     sessionToken?: string;
+    esToken?: string;
     connectionUrl?: string;
 }
 
@@ -35,20 +36,35 @@ export class SecretStore {
         return `${SECRET_PREFIX}.${key}`;
     }
 
+    public static unavailable(): Error {
+        return new Error(vscode.l10n.t("Cannot access saved credentials. Unlock the keychain and reopen Edit Connection."));
+    }
+
     /** Reads the credential fields off a node. */
-    public static extract(node: Node): ConnectionSecret {
+    public static extract(node: Node, includeEmpty = false): ConnectionSecret {
+        const field = (value?: string) => typeof value === "string" && (value || includeEmpty) ? value : undefined;
         return {
-            password: node?.password || undefined,
-            sshPassword: node?.ssh?.password || undefined,
-            sshPassphrase: node?.ssh?.passphrase || undefined,
-            secretAccessKey: node?.secretAccessKey || undefined,
-            sessionToken: node?.sessionToken || undefined,
-            connectionUrl: node?.connectionUrl || undefined,
+            password: field(node?.password),
+            sshPassword: field(node?.ssh?.password),
+            sshPassphrase: field(node?.ssh?.passphrase),
+            secretAccessKey: field(node?.secretAccessKey),
+            esToken: field(node?.esToken),
+            sessionToken: field(node?.sessionToken),
+            connectionUrl: field(node?.connectionUrl),
         };
     }
 
     public static isEmpty(secret: ConnectionSecret): boolean {
         return !secret || !(Object.keys(secret) as Array<keyof ConnectionSecret>).some((key) => secret[key] !== undefined);
+    }
+
+    /** A form sends an empty string when the user erased a value. A missing
+     * field could mean a partial edit and must never remove a saved value. */
+    public static requireComplete(initial: ConnectionSecret, node: Node): void {
+        const submitted = this.extract(node, true);
+        for (const key of Object.keys(initial) as Array<keyof ConnectionSecret>) {
+            if (initial[key] !== undefined && submitted[key] === undefined) throw this.unavailable();
+        }
     }
 
     /** Puts credentials back onto a node that was read from storage. */
@@ -59,10 +75,11 @@ export class SecretStore {
             // An SSH node builds its connect config when it is created, which happens before
             // the keychain is read: the config would keep the empty password the saved record
             // had and the login would fail with "all configured authentication methods failed".
-            if (node.ssh) {
+            if (node.dbType === DatabaseType.SSH && node.ssh) {
                 node.ssh.password = secret.password;
             }
         }
+        if (secret.esToken) node.esToken = secret.esToken;
         if (secret.connectionUrl) node.connectionUrl = secret.connectionUrl;
         if (secret.secretAccessKey) node.secretAccessKey = secret.secretAccessKey;
         if (secret.sessionToken) node.sessionToken = secret.sessionToken;
@@ -79,54 +96,49 @@ export class SecretStore {
         node.secretAccessKey = undefined;
         node.sessionToken = undefined;
         node.connectionUrl = undefined;
+        node.esToken = undefined;
         if (node.ssh) {
             node.ssh.password = undefined;
             node.ssh.passphrase = undefined;
         }
     }
 
-    /**
-     * Stores the node's credentials. Returns false when the keychain rejected the
-     * write, in which case the caller must keep the plaintext rather than lose it.
-     */
-    public static async save(node: Node): Promise<boolean> {
-        if (!this.secrets || !node || !node.key) return false;
-        const secret = this.extract(node);
-        if (this.isEmpty(secret)) {
-            await this.forget(node.key);
-            return true;
-        }
+    /** Missing and unreadable entries must stay distinguishable. Never forward a
+     * keychain exception, which can contain the serialized value, to the UI or log. */
+    public static async load(key: string): Promise<ConnectionSecret | undefined> {
+        if (!this.secrets || !key) throw this.unavailable();
         try {
-            await this.secrets.store(this.id(node.key), JSON.stringify(secret));
-            Console.debug(`secret stored for ${node.key}: ${(Object.keys(secret) as Array<keyof ConnectionSecret>).filter((k) => secret[k] !== undefined).join(", ")}`);
-            return true;
-        } catch (error) {
-            Console.error(`secret storage rejected the write: ${error instanceof Error ? error.message : error}`);
-            return false;
+            const raw = await this.secrets.get(this.id(key));
+            if (raw === undefined) return undefined;
+            const secret = JSON.parse(raw);
+            if (!secret || typeof secret !== "object" || Array.isArray(secret)
+                || Object.values(secret).some(value => typeof value !== "string")) throw this.unavailable();
+            const fields = this.extract({} as Node);
+            if (Object.keys(secret).some(name => !Object.prototype.hasOwnProperty.call(fields, name))) throw this.unavailable();
+            return secret;
+        } catch {
+            throw this.unavailable();
         }
     }
 
-    public static async load(key: string): Promise<ConnectionSecret | undefined> {
-        if (!this.secrets || !key) return undefined;
+    public static async save(node: Node): Promise<void> {
+        const secret = this.extract(node);
+        if (!this.secrets || this.isEmpty(secret)) throw this.unavailable();
+        await this.load(node.key);
         try {
-            const raw = await this.secrets.get(this.id(key));
-            if (!raw) {
-                Console.debug(`no secret for ${key}`);
-                return undefined;
-            }
-            return JSON.parse(raw) as ConnectionSecret;
-        } catch (error) {
-            Console.error(`secret storage read failed: ${error instanceof Error ? error.message : error}`);
-            return undefined;
+            await this.secrets.store(this.id(node.key), JSON.stringify(secret));
+        } catch {
+            throw this.unavailable();
         }
     }
 
     public static async forget(key: string): Promise<void> {
-        if (!this.secrets || !key) return;
+        if (!this.secrets) throw this.unavailable();
+        await this.load(key);
         try {
             await this.secrets.delete(this.id(key));
-        } catch (error) {
-            Console.error(`secret storage delete failed: ${error instanceof Error ? error.message : error}`);
+        } catch {
+            throw this.unavailable();
         }
     }
 }

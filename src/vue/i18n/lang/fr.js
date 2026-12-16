@@ -1,4 +1,5 @@
 export default {
+    'Management URL': 'URL de gestion',
     'Tags': 'Étiquettes',
     'No tags yet': 'Aucune étiquette',
     'New tag name': 'Nom de l’étiquette',

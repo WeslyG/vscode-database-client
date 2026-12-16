@@ -11,7 +11,8 @@ import { Global } from "../../common/global"
 import { Util } from "../../common/util"
 import { ViewManager } from "../../common/viewManager"
 import { ConnectionNode } from "../../model/database/connectionNode"
-import { Node } from "../../model/interface/node"
+import { CredentialIntent, Node } from "../../model/interface/node"
+import { SecretStore } from "../secretStore"
 import { NodeUtil } from "../../model/nodeUtil"
 import { DbTreeDataProvider } from "../../provider/treeDataProvider"
 import { SshSessions } from "../ssh/sshSession"
@@ -26,14 +27,21 @@ export class ConnectService {
         let node: Node | undefined;
         let version = connectionNode && ProfileLifecycle.generation(connectionNode);
         if (connectionNode) {
-            node = { ...NodeUtil.removeParent(connectionNode) } as Node
-            if (node.ssh) {
-                node.ssh = { ...node.ssh }
-                if (!node.ssh.algorithms) {
-                    node.ssh.algorithms = { cipher: [] }
-                }
+            node = { ...NodeUtil.publicConnection(connectionNode), key: connectionNode.key,
+                connectionKey: connectionNode.connectionKey } as Node;
+            // Keep the original endpoints editable if they need correction.
+            for (const field of ["host", "endpoint", "brokers", "managementUrl", "sentinels"] as const) {
+                if (connectionNode[field]) node[field] = connectionNode[field];
             }
+            if (node.ssh && connectionNode.ssh) {
+                node.ssh.host = connectionNode.ssh.host;
+                node.ssh.algorithms ??= { cipher: [] };
+            }
+            SecretStore.apply(node, SecretStore.extract(connectionNode));
+            // The standalone SSH form edits the nested password only.
+            if (node.dbType === DatabaseType.SSH && node.ssh) node.password = undefined;
         }
+        let initial = node && SecretStore.extract(node);
         ViewManager.createWebviewPanel({
             path: "app", title: connectionNode
                 ? vscode.l10n.t("edit")
@@ -117,8 +125,23 @@ export class ConnectService {
                     })
 
                     try {
-                        const node: Node = Util.trim(NodeUtil.of(connectionOption))
+                        if (initial) SecretStore.requireComplete(initial, connectionOption);
+                        const credentials = SecretStore.extract(connectionOption);
+                        // Trim form metadata without changing whitespace in credentials.
+                        const node = Util.trim(NodeUtil.of(connectionOption));
+                        SecretStore.apply(node, credentials);
                         node.initKey();
+                        if (NodeUtil.hasUnsafeEndpoint(node)) throw new Error(vscode.l10n.t("Remove credentials from endpoint URLs in Edit Connection and use the authentication fields."));
+                        const previous = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {})[node.key];
+                        const plaintext = previous && !SecretStore.isEmpty(SecretStore.extract(previous));
+                        if (previous && !initial) throw new Error(ProfileLifecycle.closedMessage());
+                        let intent: CredentialIntent = "preserve";
+                        if (plaintext || JSON.stringify(credentials) !== JSON.stringify(initial ?? {})) {
+                            if (connectionNode && DbTreeDataProvider.credentialsUnavailable(connectionNode)) {
+                                throw SecretStore.unavailable();
+                            }
+                            intent = SecretStore.isEmpty(credentials) ? "clear" : "replace";
+                        }
                         if (version !== undefined && version !== ProfileLifecycle.version(node.key)) {
                             throw new Error(ProfileLifecycle.closedMessage());
                         }
@@ -144,7 +167,8 @@ export class ConnectService {
                         }
 
                         if (!ProfileLifecycle.isCurrent(node)) throw new Error(ProfileLifecycle.closedMessage());
-                        await provider.addConnection(node)
+                        await provider.addConnection(node, intent)
+                        initial = credentials;
                         version = ProfileLifecycle.version(node.key);
 
                         const { key, connectionKey } = node
@@ -206,67 +230,35 @@ export class ConnectService {
     private static async saveConfig(path: string) {
         const configContent = readFileSync(path, { encoding: 'utf8' })
         try {
-            const raw = JSON.parse(configContent)
-            const imported = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
+            const imported = JSON.parse(configContent);
             const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
-            const invalid = new Set(Object.keys(saved).filter(key => !(key in imported)));
-            // imported connections go through the same write path as the form, so
-            // credentials land in the keychain instead of the state file
-            const connections: Record<string, unknown> = {}
-            for (const key of Object.keys(imported)) {
-                const node = Util.trim(NodeUtil.of({ ...imported[key], key }))
-                if (saved[key] && (node.disable || await Node.changed(saved[key], node))) invalid.add(key);
-                connections[key] = await Node.serializeConnection(node)
+            const invalid = new Set<string>();
+            const connections: Record<string, unknown> = {};
+            if (!imported || Array.isArray(imported) || typeof imported !== "object"
+                || Object.keys(saved).length !== Object.keys(imported).length) throw new Error(vscode.l10n.t("Parse connect config fail"));
+            for (const key of Object.keys(saved)) {
+                Node.requireProtected(saved[key]);
+                if (!Object.prototype.hasOwnProperty.call(imported, key) || !imported[key]?.dbType
+                    || !SecretStore.isEmpty(SecretStore.extract(imported[key]))) {
+                    throw new Error(vscode.l10n.t("Parse connect config fail"));
+                }
+                const node = Util.trim(NodeUtil.of({ ...imported[key], key }));
+                if (node.disable || await Node.changed(saved[key], node, "preserve")) invalid.add(key);
+                connections[key] = await Node.serializeConnection(node, "preserve");
             }
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
             for (const key of invalid) ConnectionManager.closeProfile(key);
             DbTreeDataProvider.refresh();
         } catch (error) {
-            Console.reportError(error, vscode.l10n.t("Parse connect config fail"))
+            // JSON.parse can include the offending plaintext in its message.
+            Console.reportError(error instanceof SyntaxError ? new Error(vscode.l10n.t("Parse connect config fail")) : error);
         }
     }
 
-    public openConfig() {
-
-        // one flat block: the export no longer carries credentials, and there is no
-        // workspace scope to keep apart
-        const connectonConfig = GlobalState.get(CacheKey.DATBASE_CONECTIONS, {});
-
-        FileManager.record("config.json", JSON.stringify(connectonConfig, this.trim, 2), FileModel.WRITE).then(filePath => {
-            FileManager.show(filePath)
-        })
-
+    public async openConfig() {
+        const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
+        const profiles = Object.fromEntries(Object.entries(saved).map(([key, profile]) => [key, NodeUtil.publicConnection(profile)]));
+        const filePath = await FileManager.record("config.json", JSON.stringify(profiles, null, 2), FileModel.WRITE);
+        FileManager.show(filePath);
     }
-
-    public trim(key: string, value: unknown): unknown {
-        switch (key) {
-            case "iconPath":
-            case "contextValue":
-            case "parent":
-            case "key":
-            case "label":
-            case "id":
-            case "resourceUri":
-            case "pattern":
-            case "level":
-            case "tooltip":
-            case "descriptionz":
-            case "collapsibleState":
-            case "terminalService":
-            case "forwardService":
-            case "file":
-            case "parentName":
-            case "connectionKey":
-            case "sshConfig":
-            case "fullPath":
-            case "uid":
-            case "command":
-            case "dialect":
-            case "provider":
-            case "context":
-                return undefined;
-        }
-        return value;
-    }
-
 }

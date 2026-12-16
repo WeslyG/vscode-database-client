@@ -48,46 +48,47 @@ export class TableGroup extends Node {
     }
 
     public async updatePinedTables() {
-        {
-            const connectionKey = this.connectionKey;
-            const key = this.key
-            const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
-            if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
-                Console.debug(`pinned tables: ${JSON.stringify(this.pinedTables)}`)
-                if (this.pinedTables != null) {
-                    // schemeNode
-                    const connectionNode = this.parent.parent!;
-                    const pinedTablesMap = (connectionNode.pinedTablesMap ??= {}) as Record<string, string[]>;
-                    pinedTablesMap['default-' + this.parent.label] = this.pinedTables;
-                }
-                connections[key] = await Node.serializeConnection(this.parent.parent!) as unknown as Node;
-            } else if(this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG) {
-                if (this.pinedTables != null) {
-                    // schemeNode
-                    const connectionNode = this.parent.parent!.parent!;
-                    const pinedTablesMap = (connectionNode.pinedTablesMap ??= {}) as Record<string, string[]>;
-                    pinedTablesMap[this.parent.parent!.label + '-' + this.parent.label] = this.pinedTables;
-                }
-                connections[key] = await Node.serializeConnection(this.parent.parent!.parent!) as unknown as Node;
-            } else {
-                return;
-            }
-            await GlobalState.update(connectionKey, connections);
+        const { connectionKey, key } = this;
+        const connections = GlobalState.get<Record<string, Node>>(connectionKey, {});
+        const stored = connections[key];
+        if (!stored) return;
+        Node.requireProtected(stored);
+        let connection: Node;
+        let group: string;
+        if (this.dbType == DatabaseType.MYSQL || this.dbType == DatabaseType.ORACLE || this.dbType == DatabaseType.CLICKHOUSE || this.dbType == DatabaseType.TDENGINE || this.dbType == DatabaseType.CASSANDRA) {
+            connection = this.parent.parent!;
+            group = 'default-' + this.parent.label;
+        } else if (this.parent.dbType == DatabaseType.MSSQL || this.parent.dbType == DatabaseType.PG) {
+            connection = this.parent.parent!.parent!;
+            group = this.parent.parent!.label + '-' + this.parent.label;
+        } else {
+            return;
         }
+        const pinedTablesMap = { ...stored.pinedTablesMap, [group]: this.pinedTables };
+        const record = await Node.serializeConnection({ ...stored, pinedTablesMap } as Node, "preserve");
+        await GlobalState.update(connectionKey, { ...connections, [key]: record });
+        connection.pinedTablesMap = pinedTablesMap;
     }
 
     public async pinTable(table: string) {
-        if (!this.pinedTables.includes(table)) {
-            this.pinedTables.push(table);
-        }
-        this.updatePinedTables();
-        this.reload();
+        if (!this.pinedTables.includes(table)) await this.savePins([...this.pinedTables, table]);
     }
 
     public async unpinTable(table: string) {
-        this.pinedTables = this.pinedTables.filter(ele => ele !== table);
-        this.updatePinedTables();
-        this.reload();
+        await this.savePins(this.pinedTables.filter(ele => ele !== table));
+    }
+
+    private async savePins(tables: string[]) {
+        const previous = this.pinedTables;
+        this.pinedTables = tables;
+        try {
+            await this.updatePinedTables();
+        } catch (error) {
+            this.pinedTables = previous;
+            Console.reportError(error);
+            return;
+        }
+        await this.reload();
     }
 
     public async reload() {

@@ -1,4 +1,7 @@
 {
+  "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.",
+  "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.",
+  "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.",
   "This connection was closed or changed. Open a new query to continue.": "This connection was closed or changed. Open a new query to continue.",
   "Could not read the definition of {0}.": "Could not read the definition of {0}.",
   "Could not read rows from {0}.": "Could not read rows from {0}.",

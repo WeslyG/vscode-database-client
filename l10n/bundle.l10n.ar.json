@@ -1,4 +1,7 @@
 {
+  "Cannot access saved credentials. Unlock the keychain and reopen Edit Connection.": "تعذر الوصول إلى بيانات الاعتماد المحفوظة. ألغِ قفل سلسلة المفاتيح وأعد فتح تحرير الاتصال.",
+  "This profile contains unprotected credentials. Open Edit Connection, verify the credentials and save again.": "يحتوي ملف التعريف هذا على بيانات اعتماد غير محمية. افتح تحرير الاتصال وتحقق من بيانات الاعتماد ثم احفظ مرة أخرى.",
+  "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "أزل بيانات الاعتماد من عناوين نقاط النهاية في تحرير الاتصال واستخدم حقول المصادقة.",
   "This connection was closed or changed. Open a new query to continue.": "تم إغلاق هذا الاتصال أو تغييره. افتح استعلامًا جديدًا للمتابعة.",
   "Could not read the definition of {0}.": "تعذرت قراءة تعريف {0}.",
   "Could not read rows from {0}.": "تعذرت قراءة الصفوف من {0}.",

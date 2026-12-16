@@ -7,9 +7,10 @@ import { InfoNode } from "@/model/other/infoNode"
 import { CacheKey, DatabaseType, isFileTreeContext } from "../common/constants"
 
 import { UserGroup } from "../model/database/userGroup"
-import { CommandKey, Node } from "../model/interface/node"
+import { CommandKey, CredentialIntent, Node } from "../model/interface/node"
 import { ConnectionNode } from "../model/database/connectionNode"
 import { createTreeNode } from "./nodeFactory"
+import { EsConnectionNode } from "../model/es/model/esConnectionNode"
 import type { SortMode } from "./sortMode"
 import { aliasesOf } from "../common/databaseAliases"
 import { DatabaseCache } from "../service/common/databaseCache"
@@ -201,7 +202,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
                 return;
             }
-            await connectionNode.indent({ command: CommandKey.update });
+            await connectionNode.indent({ command: CommandKey.update, intent: "preserve" });
             return;
         }
         const name = String(connectionNode.label || connectionNode.host || "");
@@ -220,7 +221,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
             return;
         }
-        if (ProfileLifecycle.canExecute(connectionNode)) await connectionNode.indent({ command: CommandKey.update })
+        if (ProfileLifecycle.canExecute(connectionNode)) await connectionNode.indent({ command: CommandKey.update, intent: "preserve" })
     }
 
     public async disableConnection(connectionNode: ConnectionNode) {
@@ -232,28 +233,15 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             ForwardService.closeFor(connectionNode.ssh);
         }
         connectionNode.disable = true;
-        await connectionNode.indent({ command: CommandKey.update })
+        await connectionNode.indent({ command: CommandKey.update, intent: "preserve" })
     }
 
-    public async addConnection(node: Node) {
-
-        const newKey = this.getKeyByNode(node)
-        node.context = this.context.globalState
-
-        // editing an existing connection: same key, same store
-        if (node.connectionKey && node.connectionKey == newKey) {
-            await node.indent({ command: CommandKey.update, connectionKey: newKey })
-            return;
-        }
-
-        // a new connection, or one whose key changed: drop the old record first
-        if (node.connectionKey) {
-            await node.indent({ command: CommandKey.delete, connectionKey: node.connectionKey, refresh: false })
-        }
-
-        node.connectionKey = newKey
-        await node.indent({ command: CommandKey.add, connectionKey: newKey })
-
+    public async addConnection(node: Node, intent?: CredentialIntent) {
+        const connectionKey = this.getKeyByNode(node);
+        const command = node.connectionKey ? CommandKey.update : CommandKey.add;
+        node.context = this.context.globalState;
+        node.connectionKey = connectionKey;
+        await node.indent({ command, connectionKey, intent });
     }
 
     private getKeyByNode(connectionNode: Node): string {
@@ -307,11 +295,12 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         if (node.lastUsedAt && now - node.lastUsedAt < 60000) return;
         node.lastUsedAt = now;
         try {
-            const connections = GlobalState.get<Record<string, { lastUsedAt?: number }>>(node.connectionKey, {});
+            const connections = GlobalState.get<Record<string, Node>>(node.connectionKey, {});
             const stored = connections[node.key];
             if (!stored) return;
-            stored.lastUsedAt = now;
-            await GlobalState.update(node.connectionKey, connections);
+            Node.requireProtected(stored);
+            const record = await Node.serializeConnection({ ...stored, lastUsedAt: now } as Node, "preserve");
+            await GlobalState.update(node.connectionKey, { ...connections, [node.key]: record });
         } catch (error) {
             Console.error(`failed to record connection use: ${errorText(error)}`);
         }
@@ -378,6 +367,12 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         return this.instances;
     }
 
+    private static readonly unreadable = new WeakSet<Node>();
+
+    public static credentialsUnavailable(node: Node): boolean {
+        return this.unreadable.has(node);
+    }
+
     public async getConnectionNodes(): Promise<Node[]> {
         const connetKey = this.connectionKey;
         const connections = GlobalState.get<{ [key: string]: Node }>(connetKey, {});
@@ -395,21 +390,32 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             });
         // the memento holds no credentials any more: they come back from the keychain
         await Promise.all(nodes.map(async (node) => {
-            const secret = await SecretStore.load(node.key);
-            if (secret) {
-                SecretStore.apply(node, secret);
+            try {
+                const secret = await SecretStore.load(node.key);
+                if (secret) {
+                    // A failed 3.x write could leave a newer plaintext value and
+                    // an older keychain entry. Keep the saved value visible for review.
+                    const plaintext = SecretStore.extract(node);
+                    SecretStore.apply(node, secret);
+                    SecretStore.apply(node, plaintext);
+                }
+            } catch (error) {
+                DbTreeDataProvider.unreadable.add(node);
+                Console.error(error);
             }
         }));
         const current = nodes.filter(node => ProfileLifecycle.isCurrent(node));
         for (const node of current) {
             DbTreeDataProvider.nodesByConnectId.set(node.getConnectId(), node);
+            if (node instanceof EsConnectionNode && !DbTreeDataProvider.credentialsUnavailable(node)) node.loadVersion();
         }
         return current;
     }
 
 
     private getNode(connectInfo: Node, key: string, connectionKey: string) {
-        if (!connectInfo.dbType) connectInfo.dbType = DatabaseType.MYSQL
+        // Never hydrate the memento's own object, including nested SSH options.
+        connectInfo = { ...structuredClone(connectInfo), key, dbType: connectInfo.dbType || DatabaseType.MYSQL } as Node;
         // which class a saved connection becomes lives in nodeFactory, so this stays put
         // whatever types are added or removed
         const node = createTreeNode(key, connectInfo);

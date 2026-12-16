@@ -2,7 +2,7 @@ import { ConfigKey } from "@/common/constants";
 import { Global } from "@/common/global";
 import { Util } from "@/common/util";
 import * as vscode from "vscode";
-import { CommandKey, Node } from "../interface/node";
+import { Node } from "../interface/node";
 import { FileTreeBaseNode } from "./fileTreeBaseNode";
 
 /**
@@ -57,7 +57,7 @@ export abstract class FileTreeConnectionNode extends FileTreeBaseNode {
 
     public deleteConnection(_context: vscode.ExtensionContext): void {
         Util.confirm(vscode.l10n.t("Are you sure you want to Delete Connection {0}?", this.label), async () => {
-            this.indent({ command: CommandKey.delete });
+            this.deleteProfile();
         });
     }
 

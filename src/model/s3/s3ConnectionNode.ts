@@ -2,7 +2,7 @@ import { ConfigKey, Constants, ModelType } from "@/common/constants";
 import { applyConnectionNaming } from "@/model/connectionNodeName";
 import { Global } from "@/common/global";
 import { Util } from "@/common/util";
-import { CommandKey, Node } from "@/model/interface/node";
+import { Node } from "@/model/interface/node";
 import { InfoNode } from "@/model/other/infoNode";
 import { S3BucketNode } from "@/model/s3/s3BucketNode";
 import { formatS3Error } from "@/service/connect/s3Connection";
@@ -50,7 +50,7 @@ export class S3ConnectionNode extends S3BaseNode {
 
     public async deleteConnection() {
         Util.confirm(vscode.l10n.t(`Are you sure you want to Delete Connection {0} ? `, this.label), async () => {
-            this.indent({ command: CommandKey.delete });
+            this.deleteProfile();
         });
     }
 }

@@ -318,7 +318,9 @@
         <input
           class="field__input"
           placeholder="e.g mongodb+srv://username:password@server-url/admin"
+          type="password"
           v-model="connectionOption.connectionUrl"
+          @input="parseUrl($event.target.value)"
         />
       </div>
     </section>
@@ -469,7 +471,7 @@ export default {
         this.editModel = true;
         // Not logged: node carries the plaintext password, ssh.password and
         // ssh.passphrase, which would land in the webview devtools console.
-        this.connectionOption = node;
+        this.connectionOption = { ...node, ssh: node.ssh || this.connectionOption.ssh };
         this.takeSnapshot();
       })
       .on("connect", (node) => {
@@ -617,6 +619,9 @@ export default {
         this.pickDbType(groups[0].items[0]);
       }
     },
+    parseUrl(value) {
+      Object.assign(this.connectionOption, parseConnectionUrl(value));
+    },
     takeSnapshot() {
       try {
         this.initialSnapshot = JSON.stringify(this.connectionOption);
@@ -703,10 +708,6 @@ export default {
         return;
       }
       Object.assign(this.connectionOption, defaultsFor(value));
-      this.$forceUpdate();
-    },
-    "connectionOption.connectionUrl"(value) {
-      Object.assign(this.connectionOption, parseConnectionUrl(value));
       this.$forceUpdate();
     },
   },

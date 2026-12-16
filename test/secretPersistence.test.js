@@ -3,9 +3,11 @@ const { requireTs } = require("./testSetup");
 
 const { SecretStore } = requireTs("src/service/secretStore.ts");
 const { ConnectionNode } = requireTs("src/model/database/connectionNode.ts");
-const { CommandKey } = requireTs("src/model/interface/node.ts");
+const { Node, CommandKey } = requireTs("src/model/interface/node.ts");
 const { DatabaseCache } = requireTs("src/service/common/databaseCache.ts");
 const { Global } = requireTs("src/common/global.ts");
+
+const { DbTreeDataProvider } = requireTs("src/provider/treeDataProvider.ts");
 
 class FakeSecrets {
   constructor() {
@@ -49,6 +51,26 @@ async function run() {
   const secrets = new FakeSecrets();
   SecretStore.init(secrets);
 
+  const mixed = Object.assign(new Node("mixed"), {
+    key: "mixed", dbType: "ElasticSearch", esAuth: "token", esToken: "sentinel-token",
+    password: "sentinel-db", usingSSH: true,
+    ssh: { host: "jump", password: "ssh-only", passphrase: "sentinel-pp", algorithms: { cipher: ["aes"] } },
+    secretAccessKey: "sentinel-secret", sessionToken: "sentinel-s3",
+    connectionUrl: "sentinel-url", context: memento, uid: "sentinel-id", sshConfig: { password: "sentinel-alias" }
+  });
+  const snapshot = JSON.stringify(mixed);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const record = await Node.serializeConnection(mixed, "replace");
+    assert.equal(record.esToken, undefined);
+    assert.doesNotMatch(JSON.stringify(record), /sentinel|ssh-only/);
+    assert.equal(JSON.stringify(mixed), snapshot);
+    assert.notStrictEqual(record.ssh.algorithms.cipher, mixed.ssh.algorithms.cipher);
+    const restored = structuredClone(record);
+    SecretStore.apply(restored, await SecretStore.load(mixed.key));
+    assert.equal(restored.ssh.password, "ssh-only");
+    assert.deepStrictEqual(SecretStore.extract(restored), SecretStore.extract(mixed));
+  }
+
   const node = new ConnectionNode("1700000000000", {
     host: "localhost",
     port: 3306,
@@ -74,7 +96,7 @@ async function run() {
 
   // --- editing the connection updates the same keychain entry
   node.password = "rotated";
-  await node.indent({ command: CommandKey.update, refresh: false });
+  await node.indent({ command: CommandKey.update, intent: "replace", refresh: false });
   assert.strictEqual(
     JSON.parse(secrets.map.get("dbclient.secret.1700000000000")).password,
     "rotated"
@@ -83,15 +105,89 @@ async function run() {
 
   // --- removing the password removes the entry instead of leaving a stale secret
   node.password = undefined;
-  await node.indent({ command: CommandKey.update, refresh: false });
+  await node.indent({ command: CommandKey.update, intent: "clear", refresh: false });
   assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
 
   // --- deleting the connection drops both the record and the entry
   node.password = "again";
-  await node.indent({ command: CommandKey.update, refresh: false });
+  await node.indent({ command: CommandKey.update, intent: "replace", refresh: false });
   await node.indent({ command: CommandKey.delete, refresh: false });
   assert.strictEqual(memento.data["dbclient.connections"]["1700000000000"], undefined);
   assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
+
+  const provider = new DbTreeDataProvider(Global.context, "dbclient.connections");
+  const profile = new ConnectionNode("locked", {
+    host: "db", user: "admin", dbType: "MySQL", password: "sentinel-db",
+    usingSSH: true, ssh: { password: "ssh-only", host: "jump", passphrase: "sentinel-pass" }
+  });
+  await provider.addConnection(profile);
+  const before = secrets.map.get(SecretStore.id("locked"));
+  const calls = [];
+  SecretStore.init({
+    async get() { calls.push("get"); throw new Error("sentinel-read"); },
+    async store() { calls.push("store"); },
+    async delete() { calls.push("delete"); },
+  });
+  const [locked] = await provider.getConnectionNodes();
+  assert.equal(locked.password, undefined);
+  assert.equal(locked.ssh.password, undefined);
+  calls.length = 0;
+  locked.name = "renamed";
+  await locked.indent({ command: CommandKey.update, intent: "preserve" });
+  await DbTreeDataProvider.markUsed(locked);
+  const { TableGroup } = requireTs("src/model/main/tableGroup.ts");
+  const group = Object.assign(Object.create(TableGroup.prototype), {
+    key: locked.key, dbType: "MySQL", connectionKey: locked.connectionKey, pinedTables: [],
+    parent: { parent: locked, label: "sales" }, reload: async () => {}
+  });
+  await group.pinTable("items");
+  const saved = memento.data["dbclient.connections"].locked;
+  assert.equal(saved.name, "renamed");
+  assert.ok(saved.lastUsedAt);
+  assert.deepStrictEqual(saved.pinedTablesMap["default-sales"], ["items"]);
+  assert.deepStrictEqual(calls, []);
+  await assert.rejects(Node.serializeConnection(profile, "replace"), /keychain/);
+  await assert.rejects(Node.serializeConnection(profile, "clear"), /keychain/);
+  assert.deepStrictEqual(calls, ["get", "get"]);
+  assert.equal(secrets.map.get(SecretStore.id("locked")), before);
+
+  SecretStore.init(secrets);
+  const [restored] = await provider.getConnectionNodes();
+  assert.equal(restored.password, "sentinel-db");
+  assert.equal(restored.ssh.password, "ssh-only");
+  assert.equal(restored.ssh.passphrase, "sentinel-pass");
+  assert.doesNotMatch(JSON.stringify(memento.data), /sentinel|ssh-only/);
+  assert.equal(await Node.changed(saved, restored, "preserve"), false);
+  assert.equal(await Node.changed(saved, restored, "replace"), false);
+  restored.ssh.password = "changed";
+  assert.equal(await Node.changed(saved, restored, "replace"), true);
+  assert.equal(await Node.changed(saved, restored, "clear"), true);
+
+  const rejecting = new FakeSecrets();
+  rejecting.store = rejecting.delete = async () => { throw Error("sentinel-storage"); };
+  SecretStore.init(rejecting);
+  const rejected = Object.assign(new ConnectionNode("new", { dbType: "MySQL", password: "sentinel-new" }), {
+    connectionKey: "dbclient.connections"
+  });
+  await assert.rejects(rejected.indent({ command: CommandKey.add }), /keychain/);
+  await assert.rejects(restored.indent({ command: CommandKey.delete }), /keychain/);
+  assert.deepStrictEqual(Object.keys(memento.data["dbclient.connections"]), ["locked"]);
+  assert.equal(memento.data["dbclient.connections"].locked.name, "renamed");
+  assert.doesNotMatch(JSON.stringify(memento.data), /sentinel|ssh-only/);
+
+  SecretStore.init(secrets);
+  await memento.update("dbclient.connections", {
+    owner: { dbType: "SSH", key: "wrong", ssh: { host: "jump", username: "user", key: "wrong" } },
+    plain: { dbType: "SSH", host: "plain", user: "admin", port: 22 }
+  });
+  await secrets.store(SecretStore.id("owner"), JSON.stringify({ sshPassword: "ssh-only" }));
+  await secrets.store(SecretStore.id("plain"), JSON.stringify({ password: "sentinel-top" }));
+  const [owner, plain] = await provider.getConnectionNodes();
+  assert.equal(owner.sshConfig.key, "owner");
+  assert.equal(owner.sshConfig.password, "ssh-only");
+  assert.equal(plain.sshConfig.key, "plain");
+  assert.equal(plain.sshConfig.password, "sentinel-top");
+  assert.doesNotMatch(JSON.stringify(memento.data), /sentinel|ssh-only/);
 
   console.log("secretPersistence: all assertions passed");
 }

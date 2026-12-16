@@ -36,6 +36,7 @@ function node(overrides = {}) {
       ssh: { host: "bastion", username: "root", password: "sshpass", passphrase: "pp" },
       secretAccessKey: "s3-secret",
       sessionToken: "s3-token",
+      esToken: "es-secret",
       connectionUrl: "mysql://root:s3cret@localhost:3306/db",
     },
     overrides
@@ -51,7 +52,7 @@ async function run() {
 
   // --- round trip
   const first = node();
-  assert.strictEqual(await SecretStore.save(first), true);
+  await SecretStore.save(first);
   assert.ok(secrets.map.has("dbclient.secret.1700000000000"));
 
   const stored = JSON.parse(secrets.map.get("dbclient.secret.1700000000000"));
@@ -62,7 +63,7 @@ async function run() {
   assert.strictEqual(stored.sessionToken, "s3-token");
   assert.strictEqual(stored.connectionUrl, "mysql://root:s3cret@localhost:3306/db");
 
-  const restored = node({ password: undefined, secretAccessKey: undefined, sessionToken: undefined, connectionUrl: undefined, ssh: { host: "bastion", username: "root" } });
+  const restored = node({ password: undefined, esToken: undefined, secretAccessKey: undefined, sessionToken: undefined, connectionUrl: undefined, ssh: { host: "bastion", username: "root" } });
   SecretStore.apply(restored, await SecretStore.load("1700000000000"));
   assert.strictEqual(restored.password, "s3cret");
   assert.strictEqual(restored.ssh.password, "sshpass");
@@ -71,10 +72,19 @@ async function run() {
   assert.strictEqual(restored.sessionToken, "s3-token");
 
 
+  assert.equal(restored.esToken, "es-secret");
+  const tunnel = { dbType: "MySQL", ssh: { host: "bastion" } };
+  SecretStore.apply(tunnel, { password: "db-only" });
+  assert.equal(tunnel.password, "db-only");
+  assert.equal(tunnel.ssh.password, undefined);
+  await assert.rejects(SecretStore.save({ key: "1700000000000" }));
+  assert.ok(secrets.map.has("dbclient.secret.1700000000000"), "empty replacement cannot clear");
+
   // --- strip leaves nothing behind in the serialized copy
   const serialized = node();
   SecretStore.strip(serialized);
   assert.strictEqual(serialized.password, undefined);
+  assert.strictEqual(serialized.esToken, undefined);
   assert.strictEqual(serialized.secretAccessKey, undefined);
   assert.strictEqual(serialized.sessionToken, undefined);
   assert.strictEqual(serialized.connectionUrl, undefined);
@@ -91,16 +101,15 @@ async function run() {
   locked.failOnStore = true;
   SecretStore.init(locked);
   const keep = node({ key: "c", password: "must-survive" });
-  assert.strictEqual(await SecretStore.save(keep), false, "save must report the rejection");
+  await assert.rejects(SecretStore.save(keep));
   assert.strictEqual(keep.password, "must-survive", "the caller keeps the plaintext");
   SecretStore.init(secrets);
 
-  // --- without a keychain the store is inert instead of throwing
   SecretStore.init(undefined);
   assert.strictEqual(SecretStore.isEnabled(), false);
-  assert.strictEqual(await SecretStore.save(node()), false);
-  assert.strictEqual(await SecretStore.load("x"), undefined);
-  await SecretStore.forget("x");
+  await assert.rejects(SecretStore.save(node()));
+  await assert.rejects(SecretStore.load("x"));
+  await assert.rejects(SecretStore.forget("x"));
 
   console.log("secretStore: all assertions passed");
 }

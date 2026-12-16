@@ -260,3 +260,22 @@ from three logins and two reads. The other profile and a fresh login
 both answered REALPATH. A delayed module stub exercised the Oracle
 adapter's real connect and end methods. The late handle closed exactly
 once. No live Oracle server was involved in this check.
+
+## Task 08 · Credential persistence
+
+In VS Code 1.151.0 on Windows, the real connection form authenticated
+against a loopback HTTP fixture using a generated Elasticsearch token.
+After restart, both startup version requests carried the token before
+the form was submitted again. The public profile, config export and 46
+log files contained no token.
+
+A second run started with two profiles containing plaintext tokens from
+the earlier 3.x save path. The first export omitted both tokens. Saving
+each profile separately preserved the other profile's credentials.
+Both profiles authenticated after restart. The final public profiles
+and 69 log files contained neither token. These checks exercised local
+credential storage and HTTP authentication without a live Elasticsearch cluster.
+
+In the same host, an existing RabbitMQ management URL appeared in a
+masked field. The form rejected embedded credentials before opening a
+network session and stayed open for correction.
