@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { randomUUID } from "crypto";
 import * as path from "path";
 import { window } from "vscode";
 import { Console } from "@/common/Console";
@@ -19,7 +20,7 @@ export abstract class ImportService {
      * so stopping it is honest - the session is dropped and nothing else is touched.
      */
     public async importSql(importPath: string, node: Node): Promise<void> {
-        const importSessionId = `import_${new Date().getTime()}`;
+        const importSessionId = `import_${randomUUID()}`;
         let cancelled = false;
         try {
             // a big file must not block the extension host while it is read
@@ -37,6 +38,7 @@ export abstract class ImportService {
                     onCancel: () => {
                         cancelled = true;
                         QueryRunner.cancel(importSessionId);
+                        ConnectionManager.removeConnection(importSessionId);
                     },
                 },
             );

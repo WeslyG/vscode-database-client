@@ -1,4 +1,5 @@
 {
+  "This connection was closed or changed. Open a new query to continue.": "Подключение закрыто или изменено. Чтобы продолжить, откройте новый запрос.",
   "Could not read the definition of {0}.": "Не удалось прочитать определение объекта {0}.",
   "Could not read rows from {0}.": "Не удалось прочитать строки из таблицы {0}.",
   "Commit outcome unknown. Verify the data before saving again.": "Результат фиксации транзакции неизвестен. Проверьте данные перед повторным сохранением.",

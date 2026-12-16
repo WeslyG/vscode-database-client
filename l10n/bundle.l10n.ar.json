@@ -1,4 +1,5 @@
 {
+  "This connection was closed or changed. Open a new query to continue.": "تم إغلاق هذا الاتصال أو تغييره. افتح استعلامًا جديدًا للمتابعة.",
   "Could not read the definition of {0}.": "تعذرت قراءة تعريف {0}.",
   "Could not read rows from {0}.": "تعذرت قراءة الصفوف من {0}.",
   "Commit outcome unknown. Verify the data before saving again.": "نتيجة تثبيت المعاملة غير معروفة. تحقق من البيانات قبل الحفظ مرة أخرى.",

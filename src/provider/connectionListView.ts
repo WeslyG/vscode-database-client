@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import * as vscode from "vscode";
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -161,6 +162,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
                     if (!dead) {
                         // undefined means "nothing is open", which is not death
                         const probed = await ConnectionManager.probe(key);
+                        if (!ProfileLifecycle.isCurrent(node)) continue;
                         dead = probed === false;
                     }
                     const before = this.deadKeys.has(key);
@@ -308,7 +310,14 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         if (!this.view) {
             return;
         }
-        const rows = (await this.provider().getChildren()).map((node) => this.toRow(node));
+        const roots = await this.provider().getChildren();
+        for (const [uid, node] of this.nodes) {
+            if (ProfileLifecycle.isCurrent(node)) continue;
+            this.nodes.delete(uid);
+            this.branchNodes.delete(uid);
+            this.deadKeys.delete(node.getConnectId());
+        }
+        const rows = roots.filter(node => ProfileLifecycle.isCurrent(node)).map(node => this.toRow(node));
         this.post({ type: "rows", rows });
     }
 
@@ -355,18 +364,20 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
      */
     private async pushChildren(uid: string, byUser = false): Promise<void> {
         const node = this.nodes.get(uid);
-        if (!node) {
+        if (!node || !ProfileLifecycle.canExecute(node)) {
             return;
         }
         let children: Node[];
         try {
             children = await node.getChildren();
+            if (!ProfileLifecycle.canExecute(node)) return;
             this.branchNodes.set(uid, children);
             // the branch answered: its connection is alive, whatever it was before
             if (byUser && isConnectionContext(node.contextValue)) {
                 AvailabilityRegistry.markOnline(node.getConnectId());
             }
         } catch (error) {
+            if (!ProfileLifecycle.canExecute(node)) return;
             // a branch that cannot be listed says so in its own row: a server that is down,
             // an index that was deleted, a share that lost its permission. Letting it throw
             // out of here left the branch empty and the rejection unhandled
@@ -511,7 +522,7 @@ export class ConnectionListView implements vscode.WebviewViewProvider {
         // a connection that failed to open must not unfold: there is nothing inside it, and an
         // open-looking dead row is worse than a closed one that says it is offline
         const failed = AvailabilityRegistry.get(node.getConnectId()).state === "offline";
-        const open = !failed && (node as unknown as { disable?: boolean }).disable !== true;
+        const open = !failed && ProfileLifecycle.canExecute(node);
         if (open) {
             this.expanded.add(uid);
             await this.saveExpanded();

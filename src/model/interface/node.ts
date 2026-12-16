@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { Console } from "@/common/Console"
 
 import { DatabaseType, ModelType, isConnectionContext } from "@/common/constants"
@@ -248,6 +249,7 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             this.command = { command: "dbclient.connection.open", title: vscode.l10n.t("Open Connection"), arguments: [this] }
         }
         this.key = source.key || this.key;
+        ProfileLifecycle.generation(this, source);
         this.initUid();
         // init tree state
         this.collapsibleState = DatabaseCache.getElementState(this)
@@ -313,6 +315,32 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         return serialized as unknown as Record<string, unknown>;
     }
 
+    /** Only a change to what the connector uses invalidates open sessions.
+     * Compare before serialization moves passwords into SecretStorage. */
+    public static async changed(previous: Node, next: Node): Promise<boolean> {
+        const fields: Array<keyof Node> = [
+            "dbType", "host", "port", "user", "database", "schema", "dbPath", "instanceName",
+            "domain", "authType", "scheme", "encrypt", "useSSL", "sslVerify", "caPath",
+            "clientCertPath", "clientKeyPath", "usingSSH", "timezone", "encoding", "esAuth", "esToken",
+            "brokers", "clientId", "kafkaAuth", "vhost", "managementPort", "managementUrl", "managementUseSSL",
+            "region", "endpoint", "accessKeyId", "bucket", "forcePathStyle", "zookeeperAuthScheme",
+            "localDataCenter", "redisMode", "sentinelMaster", "sentinels", "replicaSet",
+        ];
+        if (fields.some(key => (previous[key] ?? "") !== (next[key] ?? ""))) return true;
+        if (next.usingSSH || next.dbType === DatabaseType.SSH) {
+            const ssh = (config?: SSHConfig) => JSON.stringify([config?.host, config?.port, config?.username,
+                config?.type, config?.privateKeyPath, config?.privateKey, config?.algorithms?.cipher ?? []]);
+            if (ssh(previous.ssh) !== ssh(next.ssh)) return true;
+        }
+        const before = await SecretStore.load(next.key) ?? SecretStore.extract(previous);
+        const after = SecretStore.extract(next);
+        return (Object.keys(after) as Array<keyof typeof after>).some(key => before[key] !== after[key]);
+    }
+
+    // A form can keep editing the record it just saved. This does not grant
+    // execution rights to a query tab still holding the same node.
+    private static readonly saved = new WeakMap<Node, number>();
+
     public async indent(command: IndentCommand) {
 
         try {
@@ -320,28 +348,29 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
             const connections = GlobalState.get<{ [key: string]: Node }>(connectionKey, {});
             const key = this.key
 
-            switch (command.command) {
-                case CommandKey.add:
-                case CommandKey.update: {
-                    // credentials go to the keychain; the memento keeps only the rest.
-                    // If the keychain refuses the write the plaintext stays, because
-                    // losing a password is worse than storing it the old way.
-                    // the stored copy is a node without its parent, provider and credentials
-                    connections[key] = await Node.serializeConnection(this) as unknown as Node;
-                    if (command.command === CommandKey.update) {
-                        ConnectionManager.removeConnection(key)
-                    }
-                    break;
-                }
-                case CommandKey.delete:
-                    ConnectionManager.removeConnection(key)
+            const previous = connections[key];
+            const version = ProfileLifecycle.version(key);
+            if (!ProfileLifecycle.isCurrent(this) && Node.saved.get(this) !== version) return;
+            const remove = command.command === CommandKey.delete;
+            const invalidate = remove || this.disable || (previous && await Node.changed(previous, this));
+            if (ProfileLifecycle.version(key) !== version) return;
+
+            const persist = async () => {
+                if (invalidate) ConnectionManager.closeProfile(key);
+                const revision = ProfileLifecycle.version(key);
+                if (remove) {
                     delete connections[key]
                     await SecretStore.forget(key)
-                default:
-                    break;
-            }
-
-            await GlobalState.update(connectionKey, connections);
+                } else {
+                    const record = await Node.serializeConnection(this);
+                    if (ProfileLifecycle.version(key) !== revision) return;
+                    connections[key] = record as unknown as Node;
+                }
+                await GlobalState.update(connectionKey, connections);
+                if (!remove) Node.saved.set(this, revision);
+            };
+            if (invalidate) await ProfileLifecycle.duringChange(key, persist);
+            else await persist();
 
             if (command.refresh !== false) {
                 DbTreeDataProvider.refresh();
@@ -357,11 +386,13 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     }
 
     public setChildCache(childs: Node[]) {
+        if (!ProfileLifecycle.canExecute(this)) return;
         DatabaseCache.setChildCache(this.uid, childs)
     }
 
-    public static nodeCache: Record<string, Node> = {};
+    public static readonly nodeCache = ProfileLifecycle.nodes;
     public cacheSelf() {
+        if (!ProfileLifecycle.canExecute(this)) return;
         if (this.contextValue == ModelType.CONNECTION || this.contextValue == ModelType.ES_CONNECTION || this.contextValue == ModelType.KAFKA_CONNECTION || this.contextValue == ModelType.RABBITMQ_CONNECTION || this.contextValue == ModelType.S3_CONNECTION || this.contextValue == ModelType.NEO4J_CONNECTION || this.contextValue == ModelType.ZOOKEEPER_CONNECTION) {
             Node.nodeCache[`${this.getConnectId()}`] = this;
         } else if (this.contextValue == ModelType.SCHEMA) {
@@ -442,7 +473,9 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
 
     public async execute<T>(sql: string, sessionId?: string): Promise<T> {
         const connection = await ConnectionManager.getConnection(this, { sessionId });
-        return (await QueryUnit.queryPromise<T>(connection, sql, true, undefined, { connectionKey: sessionId ?? sessionKey(this) })).rows
+        const result = await QueryUnit.queryPromise<T>(connection, sql, true, undefined, { connectionKey: sessionId ?? sessionKey(this) });
+        if (!ProfileLifecycle.canExecute(this)) throw new Error(vscode.l10n.t("Connection is dead!"));
+        return result.rows;
     }
 
     public async getConnection() {

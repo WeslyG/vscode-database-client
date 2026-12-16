@@ -105,6 +105,27 @@ export class QueryRunner {
 
     private static readonly discarded = new WeakSet<IConnection>();
 
+    private static readonly transactionWaits = new WeakMap<IConnection, (error: Error) => void>();
+
+    /** Transaction verbs bypass run(). A closed socket may never reply to them. */
+    public static waitForReply(connection: IConnection, reply: void | Promise<void>): Promise<void> {
+        return new Promise<void>((resolve, reject) => {
+            this.transactionWaits.set(connection, reject);
+            Promise.resolve(reply).then(resolve, reject);
+            this.ensureAvailable(connection);
+        }).finally(() => this.transactionWaits.delete(connection));
+    }
+
+    /** Stop only work on this physical connection, including unkeyed setup queries. */
+    public static retire(connection: IConnection) {
+        this.discarded.add(connection);
+        const error = new Error(vscode.l10n.t("Connection is dead!"));
+        this.transactionWaits.get(connection)?.(error);
+        for (const entry of this.running.values()) {
+            if (entry.connection === connection) entry.stop(error);
+        }
+    }
+
     public static drop(connection: IConnection, error?: Error) {
         if (this.discarded.has(connection)) return;
         this.discarded.add(connection);
@@ -141,13 +162,13 @@ export class QueryRunner {
         return result;
     }
 
-    private static ensureAvailable(connection: IConnection) {
+    public static ensureAvailable(connection: IConnection) {
         if (connection.dead || this.discarded.has(connection)) {
             throw new Error(vscode.l10n.t("Connection is dead!"));
         }
     }
 
-    private static readonly running = new Map<string, RunningQuery>();
+    private static readonly running = new Map<string, RunningQuery & { stop(error: Error): void; connection?: IConnection }>();
     private static counter = 0;
 
     /** The bound for one query, from the setting. A negative or missing value means "no limit". */
@@ -175,8 +196,8 @@ export class QueryRunner {
     public static cancel(connectionKey?: string, reason = "Cancelled by the user"): boolean {
         const targets = QueryRunner.active(connectionKey);
         for (const query of targets) {
-            const entry = QueryRunner.running.get(query.id) as RunningQuery & { stop?: (error: Error) => void; connection?: IConnection };
-            entry?.stop?.(new Error(reason));
+            const entry = QueryRunner.running.get(query.id);
+            entry?.stop(new Error(reason));
             if (entry?.connection) QueryRunner.drop(entry.connection);
             QueryRunner.running.delete(query.id);
         }

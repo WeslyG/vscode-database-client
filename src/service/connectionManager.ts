@@ -1,8 +1,10 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Global } from "../common/global";
 import { Node } from "../model/interface/node";
 import { QueryUnit } from "./queryUnit";
+import { SshSessions } from "./ssh/sshSession";
 import { QueryRunner } from "./connect/queryRunner";
 import { sessionKey } from "./sessionKey";
 import { DatabaseCache } from "./common/databaseCache";
@@ -24,8 +26,10 @@ import {
 interface SessionOwner {
     key: string;
     profile: string;
+    signal: AbortSignal;
     rows: Set<string>;
     sessionId?: string;
+    tunnelScope: string;
 }
 
 interface ConnectionWrapper extends SessionOwner {
@@ -37,6 +41,7 @@ interface ConnectionWrapper extends SessionOwner {
 interface GetRequest {
     retryCount?: number;
     sessionId?: string;
+    validation?: boolean;
     /**
      * The user asked for this connection - a click, a query, a status page. Only a forced
      * call retries and only a forced call ignores the cooldown that follows a failure.
@@ -50,11 +55,42 @@ export class ConnectionManager {
     private static readonly sessions = new Map<string, ConnectionWrapper>();
     private static tunnelService = new SSHTunnelService();
     /** The attempt in flight per connection, so ten callers share one socket. */
-    private static readonly pending = new Map<string, SessionOwner & { promise: Promise<IConnection> }>();
+    private static readonly pending = new Map<string, SessionOwner & { promise: Promise<IConnection>; abort(): void }>();
+    private static readonly profileRows = new Map<string, Set<string>>();
 
-    public static tryGetConnection(): Node {
+    public static closeProfile(profileKey: string): void {
+        ProfileLifecycle.invalidate(profileKey);
+        const rows = this.profileRows.get(profileKey);
+        this.profileRows.delete(profileKey);
+        if (this.activeNode?.key === profileKey) {
+            delete (ConnectionManager as { activeNode?: Node }).activeNode;
+        }
+        for (const attempt of this.pending.values()) {
+            if (attempt.profile === profileKey) attempt.abort();
+        }
+        for (const entry of this.sessions.values()) {
+            if (entry.profile === profileKey) this.end(entry);
+        }
+        for (const row of rows ?? []) AvailabilityRegistry.clear(row);
+        DbTreeDataProvider.forgetProfile(profileKey);
+        SshSessions.closeProfile(profileKey);
+        DatabaseCache.clearProfile(profileKey);
+        if (this.activeNode) Global.updateStatusBarItems(this.activeNode);
+        else Global.hideStatusBar();
+    }
 
-        return this.getByActiveFile() || this.activeNode;
+    private static readonly queryFiles = new WeakMap<vscode.TextDocument, number>();
+
+    private static queryFolder(): string | undefined {
+        const file = vscode.window.activeTextEditor?.document.fileName;
+        if (!file?.includes("jry.dbclient")) return;
+        const folder = path.basename(path.dirname(file));
+        return folder.includes("@@") ? folder : undefined;
+    }
+
+    public static tryGetConnection(): Node | null {
+        // A saved query whose profile disappeared must not run on the active sibling.
+        return this.queryFolder() ? this.getByActiveFile() : this.activeNode;
     }
 
     private static entries(row: string): ConnectionWrapper[] {
@@ -89,7 +125,8 @@ export class ConnectionManager {
         const entries = this.entries(key);
         if (!entries.length) return undefined;
         const answers = await Promise.all(entries.map(entry => this.probeSession(key, entry.connection, options)));
-        return answers.some(Boolean);
+        const current = answers.filter((_, i) => this.sessions.get(entries[i].key) === entries[i]);
+        return current.length ? current.some(Boolean) : undefined;
     }
 
     private static async probeSession(key: string, connection: IConnection, options: { maxAgeMs?: number; timeoutMs?: number }) {
@@ -129,7 +166,15 @@ export class ConnectionManager {
 
         // Explicit operation ids are exact aliases, never tree-id prefixes.
         const operations = [...this.sessions.values()].filter(entry => entry.sessionId === uid);
-        if (operations.length) {
+        const attempts = [...this.pending.values()].filter(entry => entry.sessionId === uid);
+        if (operations.length || attempts.length) {
+            for (const attempt of attempts) {
+                attempt.abort();
+                for (const row of attempt.rows) {
+                    if (this.peek(row)?.isAlive()) AvailabilityRegistry.markOnline(row);
+                    else AvailabilityRegistry.clear(row);
+                }
+            }
             for (const entry of operations) this.discard(entry);
             return;
         }
@@ -140,6 +185,7 @@ export class ConnectionManager {
     }
 
     public static changeActive(connectionNode: Node) {
+        if (!ProfileLifecycle.canExecute(connectionNode)) return;
         this.activeNode = connectionNode;
         Global.updateStatusBarItems(connectionNode);
         // No tree refresh here. This runs whenever the active editor changes, and opening a
@@ -154,9 +200,14 @@ export class ConnectionManager {
             throw new Error(vscode.l10n.t("Connection is dead!"))
         }
         NodeUtil.of(connectionNode);
+        if (!ProfileLifecycle.canExecute(connectionNode)) return Promise.reject(new Error(ProfileLifecycle.closedMessage()));
         const key = sessionKey(connectionNode, getRequest.sessionId);
         const row = connectionNode.getConnectId();
         const forced = !!getRequest.force;
+        const profile = connectionNode.key;
+        const profileRows = this.profileRows.get(profile) ?? new Set<string>();
+        profileRows.add(connectionNode.getConnectId({ profile: true })).add(row);
+        this.profileRows.set(profile, profileRows);
 
         // one attempt per connection, shared: expanding a branch twice, or a reload asking
         // while the first answer is still on its way, must not open a second socket
@@ -168,21 +219,31 @@ export class ConnectionManager {
 
         // a connection that just failed answers from memory until the cooldown passes; a
         // background caller must not turn a dead network into a stream of sockets
-        if (!forced && this.coolingDown(row)) {
+        if (!getRequest.validation && !forced && this.coolingDown(row)) {
             const cached = AvailabilityRegistry.get(row);
             return Promise.reject(new Error(cached.lastError || vscode.l10n.t("Connection is not available.")));
         }
 
         const rows = this.sessions.get(key)?.rows || new Set([connectionNode.getConnectId({ profile: true })]);
         rows.add(row);
-        const owner = { key, profile: connectionNode.key, rows, sessionId: getRequest.sessionId };
-        const attempt = this.open(connectionNode, owner, forced);
-        this.pending.set(key, { ...owner, promise: attempt });
+        const controller = new AbortController();
+        const tunnelScope = getRequest.validation ? String(getRequest.sessionId) : String(ProfileLifecycle.generation(connectionNode));
+        const owner = { key, profile, rows, sessionId: getRequest.sessionId, signal: controller.signal, tunnelScope };
+        const attempt = new Promise<IConnection>((resolve, reject) => {
+            controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+            // Publish the cancellation handle before status listeners or a
+            // synchronous connector can re-enter the manager.
+            Promise.resolve().then(() => this.open(connectionNode, owner, forced)).then(resolve, reject);
+        });
         const forget = () => {
             if (this.pending.get(key)?.promise === attempt) {
                 this.pending.delete(key);
             }
         };
+        this.pending.set(key, { ...owner, promise: attempt, abort: () => {
+            forget();
+            controller.abort(new Error(ProfileLifecycle.closedMessage()));
+        } });
         attempt.then(forget, forget);
         return attempt;
     }
@@ -219,11 +280,13 @@ export class ConnectionManager {
                 {
                     forced,
                     onAttempt: (attempt) => {
+                        owner.signal.throwIfAborted();
                         lastAttempt = attempt;
                         Console.debug(`connect ${key}, attempt ${attempt}${forced ? "" : " (single try)"}`);
                     },
                 },
             );
+            owner.signal.throwIfAborted();
             if ("setupError" in value) {
                 setupFailed = true;
                 throw value.setupError;
@@ -239,6 +302,7 @@ export class ConnectionManager {
             Global.updateStatusBarItems(this.activeNode || connectionNode);
             return value;
         } catch (error) {
+            owner.signal.throwIfAborted();
             Console.error(`connect ${key} failed: ${messageOf(error)}`);
             for (const row of owner.rows) {
                 if (this.peek(row)?.isAlive()) AvailabilityRegistry.markOnline(row);
@@ -252,28 +316,47 @@ export class ConnectionManager {
 
     /** One connection attempt: reuse a live socket, or build a new one and open it. */
     private static async connectOnce(connectionNode: Node, owner: SessionOwner, attempt: number, forced: boolean): Promise<IConnection | { setupError: unknown }> {
+        owner.signal.throwIfAborted();
         void DbTreeDataProvider.markUsed(connectionNode);
         const previous = this.sessions.get(owner.key);
         if (previous?.connection.isAlive()) return previous.connection;
         if (previous) this.end(previous);
 
-        const tunnel = connectionNode.usingSSH ? await this.tunnelService.acquire(connectionNode) : undefined;
+        const tunnel = connectionNode.usingSSH ? await this.tunnelService.acquire(connectionNode, owner.tunnelScope) : undefined;
         let connection: IConnection | undefined;
         let selecting = false;
+        let rejectConnect: ((reason: unknown) => void) | undefined;
+        let released = false;
+        const abort = () => {
+            rejectConnect?.(owner.signal.reason);
+            this.release(connection, tunnel);
+            released = true;
+        };
         try {
+            owner.signal.throwIfAborted();
             const driver = await this.create(tunnel?.node || connectionNode);
             connection = driver;
+            owner.signal.throwIfAborted();
+            owner.signal.addEventListener("abort", abort, { once: true });
             await withTimeout(
                 new Promise<void>((resolve, reject) => {
-                    driver.connect(err => err ? reject(err) : resolve());
+                    rejectConnect = reject;
+                    driver.connect(err => {
+                        // Some drivers install the socket only when connect succeeds.
+                        if (!err && released && driver.isAlive()) this.release(driver);
+                        if (err) reject(err);
+                        else resolve();
+                    });
                 }),
                 attemptTimeout(attempt, forced ? (connectionNode.connectTimeout || 5000) : Math.min(connectionNode.connectTimeout || 5000, 2500)),
                 `Connect to ${connectionNode.label || connectionNode.host || connectionNode.dbPath || "the server"}`,
             );
+            owner.signal.throwIfAborted();
             selecting = true;
             const schema = connectionNode.schema;
             const sql = schema && connectionNode.dialect?.pingDataBase(schema);
             if (sql) await QueryUnit.queryPromise(driver, sql, false);
+            owner.signal.throwIfAborted();
 
             selecting = false;
             const entry = { ...owner, connection, schema, tunnel };
@@ -288,11 +371,15 @@ export class ConnectionManager {
             });
             return driver;
         } catch (error) {
-            this.release(connection, tunnel);
+            if (!released) this.release(connection, tunnel);
+            released = true;
+            if (owner.signal.aborted) return { setupError: error };
             // A rejected USE is specific to one target. Do not retry it as a
             // transport problem or impose the row cooldown on other schemas.
             if (selecting) return { setupError: error };
             throw error;
+        } finally {
+            owner.signal.removeEventListener("abort", abort);
         }
     }
 
@@ -328,11 +415,14 @@ export class ConnectionManager {
 
     private static end(entry: ConnectionWrapper) {
         this.sessions.delete(entry.key);
+        this.probes.delete(entry.connection);
+        this.probesInFlight.delete(entry.connection);
         this.release(entry.connection, entry.tunnel);
     }
 
     private static release(connection?: IConnection, tunnel?: TunnelLease) {
         try {
+            if (connection) QueryRunner.retire(connection);
             connection?.end();
         } catch {
             // A half-dead driver must not prevent releasing the tunnel.
@@ -345,23 +435,16 @@ export class ConnectionManager {
     }
 
     public static getByActiveFile(): Node | null {
-        if (vscode.window.activeTextEditor) {
-            const fileName = vscode.window.activeTextEditor.document.fileName;
-            if (fileName.includes('jry.dbclient')) {
-                const queryName = path.basename(path.resolve(fileName, '..'))
-                const [host, port, database, schema] = queryName
-                    .replace(/^.*@@/, '') // new connection id
-                    .replace(/#.+$/, '').split('@')
-                if (host != null) {
-                    const node = NodeUtil.of({ key: queryName.split('@@')[0], host, port: parseInt(port), database, schema });
-                    const cache = node.getCache();
-                    if (cache) {
-                        return cache;
-                    }
-                }
-            }
-        }
-        return null;
+        const folder = this.queryFolder();
+        const document = vscode.window.activeTextEditor?.document;
+        if (!folder || !document) return null;
+        const key = folder.split("@@")[0];
+        const version = ProfileLifecycle.version(key);
+        const original = this.queryFiles.get(document);
+        if (original !== undefined && original !== version) return null;
+        this.queryFiles.set(document, version);
+        const target = ProfileLifecycle.nodes[folder];
+        return target && ProfileLifecycle.canExecute(target) ? target : null;
     }
 
 }

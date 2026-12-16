@@ -54,6 +54,7 @@ export class ColumnChain implements ComplectionChain {
         }
 
         let lcp = ConnectionManager.tryGetConnection()
+        if (!lcp) return [];
 
         const tableSplit = tableName.split(".")
         if (tableSplit.length == 2) {

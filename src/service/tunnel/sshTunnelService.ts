@@ -38,8 +38,10 @@ export interface TunnelLease {
 export class SSHTunnelService {
     private readonly forwards = new Map<string, { ready: Promise<Forward>; users: number }>();
 
-    public async acquire(node: Node): Promise<TunnelLease> {
-        const key = tunnelKey(node);
+    public async acquire(node: Node, scope = "0"): Promise<TunnelLease> {
+        // A pending login can finish after a password change. Only share
+        // within one generation of a saved profile.
+        const key = JSON.stringify([tunnelKey(node), scope]);
         let shared = this.forwards.get(key);
         if (!shared) {
             const ready = this.open(node, () => {

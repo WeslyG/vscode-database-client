@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { Console } from "@/common/Console"
 import { Progress } from "@/common/progress"
 import { GlobalState } from "@/common/state"
@@ -32,6 +33,16 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     /** Connection items by the key the availability registry uses. */
     private static nodesByConnectId = new Map<string, Node>();
     private static availabilityWired = false;
+
+    public static forgetProfile(profileKey: string): void {
+        ForwardService.closeFor({ key: profileKey });
+        for (const [row, node] of this.nodesByConnectId) {
+            if (node.key === profileKey) {
+                this.nodesByConnectId.delete(row);
+                AvailabilityRegistry.clear(row);
+            }
+        }
+    }
 
     constructor(protected context: vscode.ExtensionContext, public connectionKey: string) {
         DbTreeDataProvider.instances.push(this)
@@ -147,6 +158,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
     }
 
     public async openConnection(connectionNode: ConnectionNode) {
+        if (!ProfileLifecycle.isCurrent(connectionNode)) return;
         Console.info('Opening connection')
         if (connectionNode.dbType == DatabaseType.SSH) {
             try {
@@ -157,11 +169,13 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 ssh.key = connectionNode.key;
                 await SshSessions.getSession(ssh);
             } catch (error) {
+                if (!ProfileLifecycle.isCurrent(connectionNode)) return;
                 connectionNode.disable = true;
                 Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", String(connectionNode.label || connectionNode.host || "")));
                 return;
             }
         }
+        if (!ProfileLifecycle.isCurrent(connectionNode)) return;
         connectionNode.disable = false;
         if (isFileTreeContext(connectionNode.contextValue)) {
             // A share is not a database: ConnectionManager has nothing to build for it (for SSH
@@ -179,13 +193,15 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                     },
                     { delayMs: 200 },
                 );
+                if (!ProfileLifecycle.canExecute(connectionNode)) return;
                 AvailabilityRegistry.markOnline(key);
             } catch (error) {
+                if (!ProfileLifecycle.isCurrent(connectionNode)) return;
                 AvailabilityRegistry.markOffline(key, error, 1, 0);
                 Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
                 return;
             }
-            connectionNode.indent({ command: CommandKey.update });
+            await connectionNode.indent({ command: CommandKey.update });
             return;
         }
         const name = String(connectionNode.label || connectionNode.host || "");
@@ -204,7 +220,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             Console.reportError(error, vscode.l10n.t("Cannot connect to {0}", name));
             return;
         }
-        connectionNode.indent({ command: CommandKey.update })
+        if (ProfileLifecycle.canExecute(connectionNode)) await connectionNode.indent({ command: CommandKey.update })
     }
 
     public async disableConnection(connectionNode: ConnectionNode) {
@@ -215,11 +231,8 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             // leaving them listening was a silent leak the forward panel then called "running"
             ForwardService.closeFor(connectionNode.ssh);
         }
-        // the flag alone only changes what the row looks like: the socket stays open until it
-        // is closed here, and a "closed" connection that still holds a session is a lie
-        ConnectionManager.close(connectionNode.getConnectId());
         connectionNode.disable = true;
-        connectionNode.indent({ command: CommandKey.update })
+        await connectionNode.indent({ command: CommandKey.update })
     }
 
     public async addConnection(node: Node) {
@@ -380,9 +393,6 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 Console.info(`connection ${node.key} skipped: ${node.dbType} is no longer supported`);
                 return false;
             });
-        for (const node of nodes) {
-            DbTreeDataProvider.nodesByConnectId.set(node.getConnectId(), node);
-        }
         // the memento holds no credentials any more: they come back from the keychain
         await Promise.all(nodes.map(async (node) => {
             const secret = await SecretStore.load(node.key);
@@ -390,7 +400,11 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 SecretStore.apply(node, secret);
             }
         }));
-        return nodes;
+        const current = nodes.filter(node => ProfileLifecycle.isCurrent(node));
+        for (const node of current) {
+            DbTreeDataProvider.nodesByConnectId.set(node.getConnectId(), node);
+        }
+        return current;
     }
 
 
@@ -418,6 +432,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
         const dbIdMap = new Map<string, Node>();
         const connectionNodes = await this.getConnectionNodes()
         for (const cNode of connectionNodes) {
+            if (!ProfileLifecycle.canExecute(cNode)) continue;
             if (cNode.dbType == DatabaseType.SQLITE || cNode.dbType == DatabaseType.DUCKDB) {
                 const uid = cNode.label;
                 dbIdList.push(uid)
@@ -429,7 +444,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
             if (cNode.dbType == DatabaseType.MSSQL || cNode.dbType == DatabaseType.PG) {
                 const tempList = DatabaseCache.getSchemaListOfConnection(cNode.uid);
                 schemaList = [];
-                for (const catalogNode of tempList) {
+                for (const catalogNode of tempList ?? []) {
                     if (catalogNode instanceof UserGroup) continue;
                     schemaList.push(...(await catalogNode.getChildren()))
                 }
@@ -437,7 +452,7 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 schemaList = DatabaseCache.getSchemaListOfConnection(cNode.uid)
             }
 
-            for (const schemaNode of schemaList) {
+            for (const schemaNode of schemaList ?? []) {
                 if (schemaNode instanceof UserGroup || schemaNode instanceof CatalogNode) { continue }
                 let uid = `${cNode.label}#${schemaNode.schema}`
                 if (cNode.dbType == DatabaseType.PG || cNode.dbType == DatabaseType.MSSQL) {

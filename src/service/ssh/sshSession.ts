@@ -1,4 +1,5 @@
 import { Client, SFTPWrapper } from "ssh2";
+import { l10n } from "vscode";
 import type { ConnectConfig } from "ssh2";
 import { Console } from "@/common/Console";
 import { SSHConfig } from "@/model/interface/sshConfig";
@@ -16,6 +17,7 @@ export class SshSession {
     private closed = false;
 
     constructor(
+        readonly profile: string,
         readonly client: Client,
         readonly sftp: SFTPWrapper,
         private readonly onGone: (session: SshSession) => void,
@@ -56,6 +58,7 @@ export class SshSession {
 }
 
 export interface SshSessionOptions {
+    sessionId?: string;
     connectTimeoutMs?: number;
     sftpTimeoutMs?: number;
 }
@@ -79,13 +82,13 @@ const KEEPALIVE_COUNT_MAX = 3;
 export class SshSessionManager {
 
     private readonly sessions = new Map<string, SshSession>();
-    private readonly opening = new Map<string, Promise<SshSession>>();
+    private readonly opening = new Map<string, { profile: string; login: Promise<SshSession>; controller: AbortController }>();
 
     /** Overridden in tests, which have no ssh2 server to talk to. */
     public clientFactory: () => Client = () => new Client();
 
-    public static keyOf(config: SSHConfig): string {
-        return `${config.key}_${config.host}_${config.port}_${config.username}`;
+    public static keyOf(config: SSHConfig, sessionId?: string): string {
+        return JSON.stringify([config.key, config.host, config.port, config.username, sessionId]);
     }
 
     public async getSftp(config: SSHConfig, options: SshSessionOptions = {}): Promise<SFTPWrapper> {
@@ -99,7 +102,7 @@ export class SshSessionManager {
      * dialling again, which is what used to leak a session per extra click.
      */
     public getSession(config: SSHConfig, options: SshSessionOptions = {}): Promise<SshSession> {
-        const key = SshSessionManager.keyOf(config);
+        const key = SshSessionManager.keyOf(config, options.sessionId);
         const cached = this.sessions.get(key);
         if (cached) {
             if (cached.isAlive) {
@@ -109,14 +112,15 @@ export class SshSessionManager {
         }
         const pending = this.opening.get(key);
         if (pending) {
-            return pending;
+            return pending.login;
         }
-        const login = this.login(config, key, options).finally(() => {
-            if (this.opening.get(key) === login) {
+        const controller = new AbortController();
+        const login = this.login(config, key, options, controller.signal).finally(() => {
+            if (this.opening.get(key)?.login === login) {
                 this.opening.delete(key);
             }
         });
-        this.opening.set(key, login);
+        this.opening.set(key, { profile: config.key, login, controller });
         return login;
     }
 
@@ -130,9 +134,10 @@ export class SshSessionManager {
         this.close(config);
     }
 
-    public close(config: SSHConfig): void {
-        const key = SshSessionManager.keyOf(config);
+    public close(config: SSHConfig, sessionId?: string): void {
+        const key = SshSessionManager.keyOf(config, sessionId);
         Console.debug(`ssh close ${config.username}@${config.host}:${config.port}`);
+        this.abort(key);
         const session = this.sessions.get(key);
         if (session) {
             session.close();
@@ -140,9 +145,25 @@ export class SshSessionManager {
         this.sessions.delete(key);
     }
 
+    private abort(key: string): void {
+        const pending = this.opening.get(key);
+        this.opening.delete(key);
+        pending?.controller.abort();
+    }
+
+    public closeProfile(profile: string): void {
+        for (const [key, pending] of this.opening) {
+            if (pending.profile === profile) this.abort(key);
+        }
+        for (const session of this.sessions.values()) {
+            if (session.profile === profile) session.close();
+        }
+    }
+
     /** Used when the extension goes away: nothing may outlive it. */
     public closeAll(): void {
         Console.info(`ssh: closing ${this.sessions.size} session(s)`);
+        for (const key of this.opening.keys()) this.abort(key);
         for (const session of [...this.sessions.values()]) {
             session.close();
         }
@@ -155,7 +176,7 @@ export class SshSessionManager {
         }
     }
 
-    private login(config: SSHConfig, key: string, options: SshSessionOptions): Promise<SshSession> {
+    private login(config: SSHConfig, key: string, options: SshSessionOptions, signal: AbortSignal): Promise<SshSession> {
         const connectTimeoutMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
         const sftpTimeoutMs = options.sftpTimeoutMs ?? SFTP_TIMEOUT_MS;
 
@@ -180,6 +201,7 @@ export class SshSessionManager {
             const client = this.clientFactory();
             let settled = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
+            let sftpTimer: ReturnType<typeof setTimeout> | undefined;
 
             const fail = (error: Error) => {
                 if (settled) {
@@ -187,6 +209,7 @@ export class SshSessionManager {
                 }
                 settled = true;
                 clearTimeout(timer);
+                clearTimeout(sftpTimer);
                 try {
                     client.destroy();
                 } catch (ignored) {
@@ -196,15 +219,17 @@ export class SshSessionManager {
                 reject(error);
             };
 
+            signal.addEventListener("abort", () => fail(new Error(l10n.t("Connection is dead!"))), { once: true });
             timer = setTimeout(
                 () => fail(new Error(`SSH handshake timed out after ${Math.round(connectTimeoutMs / 1000)}s`)),
                 connectTimeoutMs,
             );
 
             client.on("ready", () => {
+                if (settled) return;
                 // the handshake can succeed while the subsystem request never answers, which
                 // used to leave the promise pending and the row spinning forever
-                const sftpTimer = setTimeout(
+                sftpTimer = setTimeout(
                     () => fail(new Error("SSH connected but the SFTP subsystem did not start")),
                     sftpTimeoutMs,
                 );
@@ -219,7 +244,7 @@ export class SshSessionManager {
                     }
                     settled = true;
                     clearTimeout(timer);
-                    const session = new SshSession(client, sftp, (gone) => this.forget(key, gone));
+                    const session = new SshSession(config.key, client, sftp, (gone) => this.forget(key, gone));
                     this.sessions.set(key, session);
                     span.done("ready");
                     resolve(session);

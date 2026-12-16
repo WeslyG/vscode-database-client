@@ -116,7 +116,14 @@ const bar = () => items[items.length - 1] || { text: "", shown: false, backgroun
     assert.notEqual(row, children[0].getConnectId());
     assert.equal(AvailabilityRegistry.get(row).state, "online");
     assert.equal(await ConnectionManager.probe(row), true, "a healthy sibling answers the row probe");
-    ConnectionManager.close(row);
+    const delayed = Promise.withResolvers();
+    sessions[0].probe = () => delayed.promise;
+    ConnectionManager.changeActive(children[0]);
+    const reply = ConnectionManager.probe(row, { maxAgeMs: 0 });
+    await provider.disableConnection(profile);
+    delayed.resolve(true);
+    assert.equal(await reply, undefined, "a probe completed after close cannot change the row");
+    assert.equal(ConnectionManager.activeNode, undefined);
     assert.ok(sessions.every(session => session.closed));
     assert.equal(AvailabilityRegistry.get(row).state, "idle");
     assert.equal(AvailabilityRegistry.get(children[0].getConnectId()).state, "idle");

@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { sessionKey } from "@/service/sessionKey";
 import { ColumnMeta, FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
@@ -46,6 +47,7 @@ export class QueryPage {
     public static async send(queryParam: QueryParam<QueryResult>) {
 
         const dbOption: Node = queryParam.connection;
+        if (!ProfileLifecycle.canExecute(dbOption)) return;
         if (queryParam.queryOption?.viewMode === "workspace") {
             await QueryPage.adaptData(queryParam);
             queryParam.res.transId = Trans.transId;
@@ -58,6 +60,7 @@ export class QueryPage {
             return;
         }
         await QueryPage.adaptData(queryParam);
+        if (!ProfileLifecycle.canExecute(dbOption)) return;
         const type = this.keepSingle(queryParam);
         // the tab says what it holds: a table, a collection, an index, or the statement's
         // own target. "Query" for all of them made the tabs indistinguishable.
@@ -71,6 +74,11 @@ export class QueryPage {
             path: 'result', title, type,
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: async (handler) => {
+                const current = () => {
+                    if (ProfileLifecycle.canExecute(dbOption)) return true;
+                    handler.emit(MessageType.ERROR, { message: ProfileLifecycle.closedMessage() });
+                    return false;
+                };
                 handler.on("init", () => {
                     handler.panel.title = title;
                     queryParam.res.transId = Trans.transId;
@@ -80,15 +88,18 @@ export class QueryPage {
                         showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
                 }).on('cancel', () => {
+                    if (!current()) return;
                     // the grid's Stop button: the session is dropped, which is what actually
                     // stops the driver; the statement then reports itself as cancelled
                     QueryRunner.cancel(sessionKey(dbOption));
                 }).on<SqlMessage>('execute', (params) => {
+                    if (!current()) return;
                     // Running a statement from inside the tab must not split it: only the
                     // user pins a tab (double-click), and until then every query belongs
                     // to the same reusable slot.
                     QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption);
                 }).on<NextPageMessage>('next', async (params) => {
+                    if (!current()) return;
                     const executeTime = new Date().getTime();
                     try {
                         const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
@@ -103,11 +114,13 @@ export class QueryPage {
                 }).on("full", () => {
                     handler.panel.reveal(ViewColumn.One)
                 }).on<EsQuery["query"]>('esFilter', (query) => {
+                    if (!current()) return;
                     const esQuery = EsRequest.build((queryParam.res as DataResponse).sql, obj => {
                         obj.query = query;
                     })
                     QueryUnit.runQuery(esQuery, dbOption, queryParam.queryOption);
                 }).on<EsQuery["sort"]>('esSort', (sort) => {
+                    if (!current()) return;
                     const esQuery = EsRequest.build((queryParam.res as DataResponse).sql, obj => {
                         obj.sort = sort;
                     })
@@ -115,17 +128,17 @@ export class QueryPage {
                 }).on<string>('copy', value => {
                     Util.copyToBoard(value)
                 }).on<SqlMessage>('count', async (params) => {
-                    if (dbOption.dbType == DatabaseType.MONGO_DB) {
-                        const sql = params.sql.replace(/(.+?find\(.+?\)).+/i, '$1').replace("find", "count");
-                        dbOption.execute(sql).then((count) => {
-                            handler.emit('COUNT', { data: count })
-                        })
-                    } else {
-                        dbOption.execute<Array<Record<string, unknown>>>(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')).then((rows) => {
-                            handler.emit('COUNT', { data: rows[0].count })
-                        })
+                    if (!current()) return;
+                    try {
+                        const data = dbOption.dbType == DatabaseType.MONGO_DB
+                            ? await dbOption.execute(params.sql.replace(/(.+?find\(.+?\)).+/i, '$1').replace("find", "count"))
+                            : (await dbOption.execute<Array<Record<string, unknown>>>(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')))[0].count;
+                        if (current()) handler.emit('COUNT', { data });
+                    } catch (error) {
+                        if (current()) Console.reportError(error);
                     }
                 }).on<ExportMessage>('export', (params) => {
+                    if (!current()) return;
                     this.getExportService().export({ ...params.option, request: queryParam.res.request, dbOption }).then(() => {
                         handler.emit('EXPORT_DONE')
                     })
@@ -155,6 +168,7 @@ export class QueryPage {
                         handler.emit("updateFail", { message: err instanceof Error ? err.message : String(err) })
                     }
                 }).on('designTable', () => {
+                    if (!current()) return;
                     (dbOption as TableNode).designTable()
                 })
             }

@@ -47,7 +47,7 @@ export class QueryUnit {
         });
     }
 
-    public static async runQuery(sql: string, connectionNode: Node, queryOption: QueryOption = {}): Promise<void> {
+    public static async runQuery(sql: string, connectionNode: Node | null, queryOption: QueryOption = {}): Promise<void> {
 
         if (!connectionNode) {
             vscode.window.showErrorMessage(vscode.l10n.t("No active database connection."))
@@ -215,8 +215,10 @@ export class QueryUnit {
     public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: unknown[] }>): Promise<true> {
         return QueryRunner.exclusive<true>(connection, async run => {
             const timeout = QueryRunner.timeoutMs();
-            const wait = (reply: void | Promise<void>, verb: string) =>
-                timeout ? withTimeout(Promise.resolve(reply), timeout, verb) : reply;
+            const wait = (reply: void | Promise<void>, verb: string) => {
+                const pending = QueryRunner.waitForReply(connection, reply);
+                return timeout ? withTimeout(pending, timeout, verb) : pending;
+            };
             try {
                 await wait(transactionReply(done => connection.beginTransaction(done)), "BEGIN");
             } catch (error) {
@@ -232,6 +234,7 @@ export class QueryUnit {
                     const sql = statement?.sql?.trim();
                     if (sql) await run(sql, statement.values);
                 }
+                QueryRunner.ensureAvailable(connection);
                 committing = true;
                 await wait(connection.commit(), "COMMIT");
                 return true;
@@ -244,6 +247,7 @@ export class QueryUnit {
                     throw new Error(`${advice} ${error instanceof Error ? error.message : String(error)}`);
                 }
                 try {
+                    QueryRunner.ensureAvailable(connection);
                     await wait(connection.rollback(), "ROLLBACK");
                 } catch {
                     // Preserve the statement or constraint error for the user.

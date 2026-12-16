@@ -230,3 +230,18 @@ On Ubuntu 26.04 under WSL, the in-process MySQL 8.4.13 dump failed on
 controller repeated the restore with tree `706ef568`. Three mixed rows,
 the empty table and the table named `group` with a column named `order`
 and another containing a backtick all restored successfully.
+
+## Reliability Task 07 profile closure
+
+On Windows, Node 24.22.1 with SQLite 3.53.4 passed all 11 steps of
+`npm run test:live -- --only sqlite --strict` against a disposable file.
+The lifecycle tests also exercised active deletion, delayed connections,
+interrupted COMMIT, probes, multiple schemas, exact operation cancellation,
+and sibling profiles on the same endpoint.
+
+In VS Code 1.151.0, Close Connection preserved unsaved SQL in the old Query
+tab. Trying INSERT there showed an error and the SQLite file still held
+one row. Open Connection followed by Open Query opened a fresh tab where
+SELECT returned `reopened-ok`. A loopback ssh2 server delayed its SFTP
+acknowledgement until after close. The cancelled login was rejected, and
+both the sibling profile and a fresh login answered REALPATH.

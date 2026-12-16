@@ -1,4 +1,6 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { CacheKey, DatabaseType } from "@/common/constants"
+import { randomUUID } from "crypto"
 import { Console } from "@/common/Console"
 import { FileManager, FileModel } from "@/common/filesManager"
 import * as vscode from "vscode";
@@ -22,6 +24,7 @@ export class ConnectService {
 
     public async openConnect(provider: DbTreeDataProvider, connectionNode?: ConnectionNode) {
         let node: Node | undefined;
+        let version = connectionNode && ProfileLifecycle.generation(connectionNode);
         if (connectionNode) {
             node = { ...NodeUtil.removeParent(connectionNode) } as Node
             if (node.ssh) {
@@ -90,7 +93,11 @@ export class ConnectService {
                     const dropConnection = () => {
                         if (!connectId) return
                         try {
-                            ConnectionManager.removeConnection(connectId)
+                            if (connectionOption.dbType === DatabaseType.SSH && connectionOption.ssh) {
+                                SshSessions.close(connectionOption.ssh, connectId);
+                            } else {
+                                ConnectionManager.removeConnection(connectId)
+                            }
                         } catch (e) {
                             // nothing to clean up
                         }
@@ -112,7 +119,12 @@ export class ConnectService {
                     try {
                         const node: Node = Util.trim(NodeUtil.of(connectionOption))
                         node.initKey();
-                        connectId = node.getConnectId()
+                        if (version !== undefined && version !== ProfileLifecycle.version(node.key)) {
+                            throw new Error(ProfileLifecycle.closedMessage());
+                        }
+                        // A trial login must not reuse or cancel the current profile's
+                        // socket, particularly when only the password changed.
+                        connectId = `form_${node.key}_${randomUUID()}`;
 
                         // The panel can be closed while we are still dialling: abort the
                         // attempt instead of leaving a half-open connection behind.
@@ -124,14 +136,16 @@ export class ConnectService {
                             })
                             : null
 
-                        await Promise.race([this.connect(node), deadline])
+                        await Promise.race([this.connect(node, connectId), deadline])
 
                         if (disposed) {
                             dropConnection()
                             return
                         }
 
+                        if (!ProfileLifecycle.isCurrent(node)) throw new Error(ProfileLifecycle.closedMessage());
                         await provider.addConnection(node)
+                        version = ProfileLifecycle.version(node.key);
 
                         const { key, connectionKey } = node
                         respond("success", { message: 'connect success!', key, connectionKey })
@@ -144,6 +158,7 @@ export class ConnectService {
                         respond("error", err instanceof Error ? (err.message || `${err}`) : `${err}`)
                     } finally {
                         clearTimeout(timer)
+                        dropConnection()
                         if (disposeListener && disposeListener.dispose) {
                             disposeListener.dispose()
                         }
@@ -163,20 +178,19 @@ export class ConnectService {
         });
     }
 
-    public async connect(connectionNode: Node): Promise<void> {
+    private async connect(connectionNode: Node, sessionId: string): Promise<void> {
+        connectionNode.disable = false;
+        ProfileLifecycle.generation(connectionNode);
         if (connectionNode.dbType == DatabaseType.SSH) {
             const ssh = connectionNode.ssh;
             if (!ssh) {
                 throw new Error("SSH configuration is missing.");
             }
             ssh.key = connectionNode.key;
-            await SshSessions.getSession(ssh)
-            connectionNode.disable = false;
+            await SshSessions.getSession(ssh, { sessionId })
             return;
         }
-        ConnectionManager.removeConnection(connectionNode.getConnectId())
-        await ConnectionManager.getConnection(connectionNode)
-        connectionNode.disable = false;
+        await ConnectionManager.getConnection(connectionNode, { sessionId, validation: true })
     }
 
     static listenConfig(): Disposable {
@@ -194,14 +208,18 @@ export class ConnectService {
         try {
             const raw = JSON.parse(configContent)
             const imported = { ...(raw?.global || {}), ...(raw?.workspace || {}) }
+            const saved = GlobalState.get<Record<string, Node>>(CacheKey.DATBASE_CONECTIONS, {});
+            const invalid = new Set(Object.keys(saved).filter(key => !(key in imported)));
             // imported connections go through the same write path as the form, so
             // credentials land in the keychain instead of the state file
             const connections: Record<string, unknown> = {}
             for (const key of Object.keys(imported)) {
                 const node = Util.trim(NodeUtil.of({ ...imported[key], key }))
+                if (saved[key] && (node.disable || await Node.changed(saved[key], node))) invalid.add(key);
                 connections[key] = await Node.serializeConnection(node)
             }
             await GlobalState.update(CacheKey.DATBASE_CONECTIONS, connections);
+            for (const key of invalid) ConnectionManager.closeProfile(key);
             DbTreeDataProvider.refresh();
         } catch (error) {
             Console.reportError(error, vscode.l10n.t("Parse connect config fail"))

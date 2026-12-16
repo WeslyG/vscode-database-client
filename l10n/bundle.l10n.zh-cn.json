@@ -1,4 +1,5 @@
 {
+  "This connection was closed or changed. Open a new query to continue.": "This connection was closed or changed. Open a new query to continue.",
   "Could not read the definition of {0}.": "Could not read the definition of {0}.",
   "Could not read rows from {0}.": "Could not read rows from {0}.",
   "Commit outcome unknown. Verify the data before saving again.": "Commit outcome unknown. Verify the data before saving again.",

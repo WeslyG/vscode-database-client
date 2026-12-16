@@ -31,20 +31,28 @@ export class ForwardService {
      * talking to a service that had forgotten its own tunnels: every forward showed
      * as stopped and Stop silently did nothing while the port stayed bound.
      */
-    private static tunelMark: { [key: string]: { tunnel: tunnel.Server } } = {};
+    private static tunelMark: { [key: string]: { tunnel: tunnel.Server; profile: string } } = {};
+    private static generations = new Map<string, number>();
     private store_key = "forward_store"
 
     public createForwardView(sshConfig: SSHConfig) {
+        const generation = ForwardService.generations.get(sshConfig.key);
         ViewManager.createWebviewPanel({
             iconPath: join(Constants.RES_PATH,'ssh/forward.svg'),
             splitView: false, path: "app", title: `forward://${sshConfig.username}@${sshConfig.host}`,
             eventHandler: (handler) => {
+                const current = () => {
+                    if (generation === ForwardService.generations.get(sshConfig.key)) return true;
+                    handler.emit("error", vscode.l10n.t("Connection is dead!"));
+                    return false;
+                };
                 handler.on("init", () => {
                     handler.emit("route", 'forward')
                 }).on("route-forward",()=>{
                     handler.emit("config", sshConfig)
                     handler.emit("forwardList", this.list(sshConfig))
                 }).on<ForwardInfo>("update", async content => {
+                    if (!current()) return;
                     if (content.id) {
                         this.remove(sshConfig, content.id)
                     }
@@ -55,12 +63,15 @@ export class ForwardService {
                         handler.emit("error", err instanceof Error ? err.message : err)
                     }
                 }).on<string>("start", async content => {
+                    if (!current()) return;
                     await this.start(sshConfig, content)
                     handler.emit("success")
                 }).on<string>("stop", content => {
+                    if (!current()) return;
                     this.stop(content)
                     handler.emit("success")
                 }).on<string>("remove", content => {
+                    if (!current()) return;
                     this.remove(sshConfig, content)
                     handler.emit("success")
                 }).on("load", () => {
@@ -78,13 +89,6 @@ export class ForwardService {
         })
     }
 
-    /**
-     * Closes every forward that belongs to this host.
-     *
-     * A forward id starts with host_port_, which is what ties a tunnel to its connection: the
-     * forward panel keyed them by their own endpoints only, so closing a connection left the
-     * local ports bound.
-     */
     /** Closes every forward; used when the extension shuts down. */
     public static closeAll() {
         for (const id of Object.keys(ForwardService.tunelMark)) {
@@ -97,10 +101,10 @@ export class ForwardService {
         }
     }
 
-    public static closeFor(sshConfig: SSHConfig) {
-        const prefix = `${sshConfig.host}_${sshConfig.port}_`;
+    public static closeFor(sshConfig: Pick<SSHConfig, "key">) {
+        this.generations.set(sshConfig.key, (this.generations.get(sshConfig.key) ?? 0) + 1);
         for (const id of Object.keys(ForwardService.tunelMark)) {
-            if (id.startsWith(prefix)) {
+            if (ForwardService.tunelMark[id].profile === sshConfig.key) {
                 try {
                     ForwardService.tunelMark[id].tunnel.close();
                 } catch (ignored) {
@@ -154,15 +158,20 @@ export class ForwardService {
                 privateKey
             };
 
+            const generation = ForwardService.generations.get(sshConfig.key);
             const localTunnel = tunnel(config, (error, server) => {
                 if (error) {
                     // Must stop here: falling through used to store the forward and
                     // resolve as if it had succeeded, right after rejecting.
-                    delete ForwardService.tunelMark[id]
                     reject(error)
                     return;
                 }
-                ForwardService.tunelMark[id] = { tunnel: localTunnel }
+                if (generation !== ForwardService.generations.get(sshConfig.key)) {
+                    server.close();
+                    reject(new Error(vscode.l10n.t("Connection is dead!")));
+                    return;
+                }
+                ForwardService.tunelMark[id] = { tunnel: localTunnel, profile: sshConfig.key }
                 if (create) {
                     forwardInfo.id = id
                     const forwardInfos = this.list(sshConfig)
@@ -173,8 +182,11 @@ export class ForwardService {
             });
             // A tunnel that dies later (remote closed, network dropped) must not be
             // left showing as running.
-            localTunnel.on?.('error', () => { delete ForwardService.tunelMark[id] })
-            localTunnel.on?.('close', () => { delete ForwardService.tunelMark[id] })
+            const forget = () => {
+                if (ForwardService.tunelMark[id]?.tunnel === localTunnel) delete ForwardService.tunelMark[id];
+            };
+            localTunnel.on?.('error', forget)
+            localTunnel.on?.('close', forget)
         })
 
     }

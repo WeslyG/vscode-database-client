@@ -62,10 +62,10 @@ export function connectionCommands(deps: CommandDeps): CommandDefinition {
             serviceManager.connectService.openConfig();
         },
         'dbclient.connection.open': (connectionNode: ConnectionNode) => {
-            connectionNode.provider!.openConnection(connectionNode);
+            return connectionNode.provider!.openConnection(connectionNode);
         },
         'dbclient.connection.disable': (connectionNode: ConnectionNode) => {
-            connectionNode.provider!.disableConnection(connectionNode);
+            return connectionNode.provider!.disableConnection(connectionNode);
         },
         'dbclient.connection.delete': (connectionNode: ConnectionNode) => {
             connectionNode.deleteConnection(context);

@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "@/service/profileLifecycle";
 import * as vscode from "vscode";
 import { ConfigKey, MessageType } from "@/common/constants";
 import { Global } from "@/common/global";
@@ -20,7 +21,13 @@ export class QueryWorkspacePage {
     }
 
     public static async open(connection: Node, initialSql: string = "", message?: QueryWorkspaceMessage): Promise<void> {
-        const viewId = `QueryWorkspace:${connection.getConnectId({ withSchema: true })}`;
+        // Keep a retired tab (and its unsaved SQL) separate from a reopened profile.
+        const generation = ProfileLifecycle.generation(connection);
+        const viewId = `QueryWorkspace:${connection.getConnectId({ withSchema: true })}` + (generation ? `#${generation}` : "");
+        if (!ProfileLifecycle.canExecute(connection)) {
+            if (!message) vscode.window.showErrorMessage(ProfileLifecycle.closedMessage());
+            return;
+        }
 
         await ViewManager.createWebviewPanel({
             singlePage: true,
@@ -30,7 +37,13 @@ export class QueryWorkspacePage {
             type: viewId,
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: (handler) => {
+                const current = () => {
+                    if (ProfileLifecycle.canExecute(connection)) return true;
+                    handler.emit(MessageType.ERROR, { message: ProfileLifecycle.closedMessage() });
+                    return false;
+                };
                 handler.on("init", () => {
+                    if (!current()) return;
                     if (message) {
                         handler.emit(message.type, {
                             ...message.content,
@@ -45,6 +58,7 @@ export class QueryWorkspacePage {
                         });
                     }
                 }).on<SqlMessage>("execute", (params) => {
+                    if (!current()) return;
                     QueryUnit.runQuery(params.sql, connection, {
                         viewId,
                         split: false,
@@ -52,13 +66,18 @@ export class QueryWorkspacePage {
                         viewMode: "workspace",
                     });
                 }).on<NextPageMessage>("next", async (params) => {
+                    if (!current()) return;
                     const executeTime = new Date().getTime();
                     const sql = ServiceManager.getPageService(connection.dbType).build(params.sql, params.pageNum, params.pageSize);
-                    connection.execute(sql).then((rows) => {
+                    try {
+                        const rows = await connection.execute(sql);
                         const costTime = new Date().getTime() - executeTime;
-                        handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
-                    });
+                        if (current()) handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
+                    } catch (error) {
+                        handler.emit(MessageType.ERROR, { sql, message: error instanceof Error ? error.message : String(error) });
+                    }
                 }).on<ExportMessage>("export", (params) => {
+                    if (!current()) return;
                     this.getExportService().export({ ...params.option, dbOption: connection }).then(() => {
                         handler.emit("EXPORT_DONE");
                     });

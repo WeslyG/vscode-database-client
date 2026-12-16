@@ -64,6 +64,16 @@ export class DatabaseCache {
         this.cache.database = {}
     }
 
+    public static clearProfile(profileKey: string) {
+        // Empty lists have no child from which to recover the owner.
+        for (const [key, children] of Object.entries(this.childCache)) {
+            if ((children?.[0]?.key ?? key.split("@@")[0]) === profileKey) delete this.childCache[key];
+        }
+        for (const [key, children] of Object.entries(this.cache.database)) {
+            if ((children[0]?.key ?? key.split("@@")[0]) === profileKey) delete this.cache.database[key];
+        }
+    }
+
     public static setChildCache(uid: string, tableNodeList: Node[] | null) {
         this.childCache[uid] = tableNodeList;
     }
