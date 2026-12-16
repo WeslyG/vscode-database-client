@@ -2,7 +2,7 @@ import * as fs from "fs";
 import { EventEmitter } from "events";
 import * as mysql from "mysql2";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, queryCallback } from "./connection";
+import { IConnection, queryCallback, transactionReply } from "./connection";
 import { dumpTypeCast } from './convert/mysqlTypeCast';
 import { buildTlsOptions } from "./tls";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
@@ -74,11 +74,11 @@ export class MysqlConnection extends IConnection {
     beginTransaction(callback: (err: Error | null) => void): void {
         this.con.beginTransaction(callback)
     }
-    rollback(): void {
-        this.con.rollback()
+    rollback(): Promise<void> {
+        return transactionReply(done => this.con.rollback(done));
     }
-    commit(): void {
-        this.con.commit()
+    commit(): Promise<void> {
+        return transactionReply(done => this.con.commit(done));
     }
     end(): void {
         this.dead = true;

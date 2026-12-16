@@ -175,3 +175,27 @@ released, the original peer workspace received the row (peer, sibling-result).
 On the same revision, the controller repeated the MySQL 8.4.13 strict suite
 and queryTargets after the root@% TLS readiness check. All 11 steps and 50
 pairs in each order passed. Both live fixtures and their images were released.
+
+## Reliability Task 05 transaction acknowledgements
+
+On Windows with Node 24.22.1, each fixture passed its strict live suite.
+The separate `node test/live/commitOutcome.js --only <suite>` check used the
+real QueryUnit to save a row, reject a duplicate batch, verify that its first
+statement had rolled back and save again. On engines with deferred constraints
+it also verified that COMMIT rejected a bad foreign key and retained the
+previously committed row.
+
+| Fixture | Suite | Strict steps | Transaction check |
+|---|---|---|---|
+| SQLite 3.53.4, node:sqlite | sqlite | 11 | Passed including deferred foreign key |
+| DuckDB 1.4.4 | duckdb | 11 | Passed |
+| PostgreSQL 17.12, `postgres:17-alpine` | pg17 | 25 | Passed including deferred foreign key |
+| MySQL 8.4.13, `mysql:8.4` | mysql84 | 11 | Passed after the same TLS readiness check as Task 04 |
+| Oracle Free 23.26.4.0.0, `gvenzl/oracle-free:23-slim` | oracle23 | 12 | Passed including deferred foreign key |
+
+In separate temporary VS Code 1.151.0 Extension Development Host profiles,
+the SQLite and PostgreSQL result grids showed the deferred foreign key error.
+The unsaved value remained editable and an independent read still returned
+`One`. Correcting the edit to `Two` and saving again persisted it. Each server
+ran alone on loopback. The disposable containers and their test images were
+released after the checks. Lost acknowledgements were simulated in unit tests.

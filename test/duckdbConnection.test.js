@@ -35,8 +35,9 @@ const fakeDriver = () => {
                 }, 0);
             }
         },
-        run(sql) {
+        run(sql, callback) {
             driver.run.push(sql);
+            driver.answerTransaction = callback;
         },
         close() {
             driver.closed++;
@@ -184,10 +185,20 @@ async function main() {
         assert.match(notConnected.message, /not connected/i);
 
         const { connector } = await open(driver);
-        const begun = await new Promise((resolve) => connector.beginTransaction(resolve));
-        assert.strictEqual(begun, null);
-        connector.rollback();
-        connector.commit();
+        let begun = false;
+        connector.beginTransaction(error => { assert.strictEqual(error, null); begun = true; });
+        assert.strictEqual(begun, false);
+        driver.answerTransaction(null);
+        assert.strictEqual(begun, true);
+        for (const action of ["rollback", "commit"]) {
+            let settled = false;
+            const result = connector[action]().finally(() => { settled = true; });
+            await new Promise(resolve => setImmediate(resolve));
+            assert.strictEqual(settled, false);
+            const failure = Error(action + " rejected");
+            driver.answerTransaction(failure);
+            await assert.rejects(result, failure);
+        }
         assert.deepStrictEqual(driver.run, ["BEGIN", "ROLLBACK", "COMMIT"]);
     }
 

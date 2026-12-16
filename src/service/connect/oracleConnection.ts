@@ -124,36 +124,29 @@ export class OracleConnection extends IConnection {
     }
 
     beginTransaction(callback: (err: Error | null) => void): void {
+        if (!this.connection) {
+            callback(new Error("Oracle connection is not initialized"));
+            return;
+        }
         this.inTransaction = true;
         callback(null);
     }
 
-    rollback(): void {
-        if (!this.connection) {
-            this.inTransaction = false;
-            return;
-        }
-        this.connection.rollback()
-            .catch(() => {
-                this.dead = true;
-            })
-            .finally(() => {
-                this.inTransaction = false;
-            });
+    rollback(): Promise<void> {
+        return this.finish("rollback");
     }
 
-    commit(): void {
-        if (!this.connection) {
+    commit(): Promise<void> {
+        return this.finish("commit");
+    }
+
+    private async finish(action: "commit" | "rollback"): Promise<void> {
+        try {
+            if (!this.connection) throw new Error("Oracle connection is not initialized");
+            await this.connection[action]();
+        } finally {
             this.inTransaction = false;
-            return;
         }
-        this.connection.commit()
-            .catch(() => {
-                this.dead = true;
-            })
-            .finally(() => {
-                this.inTransaction = false;
-            });
     }
 
     end(): void {

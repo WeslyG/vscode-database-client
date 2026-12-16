@@ -28,8 +28,8 @@ export abstract class IConnection {
     }
     abstract connect(callback: (err: Error | null) => void): void;
     abstract beginTransaction(callback: (err: Error | null) => void): void;
-    abstract rollback(): void;
-    abstract commit(): void;
+    abstract rollback(): void | Promise<void>;
+    abstract commit(): void | Promise<void>;
     abstract end(): void;
     /**
      * Most connectors only need the flag, and a connector whose driver can say more
@@ -125,11 +125,19 @@ export abstract class StatementTransactionConnection extends IConnection {
         this.query("BEGIN", callback);
     }
 
-    rollback(): void {
-        this.query("ROLLBACK", () => undefined);
+    rollback(): Promise<void> {
+        return transactionReply(done => this.query("ROLLBACK", done));
     }
 
-    commit(): void {
-        this.query("COMMIT", () => undefined);
+    commit(): Promise<void> {
+        return transactionReply(done => this.query("COMMIT", done));
     }
+}
+
+/** Explicit negative acknowledgement, even if the driver supplied no SQLSTATE. */
+export class CommitRejected extends Error {}
+
+/** A callback-style transaction verb is complete only when its driver answers. */
+export function transactionReply(send: (done: (error: Error | null) => void) => void): Promise<void> {
+    return new Promise((resolve, reject) => send(error => error ? reject(error) : resolve()));
 }

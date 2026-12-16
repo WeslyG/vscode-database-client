@@ -1,6 +1,7 @@
+import * as vscode from "vscode";
 import { Client, ClientConfig, QueryResult, types } from "pg";
 import { FieldInfo } from "@/common/typeDef";
-import { Row, StatementTransactionConnection, queryCallback } from "./connection";
+import { CommitRejected, Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { EventEmitter } from "events";
 import { Console } from "@/common/Console";
 import { buildTlsOptions } from "./tls";
@@ -62,6 +63,9 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
                 // queryable". A bad statement is not a dead connection: report it once and
                 // keep the client.
                 answerError(event, callback, err, (failure) => Console.reportError(failure, "Query failed"))
+            } else if (!Array.isArray(res) && res.command === "ROLLBACK" && sql === "COMMIT") {
+                // PostgreSQL answers COMMIT on an aborted transaction with ROLLBACK.
+                answerError(event, callback, new CommitRejected(vscode.l10n.t("PostgreSQL rolled back the transaction.")));
             } else if (!callback) {
                 const result = res as QueryResult<Row>;
                 if (result.rows.length == 0) {

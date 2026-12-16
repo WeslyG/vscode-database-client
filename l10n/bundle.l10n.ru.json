@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "Результат фиксации транзакции неизвестен. Проверьте данные перед повторным сохранением.",
+  "Save failed": "Не удалось сохранить изменения",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL отменил транзакцию.",
   "Connection is dead!": "Соединение недоступно!",  
   "create ssh tunnel fail!": "Не удалось создать SSH-туннель!",  
   "no dbType": "Нет dbType",  

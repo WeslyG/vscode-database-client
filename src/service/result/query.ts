@@ -145,15 +145,13 @@ export class QueryPage {
                         return;
                     }
                     try {
-                        // One transaction for the whole batch: executing a concatenated
-                        // string committed each statement separately, so a failure part
-                        // way through left some edits applied and the rest lost.
+                        // Wait for driver acknowledgement before clearing the dirty marker.
                         const connection = await ConnectionManager.getConnection(dbOption)
                         await QueryUnit.runStatements(connection, statements)
                         handler.emit('updateSuccess')
                         handler.panel.title = handler.panel.title.replace("*", "")
                     } catch (err) {
-                        Console.reportError(err, 'Save failed')
+                        Console.reportError(err, vscode.l10n.t('Save failed'))
                         handler.emit("updateFail", { message: err instanceof Error ? err.message : String(err) })
                     }
                 }).on('designTable', () => {

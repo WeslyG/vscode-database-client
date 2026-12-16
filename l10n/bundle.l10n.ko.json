@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "커밋 결과를 알 수 없습니다. 다시 저장하기 전에 데이터를 확인하세요.",
+  "Save failed": "저장 실패",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL이 트랜잭션을 롤백했습니다.",
   "Connection is dead!": "연결이 끊겼습니다!",  
   "create ssh tunnel fail!": "SSH 터널 생성 실패!",  
   "no dbType": "dbType 없음",  

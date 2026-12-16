@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "Commit outcome unknown. Verify the data before saving again.",
+  "Save failed": "Save failed",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL rolled back the transaction.",
   "Invalid use of NULL value": "数据已存在NULL值无法将字段设置不为Null",
   "Run SQL": "执行SQL",
   "No SQL file selected!": "未选择SQL文件",

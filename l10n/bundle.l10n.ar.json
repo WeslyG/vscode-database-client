@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "نتيجة تثبيت المعاملة غير معروفة. تحقق من البيانات قبل الحفظ مرة أخرى.",
+  "Save failed": "تعذّر الحفظ",
+  "PostgreSQL rolled back the transaction.": "تراجع PostgreSQL عن المعاملة.",
   "Connection is dead!": "الاتصال قد انقطع!",
   "create ssh tunnel fail!": "فشل في إنشاء نفق SSH!",
   "no dbType": "لا يوجد نوع قاعدة بيانات",

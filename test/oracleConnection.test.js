@@ -129,8 +129,7 @@ async function main() {
         connection.beginTransaction((transactionError) => assert.strictEqual(transactionError, null));
         await query(connection, "insert into t values (1)");
         assert.strictEqual(fake.calls.execute[1].options.autoCommit, false, "a transaction decides when to commit");
-        connection.commit();
-        await settle();
+        await connection.commit();
         assert.strictEqual(fake.calls.committed, 1);
         // and after the commit a statement commits itself again
         await query(connection, "select 1 from dual");
@@ -188,12 +187,23 @@ async function main() {
         assert.strictEqual(ended, 1, "an empty answer ends");
     }
 
-    // --- commit and rollback outside a connection do not throw and clear the flag
-    {
-        const connection = new OracleConnection(node(), fakeOracle().loader);
-        connection.beginTransaction(() => undefined);
-        connection.commit();
-        connection.rollback();
+    // --- terminal driver promises must reach the caller, even on failure
+    for (const action of ["commit", "rollback"]) {
+        const fake = fakeOracle();
+        const connection = new OracleConnection(node(), fake.loader);
+        await assert.rejects(connection[action](), /not initialized/);
+        await connect(connection);
+        const ack = Promise.withResolvers();
+        fake.connection[action] = () => ack.promise;
+        connection.beginTransaction(error => assert.strictEqual(error, null));
+        let settled = false;
+        const result = connection[action]().finally(() => { settled = true; });
+        await settle();
+        assert.strictEqual(settled, false);
+        assert.strictEqual(connection.inTransaction, true);
+        const failure = Error(action + " rejected");
+        ack.reject(failure);
+        await assert.rejects(result, failure);
         assert.strictEqual(connection.inTransaction, false);
     }
 

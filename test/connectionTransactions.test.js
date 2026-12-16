@@ -96,9 +96,19 @@ async function test() {
     // --- a connector that speaks BEGIN / ROLLBACK / COMMIT
     const statements = new BareStatements();
     assert.strictEqual(begin(statements), null);
-    statements.rollback();
-    statements.commit();
+    await statements.rollback();
+    await statements.commit();
     assert.deepStrictEqual(statements.statements, ["BEGIN", "ROLLBACK", "COMMIT"]);
+
+    for (const action of ["commit", "rollback"]) {
+        let answer;
+        statements.query = (sql, callback) => { answer = callback; };
+        const failure = Error(action + " rejected");
+        const result = statements[action]();
+        assert.equal(typeof result.then, "function");
+        answer(failure);
+        await assert.rejects(result, failure);
+    }
 
     // --- the default liveness check is the flag, and dead wins over connected
     const live = new Bare();

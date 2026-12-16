@@ -1,13 +1,13 @@
 import { EventEmitter } from "events";
 import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { IConnection, Row, queryCallback, transactionReply } from "./connection";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 interface DuckDbConnectionLike {
     all(...args: unknown[]): void;
-    run(sql: string): void;
+    run(sql: string, callback: (error: Error | null) => void): void;
     close?(): void;
 }
 
@@ -90,19 +90,18 @@ export class DuckDBConnection extends IConnection {
             return;
         }
         try {
-            this.connection.run("BEGIN");
-            callback(null);
+            this.connection.run("BEGIN", callback);
         } catch (error) {
             callback(error instanceof Error ? error : new Error(String(error)));
         }
     }
 
-    rollback(): void {
-        if (this.connection) this.connection.run("ROLLBACK");
+    rollback(): Promise<void> {
+        return transactionReply(done => this.connection.run("ROLLBACK", done));
     }
 
-    commit(): void {
-        if (this.connection) this.connection.run("COMMIT");
+    commit(): Promise<void> {
+        return transactionReply(done => this.connection.run("COMMIT", done));
     }
 
     /**

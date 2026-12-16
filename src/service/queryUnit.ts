@@ -16,7 +16,8 @@ import { isEsWrite } from "@/model/es/esRequest"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
-import { IConnection } from "./connect/connection"
+import { withTimeout } from "./connect/connectSupport"
+import { CommitRejected, IConnection, transactionReply } from "./connect/connection"
 import { QueryRunner, QueryRunOptions } from "./connect/queryRunner"
 import { affectedRowsOf } from "./result/writeAnswer"
 import { FieldInfo } from "@/common/typeDef"
@@ -210,34 +211,57 @@ export class QueryUnit {
         return this.runStatements(connection, sqlList.map(sql => ({ sql })));
     }
 
-    /**
-     * Runs statements in one transaction, each with its own optional bind values.
-     * Rolls back and rejects on the first failure, so a batch cannot leave half of
-     * the user's edits applied.
-     */
-    public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: unknown[] }>) {
-        return new Promise((resolve, reject) => {
-            // A failed BEGIN used to be ignored, which ran the batch unwrapped.
-            connection.beginTransaction(async (err) => {
-                if (err) {
-                    reject(err)
-                    return;
+    /** A batch is exclusive even on adapters without atomic transactions. */
+    public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: unknown[] }>): Promise<true> {
+        return QueryRunner.exclusive<true>(connection, async run => {
+            const timeout = QueryRunner.timeoutMs();
+            const wait = (reply: void | Promise<void>, verb: string) =>
+                timeout ? withTimeout(Promise.resolve(reply), timeout, verb) : reply;
+            try {
+                await wait(transactionReply(done => connection.beginTransaction(done)), "BEGIN");
+            } catch (error) {
+                if (QueryRunner.isLostSession(error) || connection.dead || /did not answer within/.test(String(error))) {
+                    QueryRunner.drop(connection);
+                }
+                throw error;
+            }
+
+            let committing = false;
+            try {
+                for (const statement of statements) {
+                    const sql = statement?.sql?.trim();
+                    if (sql) await run(sql, statement.values);
+                }
+                committing = true;
+                await wait(connection.commit(), "COMMIT");
+                return true;
+            } catch (error) {
+                if (committing && !this.commitRejected(error)) {
+                    // The server may already have committed. Never replay or send
+                    // another statement on a connection with an unknown outcome.
+                    QueryRunner.drop(connection);
+                    const advice = vscode.l10n.t("Commit outcome unknown. Verify the data before saving again.");
+                    throw new Error(`${advice} ${error instanceof Error ? error.message : String(error)}`);
                 }
                 try {
-                    for (const statement of statements) {
-                        const sql = statement?.sql?.trim()
-                        if (!sql) { continue }
-                        await this.queryPromise(connection, sql, true, statement.values)
-                    }
-                    connection.commit()
-                    resolve(true)
-                } catch (err) {
-                    connection.rollback()
-                    reject(err)
+                    await wait(connection.rollback(), "ROLLBACK");
+                } catch {
+                    // Preserve the statement or constraint error for the user.
+                    QueryRunner.drop(connection);
                 }
-            })
-        })
+                throw error;
+            }
+        });
+    }
 
+    private static commitRejected(error: unknown): boolean {
+        // A constraint violation or explicit transaction rollback is definitive.
+        // SQLSTATE 40003 (statement completion unknown) is deliberately excluded.
+        if (error instanceof CommitRejected) return true;
+        const driver = error as { code?: string, sqlState?: string, errorNum?: number };
+        const state = driver?.sqlState ?? driver?.code ?? "";
+        return state === "ERR_SQLITE_ERROR" || driver?.errorNum === 2091
+            || /^(23[0-9A-Z]{3}|40001|40002|40P01)$/.test(state);
     }
 
     private static getSqlFromEditor(connectionNode: Node, runAll?: boolean): string {

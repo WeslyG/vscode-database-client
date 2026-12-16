@@ -47,11 +47,13 @@ const fakeConnection = () => ({
         driver.begun++;
         callback(null);
     },
-    rollback() {
+    rollback(callback) {
         driver.rolledBack++;
+        driver.answer = callback;
     },
-    commit() {
+    commit(callback) {
         driver.committed++;
+        driver.answer = callback;
     },
     end() {
         driver.ended++;
@@ -179,8 +181,15 @@ async function main() {
         const connection = new MysqlConnection(node());
         const begun = await new Promise((resolve) => connection.beginTransaction(resolve));
         assert.strictEqual(begun, null);
-        connection.rollback();
-        connection.commit();
+        for (const action of ["rollback", "commit"]) {
+            let settled = false;
+            const result = connection[action]().finally(() => { settled = true; });
+            await new Promise(resolve => setImmediate(resolve));
+            assert.strictEqual(settled, false);
+            const failure = Error(action + " rejected");
+            driver.answer(failure);
+            await assert.rejects(result, failure);
+        }
         assert.deepStrictEqual([driver.begun, driver.rolledBack, driver.committed], [1, 1, 1]);
     }
 

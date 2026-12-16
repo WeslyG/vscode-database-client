@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "Commit outcome unknown. Verify the data before saving again.",
+  "Save failed": "Save failed",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL rolled back the transaction.",
   "Connection is dead!": "Connection is dead!",
   "create ssh tunnel fail!": "create ssh tunnel fail!",
   "no dbType": "no dbType",

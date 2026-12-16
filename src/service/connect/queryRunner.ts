@@ -1,3 +1,4 @@
+import * as vscode from "vscode";
 import { Console } from "@/common/Console";
 import { ConfigKey } from "@/common/constants";
 import { describeQueryError } from "@/common/errorHints";
@@ -102,10 +103,48 @@ export class QueryRunner {
         this.owners.set(connection, owner);
     }
 
-    private static drop(connection: IConnection, error?: Error) {
-        const owner = this.owners.get(connection);
-        if (owner) owner.discard(error);
-        else connection.end();
+    private static readonly discarded = new WeakSet<IConnection>();
+
+    public static drop(connection: IConnection, error?: Error) {
+        if (this.discarded.has(connection)) return;
+        this.discarded.add(connection);
+        try {
+            const owner = this.owners.get(connection);
+            if (owner) owner.discard(error);
+            else connection.end();
+        } catch {
+            // A broken driver's close must not hide the original error.
+        }
+    }
+
+    // Ordinary queries can run concurrently. Each transaction waits for the
+    // previous group and becomes a barrier for all subsequent requests.
+    private static readonly queries = new WeakMap<IConnection, Set<Promise<unknown>>>();
+    private static readonly barriers = new WeakMap<IConnection, Promise<void>>();
+
+    public static exclusive<T>(connection: IConnection, work: (
+        run: (sql: string, values?: unknown[]) => Promise<QueryOutcome>
+    ) => Promise<T>): Promise<T> {
+        const prior = this.queries.get(connection) ?? [];
+        this.queries.delete(connection);
+        const ready = Promise.allSettled([this.barriers.get(connection), ...prior]);
+        const result = ready.then(() => {
+            this.ensureAvailable(connection);
+            // Inside the transaction the session already belongs to this caller.
+            return work((sql, values) => this.execute(connection, sql, { values }));
+        });
+        const barrier = result.then(() => undefined, () => undefined);
+        this.barriers.set(connection, barrier);
+        void barrier.then(() => {
+            if (this.barriers.get(connection) === barrier) this.barriers.delete(connection);
+        });
+        return result;
+    }
+
+    private static ensureAvailable(connection: IConnection) {
+        if (connection.dead || this.discarded.has(connection)) {
+            throw new Error(vscode.l10n.t("Connection is dead!"));
+        }
     }
 
     private static readonly running = new Map<string, RunningQuery>();
@@ -138,11 +177,7 @@ export class QueryRunner {
         for (const query of targets) {
             const entry = QueryRunner.running.get(query.id) as RunningQuery & { stop?: (error: Error) => void; connection?: IConnection };
             entry?.stop?.(new Error(reason));
-            try {
-                if (entry?.connection) QueryRunner.drop(entry.connection);
-            } catch (_error) {
-                // a half-dead session cannot be closed politely; the caller already got its error
-            }
+            if (entry?.connection) QueryRunner.drop(entry.connection);
             QueryRunner.running.delete(query.id);
         }
         if (targets.length) {
@@ -155,6 +190,19 @@ export class QueryRunner {
      * Runs one statement and always settles: with rows, or with an error that says what happened.
      */
     public static run<T = unknown>(connection: IConnection, sql: string, options: QueryRunOptions = {}): Promise<QueryOutcome<T>> {
+        let group = this.queries.get(connection);
+        if (!group) {
+            group = new Set();
+            this.queries.set(connection, group);
+        }
+        const result = this.execute<T>(connection, sql, options, this.barriers.get(connection));
+        group.add(result);
+        const release = () => group.delete(result);
+        void result.then(release, release);
+        return result;
+    }
+
+    private static execute<T>(connection: IConnection, sql: string, options: QueryRunOptions, after?: Promise<void>): Promise<QueryOutcome<T>> {
         const timeoutMs = options.timeoutMs ?? QueryRunner.timeoutMs();
         const id = `query-${++QueryRunner.counter}`;
         const connectionKey = options.connectionKey || "";
@@ -179,7 +227,7 @@ export class QueryRunner {
                 if (error) {
                     if (QueryRunner.isLostSession(error)) {
                         const owner = QueryRunner.owners.get(connection);
-                        if (owner) owner.discard(error);
+                        if (owner) QueryRunner.drop(connection, error);
                         else if (connectionKey) AvailabilityRegistry.markOffline(connectionKey, error, 1, 0);
                     }
                     span.failed(error);
@@ -198,27 +246,11 @@ export class QueryRunner {
                 resolve(outcome as QueryOutcome<T>);
             };
 
-            if (timeoutMs > 0) {
-                timer = setTimeout(() => {
-                    const seconds = Math.round(timeoutMs / 1000);
-                    const error = new Error(`no answer within ${seconds} s: the server may have stopped answering. The connection was reset; run the statement again to reconnect.`);
-                    finish(error);
-                    try {
-                        // the driver may still be holding the query: drop the session so the next
-                        // click is not queued behind something nobody waits for
-                        if (!QueryRunner.owners.has(connection)) connection.end();
-                    } catch (_error) {
-                        // already gone
-                    }
-                }, timeoutMs);
-            }
-
-            const entry: RunningQuery & { stop: (error: Error) => void; connection: IConnection } = {
+            const entry: RunningQuery & { stop: (error: Error) => void; connection?: IConnection } = {
                 id,
                 connectionKey,
                 sql,
                 startedAt,
-                connection,
                 stop: (error: Error) => finish(error),
             };
             QueryRunner.running.set(id, entry);
@@ -231,17 +263,32 @@ export class QueryRunner {
                 finish(null, { rows: rows as T, fields, total });
             };
 
-            try {
-                // Only take the bind path when there is something to bind: several drivers
-                // switch protocol when given a values array, which forbids multi-statement text.
-                if (options.values && options.values.length) {
-                    connection.query(sql, options.values, handler);
-                } else {
-                    connection.query(sql, handler);
+            const start = () => {
+                if (settled) return; // cancelled while waiting for a transaction
+                try {
+                    QueryRunner.ensureAvailable(connection);
+                    entry.connection = connection;
+                    if (timeoutMs > 0) {
+                        timer = setTimeout(() => {
+                            const seconds = Math.round(timeoutMs / 1000);
+                            const error = new Error(`no answer within ${seconds} s: the server may have stopped answering. The connection was reset; run the statement again to reconnect.`);
+                            finish(error);
+                            QueryRunner.drop(connection, error);
+                        }, timeoutMs);
+                    }
+                    // Only take the bind path when there is something to bind: several drivers
+                    // switch protocol when given a values array, which forbids multi-statement text.
+                    if (options.values && options.values.length) {
+                        connection.query(sql, options.values, handler);
+                    } else {
+                        connection.query(sql, handler);
+                    }
+                } catch (error) {
+                    finish(QueryRunner.describe(error, connection));
                 }
-            } catch (error) {
-                finish(QueryRunner.describe(error, connection));
-            }
+            };
+            if (after) void after.then(start);
+            else start();
         });
     }
 

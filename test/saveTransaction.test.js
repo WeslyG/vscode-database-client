@@ -1,56 +1,31 @@
-// Tests for the transactional edit-save path.
-//
-// save() used to concatenate every UPDATE into one string and hand it to execute():
-// with MySQL's multipleStatements each statement committed separately, so a failure
-// part way through left some edits applied and the rest silently dropped. updateFail
-// was emitted with no listener anywhere, so nothing surfaced.
-process.chdir(__dirname + "/..");
+const assert = require("node:assert/strict");
+const { requireTs } = require("./testSetup");
+requireTs("src/service/secretStore.ts");
+requireTs("src/model/database/connectionNode.ts");
+const { Global } = requireTs("src/common/global.ts");
+const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+const { QueryPage } = requireTs("src/service/result/query.ts");
+const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
+const { ViewManager } = requireTs("src/common/viewManager.ts");
+const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+Global.context = { extensionPath: __dirname };
 
-const assert = require("assert");
-const fs = require("fs");
-const path = require("path");
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const deadline = setTimeout(() => { throw Error("save did not settle"); }, 10000);
 
-// queryUnit.ts pulls in the whole extension graph (nodes, providers, vscode), which
-// other tests work around by stubbing it out entirely. Rather than fight that cycle,
-// this mirrors runStatements/queryPromise and pins the source against the model.
-function queryPromise(connection, sql, showError, values) {
-  return new Promise((resolve, reject) => {
-    const handler = (err, rows, fields, total) => {
-      if (err) { reject(err); return; }
-      resolve({ rows, fields, total });
-    };
-    if (values && values.length) {
-      connection.query(sql, values, handler);
-    } else {
-      connection.query(sql, handler);
-    }
+async function grid(connection) {
+  const actions = {};
+  const events = [];
+  const panel = { title: "items*" };
+  ConnectionManager.getConnection = async () => connection;
+  ViewManager.createWebviewPanel = option => option.eventHandler({
+    panel,
+    on(name, callback) { actions[name] = callback; return this; },
+    emit(name, value) { events.push({ name, value }); },
   });
+  await QueryPage.send({ connection: {}, type: "RUN", res: { sql: "select * from items" } });
+  return { events, panel, save: () => actions.saveModify({ statements: [{ sql: "UPDATE items SET a=2" }] }) };
 }
-
-function runStatements(connection, statements) {
-  return new Promise((resolve, reject) => {
-    connection.beginTransaction(async (err) => {
-      if (err) { reject(err); return; }
-      try {
-        for (const statement of statements) {
-          const sql = statement && statement.sql && statement.sql.trim();
-          if (!sql) { continue; }
-          await queryPromise(connection, sql, true, statement.values);
-        }
-        connection.commit();
-        resolve(true);
-      } catch (e) {
-        connection.rollback();
-        reject(e);
-      }
-    });
-  });
-}
-
-const QueryUnit = {
-  runStatements,
-  runBatch: (con, sqlList) => runStatements(con, sqlList.map((sql) => ({ sql }))),
-};
 
 /** Minimal IConnection double recording the transaction verbs it receives. */
 function makeConnection({ failOn } = {}) {
@@ -145,44 +120,142 @@ const statements = (c) => c.calls.filter((x) => x.sql).map((x) => x.sql);
     assert.strictEqual(statements(con).length, 2, "blank entries are skipped");
   }
 
-  // 6. The real implementation must keep the shape this test models.
+  // A deferred constraint is checked only when COMMIT answers.
   {
-    const source = fs
-      .readFileSync(path.resolve(__dirname, "..", "src/service/queryUnit.ts"), "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^[ \t]*\/\/.*$/gm, "");
-    assert.match(source, /runStatements\s*\(/, "runStatements must exist");
-    const body = source.slice(source.indexOf("runStatements"));
-    const scoped = body.slice(0, body.indexOf("private static getSqlFromEditor"));
-    assert.match(scoped, /beginTransaction\(async \(err\)/,
-      "a failed BEGIN must be observable, or the batch runs unwrapped");
-    assert.match(scoped, /rollback\(\)/, "a failed batch must roll back");
-    assert.match(scoped, /statement\.values/, "per-statement bind values must be forwarded");
-
-    // the bind path is taken only when there is something to bind; the decision now lives in
-    // the one runner every statement goes through, and queryPromise has to pass values on
-    const qp = source.slice(source.indexOf("queryPromise"));
-    const qpBody = qp.slice(0, qp.indexOf("runQuery"));
-    assert.match(qpBody, /QueryRunner\.run<T>\(connection, sql, \{ \.\.\.options, values \}\)/,
-      "queryPromise hands the statement to the runner, with its bind values");
-    const runner = fs.readFileSync(path.resolve(__dirname, "..", "src/service/connect/queryRunner.ts"), "utf8");
-    assert.match(runner, /options\.values\s*&&\s*options\.values\.length/,
-      "an empty values array must not be forwarded to the driver");
-
-    // The save path must no longer execute a concatenated string.
-    const query = fs
-      .readFileSync(path.resolve(__dirname, "..", "src/service/result/query.ts"), "utf8");
-    assert.match(query, /runStatements/, "saveModify must go through the transactional path");
-
-    const app = fs
-      .readFileSync(path.resolve(__dirname, "..", "src/vue/result/App.vue"), "utf8");
-    assert.match(app, /on\("updateFail"/, "updateFail must have a listener");
-    assert.ok(
-      !/length\s*==\s*0\s*&&\s*this\.update\.lock/.test(app),
-      "the save reentry guard must not require both conditions"
-    );
+    const con = makeConnection();
+    const ack = Promise.withResolvers();
+    con.commit = () => ack.promise;
+    const { events, panel, save } = await grid(con);
+    const result = save();
+    await tick();
+    const eventsBeforeAck = events.map(event => event.name);
+    assert.deepEqual(eventsBeforeAck, []);
+    ack.reject(Object.assign(Error("deferred foreign key"), { code: "23503" }));
+    await result;
+    const eventsAfterReject = events.map(event => event.name);
+    assert.deepEqual(eventsAfterReject, ["updateFail"]);
+    assert.match(events[0].value.message, /deferred foreign key/);
+    assert.doesNotMatch(events[0].value.message, /unknown/i);
+    assert.equal(panel.title, "items*");
+    con.commit = () => {};
+    await save();
+    assert.equal(events[1].name, "updateSuccess");
+    assert.equal(panel.title, "items");
   }
 
+  // Disconnect after sending COMMIT. Neither a queued save nor unrelated
+  // statements may use this physical connection, even if end() would throw.
+  {
+    const con = makeConnection();
+    const ack = Promise.withResolvers();
+    con.commit = () => ack.promise;
+    let discarded = 0;
+    QueryRunner.bindSession(con, { discard: () => discarded++ });
+    const { events, panel, save } = await grid(con);
+    const result = save();
+    await tick();
+    const queued = Promise.allSettled([QueryUnit.runBatch(con, ["replay"]), QueryRunner.run(con, "read")]);
+    ack.reject(Object.assign(Error("socket closed"), { code: "ECONNRESET" }));
+    await result;
+    assert.deepEqual((await queued).map(r => r.status), ["rejected", "rejected"]);
+    assert.equal(discarded, 1);
+    assert.deepEqual(events.map(event => event.name), ["updateFail"]);
+    assert.match(events[0].value.message, /unknown.*verify/i);
+    assert.equal(panel.title, "items*");
+    const replays = statements(con).length - 1;
+    assert.equal(replays, 0);
+    assert.deepEqual(verbs(con), ["BEGIN"]);
+  }
+
+  // A failed rollback must preserve the original cause and invalidate the session.
+  {
+    const con = makeConnection({ failOn: "broken" });
+    const ack = Promise.withResolvers();
+    let ended = 0;
+    con.rollback = () => ack.promise;
+    con.end = () => ended++;
+    const failure = assert.rejects(QueryUnit.runBatch(con, ["broken"]), /constraint violated/);
+    const read = assert.rejects(QueryRunner.run(con, "outside"));
+    await tick();
+    assert.deepEqual(statements(con), ["broken"]);
+    ack.reject(Error("rollback failed"));
+    await Promise.all([failure, read]);
+    assert.equal(ended, 1);
+  }
+
+  // Exclusive from BEGIN through COMMIT, even with another outstanding query.
+  {
+    const con = makeConnection();
+    const ack = Promise.withResolvers();
+    const first = Promise.withResolvers();
+    const query = con.query;
+    con.query = (sql, cb) => sql === "prior" ? first.promise.then(() => cb(null)) : query(sql, cb);
+    con.commit = () => { con.calls.push({ verb: "COMMIT" }); return ack.promise; };
+    const prior = QueryRunner.run(con, "prior");
+    const save = QueryUnit.runBatch(con, ["one", "two"]);
+    const outside = QueryUnit.queryPromise(con, "outside");
+    const second = QueryUnit.runBatch(con, ["three"]);
+    await tick();
+    assert.deepEqual(con.calls, []);
+    first.resolve();
+    await tick();
+    const order = () => con.calls.map(c => c.verb || c.sql);
+    assert.deepEqual(order(), ["BEGIN", "one", "two", "COMMIT"]);
+    assert.equal(await QueryUnit.runBatch(makeConnection(), ["independent"]), true);
+    ack.resolve();
+    await Promise.all([prior, save, outside, second]);
+    assert.deepEqual(order(), ["BEGIN", "one", "two", "COMMIT", "outside", "BEGIN", "three", "COMMIT"]);
+  }
+  // Stop on a queued read must not interrupt the transaction in front of it.
+  {
+    const con = makeConnection();
+    const ack = Promise.withResolvers();
+    con.rollback = () => ack.promise;
+    const save = assert.rejects(QueryUnit.runBatch(Object.assign(con, {
+      commit: () => { throw Object.assign(Error("constraint"), { code: "23503" }); },
+    }), ["write"]), /constraint/);
+    const cancelled = QueryRunner.run(con, "cancel me", { connectionKey: "tab" });
+    const read = QueryRunner.run(con, "later");
+    await tick();
+    assert.equal(QueryRunner.cancel("tab"), true);
+    await assert.rejects(cancelled, /Cancelled/);
+    assert.deepEqual(statements(con), ["write"]);
+    ack.resolve();
+    await Promise.all([save, read]);
+    assert.deepEqual(statements(con), ["write", "later"]);
+  }
+
+  // On an already aborted transaction PostgreSQL may return a ROLLBACK
+  // command tag without a driver error. It is not a commit acknowledgement.
+  {
+    const { PostgreSqlConnection } = requireTs("src/service/connect/postgreSqlConnection.ts");
+    class Aborted extends PostgreSqlConnection {
+      createClient() {
+        return {
+          query(sql, callback) {
+            callback(null, { command: sql === "COMMIT" ? "ROLLBACK" : sql, fields: [], rowCount: 0 });
+          },
+        };
+      }
+    }
+    await assert.rejects(QueryUnit.runBatch(new Aborted({}), ["UPDATE"]), /rolled back/);
+  }
+
+  // A silent driver must not leave a save pending forever.
+  {
+    const con = makeConnection();
+    const timeout = QueryRunner.timeoutMs;
+    QueryRunner.timeoutMs = () => 30;
+    con.commit = () => new Promise(() => {});
+    con.end = () => { con.dead = true; };
+    try {
+      await assert.rejects(QueryUnit.runBatch(con, ["write"]), /unknown.*verify/i);
+      assert.equal(con.dead, true);
+    } finally {
+      QueryRunner.timeoutMs = timeout;
+    }
+  }
+  clearTimeout(deadline);
   console.log("saveTransaction: all assertions passed");
 })().catch((err) => {
   console.error(err);

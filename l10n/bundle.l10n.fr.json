@@ -1,4 +1,7 @@
 {
+  "Commit outcome unknown. Verify the data before saving again.": "Le résultat du commit est inconnu. Vérifiez les données avant de les enregistrer à nouveau.",
+  "Save failed": "Échec de l’enregistrement",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL a annulé la transaction.",
   "Connection is dead!": "La connection est inactive!",  
   "create ssh tunnel fail!": "Échec de la création du tunnel SSH!",  
   "no dbType": "Pas de type de base de données",  

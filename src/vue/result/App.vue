@@ -34,7 +34,7 @@
 }
 </style>
 <template>
-  <div id="app" style="padding: 0px 10px;">
+  <div id="app" :inert="update.lock" style="padding: 0px 10px;">
     <div ref="hint" class="hint px-0" style="margin-bottom: 3px;padding-left: 0;padding-right: 0;">
       <ConditionFilter
         v-if="isTableResult"
@@ -68,7 +68,7 @@
               </span>
             </span>
           </div>
-          <el-button v-if="hasChanged" size="small" :title="$t('Save')" @click="save" type="warning">
+          <el-button v-if="hasChanged" :loading="update.lock" size="small" :title="$t('Save')" @click="save" type="warning">
             {{ $t('Save') }}{{ $t('Changes') }}
           </el-button>
           <!-- the statement is not always SQL: Mongo runs db('x').collection('y')... -->
@@ -321,9 +321,7 @@ export default {
         type: "success",
       });
     }).on("updateFail", (err) => {
-      // Previously emitted with no listener at all: a failed save left the lock on,
-      // the pending edits in place and the dirty marker in the title, with no error
-      // shown anywhere.
+      // Keep the pending changes, including when the commit outcome is unknown.
       this.update.lock = false;
       this.$message({
         showClose: true,
@@ -535,9 +533,7 @@ export default {
         return;
       }
       this.update.lock = true;
-      // Structured statements, executed one at a time inside a transaction. A single
-      // concatenated string committed each statement separately, so a failure part
-      // way through left some edits applied and the rest silently dropped.
+      // Keep the submitted rows unchanged until the driver answers.
       vscodeEvent.emit("saveModify", { statements });
     },
     sendToVscode(event, param) {

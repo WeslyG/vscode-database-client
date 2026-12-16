@@ -1,4 +1,7 @@
 {  
+  "Commit outcome unknown. Verify the data before saving again.": "コミット結果が不明です。再保存する前にデータを確認してください。",
+  "Save failed": "保存できませんでした",
+  "PostgreSQL rolled back the transaction.": "PostgreSQL がトランザクションをロールバックしました。",
   "Connection is dead!": "接続が切断されました！",  
   "create ssh tunnel fail!": "SSHトンネルの作成に失敗しました！",  
   "no dbType": "dbTypeが指定されていません",  
