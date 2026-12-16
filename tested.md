@@ -344,3 +344,18 @@ TDengine 3.3.6.0 (`tdengine/tdengine:3.3.6.0`, 9/9) and Neo4j 5.26.35
 (`neo4j:5`, 10/10). Unit tests verified that these adapters reject
 atomic saves before sending any statements. Each live suite used its
 own disposable container, one at a time.
+
+### Task 11 review fixes
+
+On SQL Server 2022 (16.0.4335.5) the expanded strict suite passed
+26 of 26 steps. The same SPID 52 reported `tempdb` with a temporary
+table in one editor, then `master` with no such table in another. The
+next grid transaction also saw `master` and no temporary table.
+
+After the only socket was closed during an open transaction, each queued
+write displayed a warning and an independent read found zero inserted
+rows. Closing a tab while its write waited behind another editor's
+`WAITFOR` left the table empty as well. In the Windows VS Code Extension
+Development Host two committed rows survived a rollback, a separate
+manual transaction and closing an editor with an open transaction.
+An independent `sqlcmd` check confirmed the final count of two.

@@ -60,6 +60,15 @@ async function sqlServerTransactions({ connection }) {
     await editor("ROLLBACK; " + state);
     assert.deepEqual(messages.at(-1).res.data, [{ spid: start.spid, depth: 0 }]);
     assert.deepEqual(await read(connection, check), []);
+    const session = "select DB_NAME() as db, OBJECT_ID('tempdb..#local_probe') as tmp";
+    await editor("USE tempdb; CREATE TABLE #local_probe (id int); " + session);
+    assert.equal(messages.at(-1).res.data[0].db, "tempdb");
+    assert.ok(messages.at(-1).res.data[0].tmp != null);
+    await QueryUnit.runQuery(session, node, { viewId: "next" });
+    assert.deepEqual(messages.at(-1).res.data, [{ db: "master", tmp: null }]);
+    await connection.withTransaction(async tx => {
+      assert.deepEqual(await read(tx, session), [{ db: "master", tmp: null }]);
+    });
     return `grid SPID ${spid}, editor SPID ${results[0].spid}, independent read and both rollbacks verified`;
   } finally {
     ConnectionManager.getConnection = get;

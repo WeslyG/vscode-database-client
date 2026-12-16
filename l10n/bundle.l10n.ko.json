@@ -9,6 +9,7 @@
   "This connection was closed or changed. Open a new query to continue.": "이 연결이 닫혔거나 변경되었습니다. 계속하려면 새 쿼리를 여세요.",
   "Could not read the definition of {0}.": "{0}의 정의를 읽을 수 없습니다.",
   "Could not read rows from {0}.": "{0}에서 행을 읽을 수 없습니다.",
+  "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "트랜잭션 연결이 끊어졌습니다. 이 문은 실행되지 않았습니다. 새 트랜잭션을 시작하기 전에 데이터를 확인하세요.",
   "This connection does not support atomic saves.": "이 연결은 원자적 저장을 지원하지 않습니다.",
   "Commit outcome unknown. Verify the data before saving again.": "커밋 결과를 알 수 없습니다. 다시 저장하기 전에 데이터를 확인하세요.",
   "Save failed": "저장 실패",

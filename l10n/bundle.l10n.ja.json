@@ -9,6 +9,7 @@
   "This connection was closed or changed. Open a new query to continue.": "この接続は閉じられたか変更されました。続けるには新しいクエリを開いてください。",
   "Could not read the definition of {0}.": "{0} の定義を読み取れませんでした。",
   "Could not read rows from {0}.": "{0} から行を読み取れませんでした。",
+  "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "トランザクションの接続が失われました。ステートメントは実行されていません。新しいトランザクションを開始する前にデータを確認してください。",
   "This connection does not support atomic saves.": "この接続は不可分な一括保存に対応していません。",
   "Commit outcome unknown. Verify the data before saving again.": "コミット結果が不明です。再保存する前にデータを確認してください。",
   "Save failed": "保存できませんでした",

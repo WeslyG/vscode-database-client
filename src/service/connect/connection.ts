@@ -13,6 +13,8 @@ export type Row = Record<string, unknown>;
 
 export interface ScriptOwner {
     key: object | string;
+    target: string;
+    signal: AbortSignal;
     onClose?: (close: () => void) => { dispose(): void };
 }
 

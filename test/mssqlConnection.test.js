@@ -250,7 +250,141 @@ function twoEntries() {
     return { pool, calls, releases, closed, driver: pool.connections[0].actual };
 }
 
+function panel() {
+    const listeners = new Set();
+    return {
+        onDidDispose(fn) {
+            listeners.add(fn);
+            return { dispose: () => listeners.delete(fn) };
+        },
+        dispose() { for (const close of [...listeners]) close(); },
+        listeners,
+    };
+}
+
+function scriptPool() {
+    const pool = new MSSqlConnnection(options());
+    const calls = [], drivers = [], messages = [];
+    pool.newConnection = done => {
+        const driver = Object.assign(new EventEmitter(), {
+            database: "shop",
+            execSqlBatch(req) {
+                calls.push([this.database, req.sql]);
+                if (req.sql === "BEGIN TRAN") this.inTransaction = true;
+                if (req.sql === "ROLLBACK") this.inTransaction = false;
+                if (req.sql === "USE tempdb") this.database = "tempdb";
+                if (req.sql === "wait") this.finish = req.callback;
+                else req.callback(null);
+            },
+            execSql(req) { this.execSqlBatch(req); },
+            beginTransaction(cb) { this.inTransaction = true; cb(null); },
+            commitTransaction(cb) { this.inTransaction = false; cb(null); },
+            reset(cb) { this.database = "shop"; cb(null); },
+            close() { this.closed = true; },
+        });
+        drivers.push(driver);
+        done(null, driver);
+    };
+    ConnectionManager.getConnection = async () => pool;
+    QueryPage.send = async m => messages.push(m);
+    const run = (owner, sql, key = "script") =>
+        QueryUnit.runQuery(sql, { key, dbType: "SqlServer" }, { viewId: "work" }, owner);
+    return { pool, drivers, calls, messages, run };
+}
+
+async function editorLifetime() {
+    for (const answer of ["ok", "error", "timeout"]) {
+        const { pool, drivers, run } = scriptPool();
+        const entry = await pool.getConnection();
+        pool.release(entry);
+        const owner = panel();
+        const timeout = QueryRunner.timeoutMs;
+        QueryRunner.timeoutMs = () => 50;
+        try {
+            let ack;
+            drivers[0].reset = cb => { ack = cb; };
+            const script = run(owner, "USE tempdb");
+            await tick();
+            assert.strictEqual(entry.status, pcStatus.BUSY);
+            assert.strictEqual(typeof ack, "function");
+            if (answer !== "timeout") ack(answer === "ok" ? null : Error("reset failed"));
+            await script;
+            if (answer === "ok") assert.strictEqual(entry.status, pcStatus.FREE);
+            else {
+                assert.strictEqual(drivers[0].closed, true);
+                ack(null);
+                assert.strictEqual(pool.hasConnection(), false);
+            }
+            assert.strictEqual(pool.leases.size, 0);
+            assert.strictEqual(owner.listeners.size, 0);
+        } finally {
+            QueryRunner.timeoutMs = timeout;
+        }
+    }
+    {
+        const { pool, calls, run } = scriptPool();
+        await run(panel(), "USE tempdb; inside");
+        await run(panel(), "outside");
+        await QueryUnit.runBatch(pool, ["grid"]);
+        assert.deepStrictEqual(calls, [["shop", "USE tempdb"], ["tempdb", "inside"], ["shop", "outside"], ["shop", "grid"]]);
+    }
+    {
+        const { pool, drivers, calls, run } = scriptPool();
+        const owner = panel();
+        await run(owner, "BEGIN TRAN");
+        const blocked = run(panel(), "wait");
+        await tick();
+        const queued = run(owner, "never");
+        await tick();
+        owner.dispose();
+        drivers[1].finish(null);
+        await Promise.all([blocked, queued]);
+        await tick();
+        assert.deepStrictEqual(calls.map(c => c[1]), ["BEGIN TRAN", "wait"]);
+        assert.strictEqual(pool.editors.size, 0);
+        assert.strictEqual(drivers[0].closed, true);
+    }
+    {
+        const { pool, drivers, calls, run } = scriptPool();
+        const owner = panel();
+        const first = await pool.getConnection();
+        const second = await pool.getConnection();
+        const waiting = run(owner, "never");
+        await tick();
+        owner.dispose();
+        pool.release(first);
+        await waiting;
+        await tick();
+        assert.deepStrictEqual(calls, []);
+        assert.strictEqual(owner.listeners.size, 0);
+        assert.strictEqual(pool.leases.size, 0);
+        pool.release(second);
+        assert.strictEqual(drivers.length, 2);
+    }
+    for (const reconnect of [false, true]) {
+        const old = scriptPool();
+        const owner = panel();
+        await old.run(owner, "BEGIN TRAN");
+        if (!reconnect) await old.run(panel(), "other");
+        old.drivers[0].emit("end");
+        assert.strictEqual(old.pool.editors.size, 0, "a lost transaction cannot retain its lease");
+        assert.strictEqual(old.pool.capacity, 2);
+        assert.strictEqual(old.pool.leases.size, 0);
+        assert.strictEqual(owner.listeners.size, 0);
+        assert.strictEqual(old.pool.isAlive(), !reconnect);
+        const next = reconnect ? scriptPool() : old;
+        await next.run(panel(), "different editor");
+        await next.run(owner, "different target", "other");
+        await Promise.all([next.run(owner, "never"), next.run(owner, "never either")]);
+        assert.match(next.messages.at(-1).res.message, /transaction.*lost/i);
+        assert.ok(!next.calls.some(c => c[1].startsWith("never")));
+        await next.run(owner, "explicit retry");
+        assert.deepStrictEqual(next.calls.slice(-3).map(c => c[1]), ["different editor", "different target", "explicit retry"]);
+    }
+}
+
 async function transactions() {
+    await editorLifetime();
     {
         const { pool, calls, releases, driver } = twoEntries();
         let ack;
@@ -343,6 +477,7 @@ async function transactions() {
                 if (req.sql === "ROLLBACK") this.inTransaction = false;
                 req.callback(req.sql === "fail" ? Error("failed statement") : null);
             },
+            reset(cb) { cb(null); },
             close() { closed.push(id); },
         });
         pool.connections.forEach((entry, i) => { entry.actual = driver(i + 1); });

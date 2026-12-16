@@ -1,5 +1,6 @@
 
 import { EventEmitter } from "events"
+import { l10n } from "vscode"
 import { FieldInfo } from "@/common/typeDef"
 import { IConnection, Row, ScriptOwner, queryCallback, transactionReply } from "./connection"
 import { QueryRunner } from "./queryRunner"
@@ -32,6 +33,7 @@ interface TediousRequest extends EventEmitter {
 
 interface TediousConnection extends EventEmitter {
     inTransaction: boolean;
+    reset(callback: (err?: Error | null) => void): void;
     execSqlBatch(request: TediousRequest): void;
     execSql(request: TediousRequest): void;
     beginTransaction(callback: (err?: Error | null) => void): void;
@@ -122,6 +124,22 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
 
     private readonly leases = new Map<TediousConnection, SqlServerSession>();
     private readonly editors = new Map<ScriptOwner["key"], SqlServerSession>();
+    // A pool with no remaining sockets can be replaced between clicks. Only
+    // keep the interrupted editor/target identity, never a dead lease or panel.
+    private static readonly lostEditors = new WeakMap<object, Set<string>>();
+    private static readonly lostViews = new Set<string>();
+
+    private static lostTransactions(owner: ScriptOwner) {
+        if (typeof owner.key === "string") {
+            return { lost: this.lostViews, target: JSON.stringify([owner.key, owner.target]) };
+        }
+        let lost = this.lostEditors.get(owner.key);
+        if (!lost) {
+            lost = new Set<string>();
+            this.lostEditors.set(owner.key, lost);
+        }
+        return { lost, target: owner.target };
+    }
     // Retained user transactions cannot consume the two shared slots, or
     // a queued third editor may prevent either owner from running ROLLBACK.
     protected get capacity() { return 2 + this.editors.size; }
@@ -173,6 +191,10 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
         if (session) {
             this.leases.delete(driver);
             session.listener?.dispose();
+            if (session.editor && this.editors.delete(session.editor.key)) {
+                const { lost, target } = MSSqlConnnection.lostTransactions(session.editor);
+                lost.add(target);
+            }
             session.dead = true;
             QueryRunner.retire(session);
         }
@@ -214,11 +236,19 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
     }
 
     async withScriptSession<T>(work: (session: IConnection) => Promise<T>, owner: ScriptOwner): Promise<T> {
+        owner.signal.throwIfAborted();
+        const { lost, target } = MSSqlConnnection.lostTransactions(owner);
+        if (lost.delete(target)) {
+            const error = new Error(l10n.t("The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction."));
+            QueryRunner.cancelQueuedScripts(owner, error);
+            throw error;
+        }
         const id = owner.key;
         const session = this.editors.get(id) ?? await this.checkout(true);
-        this.editors.delete(id);
         try {
+            owner.signal.throwIfAborted();
             QueryRunner.ensureAvailable(session);
+            session.editor = owner;
             session.listener ??= owner.onClose?.(() => {
                 this.editors.delete(id);
                 session.end();
@@ -230,7 +260,20 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             if (id && !session.dead && session.driver.inTransaction) {
                 this.editors.set(id, session);
                 this.fill();
-            } else this.finish(session);
+            } else if (!session.dead) {
+                this.editors.delete(id);
+                // USE, SET and temporary tables survive a SQL batch. No other
+                // owner may borrow this socket before SQL Server resets it.
+                try {
+                    const reset = transactionReply(done => session.driver.reset(error => done(error ?? null)));
+                    await withTimeout(QueryRunner.waitForReply(session, reset),
+                        QueryRunner.timeoutMs() || this.config.options.requestTimeout, "SQL Server reset");
+                    this.finish(session);
+                } catch {
+                    // Cleanup must not change a confirmed write or mask its error.
+                    session.end();
+                }
+            }
         }
     }
 
@@ -247,6 +290,7 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
 
 class SqlServerSession extends IConnection {
     listener?: { dispose(): void };
+    editor?: ScriptOwner;
     constructor(readonly driver: TediousConnection, readonly entry: IpoolConnection<TediousConnection>,
         private readonly pool: MSSqlConnnection, private readonly script: boolean) {
         super();

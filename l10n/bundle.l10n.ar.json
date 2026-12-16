@@ -9,6 +9,7 @@
   "This connection was closed or changed. Open a new query to continue.": "تم إغلاق هذا الاتصال أو تغييره. افتح استعلامًا جديدًا للمتابعة.",
   "Could not read the definition of {0}.": "تعذرت قراءة تعريف {0}.",
   "Could not read rows from {0}.": "تعذرت قراءة الصفوف من {0}.",
+  "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "انقطع اتصال المعاملة. لم تُنفّذ هذه العبارة. تحقّق من بياناتك قبل بدء معاملة جديدة.",
   "This connection does not support atomic saves.": "لا يدعم هذا الاتصال الحفظ الذري.",
   "Commit outcome unknown. Verify the data before saving again.": "نتيجة تثبيت المعاملة غير معروفة. تحقق من البيانات قبل الحفظ مرة أخرى.",
   "Save failed": "تعذّر الحفظ",

@@ -9,6 +9,7 @@
   "This connection was closed or changed. Open a new query to continue.": "This connection was closed or changed. Open a new query to continue.",
   "Could not read the definition of {0}.": "Could not read the definition of {0}.",
   "Could not read rows from {0}.": "Could not read rows from {0}.",
+  "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.",
   "This connection does not support atomic saves.": "This connection does not support atomic saves.",
   "Commit outcome unknown. Verify the data before saving again.": "Commit outcome unknown. Verify the data before saving again.",
   "Save failed": "Save failed",

@@ -162,6 +162,7 @@ export class QueryRunner {
         this.queries.delete(connection);
         const ready = Promise.allSettled([this.barriers.get(connection), ...prior]);
         const result = ready.then(() => {
+            options.signal?.throwIfAborted();
             this.ensureAvailable(connection);
             // Inside the transaction the session already belongs to this caller.
             const run = (session: IConnection) =>
@@ -188,13 +189,22 @@ export class QueryRunner {
 
     // Grid Stop must also find a script while it is connecting or queued
     // behind another owner. Cancelling a waiter must not drop that owner's socket.
-    private static readonly scripts = new Map<AbortController, string>();
+    private static readonly scripts = new Map<AbortController, ScriptOwner>();
 
-    public static async cancellableScript(key: string, controller: AbortController, work: () => Promise<void>): Promise<void> {
+    /** Writes already queued before the lost-transaction warning must not autocommit. */
+    public static cancelQueuedScripts(owner: ScriptOwner, error: Error) {
+        for (const [controller, script] of this.scripts) {
+            if (script !== owner && script.key === owner.key && script.target === owner.target) {
+                controller.abort(error);
+            }
+        }
+    }
+
+    public static async cancellableScript(owner: ScriptOwner, controller: AbortController, work: () => Promise<void>): Promise<void> {
         const cancelled = new Promise<never>((_, reject) => {
             controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
         });
-        this.scripts.set(controller, key);
+        this.scripts.set(controller, owner);
         try {
             controller.signal.throwIfAborted();
             await Promise.race([work(), cancelled]);
@@ -237,8 +247,8 @@ export class QueryRunner {
             Console.info(`query: cancelled ${targets.length} running request(s)`);
         }
         let stopped = targets.length > 0;
-        for (const [controller, key] of this.scripts) {
-            if (!connectionKey || connectionKey === key) {
+        for (const [controller, owner] of this.scripts) {
+            if (!connectionKey || connectionKey === owner.target) {
                 controller.abort(new Error(reason));
                 stopped = true;
             }

@@ -83,13 +83,22 @@ export class QueryUnit {
         const label = this.connectionLabel(node);
         const controller = new AbortController();
         const document = options.recordHistory && !options.viewId ? vscode.window.activeTextEditor?.document : undefined;
-        const scriptOwner: ScriptOwner = { key: panel ?? document ?? options.viewId ?? "" };
+        const scriptOwner: ScriptOwner = {
+            key: panel ?? document ?? options.viewId ?? "", target: connectionKey, signal: controller.signal,
+        };
         if (panel?.onDidDispose) scriptOwner.onClose = close => panel.onDidDispose(close);
         else if (document && vscode.workspace.onDidCloseTextDocument) {
             scriptOwner.onClose = close => vscode.workspace.onDidCloseTextDocument(doc => {
                 if (doc === document) close();
             });
         }
+        // Cover connecting and queuing too. The editor's previous transaction
+        // may be gone by the time this script reaches the front of the queue.
+        let closed = false;
+        const pending = scriptOwner.onClose?.(() => {
+            closed = true;
+            controller.abort();
+        });
         const runOptions = { connectionKey, scriptOwner, userInitiated: true, signal: controller.signal };
         const viewId = Date.now();
         let current = statements[0].sql;
@@ -100,14 +109,14 @@ export class QueryUnit {
         // messages without waiting for those reads inside the script barrier.
         let delivery = Promise.resolve();
         const send = (message: Parameters<typeof QueryPage.send>[0]) => {
-            delivery = delivery.then(() => QueryPage.send(message)).catch(error => Console.reportError(error));
+            delivery = delivery.then(() => closed ? undefined : QueryPage.send(message)).catch(error => Console.reportError(error));
         };
         const running = (text: string) => send({ connection: node, type: MessageType.RUN,
             queryOption: target, res: { sql: text } as RunResponse });
         running(options.viewMode === "workspace" ? sql : current);
         try {
             await Progress.run(vscode.l10n.t("Running query on {0}", label), report =>
-                QueryRunner.cancellableScript(connectionKey, controller, async () => {
+                QueryRunner.cancellableScript(scriptOwner, controller, async () => {
                     report.report(vscode.l10n.t("Connecting to {0}…", label));
                     const connection = await ConnectionManager.getConnection(node, { force: true });
                     controller.signal.throwIfAborted();
@@ -148,8 +157,12 @@ export class QueryUnit {
             send({ connection: node, type: MessageType.ERROR, queryOption: target,
                 res: { sql: current, message: describeQueryError(error, node) } as ErrorResponse });
         }
-        if (refresh) void vscode.commands.executeCommand(CodeCommand.Refresh);
-        await delivery;
+        try {
+            if (refresh) void vscode.commands.executeCommand(CodeCommand.Refresh);
+            await delivery;
+        } finally {
+            pending?.dispose();
+        }
     }
 
     private static result(sql: string, outcome: QueryOutcome, costTime: number) {
