@@ -6,12 +6,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, it } from "node:test";
 import { checkPreparedExtensions } from "./check-prepared-extensions.mjs";
+import runtime from "./extension-runtime.cjs";
 
 const scriptPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "check-prepared-extensions.mjs");
 const tempRoots = [];
 
 async function tempRoot() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-extension-set-test-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "DB Client Тест-"));
   tempRoots.push(root);
   return root;
 }
@@ -21,6 +22,10 @@ afterEach(async () => {
 });
 
 describe("prepared standalone extension set guard", () => {
+  it("requires a review when esbuild leaves a new runtime import external", () => {
+    assert.throws(() => runtime.runtimeManifest([...runtime.drivers, "new-driver"]), /new-driver/);
+  });
+
   it("accepts only the prepared DB Client extension and .gitkeep", async () => {
     const extensionsDir = await prepareExtensionsDir();
 
@@ -71,6 +76,19 @@ describe("prepared standalone extension set guard", () => {
     );
   });
 
+  it("rejects a missing runtime package even when the checkout has it installed", async () => {
+    const extensionsDir = await prepareExtensionsDir();
+    await fs.rm(path.join(extensionsDir, "dbclient", "node_modules", "amqplib", "package.json"));
+    await assert.rejects(checkPreparedExtensions({ extensionsDir }), /amqplib/);
+  });
+
+  it("rejects a DuckDB package containing only its manifest", async () => {
+    const extensionsDir = await prepareExtensionsDir();
+    const binding = `@duckdb/node-bindings-${process.platform}-${process.arch}`;
+    await fs.rm(path.join(extensionsDir, "dbclient", "node_modules", binding, "duckdb.node"));
+    await assert.rejects(checkPreparedExtensions({ extensionsDir }), /duckdb\.node/);
+  });
+
   it("honors DBCLIENT_STANDALONE_EXTENSIONS for the CLI entry point", async () => {
     const extensionsDir = await prepareExtensionsDir();
     const result = spawnSync(process.execPath, [scriptPath], {
@@ -109,6 +127,17 @@ async function prepareExtensionsDir({ manifest = { name: "dbclient", publisher: 
   const dbclientDir = path.join(extensionsDir, "dbclient");
 
   await fs.mkdir(path.join(dbclientDir, "out"), { recursive: true });
+  await fs.mkdir(path.join(dbclientDir, "out/webview/js"), { recursive: true });
+  await fs.writeFile(path.join(dbclientDir, "out/webview/js/list.js"), "/* list */");
+  const prepared = runtime.runtimeManifest(runtime.drivers);
+  for (const [name, version] of Object.entries(prepared.dependencies)) {
+    const dir = path.join(dbclientDir, "node_modules", name);
+    await fs.mkdir(dir, { recursive: true });
+    const entry = name.startsWith("@duckdb/node-bindings-") ? "duckdb.node" : "index.js";
+    await fs.writeFile(path.join(dir, entry), "");
+    await fs.writeFile(path.join(dir, "package.json"), JSON.stringify({ name, version }));
+  }
+  await fs.writeFile(path.join(dbclientDir, "out/runtime.json"), JSON.stringify(prepared));
   await fs.mkdir(path.join(dbclientDir, "resources"), { recursive: true });
   await fs.mkdir(path.join(dbclientDir, "syntaxes"), { recursive: true });
   await fs.mkdir(path.join(dbclientDir, "l10n"), { recursive: true });

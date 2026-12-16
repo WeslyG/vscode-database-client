@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import runtime from "./extension-runtime.cjs";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultExtensionsDir = path.join(standaloneRoot, "extensions");
@@ -10,6 +12,8 @@ const allowedFiles = new Set([".gitkeep"]);
 const requiredAirDbEntries = [
   "package.json",
   "out/extension.js",
+  "out/runtime.json",
+  "out/webview/js/list.js",
   "resources",
   "syntaxes",
   "l10n"
@@ -48,6 +52,19 @@ export async function checkPreparedExtensions({ extensionsDir = defaultExtension
   const manifest = JSON.parse(await fs.readFile(path.join(dbclientDir, "package.json"), "utf8"));
   if (manifest.name !== "dbclient" || manifest.publisher !== "jry") {
     throw new Error(`Unexpected DB Client extension identity: ${manifest.publisher}.${manifest.name}`);
+  }
+
+  const prepared = JSON.parse(await fs.readFile(path.join(dbclientDir, "out/runtime.json"), "utf8"));
+  assert.deepEqual(prepared, runtime.runtimeManifest(runtime.drivers));
+  const extension = await fs.realpath(dbclientDir);
+  const resolve = createRequire(path.join(extension, "out/extension.js")).resolve;
+  for (const [name, version] of Object.entries(prepared.dependencies)) {
+    const dir = path.join(extension, "node_modules", name);
+    const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
+    assert.equal(pkg.name, name);
+    assert.equal(pkg.version, version, `Unexpected version of ${name}`);
+    const entry = name.startsWith("@duckdb/node-bindings-") ? `${name}/duckdb.node` : name;
+    assert.ok(resolve(entry).startsWith(dir + path.sep), `${entry} resolves outside the prepared extension`);
   }
 
   console.log("Prepared standalone extension set contains only DB Client.");

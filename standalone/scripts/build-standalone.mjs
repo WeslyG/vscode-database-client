@@ -1,3 +1,4 @@
+import { stageHostDependencies } from "./stage-host.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -31,51 +32,6 @@ function assertExists(resourcePath, root = standaloneRoot) {
     console.error(`Standalone package resource is missing: ${absolutePath}`);
     process.exit(1);
   }
-}
-
-function runtimePackageJson(packageDir) {
-  const sourcePackageJson = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"));
-  const packageJson = {
-    name: sourcePackageJson.name,
-    version: sourcePackageJson.version,
-    type: sourcePackageJson.type,
-    main: sourcePackageJson.main
-  };
-
-  if (sourcePackageJson.types) {
-    packageJson.types = sourcePackageJson.types;
-  }
-  if (sourcePackageJson.dependencies) {
-    packageJson.dependencies = sourcePackageJson.dependencies;
-  }
-
-  return packageJson;
-}
-
-function copyRuntimePackage(packageName, sourceRelativePath) {
-  const sourcePackageDir = path.join(standaloneRoot, sourceRelativePath);
-  const targetPackageDir = path.join(packagedNodeModulesRoot, ...packageName.split("/"));
-
-  assertExists("package.json", sourcePackageDir);
-  assertExists("dist/index.js", sourcePackageDir);
-
-  fs.mkdirSync(targetPackageDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(targetPackageDir, "package.json"),
-    `${JSON.stringify(runtimePackageJson(sourcePackageDir), null, 2)}\n`
-  );
-  fs.cpSync(path.join(sourcePackageDir, "dist"), path.join(targetPackageDir, "dist"), {
-    recursive: true,
-    force: true,
-    dereference: true
-  });
-}
-
-function createPackagedDependencyLayout() {
-  fs.rmSync(packagedNodeModulesRoot, { recursive: true, force: true });
-  copyRuntimePackage("@dbclient-standalone/protocol", "protocol");
-  copyRuntimePackage("@dbclient-standalone/vscode-shim", "vscode-shim");
-  fs.writeFileSync(path.join(packagedNodeModulesRoot, ".gitkeep"), "");
 }
 
 function validatePackagedResolverLayout() {
@@ -122,7 +78,9 @@ run(["run", "build"]);
 run(["run", "build:dbclient"]);
 run(["run", "prepare:extensions"]);
 run(["run", "check:prepared-extensions"]);
-createPackagedDependencyLayout();
+fs.rmSync(packagedNodeModulesRoot, { recursive: true, force: true });
+stageHostDependencies(packagedNodeModulesRoot);
+fs.writeFileSync(path.join(packagedNodeModulesRoot, ".gitkeep"), "");
 const packagedNodeRuntime = ensureNodeRuntimeStaged({
   standaloneRoot,
   env: process.env,

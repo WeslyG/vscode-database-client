@@ -36,8 +36,8 @@
     "package": "node scripts/build-standalone.mjs"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0",
+    "@types/node": "^24.19.5",
     "typescript": "^5.6.2",
-    "vitest": "^2.1.1"
+    "vitest": "^5.1.2"
   }
 }

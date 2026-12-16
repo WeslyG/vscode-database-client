@@ -12,7 +12,7 @@
     "build": "tsc -p tsconfig.json",
     "pretypecheck": "npm --prefix .. run build --workspace @dbclient-standalone/protocol && npm --prefix .. run build --workspace @dbclient-standalone/vscode-shim",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "pretest": "npm --prefix .. run build --workspace @dbclient-standalone/protocol && npm --prefix .. run build --workspace @dbclient-standalone/vscode-shim",
+    "pretest": "npm run build",
     "test": "vitest run"
   },
   "dependencies": {
@@ -20,6 +20,6 @@
     "@dbclient-standalone/vscode-shim": "0.1.0"
   },
   "devDependencies": {
-    "vitest": "^2.1.1"
+    "vitest": "^5.1.2"
   }
 }

@@ -1,11 +1,18 @@
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CommandRegistry, LanguageProviderRegistry, createExtensionsApi } from "@dbclient-standalone/vscode-shim";
 import { ExtensionDiagnosticsRegistry } from "../src/extensionDiagnostics";
-import { ExtensionLoader, resolveExtensionActivate } from "../src/extensionLoader";
+
+// Exercise Node's file: URL imports as shipped. Vite rewrites dynamic imports
+// and misinterprets percent-encoded characters in temporary extension paths.
+const hostRequire = createRequire(import.meta.url);
+const { ExtensionLoader, resolveExtensionActivate }: typeof import("../src/extensionLoader") =
+  hostRequire("../dist/extensionLoader.js");
+const { CommandRegistry, LanguageProviderRegistry, createExtensionsApi }: typeof import("@dbclient-standalone/vscode-shim") =
+  hostRequire("@dbclient-standalone/vscode-shim");
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -85,7 +92,7 @@ describe("ExtensionLoader", () => {
   });
 
   it("shares activated exports through vscode.extensions.getExtension across loaded extensions", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-loader-extension-registry-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "DB Client Расширения-"));
     const providerPath = path.join(root, "01-provider");
     const consumerPath = path.join(root, "02-consumer");
     const commandRegistry = new CommandRegistry();

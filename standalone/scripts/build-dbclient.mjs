@@ -1,66 +1,23 @@
-import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(standaloneRoot, "..");
 
-function withLegacyOpenSsl(env = process.env) {
-  const current = env.NODE_OPTIONS ?? "";
-  if (current.includes("--openssl-legacy-provider")) {
-    return current;
-  }
-  return `${current} --openssl-legacy-provider`.trim();
-}
+execFileSync(process.execPath, ["build.js"], { cwd: repoRoot, stdio: "inherit" });
 
-function runNode(args, extraEnv = {}) {
-  const result = spawnSync(process.execPath, args, {
-    cwd: repoRoot,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      NODE_OPTIONS: withLegacyOpenSsl(),
-      ...extraEnv
-    }
-  });
+// The webview configuration uses repository-relative entries and plugins.
+process.chdir(repoRoot);
+process.env.NODE_ENV = "production";
+const { default: webpack } = await import("webpack");
+const { default: configs } = await import("../../webpack.config.js");
+const webview = configs.find(config => config.name === "webview");
+webview.output.path = path.join(standaloneRoot, "out");
+webview.output.clean = { keep: /^(extension\.js|runtime\.json)$/ };
 
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
-
-async function buildWebviewOnly() {
-  const require = createRequire(path.join(repoRoot, "package.json"));
-  const webpack = require("webpack");
-  const configs = require(path.join(repoRoot, "webpack.config.js"));
-  const webviewConfig = configs[1];
-
-  webviewConfig.mode = "production";
-  webviewConfig.watch = false;
-  webviewConfig.devtool = false;
-
-  await new Promise((resolve, reject) => {
-    webpack(webviewConfig, (error, stats) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      if (stats?.hasErrors()) {
-        reject(new Error(stats.toString({ colors: true, errors: true, warnings: true })));
-        return;
-      }
-
-      console.log(stats?.toString({ colors: true, warnings: true }) ?? "Webview build complete.");
-      resolve(undefined);
-    });
-  });
-}
-
-if (process.env.DBCLIENT_STANDALONE_BUILD_WEBVIEW === "1") {
-  await buildWebviewOnly();
-} else {
-  runNode(["build.js"]);
-  runNode([fileURLToPath(import.meta.url)], { DBCLIENT_STANDALONE_BUILD_WEBVIEW: "1" });
-}
+const stats = await new Promise((resolve, reject) => {
+  webpack(webview, (error, stats) => error ? reject(error) : resolve(stats));
+});
+console.log(stats.toString({ preset: "errors-warnings" }));
+if (stats.hasErrors()) process.exitCode = 1;

@@ -1,151 +1,81 @@
-import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkPreparedExtensions } from "./check-prepared-extensions.mjs";
+import { stageHostDependencies } from "./stage-host.mjs";
 
-const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const sourceExtensionDir = path.join(standaloneRoot, "extensions", "dbclient");
-const smokeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-isolated-extension-smoke-"));
-const extensionsDir = path.join(smokeRoot, "extensions");
-const isolatedExtensionDir = path.join(extensionsDir, "dbclient");
-const storageRoot = path.join(smokeRoot, "storage");
-const request = {
-  kind: "request",
-  id: "smoke-isolated-tree-root",
-  group: "tree.resolveChildren",
-  payload: { viewId: "activitybar.dbclient.sql" }
+const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = await fs.mkdtemp(path.join(os.tmpdir(), "DB Client Установка-"));
+const options = {
+  cwd: root,
+  env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "--no-global-search-paths" },
+  stdio: "inherit"
 };
 
-await prepareIsolatedExtension();
+try {
+  const relative = path.relative(await fs.realpath(path.dirname(source)), await fs.realpath(root));
+  assert.ok(relative.startsWith(".." + path.sep) || path.isAbsolute(relative), "Set TEMP outside the checkout");
 
-const child = spawn(process.execPath, [hostEntry], {
-  cwd: standaloneRoot,
-  env: {
-    ...process.env,
-    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
-    DBCLIENT_STANDALONE_STORAGE: storageRoot
-  },
-  stdio: ["pipe", "pipe", "pipe"]
-});
+  await copy("extension-host/dist");
+  await copy("extensions");
+  stageHostDependencies(path.join(root, "node_modules"));
+  await checkPreparedExtensions({ extensionsDir: path.join(root, "extensions") });
+  await checkDrivers();
 
-let sentRequest = false;
-let resolved = false;
-let stderr = "";
-let stdoutBuffer = "";
-
-const timeout = setTimeout(() => {
-  void fail("Timed out waiting for isolated extension IPC smoke response.");
-}, 15000);
-
-child.stderr.on("data", (chunk) => {
-  stderr += chunk.toString();
-  if (stderr.includes("Loaded 1 extension(s).")) {
-    sendRequest();
+  await smoke("tree");
+  if (process.argv.includes("--all")) {
+    await copy("extension-host/test/fixtures-compat");
+    for (const scenario of [
+      "dialog", "file-dialog", "text-document", "external-actions", "workbench-feedback",
+      "workspace-fs", "workspace-metadata", "notification", "webview", "extension-diagnostics", "vscode-api-compat"
+    ]) await smoke(scenario);
   }
-});
+} finally {
+  await fs.rm(root, { recursive: true, force: true, maxRetries: 3 });
+}
 
-child.stdout.on("data", (chunk) => {
-  stdoutBuffer += chunk.toString();
-  while (true) {
-    const lineEnd = stdoutBuffer.indexOf("\n");
-    if (lineEnd === -1) {
-      break;
-    }
-    const line = stdoutBuffer.slice(0, lineEnd).trim();
-    stdoutBuffer = stdoutBuffer.slice(lineEnd + 1);
-    if (line) {
-      handleStdoutLine(line);
-    }
-  }
-});
-
-child.on("exit", (code) => {
-  clearTimeout(timeout);
-  void cleanup().then(() => {
-    if (!resolved) {
-      console.error(`Extension host exited before isolated smoke completed. Exit code: ${code}`);
-      console.error(`Missing checkpoint(s): ${missingCheckpoints().join(", ")}`);
-      if (stderr) {
-        console.error(stderr);
-      }
-      process.exit(1);
+async function copy(entry) {
+  await fs.cp(path.join(source, entry), path.join(root, entry), {
+    recursive: true,
+    filter: async file => {
+      if ((await fs.lstat(file)).isSymbolicLink()) throw new Error(`Unexpected link: ${file}`);
+      return true;
     }
   });
-});
-
-function sendRequest() {
-  if (!sentRequest) {
-    child.stdin.write(`${JSON.stringify(request)}\n`);
-    sentRequest = true;
-  }
 }
 
-function handleStdoutLine(line) {
-  if (line.includes("Loaded 1 extension(s).")) {
-    sendRequest();
-    return;
-  }
-  if (!line.startsWith("{")) {
-    return;
-  }
-
-  const message = JSON.parse(line);
-  if (message.kind === "response" && message.id === request.id) {
-    handleTreeResponse(message);
-  }
+async function smoke(name) {
+  console.log(`\n=== isolated smoke:${name}-ipc ===`);
+  const script = `scripts/smoke-${name}-ipc.mjs`;
+  await copy(script);
+  execFileSync(process.execPath, [script], options);
 }
 
-function handleTreeResponse(message) {
-  if (!message.ok) {
-    void fail(message.error ?? "Isolated tree request failed.");
-    return;
-  }
-
-  const payload = message.payload ?? {};
-  if (payload.viewId !== request.payload.viewId || !Array.isArray(payload.nodes)) {
-    void fail(`Unexpected isolated tree payload: ${JSON.stringify(payload)}`);
-    return;
-  }
-
-  resolved = true;
-  clearTimeout(timeout);
-  console.log(`Resolved isolated ${payload.viewId} with ${payload.nodes.length} root node(s).`);
-  child.kill();
-}
-
-function missingCheckpoints() {
-  return [
-    sentRequest ? "" : "tree.resolveChildren",
-    resolved ? "" : "tree response"
-  ].filter(Boolean);
-}
-
-async function fail(message) {
-  clearTimeout(timeout);
-  child.kill();
-  console.error(message);
-  console.error(`Missing checkpoint(s): ${missingCheckpoints().join(", ")}`);
-  if (stderr) {
-    console.error(stderr);
-  }
-  await cleanup();
-  process.exit(1);
-}
-
-async function cleanup() {
-  try {
-    await fs.rm(smokeRoot, { recursive: true, force: true });
-  } catch {
-    // Best-effort cleanup should not hide the smoke result.
-  }
-}
-
-async function prepareIsolatedExtension() {
-  await fs.access(hostEntry);
-  await fs.access(sourceExtensionDir);
-  await fs.mkdir(extensionsDir, { recursive: true });
-  await fs.cp(sourceExtensionDir, isolatedExtensionDir, { recursive: true });
-  await fs.mkdir(storageRoot, { recursive: true });
+async function checkDrivers() {
+  // Drivers are lazy. Successful activation alone cannot detect a missing binary.
+  const extension = path.join(root, "extensions/dbclient");
+  const native = `@duckdb/node-bindings-${process.platform}-${process.arch}/duckdb.node`;
+  const file = path.join(extension, "node_modules", native);
+  const load = ["-e", `
+    const { createRequire } = require("node:module");
+    const path = require("node:path");
+    const load = createRequire(path.resolve("out/extension.js"));
+    for (const driver of load("./runtime.json").drivers) {
+      const resolved = load.resolve(driver);
+      if (!resolved.startsWith(path.resolve("node_modules") + path.sep)) throw new Error(resolved);
+      load(driver);
+      console.log("Loaded isolated driver", driver);
+    }
+  `];
+  await fs.rename(file, file + ".missing");
+  assert.throws(
+    () => execFileSync(process.execPath, load, { ...options, cwd: extension, stdio: "pipe" }),
+    error => error.stderr?.toString().includes(`Cannot find module '${native}'`)
+  );
+  console.log("Rejected missing", native);
+  await fs.rename(file + ".missing", file);
+  execFileSync(process.execPath, load, { ...options, cwd: extension });
 }

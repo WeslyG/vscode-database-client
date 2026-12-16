@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createExtensionContext } from "../src/extensionContext";
 
 function normalizePath(value: string): string {
@@ -9,9 +9,18 @@ function normalizePath(value: string): string {
 }
 
 describe("createExtensionContext", () => {
+  let root: string;
+  let extensionPath: string;
+  let storageRoot: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "DB Client Контекст-"));
+    extensionPath = path.join(root, "extensions", "context-test");
+    storageRoot = path.join(root, "storage");
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
   it("exposes storage path aliases and log URI", () => {
-    const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = path.resolve("C:/fixture/storage/context-test");
     const context = createExtensionContext({ extensionPath, storageRoot });
 
     expect(normalizePath(context.storagePath)).toBe(normalizePath(path.join(storageRoot, "workspace", "default")));
@@ -22,8 +31,6 @@ describe("createExtensionContext", () => {
   });
 
   it("resolves extension-relative and absolute paths", () => {
-    const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = path.resolve("C:/fixture/storage/context-test");
     const context = createExtensionContext({ extensionPath, storageRoot });
     const absolutePath = path.resolve(storageRoot, "outside.txt");
 
@@ -37,73 +44,52 @@ describe("createExtensionContext", () => {
   });
 
   it("persists global and workspace state across context recreation", async () => {
-    const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-test-"));
+    const firstContext = createExtensionContext({ extensionPath, storageRoot });
+    await firstContext.globalState.update("global.key", { enabled: true });
+    await firstContext.workspaceState.update("workspace.key", ["fixture"]);
 
-    try {
-      const firstContext = createExtensionContext({ extensionPath, storageRoot });
-      await firstContext.globalState.update("global.key", { enabled: true });
-      await firstContext.workspaceState.update("workspace.key", ["fixture"]);
+    const reloadedContext = createExtensionContext({ extensionPath, storageRoot });
 
-      const reloadedContext = createExtensionContext({ extensionPath, storageRoot });
-
-      expect(reloadedContext.globalState.get("global.key")).toEqual({ enabled: true });
-      expect(reloadedContext.workspaceState.get("workspace.key")).toEqual(["fixture"]);
-    } finally {
-      fs.rmSync(storageRoot, { recursive: true, force: true });
-    }
+    expect(reloadedContext.globalState.get("global.key")).toEqual({ enabled: true });
+    expect(reloadedContext.workspaceState.get("workspace.key")).toEqual(["fixture"]);
   });
 
   it("persists secrets under global storage and emits changes", async () => {
-    const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-secrets-"));
+    const context = createExtensionContext({ extensionPath, storageRoot });
+    const changedKeys: string[] = [];
+    context.secrets.onDidChange((event) => changedKeys.push(event.key));
 
-    try {
-      const context = createExtensionContext({ extensionPath, storageRoot });
-      const changedKeys: string[] = [];
-      context.secrets.onDidChange((event) => changedKeys.push(event.key));
+    await context.secrets.store("token", "secret-value");
+    await expect(context.secrets.get("token")).resolves.toBe("secret-value");
 
-      await context.secrets.store("token", "secret-value");
-      await expect(context.secrets.get("token")).resolves.toBe("secret-value");
+    const reloadedContext = createExtensionContext({ extensionPath, storageRoot });
+    await expect(reloadedContext.secrets.get("token")).resolves.toBe("secret-value");
 
-      const reloadedContext = createExtensionContext({ extensionPath, storageRoot });
-      await expect(reloadedContext.secrets.get("token")).resolves.toBe("secret-value");
+    await context.secrets.delete("token");
+    const deletedContext = createExtensionContext({ extensionPath, storageRoot });
+    await expect(deletedContext.secrets.get("token")).resolves.toBeUndefined();
 
-      await context.secrets.delete("token");
-      const deletedContext = createExtensionContext({ extensionPath, storageRoot });
-      await expect(deletedContext.secrets.get("token")).resolves.toBeUndefined();
-
-      expect(changedKeys).toEqual(["token", "token"]);
-      expect(fs.existsSync(path.join(storageRoot, "global", "secrets.json"))).toBe(true);
-    } finally {
-      fs.rmSync(storageRoot, { recursive: true, force: true });
-    }
+    expect(changedKeys).toEqual(["token", "token"]);
+    expect(fs.existsSync(path.join(storageRoot, "global", "secrets.json"))).toBe(true);
   });
 
   it("keeps workspace state isolated by workspace root", async () => {
-    const extensionPath = path.resolve("C:/fixture/extensions/context-test");
-    const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dbclient-context-test-"));
+    const firstWorkspace = createExtensionContext({
+      extensionPath,
+      storageRoot,
+      workspaceRoot: path.join(storageRoot, "workspace-a")
+    });
+    const secondWorkspace = createExtensionContext({
+      extensionPath,
+      storageRoot,
+      workspaceRoot: path.join(storageRoot, "workspace-b")
+    });
 
-    try {
-      const firstWorkspace = createExtensionContext({
-        extensionPath,
-        storageRoot,
-        workspaceRoot: path.join(storageRoot, "workspace-a")
-      });
-      const secondWorkspace = createExtensionContext({
-        extensionPath,
-        storageRoot,
-        workspaceRoot: path.join(storageRoot, "workspace-b")
-      });
+    await firstWorkspace.workspaceState.update("workspace.key", "a");
+    await secondWorkspace.workspaceState.update("workspace.key", "b");
 
-      await firstWorkspace.workspaceState.update("workspace.key", "a");
-      await secondWorkspace.workspaceState.update("workspace.key", "b");
-
-      expect(firstWorkspace.workspaceState.get("workspace.key")).toBe("a");
-      expect(secondWorkspace.workspaceState.get("workspace.key")).toBe("b");
-      expect(firstWorkspace.storagePath).not.toBe(secondWorkspace.storagePath);
-    } finally {
-      fs.rmSync(storageRoot, { recursive: true, force: true });
-    }
+    expect(firstWorkspace.workspaceState.get("workspace.key")).toBe("a");
+    expect(secondWorkspace.workspaceState.get("workspace.key")).toBe("b");
+    expect(firstWorkspace.storagePath).not.toBe(secondWorkspace.storagePath);
   });
 });

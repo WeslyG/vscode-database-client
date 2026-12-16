@@ -1,87 +1,87 @@
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const standaloneRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const hostEntry = path.join(standaloneRoot, "extension-host", "dist", "main.js");
-const extensionsDir = path.join(standaloneRoot, "extensions");
-const storageRoot = path.join(standaloneRoot, ".data");
-const request = {
-  kind: "request",
-  id: "smoke-tree-root",
-  group: "tree.resolveChildren",
-  payload: { viewId: "activitybar.dbclient.sql" }
-};
-
-const child = spawn("node", [hostEntry], {
-  cwd: standaloneRoot,
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const storage = await fs.mkdtemp(path.join(os.tmpdir(), "dbclient-sidebar-"));
+const child = spawn(process.execPath, ["extension-host/dist/main.js"], {
+  cwd: root,
   env: {
     ...process.env,
-    DBCLIENT_STANDALONE_EXTENSIONS: extensionsDir,
-    DBCLIENT_STANDALONE_STORAGE: storageRoot
+    DBCLIENT_STANDALONE_EXTENSIONS: path.join(root, "extensions"),
+    DBCLIENT_STANDALONE_STORAGE: storage,
+    DBCLIENT_STANDALONE_WORKSPACE: storage
   },
-  stdio: ["pipe", "pipe", "pipe"]
+  stdio: ["pipe", "pipe", "inherit"]
 });
+const closed = once(child, "close");
+const timeout = setTimeout(() => child.kill(), 15000);
 
-let sent = false;
-let resolved = false;
-let stderr = "";
-
-const timeout = setTimeout(() => {
+try {
+  await checkSidebar();
+} finally {
+  clearTimeout(timeout);
   child.kill();
-  console.error("Timed out waiting for tree IPC smoke response.");
-  if (stderr) {
-    console.error(stderr);
-  }
-  process.exit(1);
-}, 15000);
+  await closed;
+  await fs.rm(storage, { recursive: true, force: true });
+}
 
-child.stderr.on("data", (chunk) => {
-  stderr += chunk.toString();
-  if (stderr.includes("Loaded 1 extension(s).") && !sent) {
-    child.stdin.write(`${JSON.stringify(request)}\n`);
-    sent = true;
-  }
-});
-
-child.stdout.on("data", (chunk) => {
-  for (const rawLine of chunk.toString().split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) {
-      continue;
+async function checkSidebar() {
+  const viewId = "dbclient.connections";
+  let panelId;
+  let contributed = false;
+  let script;
+  let delivered = false;
+  let rows;
+  for await (const line of createInterface({ input: child.stdout })) {
+    if (!line.startsWith("{")) continue;
+    const { kind, group, payload, id, ok, error } = JSON.parse(line);
+    if (group === "extension.registerContributions") {
+      const extension = payload.extensions.find(item => item.extensionId === "jry.dbclient");
+      const views = extension?.manifest.contributes.views["activitybar-dbclient-sql"] ?? [];
+      contributed = views.some(view => view.id === viewId && view.type === "webview");
     }
-    if (line.includes("Loaded 1 extension(s).") && !sent) {
-      child.stdin.write(`${JSON.stringify(request)}\n`);
-      sent = true;
-      continue;
+    if (group === "webviewView.create" && payload.viewId === viewId) {
+      assert.equal(payload.extensionId, "jry.dbclient");
+      panelId = payload.panelId;
     }
-    if (!line.startsWith("{")) {
-      continue;
+    if (group === "webviewView.setHtml" && payload.panelId === panelId) {
+      assert.equal(payload.viewId, viewId);
+      // The shim encodes the entire resource path, including list.js.
+      const src = payload.html.match(/<script\b[^>]*\bsrc="([^"]+)"/)?.[1];
+      const uri = new URL(src);
+      assert.equal(uri.protocol, "standalone-resource:");
+      assert.equal(decodeURIComponent(uri.host), panelId);
+      script = path.resolve(Buffer.from(uri.pathname.slice(1), "base64url").toString());
+      assert.equal(script, path.join(root, "extensions/dbclient/out/webview/js/list.js"));
+      assert.ok((await fs.stat(script)).size > 0);
     }
-
-    const message = JSON.parse(line);
-    if (message.kind === "response" && message.id === request.id) {
-      clearTimeout(timeout);
-      resolved = true;
-      if (!message.ok) {
-        console.error(message.error);
-        child.kill();
-        process.exit(1);
-      }
-      console.log(`Resolved ${message.payload.viewId} with ${message.payload.nodes.length} root node(s).`);
-      child.kill();
+    if (group === "extension.activated") {
+      assert.deepEqual(payload.loaded, ["jry.dbclient"]);
+      assert.ok(contributed && panelId && script, "Missing sidebar contribution, creation or list.js");
+      child.stdin.write(JSON.stringify({
+        kind: "request", id: "sidebar-ready", group: "webview.receiveMessage",
+        payload: { panelId, message: { type: "ready" } }
+      }) + "\n");
+    }
+    if (kind === "response" && id === "sidebar-ready") {
+      assert.ok(ok, error);
+      assert.equal(payload.delivered, true);
+      delivered = true;
+    }
+    if (group === "webviewView.postMessage" && payload.panelId === panelId && payload.message.type === "rows") {
+      rows = payload.message.rows;
+      assert.ok(Array.isArray(rows));
+    }
+    if (delivered && rows) {
+      console.log(`Resolved ${viewId} with list.js and ${rows.length} root row(s).`);
       return;
     }
   }
-});
-
-child.on("exit", (code) => {
-  clearTimeout(timeout);
-  if (!resolved) {
-    console.error(`Extension host exited before smoke response. Exit code: ${code}`);
-    if (stderr) {
-      console.error(stderr);
-    }
-    process.exit(1);
-  }
-});
+  throw new Error(`Sidebar IPC stopped before ready: panel=${panelId}, script=${script}, delivered=${delivered}`);
+}

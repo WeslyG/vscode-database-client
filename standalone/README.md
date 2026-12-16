@@ -6,9 +6,12 @@ The first version loads extensions only from `standalone/extensions/` and implem
 
 ## Development
 
+Use Node 24. Install both locked dependency sets from the repository root.
+
 ```bash
+npm ci
 cd standalone
-npm install
+npm ci
 npm run check:workspace
 ```
 
@@ -22,19 +25,12 @@ npm run verify
 
 This runs workspace checks, typecheck, build, DB Client extension preparation, the default extension-set guard, unit tests, and the full standalone IPC smoke suite. It does not build MSI/NSIS installers.
 
-DB Client webview builds also use the root project webpack dependencies. If the repository root does not already have `node_modules`, install them before running `npm run build:dbclient` or DB Client-backed smoke tests:
-
-```bash
-cd ..
-npm install --no-package-lock
-cd standalone
-```
+The standalone build uses the root esbuild and webpack dependencies to generate the extension and webviews in `standalone/out`. It leaves the VSIX build in `out` untouched. Preparation stages the reviewed drivers in `standalone/extensions/dbclient/node_modules`, including the DuckDB binding for the build platform. Run preparation again after switching platforms.
 
 ## Running The Standalone Host
 
 ```bash
 cd standalone
-npm install
 npm run build
 npm run build:dbclient
 npm run prepare:extensions
@@ -76,7 +72,7 @@ npm run prepare:extensions
 npm run smoke:tree-ipc
 ```
 
-The smoke test starts the Node extension host, waits for DB Client activation, sends a `tree.resolveChildren` request for `activitybar.dbclient.sql`, and verifies a successful response.
+The smoke test checks activation and the contributed `dbclient.connections` sidebar. It verifies that the HTML loads the prepared `list.js`, sends the webview's `ready` message and waits for a reply with root rows.
 
 ## Isolated Extension IPC Smoke Test
 
@@ -88,7 +84,7 @@ npm run prepare:extensions
 npm run smoke:isolated-extension-ipc
 ```
 
-The smoke test copies the prepared DB Client extension into a temporary extension root, starts the Node extension host with isolated storage, resolves `activitybar.dbclient.sql`, and verifies activation does not depend on repository-root `node_modules`.
+The smoke test copies the host, shim, protocol and prepared extension into a temporary directory outside the checkout with spaces and Cyrillic characters in its name. It checks that a missing native DuckDB binding fails to load, restores the file, loads all external drivers and runs the sidebar check with isolated storage. Add `-- --all` to run the other IPC scenarios there too. This is part of `npm run verify`.
 
 ## Dialog IPC Smoke Test
 
