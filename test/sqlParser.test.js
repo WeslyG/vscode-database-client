@@ -28,6 +28,12 @@ assert.deepStrictEqual(splitStatements("do $$ begin perform 1; end $$; select 1"
 // Oracle's alternative quoting keeps the quote inside the text
 one("select q'[it's; fine]' from dual", "Oracle");
 one("select Q'{a;b}' from dual", "Oracle");
+for (const block of [
+    "DECLARE n NUMBER := 1; BEGIN NULL; END;",
+    "-- PL/SQL\r\nDECLARE n NUMBER := 1; s VARCHAR2(20) := 'BEGIN;';\r\nBEGIN BEGIN NULL; END; NULL; END;",
+]) {
+    assert.deepStrictEqual(splitStatements(block + "\r\nSELECT 1 FROM dual;", "Oracle"), [block, "SELECT 1 FROM dual"]);
+}
 // CQL wraps a function body in $$
 one("create function f() returns int language java as $$ return 1; $$", "Cassandra");
 // CQL: a batch is one statement, its inner semicolons belong to it

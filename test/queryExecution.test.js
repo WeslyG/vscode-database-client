@@ -178,6 +178,49 @@ async function scripts() {
     assert.deepEqual(seen, ["select 1", "select 2"]);
     await QueryUnit.runQuery("delimiter ;", mysql);
 
+    for (const prefix of ["  ", "-- comment\r\n\t  "]) {
+        const script = prefix + "DELIMITER //  -- comment\r\nDELETE FROM t//";
+        for (const cursor of new Set([0, prefix.lastIndexOf("\n") + 1, script.indexOf("\r\nDELETE")])) {
+            seen.length = 0;
+            editor(script, cursor);
+            await commands["dbclient.runQuery"]();
+            assert.deepEqual(seen, [], "an indented directive must not run the following DELETE");
+            assert.equal(messages.at(-1).type, "MESSAGE");
+            await QueryUnit.runQuery("select 1//select 2//", mysql);
+            assert.deepEqual(seen, ["select 1", "select 2"]);
+            await QueryUnit.runQuery("DELIMITER ;", mysql);
+        }
+    }
+
+    for (const cancel of [false, true]) {
+        const pending = Promise.withResolvers();
+        pool.getConnection = async () => ({ query(_sql, done) { pending.resolve(done); }, end() {} });
+        editor("SELECT * FROM missing;\r\n  DELIMITER //", 0);
+        const running = commands["dbclient.runAllQuery"]();
+        const reply = await pending.promise;
+        if (cancel) assert.ok(QueryRunner.cancel(sessionKey(mysql)));
+        else reply(Error("missing"));
+        await running;
+        if (cancel) reply(null, []);
+        seen.length = 0;
+        pool.getConnection = async () => socket;
+        editor("SELECT 1; DELETE FROM t;", 0);
+        await commands["dbclient.runQuery"]();
+        assert.deepEqual(seen, ["SELECT 1"], "an unreached delimiter must not alter the next editor selection");
+    }
+
+    // The first change is reached before the failure. The reset is not.
+    pool.getConnection = async () => ({ query(_sql, done) { done(Error("missing")); } });
+    await QueryUnit.runQuery("DELIMITER //\nSELECT * FROM missing//\nDELIMITER ;", mysql);
+    pool.getConnection = async () => socket;
+    seen.length = 0;
+    await QueryUnit.runQuery("select 1//select 2//", mysql);
+    assert.deepEqual(seen, ["select 1", "select 2"]);
+    await QueryUnit.runQuery("select 3//\r\nDELIMITER ;", mysql);
+    editor("SELECT 1; DELETE FROM t;", 0);
+    await commands["dbclient.runQuery"]();
+    assert.deepEqual(seen, ["select 1", "select 2", "select 3", "SELECT 1"]);
+
     let connects = 0;
     pool.getConnection = async () => {
         connects++;

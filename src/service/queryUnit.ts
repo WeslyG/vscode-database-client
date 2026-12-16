@@ -64,10 +64,11 @@ export class QueryUnit {
             if (!options.runAll && selection.isEmpty) cursor = document.offsetAt(selection.active);
             options.recordHistory = true;
         }
-        const script = DelimiterHolder.parse(sql, node, true, cursor);
+        const script = DelimiterHolder.parse(sql, node, cursor);
         const statements = script.statements;
         if (!statements.length) {
             if (script.directives.length) {
+                script.applyThrough(sql.length);
                 await QueryPage.send({ connection: node, type: MessageType.MESSAGE, queryOption: options,
                     res: { message: vscode.l10n.t("change delimiter success"), success: true } as MessageResponse });
             } else {
@@ -110,6 +111,7 @@ export class QueryUnit {
                     await QueryRunner.exclusive(connection, async run => {
                         for (const [index, statement] of statements.entries()) {
                             controller.signal.throwIfAborted();
+                            script.applyThrough(statement.start);
                             current = statement.sql;
                             if (index && !options.viewId) {
                                 target = { ...options, viewId: String(viewId + index) };
@@ -127,6 +129,8 @@ export class QueryUnit {
                                 send({ connection: node, queryOption: target, ...this.result(current, outcome, costTime) });
                             }
                         }
+                        controller.signal.throwIfAborted();
+                        script.applyThrough(sql.length);
                     }, runOptions);
                 }), {
                 delayMs: 500,

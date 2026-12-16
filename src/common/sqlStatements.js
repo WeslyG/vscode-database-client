@@ -57,6 +57,7 @@ export function parseScript(sql, databaseType, delimiter = ";") {
     let first = "";
     let last = "";
     let depth = 0;
+    let declaring = false;
     let routine = false;
     let cqlBatch = false;
     let serverBatch = false;
@@ -73,7 +74,7 @@ export function parseScript(sql, databaseType, delimiter = ";") {
         first = "";
         last = "";
         depth = 0;
-        routine = cqlBatch = serverBatch = false;
+        routine = declaring = cqlBatch = serverBatch = false;
     };
 
     while (index < sql.length) {
@@ -91,7 +92,8 @@ export function parseScript(sql, databaseType, delimiter = ";") {
             const directive = /^delimiter[ \t]+(\S+)[ \t]*(?:(?:--|#)[^\r\n]*)?(?=\r?\n|$)/i.exec(sql.slice(index));
             if (directive) {
                 delimiter = directive[1];
-                directives.push({ start: index, end: index + directive[0].length, delimiter });
+                const lineStart = sql.lastIndexOf("\n", index - 1) + 1;
+                directives.push({ start: lineStart, end: index + directive[0].length, delimiter });
                 index += directive[0].length;
                 push(index, index);
                 continue;
@@ -100,7 +102,7 @@ export function parseScript(sql, databaseType, delimiter = ";") {
 
         // Check before line comments: // and ## are common routine separators.
         if (sql.startsWith(delimiter, index)) {
-            const keep = delimiter === ";" && (depth > 0 || serverBatch || cqlBatch);
+            const keep = delimiter === ";" && (declaring || depth > 0 || serverBatch || cqlBatch);
             if (!keep) {
                 const after = index + delimiter.length;
                 push(rules.qQuote && routine ? after : index, after);
@@ -185,6 +187,10 @@ export function parseScript(sql, databaseType, delimiter = ";") {
                 routine = true;
             }
             if (routine) {
+                // PL/SQL variable declarations end with semicolons before
+                // the first BEGIN opens the executable part of the block.
+                if (rules.qQuote && word === "DECLARE") declaring = true;
+                if (word === "BEGIN") declaring = false;
                 if (word === "BEGIN" || (depth && word === "CASE" && last !== "END")) depth++;
                 if (depth && word === "END" && !/^\s+(IF|WHILE|LOOP|REPEAT)\b/i.test(sql.slice(index))) depth--;
             }
