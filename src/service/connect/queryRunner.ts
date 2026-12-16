@@ -41,6 +41,7 @@ export interface QueryOutcome<T = unknown> {
     rows: T;
     fields?: FieldInfo[];
     total?: number;
+    snapshot?: boolean;
 }
 
 export interface QueryRunOptions {
@@ -335,12 +336,12 @@ export class QueryRunner {
             if (options.signal?.aborted) return abort();
             options.signal?.addEventListener("abort", abort);
 
-            const handler = (error: Error | null, rows?: unknown, fields?: FieldInfo[], total?: number) => {
+            const handler = (error: Error | null, rows?: unknown, fields?: FieldInfo[], total?: number, snapshot?: boolean) => {
                 if (error) {
                     finish(QueryRunner.describe(error, connection));
                     return;
                 }
-                finish(null, { rows: rows as T, fields, total });
+                finish(null, { rows: rows as T, fields, total, snapshot });
             };
 
             const start = () => {

@@ -1,4 +1,5 @@
 export default {
+    'Read-only result': '只读结果',
     'Error': '错误',
     'Success': '成功',
     'Result': '结果',

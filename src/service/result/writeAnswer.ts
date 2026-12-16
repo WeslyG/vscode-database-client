@@ -14,7 +14,7 @@ export interface AffectedAnswer {
  * @returns the row count, including zero, or undefined when the answer is not a write answer.
  */
 export function affectedRowsOf(data: unknown): number | undefined {
-    if (!data || typeof data !== "object") {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
         return undefined;
     }
     const value = (data as AffectedAnswer).affectedRows;

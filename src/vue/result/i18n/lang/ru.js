@@ -1,4 +1,5 @@
 export default {
+    'Read-only result': 'Результат только для чтения',
     'Error': 'Ошибка',
     'Success': 'Успешно',
     'Result': 'Результат',

@@ -88,7 +88,8 @@
           {{ $t('Showing {0} of {1} columns', [visibleFields.length, (result.fields || []).length]) }}
           <el-button link type="primary" size="small" @click="showAllColumns">{{ $t('Show all') }}</el-button>
         </span>
-        <Toolbar style="flex: 1;" :showFullBtn="showFullBtn" v-model:search="table.search"
+        <span v-if="result.snapshot" class="columns-hint">{{ $t('Read-only result') }}</span>
+        <Toolbar v-else style="flex: 1;" :showFullBtn="showFullBtn" v-model:search="table.search"
           :costTime="result.costTime" :showOpenDesignBtn="result.showOpenDesignBtn"
           @sendToVscode="sendToVscode" @export="exportOption.visible = true"
           @insert="$refs.editor.openInsert()" @deleteConfirm="deleteConfirm"
@@ -119,7 +120,7 @@
       border
       @sort-change="sort"
     >
-      <vxe-column type="checkbox" width="40" fixed="left" align="center"></vxe-column>
+      <vxe-column v-if="!result.snapshot" type="checkbox" width="40" fixed="left" align="center"></vxe-column>
       <vxe-column type="seq" width="40" align="center">
         <template #header>
           <Controller :result="result" :toolbar="toolbar" />
@@ -130,14 +131,15 @@
         :key="field.name"
         :field="field.name"
         :title="field.name"
-        sortable
+        :sortable="!result.snapshot"
         :min-width="computeWidth(field, 0)"
       >
         <template #header="scope">
           <Header :scope="scope" :column="columnOf(field)" />
         </template>
         <template #default="scope">
-          <Row
+          <span v-if="result.snapshot">{{ scope.row[field.name] ?? '(NULL)' }}</span>
+          <Row v-else
             :scope="scope"
             :result="result"
             :filterObj="toolbar.filter"
@@ -151,7 +153,7 @@
       </vxe-column>
     </vxe-table>
     <div style="margin-top: 2px;display: flex;background: var(--vscode-editor-background);border-top: 1px solid var(--vscode-textBlockQuote-background);padding: 0px;">
-      <Pagination :page="page"  @changePage="changePage"></Pagination>
+      <Pagination v-if="!result.snapshot" :page="page"  @changePage="changePage"></Pagination>
     </div>
     <EditDialog ref="editor" :dbType="result.dbType" :result="result"
       :database="result.database" :table="result.table" :primaryKey="result.primaryKey"
@@ -269,6 +271,7 @@ export default {
         sql: data.sql,
       });
       this.result = data;
+      if (data.snapshot) this.table.search = "";
       this.toolbar.sql = data.sql;
 
       if (plan.mode === "clear") {
@@ -279,7 +282,6 @@ export default {
       this.baseTableSql = plan.baseTableSql;
       this.toolbar.conditionFilters = plan.conditionFilters;
       this.conditionFilterApplying = plan.conditionFilterApplying;
-      // only es have.
       const total = resolveTotal({
         total: data.total,
         rows: this.result.data,
@@ -349,6 +351,7 @@ export default {
           handlerData(response);
           break;
         case "NEXT_PAGE":
+          if (this.result.snapshot) break;
           this.result.data = pageRowsOf(response.data, this.isTableResult);
           this.result.costTime=response.costTime;
           this.toolbar.sql = response.sql;
@@ -565,6 +568,7 @@ export default {
       }
     },
     confirmExport(exportOption) {
+      if (this.result.snapshot) return;
       vscodeEvent.emit("export", {
         option: {
           ...exportOption,
@@ -574,6 +578,7 @@ export default {
       });
     },
     sort(row) {
+      if (this.result.snapshot) return;
       const sortField = row.prop || row.property || row.field || (row.column && row.column.field);
       if (!sortField || !row.order) {
         return;
@@ -659,12 +664,12 @@ export default {
       return width;
     },
     refresh() {
-      if (this.result.sql) {
+      if (this.result.sql && !this.result.snapshot) {
         this.execute(this.result.sql);
       }
     },
     count() {
-      if (!this.result.table) return;
+      if (this.result.snapshot || !this.result.table) return;
       this.info.message = null;
       vscodeEvent.emit("count", { sql: this.result.sql });
     },
@@ -679,6 +684,7 @@ export default {
       this.table.loading = true;
     },
     changePage(pageNum, jump) {
+      if (this.result.snapshot) return;
       const request = nextPageOf({
         current: this.page.pageNum,
         delta: pageNum,
@@ -686,6 +692,7 @@ export default {
         jump,
       });
       const ask = () => {
+        if (this.result.snapshot) return;
         vscodeEvent.emit("next", {
           sql: this.result.sql,
           pageNum: request.pageNum,
@@ -741,13 +748,13 @@ export default {
       this.table.widthItem = {};
       this.initShowColumn();
       // add filter row
-      if (this.result.columnList && !this.isTableResult) {
+      if (!this.result.snapshot && this.result.columnList && !this.isTableResult) {
         this.result.data.unshift({ isFilter: true, content: "" });
       }
       this.baseTableSql = this.isTableResult ? this.result.sql : "";
       this.toolbar.conditionFilters = [];
       // toolbar
-      if (!this.result.sql.match(/\bwhere\b/gi)) {
+      if (this.result.snapshot || !this.result.sql.match(/\bwhere\b/gi)) {
         this.toolbar.filter = {};
         this.$refs.dataTable.clearSort();
       }

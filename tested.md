@@ -425,3 +425,21 @@ restored three matching rows from a disposable MySQL 8.4.13 server,
 including zero, an empty string and NULL. The built-in exporter also
 restored an empty table. A `mysqldump` request for a missing database
 left the previous backup intact.
+
+## PostgreSQL RETURNING
+
+On December 17, 2026, PostgreSQL 17.12 (`postgres:17-alpine`) passed
+all 29 steps of `npm run test:live -- --only pg17 --strict` on Windows.
+The disposable fixture was removed. The PostgreSQL audit received
+`[{id:3}]`. Its original picker stub failed on the newer object labels.
+Updating just that stub gave zero failed checks.
+
+In the VS Code 1.151.0 Extension Development Host, New Query showed
+inserted row 314 and a read-only result of 105 rows from a writable CTE.
+An UPDATE RETURNING with no matches cleared the rows and kept the column
+header. An ordinary UPDATE reported “Affected 1 Rows.” Running saved SQL
+in a second panel showed 315 in a column named `affectedRows` beside
+`separate-result-315`. Neither read-only grid offered export or pagination.
+The second panel offered Run and column selection with no editing, filter
+or sort controls. A separate PostgreSQL session confirmed the stored
+values and exactly five statement trigger calls for the five commands.

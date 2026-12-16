@@ -11,7 +11,8 @@
       <div class="query-workspace__actions">
         <el-button size="small" type="primary" @click="runSql"><el-icon><CaretRight /></el-icon>{{ $t('Run') }}</el-button>
         <span class="query-workspace__cost">Cost: {{ result.costTime || 0 }}ms</span>
-        <el-button size="small" @click="exportOption.visible = true" :disabled="!result.data.length"><el-icon><Download /></el-icon>{{ $t('Export') }}</el-button>
+        <span v-if="result.snapshot">{{ $t('Read-only result') }}</span>
+        <el-button v-else size="small" @click="exportOption.visible = true" :disabled="!result.data.length"><el-icon><Download /></el-icon>{{ $t('Export') }}</el-button>
         <span class="query-workspace__status" v-if="info.message" :class="{ error: info.error }" @click="resultDialog = true">
           {{ info.error ? $t("Error") : $t("Success") }}
         </span>
@@ -46,6 +47,7 @@
 
     <div class="query-workspace__footer">
       <el-pagination
+        v-if="!result.snapshot"
         small
         layout="prev, pager, next, total"
         :current-page="page.pageNum"
@@ -130,6 +132,7 @@ export default {
           this.info.error = false;
           break;
         case "NEXT_PAGE":
+          if (this.result.snapshot) break;
           this.result.data = response.data || [];
           this.result.costTime = response.costTime;
           this.result.sql = response.sql;
@@ -171,6 +174,7 @@ export default {
       vscodeEvent.emit("execute", { sql: this.sql });
     },
     jumpPage(pageNum) {
+      if (this.result.snapshot) return;
       this.page.pageNum = pageNum;
       vscodeEvent.emit("next", {
         sql: this.result.sql || this.sql,
@@ -180,6 +184,7 @@ export default {
       this.loading = true;
     },
     confirmExport(exportOption) {
+      if (this.result.snapshot) return;
       vscodeEvent.emit("export", {
         option: { ...exportOption, sql: this.result.sql || this.sql, table: this.result.table },
       });

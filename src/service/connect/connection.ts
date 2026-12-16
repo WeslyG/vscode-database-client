@@ -130,10 +130,9 @@ export abstract class IConnection {
 /**
  * fieldInfo, need name/orgTable
  *
- * `results` is a row list for SELECT and a driver-specific object (affectedRows,
- * ...) for DML: `unknown` here, narrowed by each caller that knows what it asked.
+ * A snapshot is a complete row set whose SQL must not be replayed for grid actions.
  */
-export type queryCallback = (err: Error | null, results?: unknown, fields?: FieldInfo[], total?: number) => void;
+export type queryCallback = (err: Error | null, results?: unknown, fields?: FieldInfo[], total?: number, snapshot?: boolean) => void;
 
 
 

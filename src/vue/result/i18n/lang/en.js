@@ -1,4 +1,5 @@
 export default {
+    'Read-only result': 'Read-only result',
     'Error': 'Error',
     'Success': 'Success',
     'Result': 'Result',

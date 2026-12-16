@@ -36,6 +36,7 @@ export class DataResponse extends QueryResponse {
     public pageSize!: number;
     public tableCount!: number;
     public total?: number;
+    public snapshot?: boolean;
 }
 
 export class ErrorResponse extends QueryResponse {

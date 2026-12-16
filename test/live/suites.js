@@ -1015,7 +1015,25 @@ module.exports = {
       update: (t) => `update ${t} set amount = 42.25 where id = 1`,
       delete: (t) => `delete from ${t} where id = 2`,
       count: (t) => `select count(*) as c from ${t}`
-    })(ctx), ...affectedRowsSteps("public.airdb_reg"), ...structDiffSteps(ctx)],
+    })(ctx), ...affectedRowsSteps("public.airdb_reg"),
+      { name: "insert returning id", sql: "insert into public.airdb_reg values (3,'third',3) returning id",
+        check: rows => Array.isArray(rows) && rows.length === 1 && rows[0].id === 3 },
+      { name: "select from update returning", sql: "with changed as (update public.airdb_reg set amount=4 where id=3 returning id) select * from changed",
+        check: rows => Array.isArray(rows) && rows.length === 1 && rows[0].id === 3 },
+      { name: "empty returning keeps integer field", async run({ connection }) {
+        const assert = require("node:assert/strict");
+        const sql = "update public.airdb_reg set amount=0 where id=0 returning id";
+        const result = await new Promise((resolve, reject) => connection.query(sql, (error, rows, fields, total, snapshot) =>
+          error ? reject(error) : resolve({ rows, fields, total, snapshot })));
+        assert.deepEqual(result.rows, []);
+        assert.equal(result.fields[0].name, "id");
+        assert.equal(result.fields[0].dataTypeID, 23);
+        assert.equal(result.total, 0);
+        assert.equal(result.snapshot, true);
+      } },
+      { name: "mixed write and returning alias", sql: 'update public.airdb_reg set amount=5 where id=3; delete from public.airdb_reg where id=3 returning id as "affectedRows"',
+        check: rows => rows[0].affectedRows === 1 && Array.isArray(rows[1]) && rows[1][0].affectedRows === 3 },
+      ...structDiffSteps(ctx)],
     dialect: {
       showSchemas: ({ dialect }) => ({
         sql: dialect.showSchemas(),

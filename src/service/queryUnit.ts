@@ -171,7 +171,7 @@ export class QueryUnit {
             fields = fields?.at(-2) as unknown as FieldInfo[];
         }
         if (Array.isArray(fields) && (fields[0]?.name !== undefined || (!fields.length && /\.collection\b/i.test(sql)))) {
-            return { type: MessageType.DATA, res: { sql, costTime, data, fields, total: outcome.total } as DataResponse };
+            return { type: MessageType.DATA, res: { sql, costTime, data, fields, total: outcome.total, snapshot: outcome.snapshot } as DataResponse };
         }
         return { type: MessageType.MESSAGE_BLOCK, res: { sql, costTime,
             isInsert: /\binsert\b/i.test(sql) || isEsWrite(sql) } as DMLResponse };
@@ -205,6 +205,7 @@ export interface QueryResult<T> {
     /** undefined for statements that do not return a result set */
     fields?: FieldInfo[];
     total?: number;
+    snapshot?: boolean;
 }
 
 export interface QueryOption {

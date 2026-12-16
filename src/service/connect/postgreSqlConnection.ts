@@ -8,6 +8,14 @@ import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
+// A RETURNING grid already has every row. Paging, sorting or exporting
+// by re-executing its SQL would repeat the write. A data-modifying CTE
+// can report SELECT, so err on the safe side for ambiguous WITH queries.
+function isSnapshot(res: QueryResult<Row>, sql: string): boolean {
+    if (!res.fields.length || res.command === "SHOW") return false;
+    return res.command !== "SELECT" || (/\bWITH\b/i.test(sql) && /\b(INSERT|UPDATE|DELETE|MERGE)\b/i.test(sql));
+}
+
 /**
  * https://www.npmjs.com/package/pg
  */
@@ -77,9 +85,12 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
                 }
             } else {
                 if (res instanceof Array) {
-                    callback(null, res.map(row => this.adaptResult(row)), res.map(row => row.fields) as unknown as FieldInfo[])
+                    callback(null, res.map(row => this.adaptResult(row)), res.map(row => row.fields) as unknown as FieldInfo[],
+                        undefined, res.some(result => isSnapshot(result, sql)));
                 } else {
-                    callback(null, this.adaptResult(res), res.fields as unknown as FieldInfo[])
+                    const snapshot = isSnapshot(res, sql);
+                    callback(null, this.adaptResult(res), res.fields as unknown as FieldInfo[],
+                        snapshot ? res.rowCount ?? res.rows.length : undefined, snapshot);
                 }
             }
         };
@@ -92,10 +103,11 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
     }
     
     adaptResult(res: QueryResult<Row>) {
-        if (res.command != 'SELECT' && res.command != 'SHOW') {
-            return { affectedRows: res.rowCount }
+        // Even a write matching no rows has a RowDescription with RETURNING.
+        if (res.fields.length || res.command === "SELECT" || res.command === "SHOW") {
+            return res.rows;
         }
-        return res.rows;
+        return { affectedRows: res.rowCount };
     }
 
     connect(callback: (err: Error | null) => void): void {
