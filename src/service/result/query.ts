@@ -23,7 +23,7 @@ import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
 import { parseTableReference } from "@/common/tableReference"
 import { resultMessageText } from "./resultMessageText"
-import { ExportMessage, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
+import { ExportMessage, viewRows, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
 
 class QueryParam<T> {
     public connection!: Node;
@@ -103,9 +103,9 @@ export class QueryPage {
                     const executeTime = new Date().getTime();
                     try {
                         const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
-                        const rows = await dbOption.execute(sql);
+                        const rows = await dbOption.execute<unknown[]>(sql);
                         const costTime = Date.now() - executeTime;
-                        handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
+                        handler.emit(MessageType.NEXT_PAGE, { sql, data: viewRows(dbOption.dbType, rows), costTime });
                     } catch (error) {
                         // The grid clears its spinner on a terminal message, including Stop.
                         const message = error instanceof Error ? error.message : String(error);
@@ -133,7 +133,7 @@ export class QueryPage {
                         const data = dbOption.dbType == DatabaseType.MONGO_DB
                             ? await dbOption.execute(params.sql.replace(/(.+?find\(.+?\)).+/i, '$1').replace("find", "count"))
                             : (await dbOption.execute<Array<Record<string, unknown>>>(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')))[0].count;
-                        if (current()) handler.emit('COUNT', { data });
+                        if (current()) handler.emit('COUNT', { data: typeof data === 'bigint' ? String(data) : data });
                     } catch (error) {
                         if (current()) Console.reportError(error);
                     }
@@ -185,6 +185,7 @@ export class QueryPage {
         switch (queryParam.type) {
             case MessageType.DATA: {
                 const res = queryParam.res as DataResponse;
+                res.data = viewRows(queryParam.connection.dbType, res.data);
                 if (res.snapshot) {
                     // DELETE FROM ... RETURNING describes removed rows, not a live table.
                     res.columnList = [];

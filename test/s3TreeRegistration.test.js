@@ -14,10 +14,12 @@ const webpackConfig = read("webpack.config.js");
 assert.match(webpackConfig, /'@aws-sdk\/client-s3':\s*'commonjs @aws-sdk\/client-s3'/);
 assert.match(webpackConfig, /'@aws-sdk\/s3-request-presigner':\s*'commonjs @aws-sdk\/s3-request-presigner'/);
 
-const vscodeIgnore = read(".vscodeignore");
-assert.match(vscodeIgnore, /!node_modules\/@aws-sdk\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/@smithy\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/@aws-crypto\/\*\*/);
+const runtime = require("../scripts/package").runtimePackages();
+for (const name of [
+  "@aws-sdk/client-s3",  "@aws-sdk/s3-request-presigner",  "@smithy/core",  "@aws-sdk/checksums",
+]) {
+  assert.ok(runtime.has(name), name + " in VSIX runtime");
+}
 
 const constants = read("src/common/constants.ts");
 assert.match(constants, /S3\s*=\s*"S3"/);

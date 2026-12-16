@@ -22,3 +22,10 @@ jobs:
       - run: npm run build
       - run: npm run check
       - run: npm run test:live -- --only sqlite --strict
+      - run: npm run test:live -- --only duckdb --strict
+      - run: node test/live/commitOutcome.js --only sqlite
+      - run: node test/live/commitOutcome.js --only duckdb
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
+      - run: npm run package
+      - run: node test/live/vsixSmoke.js dbclient-3.0.0.vsix --archive-only

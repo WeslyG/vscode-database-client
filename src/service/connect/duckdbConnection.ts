@@ -1,41 +1,50 @@
 import { EventEmitter } from "events";
 import * as vscode from "vscode";
+import type {
+    DuckDBConnection as NativeConnection, DuckDBInstance, DuckDBValue, DuckDBValueConverter, JS,
+} from "@duckdb/node-api";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback, transactionReply } from "./connection";
+import { IConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
-interface DuckDbConnectionLike {
-    all(...args: unknown[]): void;
-    run(sql: string, callback: (error: Error | null) => void): void;
-    close?(): void;
-}
-
-interface DuckDbDatabaseLike {
-    connect(): DuckDbConnectionLike;
-    close?(): void;
-}
-
-type DuckDbFactory = (path: string) => DuckDbDatabaseLike;
-type DuckDbModule = { Database: new (path: string) => DuckDbDatabaseLike };
-
-function createDuckDbDatabase(dbPath: string): DuckDbDatabaseLike {
-    const duckdb = require("duckdb") as DuckDbModule;
-    return new duckdb.Database(dbPath);
+async function createDuckDbDatabase(dbPath: string): Promise<DuckDBInstance> {
+    const { DuckDBInstance } = await import("@duckdb/node-api");
+    // Share the file instance, never the session. Each handle can be closed independently.
+    return dbPath === ":memory:" ? DuckDBInstance.create(dbPath) : DuckDBInstance.fromCache(dbPath);
 }
 
 function fieldsFromRows(rows: Row[]): FieldInfo[] {
-    const first = rows && rows[0];
+    const first = rows[0];
     if (!first) return [];
     return Object.keys(first).map((name) => ({ name, nullable: "YES" } as unknown as FieldInfo));
 }
 
 export class DuckDBConnection extends IConnection {
-    private db!: DuckDbDatabaseLike;
-    private connection!: DuckDbConnectionLike;
+    private db?: DuckDBInstance;
+    private connection?: NativeConnection;
+    private generation = 0;
 
-    constructor(private node: SqlNodeOptions, private databaseFactory: DuckDbFactory = createDuckDbDatabase) {
+    constructor(private node: SqlNodeOptions, private databaseFactory = createDuckDbDatabase) {
         super();
+    }
+
+    private async read(sql: string, values: unknown) {
+        const connection = this.session();
+        const { blobValue, timestampValue, DuckDBTimeValue, JSDuckDBValueConverter, StatementType } = await import("@duckdb/node-api");
+        const params: DuckDBValue[] | undefined = Array.isArray(values) && values.length
+            ? values.map(value => {
+                if (value instanceof Uint8Array) return blobValue(value);
+                if (value instanceof Date) return timestampValue(BigInt(value.getTime()) * 1000n);
+                return value;
+            }) : undefined;
+        // A batch reports only its final statement type. An earlier statement may have written.
+        const batch = sql.includes(";") && (await connection.extractStatements(sql)).count > 1;
+        const result = await connection.runAndReadAll(sql, params);
+        // Preserve the SQL TIME string, including fractional seconds, instead of bigint microseconds.
+        const convert: DuckDBValueConverter<JS> = (value, type, converter) =>
+            value instanceof DuckDBTimeValue ? value.toString() : JSDuckDBValueConverter(value, type, converter);
+        return { rows: result.convertRowObjects(convert), snapshot: batch || result.statementType !== StatementType.SELECT };
     }
 
     query(sql: string, callback?: queryCallback): void | EventEmitter;
@@ -46,73 +55,67 @@ export class DuckDBConnection extends IConnection {
             values = undefined;
         }
         const event = new EventEmitter();
-        // Bind values were accepted and dropped before; duckdb's all() takes them as
-        // variadic arguments ahead of the callback.
-        const params = Array.isArray(values) ? values : [];
-        const handler = (error: Error | null, rows: Row[]) => {
-            if (error) {
-                answerError(event, callback, error);
-                return;
-            }
-            rows = rows || [];
-            if (!callback) {
-                if (rows.length === 0) {
-                    event.emit("end");
-                }
-                rows.forEach((row, index) => event.emit("result", this.convertToDump(row), rows.length === index + 1));
-                return;
-            }
-            callback(null, rows, fieldsFromRows(rows));
-        };
-        this.connection.all(sql, ...params, handler);
+        this.read(sql, values).then(({ rows, snapshot }) => {
+            if (callback && snapshot) callback(null, rows, fieldsFromRows(rows), rows.length, true);
+            else if (callback) callback(null, rows, fieldsFromRows(rows));
+            else if (!rows.length) event.emit("end");
+            else rows.forEach((row, index) => event.emit("result", this.convertToDump(row), rows.length === index + 1));
+        }, error => answerError(event, callback, error));
         return event;
     }
 
     connect(callback: (err: Error | null) => void): void {
-        if (!this.node.dbPath) {
-            callback(new Error(vscode.l10n.t("DuckDB db path cannot be null!")));
-            return;
-        }
+        this.open().then(() => callback(null), error => callback(error instanceof Error ? error : new Error(String(error))));
+    }
+
+    private async open(): Promise<void> {
+        if (!this.node.dbPath) throw new Error(vscode.l10n.t("DuckDB db path cannot be null!"));
+        if (this.connection) return;
+        const generation = ++this.generation;
+        const db = await this.databaseFactory(this.node.dbPath);
         try {
-            this.db = this.databaseFactory(this.node.dbPath);
-            this.connection = this.db.connect();
+            const connection = await db.connect();
+            if (generation !== this.generation) {
+                connection.closeSync();
+                throw new Error("DuckDB is not connected.");
+            }
+            this.db = db;
+            this.connection = connection;
             this.connected = true;
-            callback(null);
         } catch (error) {
-            callback(error instanceof Error ? error : new Error(String(error)));
+            db.closeSync();
+            throw error;
         }
+    }
+
+    private session(): NativeConnection {
+        if (!this.connection) throw new Error("DuckDB is not connected.");
+        return this.connection;
+    }
+
+    private async transaction(sql: "BEGIN" | "ROLLBACK" | "COMMIT"): Promise<void> {
+        await this.session().run(sql);
     }
 
     beginTransaction(callback: (err: Error | null) => void): void {
-        // duckdb keeps the transaction on the connection object, not as a statement
-        if (!this.connection) {
-            callback(new Error("DuckDB is not connected."));
-            return;
-        }
-        try {
-            this.connection.run("BEGIN", callback);
-        } catch (error) {
-            callback(error instanceof Error ? error : new Error(String(error)));
-        }
+        this.transaction("BEGIN").then(() => callback(null), callback);
     }
 
     rollback(): Promise<void> {
-        return transactionReply(done => this.connection.run("ROLLBACK", done));
+        return this.transaction("ROLLBACK");
     }
 
     commit(): Promise<void> {
-        return transactionReply(done => this.connection.run("COMMIT", done));
+        return this.transaction("COMMIT");
     }
 
-    /**
-     * A local file: there is no server to ask, and the open handle is the connection. The base
-     * probe (the flag) is the honest answer, so it is not overridden here.
-     */
-
+    // A local file: there is no server to ask. The base probe reads the open handle's flag.
     end(): void {
+        this.generation++;
         this.connected = false;
-        if (this.connection && this.connection.close) this.connection.close();
-        if (this.db && this.db.close) this.db.close();
+        this.connection?.closeSync();
+        this.connection = undefined;
+        this.db?.closeSync();
+        this.db = undefined;
     }
-
 }

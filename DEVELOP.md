@@ -37,8 +37,10 @@ The extension id is `jry.dbclient`; the display name and all user-visible string
 | `npm run package` | `vsce package` into a `.vsix` |
 
 Run `npm run check` before every commit. On Windows and Linux, CI runs `npm ci`,
-`npm run build`, `npm run check` and the strict SQLite live suite. The standalone app
-uses its own lock in `standalone/`.
+`npm run build`, `npm run check` and strict SQLite and DuckDB suites. Both jobs also
+check transaction outcomes, audit production and full dependencies at the high threshold, package
+locally and load the archived external drivers. The standalone app uses its own
+lock in `standalone/`.
 
 ## Layout
 
@@ -163,17 +165,82 @@ docker compose -p dbclient-pg-check -f test/live/docker-compose.yml down --volum
   used; webpack goes through `esbuild-loader` and `tsc --noEmit` runs separately.
 - Heavy drivers (mongodb, mssql, oracle, officegen, node-xlsx, kafkajs, dmdb) are dynamic
   imports so they stay out of the main bundle.
-- `overrides: { tar: ^7.5.23 }` in `package.json` is required: an older `tar` in the tree
-  fails the audit.
+- DuckDB loads `@duckdb/node-api` on demand. File sessions use the native instance
+  cache with independent connection handles. Each in-memory database stays private.
+  DuckDB TIME remains a string. The driver retains bigint values. The host converts
+  them to decimal strings at the grid boundary, including nested and paged values.
 
-## Packaging
+## Local VSIX verification
+
+**Distribution blocked.** Build only for isolated local testing. Do not publish,
+upload artifacts or infer licensing from the extension publisher, package metadata
+or an earlier license file. Unresolved rights, missing runtime dependencies and
+critical data regressions each block release.
+
+Use a fresh checkout and Node 24 on each target OS. Install optional dependencies
+so npm selects the native DuckDB package for the current platform and CPU.
+The same filename on different machines contains different native files.
+Build separately for Windows x64 and Linux x64. Keep the two outputs separate.
 
 ```bash
+npm ci
 npm run build
-npm run package        # writes dbclient-<version>.vsix
+npm run check
+npm run test:live -- --only sqlite --strict
+npm run test:live -- --only duckdb --strict
+node test/live/commitOutcome.js --only sqlite
+node test/live/commitOutcome.js --only duckdb
+npm audit --omit=dev
+npm audit
+npm run package
+node test/live/vsixSmoke.js dbclient-3.0.0.vsix
 ```
 
-`publish.sh` wraps `vsce publish` and switches Node to 20 first.
+Set `VSCODE_EXECUTABLE_PATH` to the actual VS Code executable before the last
+command. On Windows use Code.exe. On Linux use the Electron executable inside
+the VS Code distribution and run the smoke command in a D-Bus session. The
+script selects headless Chromium on Linux. It needs no browser download.
+
+The package script invokes pinned local VSCE, reads webpack externals and their
+installed runtime dependencies, and sets the VSIX target. It uses the existing
+production output. Rebuild after code changes. VSCE can warn about the file count
+because drivers stay external. The test extracts a trusted local VSIX outside the
+checkout, verifies its target and runtime modules, and rejects test fixtures. The
+CI-only `--archive-only` option stops there. Full verification also removes the
+entry point in the temporary copy, requires the corresponding activation failure,
+restores the entry point and checks `dbclient.connection.add`. A fresh development
+host opens the sidebar and runs SQLite SELECT 1 against a seeded table. The test
+inspects isolated extension host logs and removes its temporary profiles.
+
+### Dependency and source review
+
+The former DuckDB installation used node-pre-gyp and tar. The 1.4-series Node
+API ships prebuilt platform modules and removes that install chain. No tar
+override is needed. Review production and development audit reports separately
+and verify proposed dependency changes against the relevant live suites. Avoid
+forced bulk upgrades.
+
+The table records local Git history and SHA-256 prefixes of repository blobs.
+These identifiers do not establish upstream versions or redistribution rights.
+
+| Input | Last change | SHA-256 prefix |
+|---|---|---|
+| LICENSE (empty) | 6c2e81d4 | e3b0c44298fc1c14 |
+| src/bin/mockjs.js | 0e77a126 | 04f939805aa5b3e3 |
+| src/bin/node-xlsx.js | 1a015e07 | fcd7a81203a9beef |
+| src/bin/tedious.js | 1a015e07 | 5e0606ad15f0d208 |
+| src/model/ftp/lib/connection.js | fbba3304 | c3e6bb19ecdf7262 |
+| src/model/ftp/lib/parser.js | 70cbd80d | bd15dc7106ab9a23 |
+| src/model/ftp/lib/xregexp.js | 70cbd80d | 57d2099f5288a26a |
+
+Commit `a93aed52` contained an MIT license attributed to Weijan Chen (2019–2021).
+Commit `6c2e81d4` emptied the file on 2024-09-14. Authorization for later changes
+is unresolved. The mock generator, spreadsheet exporter, SQL Server driver and
+FTP client consume these vendored sources. The tedious bundle includes component
+notices such as safe-buffer and Microsoft copyright text. The complete upstream
+sources, revisions, license texts and notice obligations still need verification
+for the bundles and modified FTP sources. Check those records alongside the npm
+lock and shipped notices before considering distribution.
 
 ## Conventions
 

@@ -15,26 +15,16 @@ assert.strictEqual(pkg.dependencies["@tdengine/websocket"], "^3.5.0");
 const webpackConfig = read("webpack.config.js");
 assert.match(webpackConfig, /'@tdengine\/websocket':\s*'commonjs @tdengine\/websocket'/);
 
-const vscodeIgnore = read(".vscodeignore");
-assert.match(vscodeIgnore, /!node_modules\/@tdengine\//);
-assert.match(vscodeIgnore, /!node_modules\/@tdengine\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/async-mutex\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/json-bigint\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/moment-timezone\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/uuid\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/websocket\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/bufferutil\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/es5-ext\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/es6-iterator\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/esniff\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/event-emitter\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/d\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/typedarray-to-buffer\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/utf-8-validate\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/yaeti\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/node-gyp-build\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/winston\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/winston-daily-rotate-file\/\*\*/);
+const runtime = require("../scripts/package").runtimePackages();
+for (const name of [
+  "@tdengine/websocket",  "async-mutex",  "json-bigint",  "moment-timezone",
+  "uuid",  "websocket",  "bufferutil",  "es5-ext",
+  "es6-iterator",  "esniff",  "event-emitter",  "d",
+  "typedarray-to-buffer",  "utf-8-validate",  "yaeti",  "node-gyp-build",
+  "winston",  "winston-daily-rotate-file",
+]) {
+  assert.ok(runtime.has(name), name + " in VSIX runtime");
+}
 
 const registry = read("src/service/databaseTypes.ts");
 assert.match(registry, /TDengineConnection/);

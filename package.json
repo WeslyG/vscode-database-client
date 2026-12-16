@@ -20,9 +20,6 @@
         "Postgresql",
         "Redis"
     ],
-    "overrides": {
-        "tar": "^7.5.23"
-    },
     "main": "./out/extension",
     "contributes": {
         "languages": [
@@ -731,7 +728,7 @@
         "clean": "rimraf out",
         "build": "npm run clean && npm run typecheck && npm run typecheck:webview && webpack --progress --mode=production",
         "lib": "webpack --config webpack.config.lib.js --progress --mode=production",
-        "package": "npx vsce package",
+        "package": "node scripts/package.js",
         "publish": "npx vsce publish",
         "lint": "oxlint --deny-warnings src",
         "typecheck": "tsc --noEmit",
@@ -749,8 +746,10 @@
         "@types/vscode": "^1.146.0",
         "@vscode/codicons": "^0.0.46-24",
         "@vscode/l10n-dev": "^0.0.35",
+        "@vscode/vsce": "4.1.1",
         "@vue/compiler-sfc": "^3.5.39",
         "@vxe-ui/core": "^4.5.11",
+        "adm-zip": "0.6.1",
         "copy-webpack-plugin": "^14.0.0",
         "css-loader": "^7.1.4",
         "esbuild": "^0.28.2",
@@ -759,6 +758,7 @@
         "html-webpack-plugin": "^5.6.7",
         "node-loader": "^2.1.0",
         "oxlint": "^1.95.0",
+        "playwright-core": "1.66.0",
         "postcss": "^8.5.34",
         "postcss-loader": "^8.2.1",
         "process": "^0.11.10",
@@ -774,6 +774,7 @@
         "@aws-sdk/client-s3": "^3.1085.0",
         "@aws-sdk/s3-request-presigner": "^3.1085.0",
         "@clickhouse/client": "^1.20.0",
+        "@duckdb/node-api": "1.4.5-r.1",
         "@element-plus/icons-vue": "^2.3.2",
         "@tailwindcss/postcss": "^4.3.5",
         "@tdengine/websocket": "^3.5.0",
@@ -790,7 +791,6 @@
         "compare-versions": "^6.1.1",
         "date-format": "^4.0.14",
         "deepmerge": "^4.3.1",
-        "duckdb": "^1.4.4",
         "element-plus": "^2.14.3",
         "ioredis": "^6.1.0",
         "js-md4": "^0.5.0",

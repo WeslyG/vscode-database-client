@@ -8,7 +8,7 @@ import { Node } from "@/model/interface/node";
 import { ExportService } from "@/service/export/exportService";
 import { QueryUnit } from "@/service/queryUnit";
 import { ServiceManager } from "@/service/serviceManager";
-import { ExportMessage, NextPageMessage, QueryWorkspaceMessage, SqlMessage } from "./resultMessages";
+import { ExportMessage, viewRows, NextPageMessage, QueryWorkspaceMessage, SqlMessage } from "./resultMessages";
 
 export class QueryWorkspacePage {
     private static exportService: ExportService;
@@ -70,9 +70,9 @@ export class QueryWorkspacePage {
                     const executeTime = new Date().getTime();
                     const sql = ServiceManager.getPageService(connection.dbType).build(params.sql, params.pageNum, params.pageSize);
                     try {
-                        const rows = await connection.execute(sql);
+                        const rows = await connection.execute<unknown[]>(sql);
                         const costTime = new Date().getTime() - executeTime;
-                        if (current()) handler.emit(MessageType.NEXT_PAGE, { sql, data: rows, costTime });
+                        if (current()) handler.emit(MessageType.NEXT_PAGE, { sql, data: viewRows(connection.dbType, rows), costTime });
                     } catch (error) {
                         handler.emit(MessageType.ERROR, { sql, message: error instanceof Error ? error.message : String(error) });
                     }

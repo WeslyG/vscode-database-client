@@ -67,13 +67,13 @@ assert.strictEqual(createRabbitMQManagementUrl({ host: "mq.local" }), "http://mq
     duckCalls.push(["factory", dbPath]);
     return {
       connect: () => ({
-        all: (sql, callback) => {
+        runAndReadAll: async sql => {
           duckCalls.push(["all", sql]);
-          callback(null, [{ name: "orders" }]);
+          return { convertRowObjects: () => [{ name: "orders" }] };
         },
-        close: () => duckCalls.push(["connection.close"]),
+        closeSync: () => duckCalls.push(["connection.close"]),
       }),
-      close: () => duckCalls.push(["db.close"]),
+      closeSync: () => duckCalls.push(["db.close"]),
     };
   });
   await new Promise((resolve, reject) => duck.connect((err) => err ? reject(err) : resolve()));

@@ -18,9 +18,12 @@ assert.match(pkg.dependencies["cassandra-driver"], /^\^4\./);
 const webpackConfig = read("webpack.config.js");
 assert.match(webpackConfig, /'cassandra-driver':\s*'commonjs cassandra-driver'/);
 
-const vscodeIgnore = read(".vscodeignore");
-assert.match(vscodeIgnore, /!node_modules\/cassandra-driver\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/adm-zip\/\*\*/);
+const runtime = require("../scripts/package").runtimePackages();
+for (const name of [
+  "cassandra-driver",  "adm-zip",
+]) {
+  assert.ok(runtime.has(name), name + " in VSIX runtime");
+}
 
 const registry = read("src/service/databaseTypes.ts");
 assert.match(registry, /CassandraConnection/);

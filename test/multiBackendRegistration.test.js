@@ -8,21 +8,21 @@ function read(relativePath) {
 
 const pkg = JSON.parse(read("package.json"));
 assert.ok(pkg.dependencies["@clickhouse/client"], "@clickhouse/client dependency registered");
-assert.ok(pkg.dependencies.duckdb, "duckdb dependency registered");
+assert.strictEqual(pkg.dependencies["@duckdb/node-api"], "1.4.5-r.1");
 assert.ok(pkg.dependencies.amqplib, "amqplib dependency registered");
 
 const webpackConfig = read("webpack.config.js");
 assert.match(webpackConfig, /'@clickhouse\/client':\s*'commonjs @clickhouse\/client'/);
-assert.match(webpackConfig, /duckdb:\s*'commonjs duckdb'/);
+assert.match(webpackConfig, /'@duckdb\/node-api':\s*'commonjs @duckdb\/node-api'/);
 assert.match(webpackConfig, /amqplib:\s*'commonjs amqplib'/);
 
-const vscodeIgnore = read(".vscodeignore");
-assert.match(vscodeIgnore, /node_modules\/\*/);
-assert.match(vscodeIgnore, /!node_modules\/@clickhouse\/client\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/@clickhouse\/client-common\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/duckdb\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/@mapbox\/node-pre-gyp\/\*\*/);
-assert.match(vscodeIgnore, /!node_modules\/amqplib\/\*\*/);
+const runtime = require("../scripts/package").runtimePackages();
+for (const name of [
+  "@clickhouse/client",  "@duckdb/node-api",  "@duckdb/node-bindings",  "oracledb",
+  "amqplib",  "neo4j-driver",  "neo4j-driver-core",  "rxjs",
+]) {
+  assert.ok(runtime.has(name), name + " in VSIX runtime");
+}
 
 const constants = read("src/common/constants.ts");
 assert.match(constants, /CLICKHOUSE\s*=\s*"ClickHouse"/);

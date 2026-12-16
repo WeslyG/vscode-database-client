@@ -1,3 +1,4 @@
+import { DatabaseType } from "@/common/constants";
 import { ExportContext } from "@/service/export/exportContext";
 
 /**
@@ -33,4 +34,19 @@ export interface SaveModifyMessage {
 export interface QueryWorkspaceMessage {
     type: string;
     content: object;
+}
+
+// VS Code serializes postMessage payloads as JSON. DuckDB also returns bigint
+// inside lists and structs, and for the Count column of ordinary writes.
+function duckDbViewValue(value: unknown): unknown {
+    if (typeof value === "bigint") return String(value);
+    if (Array.isArray(value)) return value.map(duckDbViewValue);
+    if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+        return Object.fromEntries(Object.entries(value).map(([key, cell]) => [key, duckDbViewValue(cell)]));
+    }
+    return value;
+}
+
+export function viewRows(dbType: DatabaseType | undefined, rows: unknown[]): unknown[] {
+    return dbType === DatabaseType.DUCKDB ? rows.map(duckDbViewValue) : rows;
 }

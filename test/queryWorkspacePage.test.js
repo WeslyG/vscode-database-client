@@ -159,6 +159,23 @@ async function main() {
         assert.strictEqual(typeof emitted.payload.costTime, "number");
     }
 
+    // Paged DuckDB results also cross the JSON boundary.
+    {
+        const date = new Date(0);
+        const bytes = Buffer.from([1, 2]);
+        const rows = [{ id: 9007199254740993n, data: { nested: [1n, null] }, date, bytes }];
+        await QueryWorkspacePage.open(connection({ dbType: "DuckDB", execute: async () => rows }));
+        const handler = fakeHandler();
+        calls.panels.at(-1).eventHandler(handler);
+        await handler.handlers.next({ sql: "select * from t", pageNum: 1, pageSize: 10 });
+        assert.strictEqual(handler.emitted[0].type, MessageType.NEXT_PAGE);
+        const [value] = handler.emitted[0].payload.data;
+        assert.deepStrictEqual(value, { id: "9007199254740993", data: { nested: ["1", null] }, date, bytes });
+        assert.strictEqual(value.date, date);
+        assert.strictEqual(value.bytes, bytes);
+        assert.strictEqual(rows[0].id, 9007199254740993n);
+    }
+
     // The webview interpolates the original text, including entities.
     {
         const handler = await openPage("", undefined);

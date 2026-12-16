@@ -21,7 +21,7 @@ build({
         'mongodb-client-encryption',
         'oracledb',
         '@clickhouse/client',
-        'duckdb',
+        '@duckdb/node-api',
         'amqplib',
     ],
     plugins: [

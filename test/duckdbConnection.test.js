@@ -20,26 +20,18 @@ const fakeDriver = () => {
         factoryError: undefined,
     };
     const connection = {
-        all(sql, ...args) {
+        async runAndReadAll(sql, args) {
             driver.all.push({ sql, args });
-            const callback = args[args.length - 1];
-            if (typeof callback === "function") {
-                // the real driver answers after the call returns, which is why the no-callback path
-                // hands its emitter back before any row arrives
-                setTimeout(() => {
-                    if (driver.failure) {
-                        callback(driver.failure, undefined);
-                    } else {
-                        callback(null, driver.answer.rows);
-                    }
-                }, 0);
-            }
+            if (driver.failure) throw driver.failure;
+            return { convertRowObjects: () => driver.answer.rows };
         },
-        run(sql, callback) {
+        run(sql) {
             driver.run.push(sql);
-            driver.answerTransaction = callback;
+            return new Promise((resolve, reject) => {
+                driver.answerTransaction = error => error ? reject(error) : resolve();
+            });
         },
-        close() {
+        closeSync() {
             driver.closed++;
         },
     };
@@ -55,7 +47,7 @@ const fakeDriver = () => {
                 }
                 return connection;
             },
-            close() {
+            closeSync() {
                 driver.dbClosed++;
             },
         };
@@ -106,6 +98,21 @@ async function main() {
         assert.strictEqual(connector.connected, false);
     }
 
+    // --- opening the native handles is asynchronous and may race with profile disposal
+    {
+        const driver = fakeDriver();
+        const db = new DuckDBConnection({ dbPath: "test" }, driver.factory);
+        const pending = new Promise(resolve => db.connect(resolve));
+        db.end();
+        assert.match((await pending).message, /not connected/i);
+        assert.strictEqual(db.connected, false);
+        assert.strictEqual(driver.closed, 1);
+        assert.strictEqual(driver.dbClosed, 1);
+        driver.connectError = new Error("connection refused");
+        assert.match((await open(driver)).error.message, /connection refused/);
+        assert.strictEqual(driver.dbClosed, 2);
+    }
+
     // --- a select answers with rows and the fields of the first row
     {
         const driver = fakeDriver();
@@ -128,7 +135,7 @@ async function main() {
         assert.deepStrictEqual(fields, []);
     }
 
-    // --- bind values go to the driver ahead of the callback
+    // --- bind values go to the driver as one array
     {
         const driver = fakeDriver();
         const { connector } = await open(driver);
@@ -136,12 +143,11 @@ async function main() {
         await answer(connector, "select ?", [1, "two"]);
         const call = driver.all[0];
         assert.strictEqual(call.sql, "select ?");
-        assert.deepStrictEqual(call.args.slice(0, 2), [1, "two"], "the values are variadic arguments");
-        assert.strictEqual(typeof call.args[2], "function", "and the callback is last");
+        assert.deepStrictEqual(call.args, [1, "two"]);
 
         driver.all.length = 0;
         await answer(connector, "select 1", "not-a-list");
-        assert.strictEqual(driver.all[0].args.length, 1, "a non-array is not passed as values");
+        assert.strictEqual(driver.all[0].args, undefined, "a non-array is not passed as values");
     }
 
     // --- a failure reaches the caller
@@ -189,6 +195,7 @@ async function main() {
         connector.beginTransaction(error => { assert.strictEqual(error, null); begun = true; });
         assert.strictEqual(begun, false);
         driver.answerTransaction(null);
+        await new Promise(resolve => setImmediate(resolve));
         assert.strictEqual(begun, true);
         for (const action of ["rollback", "commit"]) {
             let settled = false;

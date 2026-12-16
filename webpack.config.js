@@ -15,7 +15,7 @@ const extensionExternals = {
   '@clickhouse/client': 'commonjs @clickhouse/client',
   '@tdengine/websocket': 'commonjs @tdengine/websocket',
   'cassandra-driver': 'commonjs cassandra-driver',
-  duckdb: 'commonjs duckdb',
+  '@duckdb/node-api': 'commonjs @duckdb/node-api',
   amqplib: 'commonjs amqplib',
   '@aws-sdk/client-s3': 'commonjs @aws-sdk/client-s3',
   '@aws-sdk/s3-request-presigner': 'commonjs @aws-sdk/s3-request-presigner',

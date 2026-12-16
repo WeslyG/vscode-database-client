@@ -443,3 +443,52 @@ in a second panel showed 315 in a column named `affectedRows` beside
 The second panel offered Run and column selection with no editing, filter
 or sort controls. A separate PostgreSQL session confirmed the stored
 values and exactly five statement trigger calls for the five commands.
+
+## Local VSIX and DuckDB
+
+December 17, 2026. Windows x64, Node 24.22.1, npm 11.19.1 and VS Code 1.151.0.
+In a disposable checkout, SQLite 3.53.4 and DuckDB 1.4.5 each passed all 11
+steps with `--strict`, with no skipped suites. Both engines committed a valid
+batch, rolled back a duplicate batch and saved again. SQLite also rejected a
+deferred foreign key at COMMIT. The DuckDB native test covered mixed bindings,
+binary data, TIME, dates, bigint, failed SQL and two sessions sharing one file.
+Committed changes reached the other session. Rollback and independent close
+preserved the surviving session.
+
+The local Windows package had 4,633 files (23.82 MB reported by VSCE). Its
+manifest specified win32-x64. The smoke test loaded all nine webpack external
+drivers from outside the checkout. A missing entry point failed activation.
+After restoration the real extension host registered `dbclient.connection.add`.
+A separate fresh development host opened the sidebar and returned 1 and the
+seeded value from SQLite.
+
+Installing that VSIX into an empty extensions directory also passed the Windows
+desktop checks. DuckDB displayed TIME 12:34:56, exact bigint 9007199254740993,
+and read-only INSERT RETURNING and UPDATE Count grids. On reopen the file held
+exactly one insert and one update. SQLite recovered from a rejected foreign key,
+restored a backup and preserved the previous backup after a failed export.
+PostgreSQL 17.12 passed 29 strict steps and recorded five statement triggers for
+five commands. Stop left the sibling query intact. Cancelling database selection
+kept the original query.
+
+Linux x64 passed both strict suites (11 steps each) and both transaction checks.
+The linux-x64 VSIX contained 4,633 files (32.59 MB). The same isolated smoke
+passed, including the missing entry control, external module loads, activation,
+command registration and SQLite result. A clean installation in VS Code 1.151.0
+also passed SQLite and DuckDB desktop checks. TIME and bigint were exact, both
+write grids were read-only and an independent reopen confirmed the two writes.
+
+The root npm audit reported 17 moderate findings across the full tree and seven
+moderate findings with `--omit=dev`. Neither result included a high or critical
+finding. Production chains involve officegen (archiver, glob) and TDengine
+(uuid). The full tree also includes CSS selector parsing and glob matching in
+the localization, webpack and VSCE tools. Proposed forced changes included
+downgrades. None were applied.
+
+The Windows production build retained five optional MongoDB warnings for
+Kerberos, Zstandard, AWS credentials, GCP metadata and SOCKS. Those optional
+features were not verified. The three webview warnings concern bundle sizes,
+entrypoint sizes and performance. The app entrypoint measured 4.78 MiB,
+including 3.26 MiB of vendor code. VSCE also warned about the file count of
+external drivers. Distribution remains blocked pending the rights review in
+[DEVELOP.md](DEVELOP.md).
