@@ -30,19 +30,19 @@ behave here.
 ## Before you start
 
 ```bash
-npm install          # if node_modules is missing
+npm ci               # install the tracked lock with Node 24
 npm run check        # lint + typecheck + tests, the baseline must be green
 ```
 
-A green baseline is 0 lint errors, 0 type errors and every file in `test/` passing. There
-are ~60 lint warnings that are known and accepted; do not add to them.
+Use Node 24 and VS Code 1.148 or newer. A green check requires zero lint warnings or
+errors, both type checks passing and all unit tests passing. CI builds first so the
+bundle load test can verify the production output.
 
 ## While you work
 
 - **TypeScript 7 has no JavaScript API.** webpack uses `esbuild-loader`; `tsc --noEmit` is
   a separate step. Never add `ts-loader`.
-- **`strict` is off** and that is intentional (turning it on is ~730 findings, its own
-  project). Do not flip it.
+- **TypeScript strict mode is enabled.** Preserve `strict: true` in `tsconfig.json`.
 - **Heavy drivers are dynamic imports.** Adding a static import of mongodb, mssql, oracle,
   officegen, node-xlsx, kafkajs or dmdb to a hot path puts megabytes back in the main
   bundle.
@@ -64,18 +64,14 @@ Minimum for any commit:
 npm run check
 ```
 
-For anything that touches a connector, also run it against a real server:
+For connector changes run the matching suite from `test/live/run.js`, for example:
 
 ```bash
-docker run -d --name pg-smoke -p 55432:5432 \
-  -e POSTGRES_PASSWORD=airdb -e POSTGRES_USER=airdb -e POSTGRES_DB=airdb postgres:16-alpine
-# and drive the connector against 127.0.0.1:55432 with a local runner
-docker rm -f pg-smoke && docker rmi postgres:16-alpine
+npm run test:live -- --only sqlite --strict
 ```
 
-**One container at a time**, removed together with its image when the check is done. The
-images are gigabytes each. `tested.md` records what has already been run and with which
-image; update it when you check something new or find something broken.
+For a server suite, use one disposable container at a time as described in `DEVELOP.md`.
+Release the fixture when done and record the image and result in `tested.md`.
 
 For UI changes, rebuild (`npm run dev`) and reload the Extension Development Host. Screen
 capture does not work on this machine, so a visual check is the owner's job: say what to

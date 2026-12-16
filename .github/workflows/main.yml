@@ -1,19 +1,24 @@
 name: CI
 on:
   push:
-    branches: [ master,webpack ]
+    branches: [main]
   pull_request:
-    branches: [ master,webpack ]
+    branches: [main]
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions/setup-node@v1
-      with:
-        node-version: 14.x
-    - run: npm i
-    - run: |
-        echo ">>> Start compile vscode-mysql."
-        npm run build
-        echo ">>> Compile vscode-mysql sucess!"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm run test:live -- --only sqlite --strict

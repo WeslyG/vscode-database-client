@@ -3,8 +3,7 @@
 // suite loads the bundle, so a module-level failure in vendored code went unnoticed until the
 // ftp parser called XRegExp.cache at require time.
 //
-// The bundle only exists after a build, so this checks it when it is there and says so when
-// it is not; `npm run build` produces it.
+// CI builds the production bundle before testing. A local source-only run may skip this test.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -12,7 +11,9 @@ const path = require("path");
 const bundle = path.resolve(__dirname, "../out/extension.js");
 
 async function test() {
-    if (!fs.existsSync(bundle)) {
+    if (process.env.CI) {
+        assert.ok(fs.existsSync(bundle), "CI requires out/extension.js from npm run build");
+    } else if (!fs.existsSync(bundle)) {
         console.log("bundleLoad: skipped, out/extension.js is not built");
         return;
     }

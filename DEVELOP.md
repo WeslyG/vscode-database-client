@@ -5,14 +5,14 @@ databases you point it at.
 
 ## Requirements
 
-- Node.js 20 or newer
-- VS Code 1.95 or newer (the `engines.vscode` floor)
+- Node.js 24
+- VS Code 1.148 or newer (the `engines.vscode` floor)
 - Docker, only if you want to run the connector smoke tests
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -32,11 +32,13 @@ The extension id is `jry.dbclient`; the display name and all user-visible string
 | `npm run typecheck` | `tsc --noEmit` — TypeScript 7, native compiler |
 | `npm run lint` | oxlint over `src` |
 | `npm test` | the whole test suite (`node test/run.js`) |
-| `npm run check` | lint, typecheck and tests, in that order |
+| `npm run check` | lint, extension and webview type checks, then tests |
 | `npm run lib` | build the library entry |
 | `npm run package` | `vsce package` into a `.vsix` |
 
-Run `npm run check` before every commit; it is what CI would run.
+Run `npm run check` before every commit. On Windows and Linux, CI runs `npm ci`,
+`npm run build`, `npm run check` and the strict SQLite live suite. The standalone app
+uses its own lock in `standalone/`.
 
 ## Layout
 
@@ -135,38 +137,30 @@ Rules of thumb:
 
 ## Running a connector against a real server
 
-Driving the extension's own service layer (tree node, connection manager, query unit)
-against a live server is the only way to check a connector — the same path the tree uses,
-minus VS Code. That runner is not part of the repository: it launches containers and talks to
-whatever is on the other end, so it lives outside the tree, and `test/` keeps the parts that
-can run without a server.
-
-Steps such a runner should take: build the node from the provider, connect, ping, write,
-read, expand the tree one and two levels, list databases and tables.
-
-Such a runner has to bundle the sources with esbuild first: several connectors are loaded
-with a dynamic `import()`, which a CommonJS require hook cannot intercept.
-
-`tested.md` records which databases have been run this way, with the image used, and what
-was not testable.
-
-### Docker, one at a time
+The runner in `test/live/run.js` loads the extension's connector classes and dialects.
+Suite definitions in `test/live/suites.js` contain connection settings, operations and
+expected results. List the suites or run SQLite locally with Node 24:
 
 ```bash
-docker run -d --name pg-smoke -p 55432:5432 \
-  -e POSTGRES_PASSWORD=airdb -e POSTGRES_USER=airdb -e POSTGRES_DB=airdb postgres:16-alpine
-# then run the connector against 127.0.0.1:55432
-docker rm -f pg-smoke && docker rmi postgres:16-alpine
+npm run test:live -- --list
+npm run test:live -- --only sqlite --strict
 ```
 
-Keep one container alive at a time and remove it when done — the images are large.
+Server suites use disposable fixtures from `test/live/docker-compose.yml`. Start one
+service at a time. For example, verify PostgreSQL 17 in an isolated Compose project:
+
+```bash
+docker compose -p dbclient-pg-check -f test/live/docker-compose.yml up -d --wait pg17
+npm run test:live -- --only pg17 --strict
+docker compose -p dbclient-pg-check -f test/live/docker-compose.yml down --volumes
+```
+
+`--strict` makes a skipped suite fail. Record the image and result in `tested.md`.
 
 ## Build notes
 
 - TypeScript 7 ships a native compiler without a JavaScript API, so `ts-loader` cannot be
   used; webpack goes through `esbuild-loader` and `tsc --noEmit` runs separately.
-- `strict` and `noImplicitAny` are off in `tsconfig.json`. Turning them on surfaces ~730
-  findings; that is a separate piece of work, not a quick fix.
 - Heavy drivers (mongodb, mssql, oracle, officegen, node-xlsx, kafkajs, dmdb) are dynamic
   imports so they stay out of the main bundle.
 - `overrides: { tar: ^7.5.23 }` in `package.json` is required: an older `tar` in the tree
