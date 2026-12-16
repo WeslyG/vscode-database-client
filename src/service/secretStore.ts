@@ -121,12 +121,24 @@ export class SecretStore {
         }
     }
 
-    public static async save(node: Node): Promise<void> {
-        const secret = this.extract(node);
-        if (!this.secrets || this.isEmpty(secret)) throw this.unavailable();
-        await this.load(node.key);
+    public static async save(node: Node, intent: "replace" | "clear" = "replace"): Promise<void> {
+        const secret: ConnectionSecret = intent === "clear" ? {} : this.extract(node);
+        if (!this.secrets || (intent === "replace" && this.isEmpty(secret))) throw this.unavailable();
+        const previous = await this.load(node.key);
+        // Removing a disabled tunnel's public SSH block hides its credentials
+        // from the form. Only an explicit empty field can clear a hidden value.
+        // Standalone SSH uses the same password at the top level and in ssh.
+        if (previous && node.dbType !== DatabaseType.SSH) {
+            const submitted = this.extract(node, true);
+            for (const field of ["sshPassword", "sshPassphrase"] as const) {
+                if (previous[field] === undefined || submitted[field] !== undefined) continue;
+                if (node.usingSSH) throw this.unavailable();
+                secret[field] = previous[field];
+            }
+        }
         try {
-            await this.secrets.store(this.id(node.key), JSON.stringify(secret));
+            if (this.isEmpty(secret)) await this.secrets.delete(this.id(node.key));
+            else await this.secrets.store(this.id(node.key), JSON.stringify(secret));
         } catch {
             throw this.unavailable();
         }

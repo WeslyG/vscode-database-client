@@ -96,6 +96,23 @@ async function run() {
   await SecretStore.forget("1700000000000");
   assert.ok(!secrets.map.has("dbclient.secret.1700000000000"));
 
+  const hidden = { key: "hidden", dbType: "MySQL", usingSSH: false };
+  await SecretStore.save({ ...hidden, password: "db", ssh: { password: "jump", passphrase: "phrase" } });
+  await assert.rejects(SecretStore.save({ ...hidden, usingSSH: true, password: "db-new" }));
+  await SecretStore.save({ ...hidden, password: "", ssh: { password: "" } }, "clear");
+  assert.deepStrictEqual(await SecretStore.load(hidden.key), { sshPassphrase: "phrase" });
+  await SecretStore.save({ ...hidden, ssh: { passphrase: "" } }, "clear");
+  assert.equal(await SecretStore.load(hidden.key), undefined);
+
+  // A standalone SSH password may arrive at the top level. The form edits
+  // the nested alias, so erasing that field must not revive the original.
+  const standalone = { key: "plain", dbType: "SSH" };
+  await SecretStore.save({ ...standalone, password: "old" });
+  await SecretStore.save({ ...standalone, ssh: { password: "new" } });
+  assert.deepStrictEqual(await SecretStore.load(standalone.key), { sshPassword: "new" });
+  await SecretStore.save({ ...standalone, ssh: { password: "" } }, "clear");
+  assert.equal(await SecretStore.load(standalone.key), undefined);
+
   // --- a locked keychain must not destroy the only copy of a password
   const locked = new FakeSecrets();
   locked.failOnStore = true;

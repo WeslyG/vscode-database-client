@@ -376,6 +376,18 @@ import { databaseGroups, dbLogoMap, fallbackDbLogo } from "./catalog.js";
 import { defaultsFor } from "./defaults.js";
 import { formSchemaFor } from "./formSchema.js";
 import { parseConnectionUrl } from "./connectionUrl.js";
+function freshSshOptions() {
+  return {
+    host: "",
+    privateKeyPath: "",
+    port: 22,
+    username: "root",
+    type: "password",
+    watingTime: 5000,
+    algorithms: { cipher: [] },
+  };
+}
+
 let vscodeEvent;
 vscodeEvent = getVscodeEvent();
 export default {
@@ -416,17 +428,7 @@ export default {
         key: null,
         // scheme: "http",
         timezone: "+00:00",
-        ssh: {
-          host: "",
-          privateKeyPath: "",
-          port: 22,
-          username: "root",
-          type: "password",
-          watingTime: 5000,
-          algorithms: {
-            cipher: [],
-          },
-        },
+        ssh: freshSshOptions(),
       },
       tags: [],
       tagColors: [],
@@ -471,7 +473,7 @@ export default {
         this.editModel = true;
         // Not logged: node carries the plaintext password, ssh.password and
         // ssh.passphrase, which would land in the webview devtools console.
-        this.connectionOption = { ...node, ssh: node.ssh || this.connectionOption.ssh };
+        this.connectionOption = { ...node, ssh: node.ssh || freshSshOptions() };
         this.takeSnapshot();
       })
       .on("connect", (node) => {

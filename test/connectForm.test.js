@@ -7,7 +7,37 @@ const { requireTs } = require("./testSetup");
 const { connectionDefaults, defaultsFor } = requireTs("src/vue/connect/defaults.js");
 const { parseConnectionUrl } = requireTs("src/vue/connect/connectionUrl.js");
 
+function reusedEditPanel() {
+    const { compileSfc } = require("./ui/mount");
+    const file = require("path").resolve(__dirname, "../src/vue/connect/index.vue");
+    const component = { exports: {} };
+    const events = {
+        on(name, fn) { this[name] = fn; return this; },
+        emit() {}
+    };
+    // Exercise the real edit-message handler twice on the same panel instance.
+    const load = new Function("module", "exports", "require", "document", compileSfc(file));
+    load(component, component.exports, name => {
+        if (name === "vue") return require("vue");
+        if (name === "../util/vscode") return { getVscodeEvent: () => events };
+        return {};
+    }, { addEventListener() {} });
+    const form = component.exports.default;
+    const vm = { ...form.data(), ...form.methods, $route: { name: "connect" } };
+    form.mounted.call(vm);
+    const a = { host: "jump", password: "sentinel-ssh", passphrase: "sentinel-pp", algorithms: { cipher: ["aes"] } };
+    events.edit({ key: "A", usingSSH: true, ssh: a });
+    assert.equal(vm.connectionOption.ssh.password, "sentinel-ssh");
+    events.edit({ key: "B", usingSSH: false });
+    assert.deepStrictEqual(vm.connectionOption.ssh, form.data().connectionOption.ssh);
+    assert.doesNotMatch(vm.initialSnapshot, /sentinel/);
+    vm.connectionOption.ssh.algorithms.cipher.push("other");
+    events.edit({ key: "C", usingSSH: false });
+    assert.deepStrictEqual(vm.connectionOption.ssh.algorithms.cipher, []);
+}
+
 async function test() {
+    reusedEditPanel();
     // --- defaults start from localhost, whatever the type
     assert.deepStrictEqual(defaultsFor("MySQL"), {
         host: "127.0.0.1",

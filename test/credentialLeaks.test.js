@@ -208,6 +208,32 @@ async function roundTrip() {
   await submit({ ...panel.editData, esToken: "sentinel-change" });
   assert.equal(panel.last, "error");
   assert.equal((await SecretStore.load("one")).esToken, "sentinel-one");
+  // Disable tunneling and remove its optional config block in the public editor.
+  // The next edit can see only the DB password, even if Vue adds a blank SSH form.
+  const tunnel = { dbType: "MySQL", key: "hidden", host: "db", password: "sentinel-db",
+    usingSSH: true, ssh: { host: "jump", password: "sentinel-ssh", passphrase: "sentinel-pp" } };
+  const publicData = await Node.serializeConnection(tunnel, "replace");
+  delete publicData.ssh;
+  publicData.usingSSH = false;
+  records = { hidden: await Node.serializeConnection(publicData, "preserve") };
+  for (const password of ["sentinel-rotated", ""]) {
+    const [current] = await provider.getConnectionNodes();
+    await service.openConnect(provider, current);
+    await panel["route-connect"]();
+    await submit({ ...panel.editData, name: "metadata", password, ssh: { host: "", type: "password" } });
+    assert.equal(panel.last, "success");
+    const secret = await SecretStore.load("hidden");
+    assert.equal(secret?.password, password || undefined);
+    assert.equal(secret?.sshPassword, "sentinel-ssh");
+    assert.equal(secret?.sshPassphrase, "sentinel-pp");
+    assert.doesNotMatch(JSON.stringify(records), /sentinel-/);
+    // Remove the blank defaults before opening the next edit.
+    delete records.hidden.ssh;
+  }
+  const [hidden] = await provider.getConnectionNodes();
+  await hidden.indent({ command: CommandKey.delete });
+  assert.equal(await SecretStore.load("hidden"), undefined);
+
   assert.doesNotMatch(log.join("\n"), /sentinel-/);
 }
 

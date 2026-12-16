@@ -279,3 +279,10 @@ credential storage and HTTP authentication without a live Elasticsearch cluster.
 In the same host, an existing RabbitMQ management URL appeared in a
 masked field. The form rejected embedded credentials before opening a
 network session and stayed open for correction.
+
+### Task 08 review fix
+
+In VS Code 1.151.0 on Windows, opening a second MySQL profile in the
+same Edit Connection tab and enabling its SSH tunnel revealed the first
+profile's test password before the fix. After the rebuild, the second
+profile opened with a blank tunnel password.

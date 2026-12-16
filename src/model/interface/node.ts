@@ -317,8 +317,8 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         const record = NodeUtil.publicConnection(node);
         switch (intent) {
             case "preserve": break;
-            case "replace": await SecretStore.save(node); break;
-            case "clear": await SecretStore.forget(node.key); break;
+            case "replace":
+            case "clear": await SecretStore.save(node, intent); break;
             default: throw SecretStore.unavailable();
         }
         return record;
