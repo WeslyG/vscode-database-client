@@ -46,8 +46,14 @@ function reusedEditPanel() {
     assert.ok(showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb+srv://db" }));
     assert.ok(showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb://db/?tls=true", useSSL: false }));
     assert.ok(!showsCertificates({ dbType: "MongoDB", connectionUrl: "mongodb://db/?tls=false", useSSL: true }));
-    assert.ok(showsCertificates({ dbType: "ElasticSearch", host: "https://db" }));
-    assert.ok(!showsCertificates({ dbType: "ElasticSearch", host: "http://db", useSSL: true }));
+    const es = { dbType: "ElasticSearch", host: "db:9200", scheme: "https", useSSL: false, sslVerify: false };
+    assert.ok(showsCertificates(es), "a saved HTTPS scheme needs the opt-out warning");
+    assert.strictEqual(vm.connectionOption.sslVerify, false);
+    assert.ok(!showsCertificates({ ...es, host: "http://db", useSSL: true }));
+    assert.ok(showsCertificates({ ...es, host: "https://db", scheme: "http" }));
+    assert.ok(!showsCertificates({ ...es, scheme: "http" }));
+    assert.strictEqual(vm.uriTls, undefined, "an implicit HTTP scheme leaves the SSL switch available");
+    assert.ok(showsCertificates({ ...es, scheme: "http", useSSL: true }));
     assert.ok(!showsCertificates({ dbType: "S3", useSSL: true }));
     assert.ok(showsCertificates({ dbType: "Redis", useSSL: true }));
     assert.ok(!showsCertificates({ dbType: "Redis" }));

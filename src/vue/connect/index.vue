@@ -540,6 +540,7 @@ export default {
       if (node.dbType === "ElasticSearch") {
         const url = node.esUrl || node.host;
         if (/^https?:/.test(url)) return url.startsWith("https:");
+        if (node.scheme === "https") return true;
       }
       return undefined;
     },

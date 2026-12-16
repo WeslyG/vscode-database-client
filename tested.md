@@ -373,14 +373,18 @@ temporary CA and connected with verification explicitly disabled.
 | MySQL 8.4.13, `mysql:8.4` | 11/11 | 4/4, including a client certificate and a negotiated cipher |
 | Redis 7.4.12, `redis:7.4-alpine` | 16/16 | 4/4, including SET and GET |
 | MongoDB 7.0.50, `mongo:7` | 11/11 | 5/5, including a plain session and a missing CA file |
-| SQL Server 2022 16.0.4335.5, `mcr.microsoft.com/mssql/server:2022-latest` | 26/26 | 3/3, including explicit verification and opt-out |
+| SQL Server 2022 16.0.4335.5, `mcr.microsoft.com/mssql/server:2022-latest` | 26/26 | 3/3 self-signed and 5/5 private CA |
 
 SQL Server rejected its self-signed certificate with verification omitted
 or enabled. With `sslVerify: false`, the server reported `encrypt_option = TRUE`.
-A unit test checked CA forwarding to Tedious. The SQL Server fixture used
-only the built-in self-signed certificate. MySQL readiness used a prior TLS
-login with `--ssl-mode=REQUIRED`, so these results do not cover a cold
-non-TLS login.
+A separate SQL Server 2022 CU28 GDR run with a private CA passed all 26
+strict steps again. With `caPath`, both omitted and explicit verification
+returned `encrypt_option = TRUE`. Both rejected the certificate without
+`caPath`. Explicit opt-out also returned `TRUE`. The system trust store
+remained unchanged.
+
+MySQL readiness used a prior TLS login with `--ssl-mode=REQUIRED`, so
+these results do not cover a cold non-TLS login.
 
 In the Windows VS Code Extension Development Host, encrypted MySQL and
 SQL Server profiles with no verification setting opened with verification
