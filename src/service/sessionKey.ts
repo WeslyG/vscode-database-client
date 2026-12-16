@@ -3,12 +3,23 @@ import type { Node } from "../model/interface/node";
 
 // Keep the server address for URL-based drivers without storing userinfo,
 // query parameters or fragments. Never carry the full connection descriptor.
-function address(value?: string) {
+function address(value?: string): string | undefined {
     if (!value) return value;
     const endpoint = value.trim().split(/[?#]/, 1)[0];
-    // Commas are valid in userinfo. Remove the whole authority's credentials
-    // before considering any other URL pasted into a single-address field.
-    return endpoint.replace(/(^|,\s*)((?:[a-z][a-z\d+.-]*:)?\/\/)?[^/]*@/gi, "$1$2");
+    // Limit userinfo removal to the authority. Both commas and @ are
+    // significant in a path, including a RabbitMQ virtual host.
+    const scheme = endpoint.match(/^(?:[a-z][a-z\d+.-]*:)?\/\//i)?.[0] ?? "";
+    const rest = endpoint.slice(scheme.length);
+    const slash = rest.indexOf("/");
+    const authority = slash < 0 ? rest : rest.slice(0, slash);
+    const path = rest.slice(authority.length);
+
+    // A list can also be pasted into a single-address field. Only look
+    // for another scheme before reaching the first URL's path.
+    if (path.startsWith("//") && /,\s*[a-z][a-z\d+.-]*:$/i.test(authority)) {
+        return endpoint.split(/,\s*(?=[a-z][a-z\d+.-]*:\/\/)/i).map(address).join(",");
+    }
+    return scheme + authority.slice(authority.lastIndexOf("@") + 1) + path;
 }
 
 function addressList(value?: string, separator = /,/) {

@@ -102,6 +102,10 @@ async function main() {
             assert.equal(keyFor({ ...rabbit, connectionUrl }), keyFor(rabbit), "credentials and query values must not affect identity");
         }
         assert.notEqual(keyFor({ ...rabbit, connectionUrl: "amqp://broker/vhost,other" }), keyFor(rabbit));
+        const west = name => ({ ...rabbit, connectionUrl: "amqp://broker/team," + name + "@west" });
+        assert.notEqual(keyFor(west("alice")), keyFor(west("bob")));
+        assert.match(keyFor(west("alice")), /team,alice@west/);
+        assert.equal(keyFor(west("bob")), keyFor({ ...rabbit, connectionUrl: "amqp://user:secret,more@broker/team,bob@west?token=a,b" }));
         const etcd = { key: "list", dbType: "Etcd", connectionUrl: list };
         assert.equal(keyFor(etcd), keyFor({ ...etcd, connectionUrl: "https://first,https://second:9876/path,https://third" }));
         const protectedList = "https://first,https://alice:secret,more@second:9876/path?token=private,hidden,https://third";
