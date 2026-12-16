@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, Row, queryCallback } from "./connection";
+import { NonAtomicTransactionConnection, Row, queryCallback } from "./connection";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
@@ -210,7 +210,7 @@ function shouldUseRowsQuery(sql: string): boolean {
     return /^\s*(select|with)\b/i.test(sql);
 }
 
-export class TDengineConnection extends IConnection {
+export class TDengineConnection extends NonAtomicTransactionConnection {
     public client!: TDengineClientLike;
     private requestId = 1;
 
@@ -296,16 +296,6 @@ export class TDengineConnection extends IConnection {
                 callback(null);
             })
             .catch((error) => callback(error instanceof Error ? error : new Error(String(error))));
-    }
-
-    beginTransaction(callback: (err: Error | null) => void): void {
-        callback(null);
-    }
-
-    rollback(): void {
-    }
-
-    commit(): void {
     }
 
     /** SERVER_VERSION() is a one-row answer that needs no table and no privileges. */

@@ -15,8 +15,7 @@ import { isEsWrite } from "@/model/es/esRequest"
 
 import { NodeUtil } from "@/model/nodeUtil"
 import { Trans } from "@/common/trans"
-import { withTimeout } from "./connect/connectSupport"
-import { CommitRejected, IConnection, transactionReply } from "./connect/connection"
+import { IConnection, ScriptOwner } from "./connect/connection"
 import { QueryOutcome, QueryRunner, QueryRunOptions } from "./connect/queryRunner"
 import { affectedRowsOf } from "./result/writeAnswer"
 import { FieldInfo } from "@/common/typeDef"
@@ -45,7 +44,7 @@ export class QueryUnit {
         });
     }
 
-    public static async runQuery(sql: string, connectionNode: Node | null, queryOption: QueryOption = {}): Promise<void> {
+    public static async runQuery(sql: string, connectionNode: Node | null, queryOption: QueryOption = {}, panel?: vscode.WebviewPanel): Promise<void> {
 
         if (!connectionNode) {
             vscode.window.showErrorMessage(vscode.l10n.t("No active database connection."))
@@ -83,7 +82,15 @@ export class QueryUnit {
         const connectionKey = sessionKey(node);
         const label = this.connectionLabel(node);
         const controller = new AbortController();
-        const runOptions = { connectionKey, userInitiated: true, signal: controller.signal };
+        const document = options.recordHistory && !options.viewId ? vscode.window.activeTextEditor?.document : undefined;
+        const scriptOwner: ScriptOwner = { key: panel ?? document ?? options.viewId ?? "" };
+        if (panel?.onDidDispose) scriptOwner.onClose = close => panel.onDidDispose(close);
+        else if (document && vscode.workspace.onDidCloseTextDocument) {
+            scriptOwner.onClose = close => vscode.workspace.onDidCloseTextDocument(doc => {
+                if (doc === document) close();
+            });
+        }
+        const runOptions = { connectionKey, scriptOwner, userInitiated: true, signal: controller.signal };
         const viewId = Date.now();
         let current = statements[0].sql;
         let target: QueryOption = { ...options, viewId: options.viewId || "Query" };
@@ -168,61 +175,15 @@ export class QueryUnit {
         return this.runStatements(connection, sqlList.map(sql => ({ sql })));
     }
 
-    /** A batch is exclusive even on adapters without atomic transactions. */
+    /** Grid saves require a real transaction. Editor scripts use their own ordered loop. */
     public static runStatements(connection: IConnection, statements: Array<{ sql: string, values?: unknown[] }>): Promise<true> {
-        return QueryRunner.exclusive<true>(connection, async run => {
-            const timeout = QueryRunner.timeoutMs();
-            const wait = (reply: void | Promise<void>, verb: string) => {
-                const pending = QueryRunner.waitForReply(connection, reply);
-                return timeout ? withTimeout(pending, timeout, verb) : pending;
-            };
-            try {
-                await wait(transactionReply(done => connection.beginTransaction(done)), "BEGIN");
-            } catch (error) {
-                if (QueryRunner.isLostSession(error) || connection.dead || /did not answer within/.test(String(error))) {
-                    QueryRunner.drop(connection);
-                }
-                throw error;
+        return connection.withTransaction<true>(async tx => {
+            for (const statement of statements) {
+                const sql = statement?.sql?.trim();
+                if (sql) await QueryRunner.run(tx, sql, { values: statement.values });
             }
-
-            let committing = false;
-            try {
-                for (const statement of statements) {
-                    const sql = statement?.sql?.trim();
-                    if (sql) await run(sql, statement.values);
-                }
-                QueryRunner.ensureAvailable(connection);
-                committing = true;
-                await wait(connection.commit(), "COMMIT");
-                return true;
-            } catch (error) {
-                if (committing && !this.commitRejected(error)) {
-                    // The server may already have committed. Never replay or send
-                    // another statement on a connection with an unknown outcome.
-                    QueryRunner.drop(connection);
-                    const advice = vscode.l10n.t("Commit outcome unknown. Verify the data before saving again.");
-                    throw new Error(`${advice} ${error instanceof Error ? error.message : String(error)}`);
-                }
-                try {
-                    QueryRunner.ensureAvailable(connection);
-                    await wait(connection.rollback(), "ROLLBACK");
-                } catch {
-                    // Preserve the statement or constraint error for the user.
-                    QueryRunner.drop(connection);
-                }
-                throw error;
-            }
+            return true;
         });
-    }
-
-    private static commitRejected(error: unknown): boolean {
-        // A constraint violation or explicit transaction rollback is definitive.
-        // SQLSTATE 40003 (statement completion unknown) is deliberately excluded.
-        if (error instanceof CommitRejected) return true;
-        const driver = error as { code?: string, sqlState?: string, errorNum?: number };
-        const state = driver?.sqlState ?? driver?.code ?? "";
-        return state === "ERR_SQLITE_ERROR" || driver?.errorNum === 2091
-            || /^(23[0-9A-Z]{3}|40001|40002|40P01)$/.test(state);
     }
 
     public static async showSQLTextDocument(node: Node, sql: string, template = "template.sql", fileMode: FileModel = FileModel.WRITE): Promise<vscode.TextEditor> {

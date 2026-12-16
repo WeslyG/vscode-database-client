@@ -42,6 +42,8 @@ export function answerError(
     });
 }
 
+export class DriverTimeout extends Error {}
+
 /**
  * Bound a driver promise that has no timeout of its own.
  *
@@ -52,7 +54,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, what: string): P
     const timeout = Number.isFinite(ms) && ms > 0 ? ms : 5000;
     return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(() => {
-            reject(new Error(`${what} did not answer within ${timeout} ms.`));
+            reject(new DriverTimeout(`${what} did not answer within ${timeout} ms.`));
         }, timeout);
         promise.then(
             (value) => {

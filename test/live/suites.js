@@ -7,6 +7,66 @@
 const { structDiffSteps } = require("./structDiff");
 const { affectedRowsSteps } = require("./affectedRows");
 
+async function sqlServerTransactions({ connection }) {
+  const assert = require("node:assert/strict");
+  const { requireTs } = require("../testSetup");
+  requireTs("src/service/secretStore.ts");
+  requireTs("src/model/database/connectionNode.ts");
+  const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+  const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+  const { QueryPage } = requireTs("src/service/result/query.ts");
+  const read = async (db, sql) => (await QueryUnit.queryPromise(db, sql, false)).rows;
+  const state = "select @@SPID as spid, @@TRANCOUNT as depth";
+  const insert = "insert into airdb_reg values (3, N'tx', @@SPID)";
+  const check = "select amount as spid from airdb_reg where id = 3";
+  const spid = await connection.withTransaction(async tx => {
+    const [before] = await read(tx, state);
+    assert.equal(before.depth, 1);
+    await read(tx, insert);
+    const [other] = await read(connection, state);
+    assert.notEqual(other.spid, before.spid);
+    assert.equal(other.depth, 0);
+    assert.deepEqual(await read(tx, state), [before]);
+    return before.spid;
+  });
+  assert.deepEqual(await read(connection, check), [{ spid }]);
+  await QueryUnit.runBatch(connection, ["delete from airdb_reg where id = 3"]);
+  await assert.rejects(QueryUnit.runBatch(connection, [insert, insert]), /duplicate|primary key/i);
+  assert.deepEqual(await read(connection, check), []);
+
+  const get = ConnectionManager.getConnection;
+  const send = QueryPage.send;
+  const messages = [];
+  try {
+    ConnectionManager.getConnection = async () => connection;
+    QueryPage.send = async m => messages.push(m);
+    const node = { key: "script", dbType: "SqlServer" };
+    await QueryUnit.runQuery(`BEGIN TRAN; ${state}; ${insert}; ${check}; ROLLBACK;`, node);
+    const results = messages.filter(m => m.res.data).map(m => m.res.data[0]);
+    assert.deepEqual(messages.filter(m => m.type === "ERROR").map(m => m.res.message), []);
+    assert.equal(results.length, 2);
+    assert.equal(results[0].depth, 1);
+    assert.equal(results[0].spid, results[1].spid);
+    assert.deepEqual(await read(connection, check), []);
+    const editor = sql => QueryUnit.runQuery(sql, node, { viewId: "manual" });
+    await editor("BEGIN TRANSACTION; " + state);
+    const start = messages.at(-1).res.data[0];
+    assert.equal(start.depth, 1);
+    await editor(insert + "; " + check);
+    assert.equal(messages.at(-1).res.data[0].spid, start.spid);
+    const [outside] = await read(connection, state);
+    assert.notEqual(outside.spid, start.spid);
+    assert.equal(outside.depth, 0);
+    await editor("ROLLBACK; " + state);
+    assert.deepEqual(messages.at(-1).res.data, [{ spid: start.spid, depth: 0 }]);
+    assert.deepEqual(await read(connection, check), []);
+    return `grid SPID ${spid}, editor SPID ${results[0].spid}, independent read and both rollbacks verified`;
+  } finally {
+    ConnectionManager.getConnection = get;
+    QueryPage.send = send;
+  }
+}
+
 const sqlCrud = (t, ddl) => (t2) => [
   { name: "select 1", sql: "select 1 as one", expect: "rows" },
   { name: "drop table", sql: `drop table if exists ${t2.table}` },
@@ -853,6 +913,7 @@ module.exports = {
       { name: "select 1", sql: "select 1 as one", expect: "rows" },
       { name: "drop table", sql: "if object_id('airdb_reg') is not null drop table airdb_reg" },
       { name: "create table", sql: "create table airdb_reg (id int primary key, name nvarchar(50), amount decimal(10,2))" },
+      { name: "SQL Server transaction ownership", run: sqlServerTransactions },
       { name: "insert", sql: "insert into airdb_reg values (1,N'alpha',1.5),(2,N'beta',2.5)" },
       { name: "select rows", sql: "select * from airdb_reg order by id", expect: "rows", min: 2 },
       { name: "semicolon in literal", sql: "select N'a;b' as sep", expect: "rows" },

@@ -1,12 +1,20 @@
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
 import * as sqlstring from 'sqlstring';
+import { l10n } from "vscode";
+import { DriverTimeout, withTimeout } from "./connectSupport";
+import { QueryRunner } from "./queryRunner";
 
 /**
  * One driver row: column name to value. The value type is unknown on purpose --
  * each driver decides what a cell holds, and the display code narrows it.
  */
 export type Row = Record<string, unknown>;
+
+export interface ScriptOwner {
+    key: object | string;
+    onClose?: (close: () => void) => { dispose(): void };
+}
 
 export abstract class IConnection {
     public dumpMode: boolean = false;
@@ -31,6 +39,58 @@ export abstract class IConnection {
     abstract rollback(): void | Promise<void>;
     abstract commit(): void | Promise<void>;
     abstract end(): void;
+
+    /** Only pooled drivers need to reserve a handle for an entire editor script. */
+    withScriptSession?<T>(work: (session: IConnection) => Promise<T>, owner: ScriptOwner): Promise<T>;
+
+    /** An active transaction scope already owns its parent's execution barrier. */
+    readonly transactionOwner?: IConnection;
+
+    withTransaction<T>(work: (tx: IConnection) => Promise<T>): Promise<T> {
+        return QueryRunner.exclusive(this, async () => {
+            const timeout = QueryRunner.timeoutMs();
+            const wait = (reply: void | Promise<void>, verb: string) => {
+                const pending = QueryRunner.waitForReply(this, reply);
+                return timeout ? withTimeout(pending, timeout, verb) : pending;
+            };
+            try {
+                await wait(transactionReply(done => this.beginTransaction(done)), "BEGIN");
+            } catch (error) {
+                if (QueryRunner.isLostSession(error) || this.dead || error instanceof DriverTimeout) {
+                    QueryRunner.drop(this);
+                }
+                throw error;
+            }
+
+            const tx = new TransactionScope(this);
+            let committing = false;
+            try {
+                const result = await work(tx);
+                tx.dead = true;
+                QueryRunner.ensureAvailable(this);
+                committing = true;
+                await wait(this.commit(), "COMMIT");
+                return result;
+            } catch (error) {
+                tx.dead = true;
+                if (committing && !commitRejected(error)) {
+                    // The server may already have committed. Never replay or send
+                    // another statement on a connection with an unknown outcome.
+                    QueryRunner.drop(this);
+                    const advice = l10n.t("Commit outcome unknown. Verify the data before saving again.");
+                    throw new Error(`${advice} ${error instanceof Error ? error.message : String(error)}`);
+                }
+                try {
+                    QueryRunner.ensureAvailable(this);
+                    await wait(this.rollback(), "ROLLBACK");
+                } catch {
+                    // Preserve the statement or constraint error for the user.
+                    QueryRunner.drop(this);
+                }
+                throw error;
+            }
+        });
+    }
     /**
      * Most connectors only need the flag, and a connector whose driver can say more
      * (a pool state, a socket check) overrides this with super.isAlive() && ...
@@ -102,6 +162,10 @@ export abstract class NoTransactionConnection extends IConnection {
  * multi-statement editors keep working; the statements run one by one.
  */
 export abstract class NonAtomicTransactionConnection extends IConnection {
+    async withTransaction<T>(_work: (tx: IConnection) => Promise<T>): Promise<T> {
+        throw new Error(l10n.t("This connection does not support atomic saves."));
+    }
+
     beginTransaction(callback: (err: Error | null) => void): void {
         callback(null);
     }
@@ -136,6 +200,30 @@ export abstract class StatementTransactionConnection extends IConnection {
 
 /** Explicit negative acknowledgement, even if the driver supplied no SQLSTATE. */
 export class CommitRejected extends Error {}
+
+/** The work callback can query the session but cannot open a nested transaction. */
+class TransactionScope extends NoTransactionConnection {
+    constructor(readonly transactionOwner: IConnection) {
+        super("Transaction");
+        this.connected = true;
+    }
+    query(sql: string, values?: unknown, callback?: queryCallback) {
+        QueryRunner.ensureAvailable(this);
+        QueryRunner.ensureAvailable(this.transactionOwner);
+        return this.transactionOwner.query(sql, values, callback);
+    }
+    connect(done: (error: Error | null) => void) { done(null); }
+    end() { this.dead = true; }
+}
+
+function commitRejected(error: unknown): boolean {
+    // SQLSTATE 40003 (statement completion unknown) is deliberately excluded.
+    if (error instanceof CommitRejected) return true;
+    const driver = error as { code?: string, sqlState?: string, errorNum?: number };
+    const state = driver?.sqlState ?? driver?.code ?? "";
+    return state === "ERR_SQLITE_ERROR" || driver?.errorNum === 2091
+        || /^(23[0-9A-Z]{3}|40001|40002|40P01)$/.test(state);
+}
 
 /** A callback-style transaction verb is complete only when its driver answers. */
 export function transactionReply(send: (done: (error: Error | null) => void) => void): Promise<void> {

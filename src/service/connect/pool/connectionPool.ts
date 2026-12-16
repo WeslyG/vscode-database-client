@@ -2,149 +2,128 @@ import { EventEmitter } from "events";
 import { IConnection } from "../connection";
 import { IpoolConnection, pcStatus } from "./poolConnection";
 
-/**
- * The pooled drivers are torn down through `end`; it is not part of the abstract
- * connection type, so it is narrowed here instead of being reached through `any`.
- */
-interface IEndableConnection {
-    end(): void;
-}
-
-function closeActual(actual: unknown): void {
-    (actual as IEndableConnection).end();
-}
-
 export abstract class ConnectionPool<T> extends IConnection {
     private static readonly MAX_RETRIES = 3;
     private static readonly RETRY_DELAY_MS = 200;
     private connections: IpoolConnection<T>[] = [];
-    private retries = new Map<number, number>();
     /** Why the last connection attempt failed; the caller reports it instead of guessing. */
     public lastError?: Error;
-    private conneted!: boolean;
-    private waitQueue: Array<((connection: IpoolConnection<T>) => void) | undefined> = [];
+    private waitQueue: Array<(connection: IpoolConnection<T>) => void> = [];
 
-    constructor() {
-        super()
-    }
+    protected get capacity() { return 1; }
 
-    public async getConnection(callback?: (connection: IpoolConnection<T>) => void): Promise<IpoolConnection<T>> {
-        for (let i = 0; i < this.connections.length; i++) {
-            const connection = this.connections[i];
-            if (connection && connection.status == pcStatus.FREE) {
-                if (callback)
-                    callback(connection)
-                connection.status = pcStatus.BUSY
-                return connection
-            }
-        }
-        this.waitQueue.push(callback)
-        this.fill()
-        // a queued caller is served by the callback once the pool has a connection
-        return undefined as unknown as IpoolConnection<T>
-    }
-
-
-    public isAlive(): boolean {
-        return this.conneted;
-    }
-
-    /**
-     * Is there a driver connection in the pool that has not been torn down? `isAlive()` only
-     * reports that filling started, which is true even when every attempt failed.
-     */
-    public hasConnection(): boolean {
-        return this.connections.some((entry) => entry?.actual != null);
-    }
-
-    public async fill() {
-        this.conneted = true;
-        const amount = 1
-        for (let i = 0; i < amount; i++) {
-            if (this.connections[i]) continue;
-            const poolConnection = new IpoolConnection<T>(i, pcStatus.PEENDING);
-            this.connections.push(poolConnection)
-            this.createConnection(poolConnection)
-        }
-    }
-    private createConnection(poolConnection: IpoolConnection<T>): void {
-        // A driver that fails to connect calls back with an error, and one that cannot even
-        // be constructed throws. Both used to retry by calling straight back into this
-        // method: a synchronous throw (a missing driver, a rejected config) then recursed
-        // until the stack overflowed and took the extension host with it, and an async
-        // failure spun in a loop with no pause. Retries are counted and spaced out now.
-        const attempt = this.retries.get(poolConnection.id) ?? 0;
-        const retry = (error?: unknown) => {
-            if (error) {
-                this.lastError = error instanceof Error ? error : new Error(String(error));
-            }
-            const next = attempt + 1;
-            if (next >= ConnectionPool.MAX_RETRIES) {
-                this.retries.delete(poolConnection.id);
-                this.connections = this.connections.filter((entry) => entry !== poolConnection);
-                const waiter = this.waitQueue.shift();
-                if (waiter) {
-                    // the caller gets the entry back with no driver connection; query()
-                    // reports that rather than waiting forever
-                    waiter(poolConnection);
-                }
+    public getConnection(callback?: (connection: IpoolConnection<T>) => void): Promise<IpoolConnection<T>> {
+        return new Promise(resolve => {
+            const serve = (entry: IpoolConnection<T>) => {
+                resolve(entry);
+                callback?.(entry);
+            };
+            if (this.dead) {
+                serve(new IpoolConnection(-1, pcStatus.PEENDING));
                 return;
             }
-            this.retries.set(poolConnection.id, next);
-            setTimeout(() => this.createConnection(poolConnection), ConnectionPool.RETRY_DELAY_MS * next);
+            const free = this.connections.find(entry => entry?.status === pcStatus.FREE);
+            if (free) {
+                // A synchronous callback can immediately release or request another entry.
+                free.status = pcStatus.BUSY;
+                serve(free);
+                return;
+            }
+            this.waitQueue.push(serve);
+            this.fill();
+        });
+    }
+
+    public hasConnection(): boolean {
+        return this.connections.some(entry => entry?.actual != null);
+    }
+
+    protected fill() {
+        if (this.dead) return;
+        const pending = this.connections.filter(entry => entry.status === pcStatus.PEENDING).length;
+        if (pending >= this.waitQueue.length) return;
+        for (let i = 0; i < this.capacity; i++) {
+            if (this.connections[i]) continue;
+            const entry = new IpoolConnection<T>(i, pcStatus.PEENDING);
+            this.connections[i] = entry;
+            this.createConnection(entry, 1);
+            return;
+        }
+    }
+
+    private createConnection(entry: IpoolConnection<T>, attempt: number): void {
+        if (this.connections[entry.id] !== entry) return;
+        const retry = (error: unknown) => {
+            this.lastError = error instanceof Error ? error : new Error(String(error));
+            if (attempt < ConnectionPool.MAX_RETRIES) {
+                setTimeout(() => this.createConnection(entry, attempt + 1), ConnectionPool.RETRY_DELAY_MS * attempt);
+                return;
+            }
+            delete this.connections[entry.id];
+            // A failed login must also wake callers queued behind the first.
+            for (const waiter of this.waitQueue.splice(0)) waiter(entry);
         };
         try {
             this.newConnection((err, con) => {
+                if (this.connections[entry.id] !== entry) {
+                    if (con) this.closeActual(con);
+                    return;
+                }
                 if (err) {
                     retry(err);
                     return;
                 }
-                this.retries.delete(poolConnection.id);
-                poolConnection.actual = con
+                entry.actual = con;
                 if (con instanceof EventEmitter) {
-                    con.on("error", () => {
-                        this.endConnnection(poolConnection)
-                    })
-                    con.on("end", () => {
-                        this.endConnnection(poolConnection)
-                    })
+                    con.on("error", () => this.endConnnection(entry));
+                    con.on("end", () => this.endConnnection(entry));
                 }
-                const waiter = this.waitQueue.shift()
-                if (waiter) {
-                    poolConnection.status = pcStatus.BUSY
-                    waiter(poolConnection)
-                } else {
-                    poolConnection.status = pcStatus.FREE
-                }
-            })
+                this.serveNext(entry);
+            });
         } catch (error) {
             retry(error);
         }
     }
 
-    protected abstract newConnection(callback: (err: Error, connection: T) => void): void;
-    public release(poolConnection: IpoolConnection<T>): void {
-        poolConnection.status = pcStatus.FREE
-        const waiter = this.waitQueue.shift()
-        if (waiter) {
-            poolConnection.status = pcStatus.BUSY
-            waiter(poolConnection)
-        }
+    protected abstract newConnection(callback: (err: Error | null, connection: T) => void): void;
+
+    public release(entry: IpoolConnection<T>): void {
+        if (this.connections[entry.id] !== entry || entry.status !== pcStatus.BUSY) return;
+        this.serveNext(entry);
     }
-    public endConnnection(poolConnection: IpoolConnection<T>): void {
+
+    private serveNext(entry: IpoolConnection<T>): void {
+        if (!this.waitQueue.length && entry.id >= this.capacity) {
+            this.endConnnection(entry);
+            return;
+        }
+        const waiter = this.waitQueue.shift();
+        entry.status = waiter ? pcStatus.BUSY : pcStatus.FREE;
+        waiter?.(entry);
+    }
+
+    protected closeActual(actual: T): void {
+        (actual as { end(): void }).end();
+    }
+
+    public endConnnection(entry: IpoolConnection<T>): void {
+        if (this.connections[entry.id] !== entry) return;
+        // Detach before close: an end event or a late reply may arrive synchronously.
+        delete this.connections[entry.id];
         try {
-            closeActual(poolConnection.actual);
-        } catch (error) {
-            // the pool entry is dropped below whether or not the socket closes
+            if (entry.actual) this.closeActual(entry.actual);
+        } catch {
+            // A broken socket must not block other waiters.
         }
-        delete this.connections[poolConnection.id];
+        if (this.waitQueue.length) this.fill();
     }
+
     public end() {
-        for (let i = 0; i < this.connections.length; i++) {
-            const con = this.connections[i];
-            if (con?.actual) {
-                closeActual(con.actual)
-            }
+        this.dead = true;
+        this.lastError = new Error("Connection is dead!");
+        for (const entry of this.connections) {
+            if (entry) this.endConnnection(entry);
         }
+        for (const waiter of this.waitQueue.splice(0)) waiter(new IpoolConnection(-1, pcStatus.PEENDING));
     }
 }

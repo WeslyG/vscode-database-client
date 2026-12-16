@@ -46,6 +46,10 @@ assert.strictEqual(splitStatements("select 1; select 2;", "Cassandra").length, 2
 // SQL Server: N'...' and [bracketed; identifiers]
 one("select N'a;b'", "SqlServer");
 one("select [a;b] from t", "SqlServer");
+one("BEGIN SELECT 1; SELECT 2; END", "SqlServer");
+for (const begin of ["BEGIN TRAN", "begin /* user */ transaction tx"]) {
+    assert.deepStrictEqual(splitStatements(`${begin}; SELECT 1; COMMIT;`, "SqlServer"), [begin, "SELECT 1", "COMMIT"]);
+}
 
 // --- the cases that already worked and must keep working
 assert.deepStrictEqual(splitStatements("select 1; select 2"), ["select 1", "select 2"]);

@@ -66,9 +66,11 @@ async function test() {
     const throwing = new ThrowingPool();
     let served = null;
     throwing.getConnection((connection) => { served = connection; });
+    const failedCheckout = throwing.getConnection();
     await sleep(1200);
     assert.strictEqual(throwing.attempts, 3, `three attempts, not an unbounded loop (got ${throwing.attempts})`);
     assert.ok(served, "the waiting caller is answered instead of hanging");
+    assert.strictEqual(await failedCheckout, served, "all checkouts settle on failure");
     assert.strictEqual(served.actual, undefined, "the entry carries no driver connection");
     assert.ok(throwing.lastError, "the reason is kept for the caller");
     assert.match(throwing.lastError.message, /not installed/);
@@ -88,7 +90,7 @@ async function test() {
     working.getConnection((connection) => { entry = connection; });
     await sleep(300);
     assert.ok(entry && entry.actual, "a healthy pool hands out a connection");
-    assert.strictEqual(entry.status, pcStatus.FREE === entry.status ? entry.status : entry.status);
+    assert.strictEqual(entry.status, pcStatus.BUSY);
     assert.strictEqual(working.attempts, 1, "one attempt is enough");
 
     // a handed-out entry stays busy until it is released, and a released one is reused
@@ -99,6 +101,25 @@ async function test() {
     working.getConnection((connection) => { again = connection; });
     assert.strictEqual(again, entry, "the free entry is handed out again");
     assert.strictEqual(working.attempts, 1, "no new driver connection");
+    let ready = false;
+    const next = working.getConnection().then(connection => { ready = true; return connection; });
+    await sleep(5);
+    assert.strictEqual(ready, false);
+    working.release(again);
+    assert.strictEqual(await next, entry);
+    working.release(entry);
+    await working.getConnection(connection => {
+        assert.strictEqual(connection.status, pcStatus.BUSY);
+        working.release(connection);
+    });
+    assert.strictEqual(entry.status, pcStatus.FREE, "a synchronous release stays released");
+    const old = await working.getConnection();
+    const queued = working.getConnection();
+    working.endConnnection(old);
+    const replacement = await queued;
+    assert.notStrictEqual(replacement, old);
+    working.release(old);
+    assert.strictEqual(replacement.status, pcStatus.BUSY);
 
     console.log("connectionPool: bounded retries, no stack overflow, error kept");
 }

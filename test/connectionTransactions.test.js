@@ -92,6 +92,14 @@ async function test() {
     nonAtomic.rollback();
     nonAtomic.commit();
     assert.deepStrictEqual(nonAtomic.statements, [], "non-atomic transactions run no statements");
+    const { CassandraConnection } = requireTs("src/service/connect/cassandraConnection.ts");
+    const { TDengineConnection } = requireTs("src/service/connect/tdengineConnection.ts");
+    const { Neo4jConnection } = requireTs("src/service/connect/neo4jConnection.ts");
+    for (const connection of [nonAtomic, ...[CassandraConnection, TDengineConnection, Neo4jConnection]
+        .map(Driver => Object.create(Driver.prototype))]) {
+        await assert.rejects(connection.withTransaction(async () => assert.fail("no partial writes")), /atomic saves/);
+    }
+    await assert.rejects(unsupported.withTransaction(async () => assert.fail("no partial writes")), /does not support transactions/);
 
     // --- a connector that speaks BEGIN / ROLLBACK / COMMIT
     const statements = new BareStatements();
@@ -99,6 +107,28 @@ async function test() {
     await statements.rollback();
     await statements.commit();
     assert.deepStrictEqual(statements.statements, ["BEGIN", "ROLLBACK", "COMMIT"]);
+
+    const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
+    let captured;
+    const value = await statements.withTransaction(async tx => {
+        captured = tx;
+        await QueryRunner.run(tx, "inside");
+        return 17;
+    });
+    assert.strictEqual(value, 17);
+    await assert.rejects(QueryRunner.run(captured, "outside"), /dead/);
+    assert.deepStrictEqual(statements.statements.slice(-3), ["BEGIN", "inside", "COMMIT"]);
+    const { DriverTimeout } = requireTs("src/service/connect/connectSupport.ts");
+    const silent = new BareStatements();
+    silent.beginTransaction = () => {};
+    const timeout = QueryRunner.timeoutMs;
+    QueryRunner.timeoutMs = () => 25;
+    try {
+        await assert.rejects(silent.withTransaction(async () => assert.fail("no work")), DriverTimeout);
+        await assert.rejects(QueryRunner.run(silent, "later"), /dead/);
+    } finally {
+        QueryRunner.timeoutMs = timeout;
+    }
 
     for (const action of ["commit", "rollback"]) {
         let answer;

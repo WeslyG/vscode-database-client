@@ -64,7 +64,7 @@ export class QueryWorkspacePage {
                         split: false,
                         recordHistory: true,
                         viewMode: "workspace",
-                    });
+                    }, handler.panel);
                 }).on<NextPageMessage>("next", async (params) => {
                     if (!current()) return;
                     const executeTime = new Date().getTime();

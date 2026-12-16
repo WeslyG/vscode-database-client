@@ -1,10 +1,12 @@
 
 import { EventEmitter } from "events"
 import { FieldInfo } from "@/common/typeDef"
-import { Row, queryCallback } from "./connection"
+import { IConnection, Row, ScriptOwner, queryCallback, transactionReply } from "./connection"
+import { QueryRunner } from "./queryRunner"
+import { IpoolConnection } from "./pool/poolConnection"
 import { ConnectionPool } from "./pool/connectionPool"
 import * as dateFormat from 'date-format';
-import { answerError } from "./connectSupport";
+import { answerError, withTimeout } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
 
 /**
@@ -29,11 +31,13 @@ interface TediousRequest extends EventEmitter {
 }
 
 interface TediousConnection extends EventEmitter {
+    inTransaction: boolean;
+    execSqlBatch(request: TediousRequest): void;
     execSql(request: TediousRequest): void;
     beginTransaction(callback: (err?: Error | null) => void): void;
-    rollbackTransaction(callback: () => void): void;
-    commitTransaction(callback: () => void): void;
-    end(): void;
+    rollbackTransaction(callback: (err?: Error | null) => void): void;
+    commitTransaction(callback: (err?: Error | null) => void): void;
+    close(): void;
 }
 
 interface ConnectionConfig {
@@ -102,137 +106,238 @@ export class MSSqlConnnection extends ConnectionPool<TediousConnection>{
             }
         };
     }
-    /** The pool drops a torn-down socket; without that check the flag stayed true. */
     isAlive(): boolean {
         return !this.dead && this.hasConnection();
     }
 
     /** One statement through the pool: it also proves the pool can hand a connection out. */
     async probe(): Promise<boolean> {
-        if (!this.hasConnection()) {
+        if (!this.isAlive()) {
             return false;
         }
         return new Promise<boolean>((resolve) => {
-            this.query("SELECT 1", (error) => resolve(!error));
+            this.query("SELECT 1", (error: Error | null) => resolve(!error));
         });
     }
 
-    query(sql: string, callback?: queryCallback): void;
-    query(sql: string, values: unknown, callback?: queryCallback): void;
+    private readonly leases = new Map<TediousConnection, SqlServerSession>();
+    private readonly editors = new Map<ScriptOwner["key"], SqlServerSession>();
+    // Retained user transactions cannot consume the two shared slots, or
+    // a queued third editor may prevent either owner from running ROLLBACK.
+    protected get capacity() { return 2 + this.editors.size; }
+
     query(sql: string, values?: unknown, callback?: queryCallback) {
-        if (!callback && values instanceof Function) {
-            callback = values as queryCallback;
-        }
-        let fields: Partial<FieldInfo>[][] = [];
-        let datas: Row[][] = [];
-
-        const event = new EventEmitter()
-
-        this.getConnection(poolConnection => {
-
-            let tempDatas: Row[] = [];
-            let columnCount = 0;
-            // the pool hands back an entry with no driver connection when every attempt
-            // failed; the reason is on the pool, and a TypeError here would hide it
-            const connection = poolConnection.actual as TediousConnection;
-            if (!connection) {
-                answerError(event, callback, this.lastError || new Error("SqlServer connection is not available."));
+        const event = new EventEmitter();
+        const done = callback ?? (typeof values === "function" ? values as queryCallback : undefined);
+        void this.getConnection(entry => {
+            const driver = entry.actual;
+            if (!driver) {
+                answerError(event, done, this.unavailable());
                 return;
             }
-
-            const isDML = sql.match(/^\s*\b(insert|update|delete)\b/i)
-            connection.execSql(new Request(sql, (err, rowCount) => {
-                const multi = columnCount > 1;
-                event.emit("end")
-                if (callback) {
-                    if (err) {
-                        callback(err, null)
-                    } else if (isDML) {
-                        // the count of result sets was always zero here: an INSERT reported
-                        // "0 rows affected" no matter how many rows it wrote
-                        callback(null, { affectedRows: rowCount ?? datas.length })
-                    } else {
-                        if (multi) datas.push(tempDatas)
-                        // a multi statement batch reports one field list per result set,
-                        // which the query page reads as a list of lists
-                        callback(null, multi ? datas : tempDatas, (multi ? fields : fields[0] || []) as unknown as FieldInfo[])
-                    }
-                }
-                this.release(poolConnection)
-            }).on('columnMetadata', (columns) => {
-                columnCount++;
-                let tempFields: Partial<FieldInfo>[] = []
-                columns.forEach((column) => {
-                    tempFields.push({
-                        name: column.colName,
-                        orgTable: column.tableName
-                    })
-                });
-                fields.push(tempFields)
-                if (columnCount > 1) {
-                    datas.push(tempDatas)
-                    tempDatas = []
-                }
-            }).on('row', columns => {
-                let temp: Row = {};
-                columns.forEach((column) => {
-                    temp[column.metadata.colName] = column.value
-                    if (column.value instanceof Date) {
-                        temp[column.metadata.colName] = dateFormat.asString("yyyy-MM-dd hh:mm:ss", column.value)
-                    }
-                    if (this.dumpMode) {
-                        temp[column.metadata.colName] = `'${temp[column.metadata.colName]}'`
-                    }
-                });
-                if (!callback) {
-                    event.emit("result", temp)
-                    return;
-                }
-                tempDatas.push(temp)
-            }))
-
-        })
+            execute(driver, sql, this.dumpMode, false, event, done, () => {
+                if (driver.inTransaction) this.endConnnection(entry);
+                else this.release(entry);
+            });
+        });
         return event;
     }
+
+    private unavailable() {
+        return this.lastError ?? new Error("SqlServer connection is not available.");
+    }
+
     connect(callback: (err: Error | null) => void): void {
+        // The login itself creates the first pooled connection.
+        void this.getConnection(entry => {
+            if (!entry.actual) return callback(this.unavailable());
+            this.release(entry);
+            callback(null);
+        });
+    }
+
+    protected newConnection(callback: (err: Error | null, connection: TediousConnection) => void): void {
+        const driver = new Connection(this.config);
+        const failed = (err: Error) => finish(err);
+        const ended = () => finish(new Error("Connection closed"));
+        const finish = (err: Error | null) => {
+            driver.off("connect", finish).off("error", failed).off("end", ended);
+            if (err) driver.close();
+            callback(err, driver);
+        };
+        driver.on("connect", finish).on("error", failed).on("end", ended);
+    }
+
+    protected closeActual(driver: TediousConnection) {
+        const session = this.leases.get(driver);
+        if (session) {
+            this.leases.delete(driver);
+            session.listener?.dispose();
+            session.dead = true;
+            QueryRunner.retire(session);
+        }
+        driver.close();
+    }
+
+    private async checkout(script: boolean): Promise<SqlServerSession> {
+        QueryRunner.ensureAvailable(this);
+        const checkout = this.getConnection();
+        const timeout = QueryRunner.timeoutMs() || this.config.options.connectTimeout;
+        const entry = await withTimeout(checkout, timeout, "SQL Server checkout").catch(error => {
+            void checkout.then(late => { if (late.actual) this.release(late); });
+            throw error;
+        });
+        if (!entry.actual) throw this.unavailable();
+        QueryRunner.ensureAvailable(this);
+        const session = new SqlServerSession(entry.actual, entry, this, script);
+        QueryRunner.bindLease(session, this);
+        this.leases.set(entry.actual, session);
+        return session;
+    }
+
+    private finish(session: SqlServerSession) {
+        if (session.dead) return;
+        session.dead = true;
+        session.listener?.dispose();
+        this.leases.delete(session.driver);
+        if (session.driver.inTransaction) this.endConnnection(session.entry);
+        else this.release(session.entry);
+    }
+
+    async withTransaction<T>(work: (tx: IConnection) => Promise<T>): Promise<T> {
+        const session = await this.checkout(false);
         try {
-            const con = new Connection(this.config)
-            con.on("connect", err => {
-                callback(err)
-                if (!err) {
-                    this.fill()
-                }
-            }).on("error", err => {
-                callback(err)
-            })
-        } catch (error) {
-            callback(error instanceof Error ? error : new Error(String(error)))
+            return await session.withTransaction(work);
+        } finally {
+            this.finish(session);
         }
     }
 
-    protected newConnection(callback: (err: Error, connection: TediousConnection) => void): void {
-        const connection = new Connection(this.config)
-        connection.on("connect", err => {
-            callback(err, connection)
-        })
+    async withScriptSession<T>(work: (session: IConnection) => Promise<T>, owner: ScriptOwner): Promise<T> {
+        const id = owner.key;
+        const session = this.editors.get(id) ?? await this.checkout(true);
+        this.editors.delete(id);
+        try {
+            QueryRunner.ensureAvailable(session);
+            session.listener ??= owner.onClose?.(() => {
+                this.editors.delete(id);
+                session.end();
+            });
+            return await work(session);
+        } finally {
+            // A user may inspect a failed statement and submit ROLLBACK separately.
+            // Trust the server's transaction descriptor, never search the SQL text.
+            if (id && !session.dead && session.driver.inTransaction) {
+                this.editors.set(id, session);
+                this.fill();
+            } else this.finish(session);
+        }
     }
-    async beginTransaction(callback: (err: Error | null) => void) {
-        const connection = await this.getConnection();
-        (connection.actual as TediousConnection).beginTransaction((err) => {
-            callback(err ?? null)
-            this.release(connection)
-        })
+
+    end() {
+        super.end();
+        this.editors.clear();
     }
-    async rollback() {
-        const connection = await this.getConnection();
-        (connection.actual as TediousConnection).rollbackTransaction(() => {
-            this.release(connection)
-        })
+
+    // There is no safe standalone transaction verb on an unleased pool.
+    beginTransaction(done: (err: Error | null) => void) { done(new Error("Use withTransaction")); }
+    async commit(): Promise<void> { throw new Error("Use withTransaction"); }
+    async rollback(): Promise<void> { throw new Error("Use withTransaction"); }
+}
+
+class SqlServerSession extends IConnection {
+    listener?: { dispose(): void };
+    constructor(readonly driver: TediousConnection, readonly entry: IpoolConnection<TediousConnection>,
+        private readonly pool: MSSqlConnnection, private readonly script: boolean) {
+        super();
+        this.connected = true;
     }
-    async commit() {
-        const connection = await this.getConnection();
-        (connection.actual as TediousConnection).commitTransaction(() => {
-            this.release(connection)
-        })
+
+    query(sql: string, values?: unknown, callback?: queryCallback) {
+        QueryRunner.ensureAvailable(this);
+        const event = new EventEmitter();
+        const done = callback ?? (typeof values === "function" ? values as queryCallback : undefined);
+        execute(this.driver, sql, this.pool.dumpMode, this.script, event, done);
+        return event;
+    }
+
+    connect(done: (err: Error | null) => void) { done(null); }
+    beginTransaction(done: (err: Error | null) => void) {
+        this.driver.beginTransaction(error => done(error ?? null));
+    }
+    commit() {
+        return transactionReply(done => this.driver.commitTransaction(error => done(error ?? null)));
+    }
+    rollback() {
+        return transactionReply(done => this.driver.rollbackTransaction(error => done(error ?? null)));
+    }
+    end() { this.pool.endConnnection(this.entry); }
+}
+
+function execute(connection: TediousConnection, sql: string, dumpMode: boolean, script: boolean,
+    event: EventEmitter, callback?: queryCallback, release?: () => void) {
+    const fields: Partial<FieldInfo>[][] = [];
+    const datas: Row[][] = [];
+    let tempDatas: Row[] = [];
+    let columnCount = 0;
+    const isDML = sql.match(/^\s*\b(insert|update|delete)\b/i)
+    const request = new Request(sql, (err, rowCount) => {
+        release?.();
+        const multi = columnCount > 1;
+        event.emit("end")
+        if (callback) {
+            if (err) {
+                callback(err, null)
+            } else if (isDML) {
+                // the count of result sets was always zero here: an INSERT reported
+                // "0 rows affected" no matter how many rows it wrote
+                callback(null, { affectedRows: rowCount ?? datas.length })
+            } else {
+                if (multi) datas.push(tempDatas)
+                // a multi statement batch reports one field list per result set,
+                // which the query page reads as a list of lists
+                callback(null, multi ? datas : tempDatas, (multi ? fields : fields[0] || []) as unknown as FieldInfo[])
+            }
+        }
+
+    }).on('columnMetadata', (columns) => {
+        columnCount++;
+        let tempFields: Partial<FieldInfo>[] = []
+        columns.forEach((column) => {
+            tempFields.push({
+                name: column.colName,
+                orgTable: column.tableName
+            })
+        });
+        fields.push(tempFields)
+        if (columnCount > 1) {
+            datas.push(tempDatas)
+            tempDatas = []
+        }
+    }).on('row', columns => {
+        let temp: Row = {};
+        columns.forEach((column) => {
+            temp[column.metadata.colName] = column.value
+            if (column.value instanceof Date) {
+                temp[column.metadata.colName] = dateFormat.asString("yyyy-MM-dd hh:mm:ss", column.value)
+            }
+            if (dumpMode) {
+                temp[column.metadata.colName] = `'${temp[column.metadata.colName]}'`
+            }
+        });
+        if (!callback) {
+            event.emit("result", temp)
+            return;
+        }
+        tempDatas.push(temp)
+    })
+    try {
+        // sp_executesql wraps a statement in a procedure scope. SQL batches
+        // let BEGIN TRAN and temporary tables survive the next editor statement.
+        if (script) connection.execSqlBatch(request);
+        else connection.execSql(request);
+    } catch (error) {
+        release?.();
+        answerError(event, callback, error);
     }
 }

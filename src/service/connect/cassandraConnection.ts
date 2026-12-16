@@ -1,7 +1,7 @@
 import { ArrayOrObject, auth, Client, ClientOptions, types } from "cassandra-driver";
 import { EventEmitter } from "events";
 import { FieldInfo } from "@/common/typeDef";
-import { IConnection, queryCallback } from "./connection";
+import { NonAtomicTransactionConnection, queryCallback } from "./connection";
 import { splitStatements } from "@/common/sqlStatements";
 import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
@@ -83,7 +83,7 @@ function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
     return plain;
 }
 
-export class CassandraConnection extends IConnection {
+export class CassandraConnection extends NonAtomicTransactionConnection {
     public client: Client | null = null;
     private requestTimeout: number;
 
@@ -231,21 +231,6 @@ export class CassandraConnection extends IConnection {
             this.connected = true;
             callback(null);
         });
-    }
-
-    beginTransaction(callback: (err: Error | null) => void): void {
-        // Cassandra has no multi-statement transactions; batches are not a
-        // replacement, so callers get a successful no-op and individual
-        // statements stay independent.
-        callback(null);
-    }
-
-    rollback(): void {
-        // no-op, see beginTransaction
-    }
-
-    commit(): void {
-        // no-op, see beginTransaction
     }
 
     end(): void {

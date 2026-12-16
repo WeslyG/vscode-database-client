@@ -326,3 +326,21 @@ workspace and a separate SQL file. Run All SQL created and called a
 procedure with `DELIMITER $$`, reset the separator and inserted the last
 row. The three values matched, including the embedded `;$$`, the line
 starting with `--` and the literal `DELIMITER //`.
+
+## Task 11 · SQL Server transaction ownership
+
+On December 17, 2026, SQL Server 2022 CU28 GDR (16.0.4335.5,
+`mcr.microsoft.com/mssql/server:2022-latest`) passed 26 of 26 strict
+steps twice. A grid transaction retained SPID 80 before and after the
+write. A concurrent read used a different SPID with no open transaction.
+A duplicate key in the second statement rolled back the first insert.
+The editor retained its session through `BEGIN TRAN` and `ROLLBACK`
+both in a single script and across separate editor runs. Both rollbacks
+left no new row. Unit tests simulated a lost commit acknowledgement,
+a rejected rollback and profile retirement during commit.
+
+Separate strict runs passed on Cassandra 5.0.9 (`cassandra:5.0`, 13/13),
+TDengine 3.3.6.0 (`tdengine/tdengine:3.3.6.0`, 9/9) and Neo4j 5.26.35
+(`neo4j:5`, 10/10). Unit tests verified that these adapters reject
+atomic saves before sending any statements. Each live suite used its
+own disposable container, one at a time.

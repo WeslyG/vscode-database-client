@@ -5,7 +5,7 @@ import { describeQueryError } from "@/common/errorHints";
 import { Global } from "@/common/global";
 import { FieldInfo } from "@/common/typeDef";
 import { AvailabilityRegistry } from "@/service/connect/availability";
-import { IConnection } from "./connection";
+import type { IConnection, ScriptOwner } from "./connection";
 
 /**
  * Every database request goes through here, the way every file-tree request goes through the
@@ -44,6 +44,8 @@ export interface QueryOutcome<T = unknown> {
 }
 
 export interface QueryRunOptions {
+    /** Only this editor may resume a user transaction left open on a pooled session. */
+    scriptOwner?: ScriptOwner;
     /** A single editor run, including time spent waiting for the session. */
     signal?: AbortSignal;
     /** Values for a bound query. */
@@ -105,6 +107,14 @@ export class QueryRunner {
         this.owners.set(connection, owner);
     }
 
+    /** A lost lease closes only its socket. Successful reads still update the owning tree row. */
+    public static bindLease(connection: IConnection, pool: IConnection): void {
+        this.bindSession(connection, {
+            online: () => this.owners.get(pool)?.online(),
+            discard: () => connection.end(),
+        });
+    }
+
     private static readonly discarded = new WeakSet<IConnection>();
 
     private static readonly transactionWaits = new WeakMap<IConnection, (error: Error) => void>();
@@ -154,7 +164,10 @@ export class QueryRunner {
         const result = ready.then(() => {
             this.ensureAvailable(connection);
             // Inside the transaction the session already belongs to this caller.
-            return work((sql, values) => this.execute(connection, sql, { ...options, values }));
+            const run = (session: IConnection) =>
+                work((sql, values) => this.execute(session, sql, { ...options, values }));
+            return connection.withScriptSession && options.scriptOwner
+                ? connection.withScriptSession(run, options.scriptOwner) : run(connection);
         });
         const barrier = result.then(() => undefined, () => undefined);
         this.barriers.set(connection, barrier);
@@ -237,6 +250,16 @@ export class QueryRunner {
      * Runs one statement and always settles: with rows, or with an error that says what happened.
      */
     public static run<T = unknown>(connection: IConnection, sql: string, options: QueryRunOptions = {}): Promise<QueryOutcome<T>> {
+        if (connection.transactionOwner) {
+            // Bypass only the barrier held by this scope. Run on the original
+            // session so stop, eviction and connection status still find it.
+            try {
+                this.ensureAvailable(connection);
+                return this.execute<T>(connection.transactionOwner, sql, options);
+            } catch (error) {
+                return Promise.reject(error);
+            }
+        }
         let group = this.queries.get(connection);
         if (!group) {
             group = new Set();

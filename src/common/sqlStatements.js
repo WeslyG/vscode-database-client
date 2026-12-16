@@ -180,7 +180,8 @@ export function parseScript(sql, databaseType, delimiter = ";") {
             const word = sql.slice(from, index).toUpperCase();
             first ||= word;
             if (rules.batch && first === "BEGIN" && word === "BATCH") cqlBatch = last !== "APPLY";
-            if (rules === DIALECTS.sqlserver && (first === "DECLARE" || first === "BEGIN" ||
+            if (rules === DIALECTS.sqlserver && (first === "DECLARE" ||
+                (first === "BEGIN" && last === "BEGIN" && !/^(TRAN|TRANSACTION)$/.test(word)) ||
                 (first === "CREATE" && /^(PROC|PROCEDURE|FUNCTION|TRIGGER)$/.test(word)))) serverBatch = true;
             if ((first === "CREATE" && (word === "TRIGGER" || ((mysql || rules.qQuote) &&
                 /^(PROCEDURE|FUNCTION|EVENT)$/.test(word)))) || (rules.qQuote && /^(BEGIN|DECLARE)$/.test(first))) {

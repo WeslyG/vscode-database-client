@@ -9,6 +9,7 @@ const { DatabaseCache } = requireTs("src/service/common/databaseCache.ts");
 const { ConnectionManager: CM } = requireTs("src/service/connectionManager.ts");
 const { AvailabilityRegistry } = requireTs("src/service/connect/availability.ts");
 const { ViewManager } = requireTs("src/common/viewManager.ts");
+const { IConnection } = requireTs("src/service/connect/connection.ts");
 const { QueryUnit } = requireTs("src/service/queryUnit.ts");
 const { ExportService } = requireTs("src/service/export/exportService.ts");
 const { ConnectService } = requireTs("src/service/connect/connectService.ts");
@@ -179,6 +180,7 @@ async function closeDuringCommit() {
     const calls = [];
     CM.create = async () => ({
         connect(done) { done(); }, isAlive() { return true; },
+        withTransaction: IConnection.prototype.withTransaction,
         beginTransaction(done) { done(); },
         query(sql, done) { calls.push(sql); done(null, []); },
         commit() { sent.resolve(); return reply.promise; },

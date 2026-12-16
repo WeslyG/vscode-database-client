@@ -218,3 +218,154 @@ for (const sql of ["insert into t values (1)", "  UPDATE t SET a = 1", "delete f
 }
 
 console.log("mssqlConnection: config for the driver, rows from events, dates, dump mode, batches and DML");
+const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
+requireTs("src/service/secretStore.ts");
+requireTs("src/model/database/connectionNode.ts");
+const { QueryUnit } = requireTs("src/service/queryUnit.ts");
+const { ConnectionManager } = requireTs("src/service/connectionManager.ts");
+const { QueryPage } = requireTs("src/service/result/query.ts");
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+function twoEntries() {
+    const pool = new MSSqlConnnection(options());
+    const calls = [], releases = [], closed = [];
+    pool.connections = [1, 2].map((id, index) => {
+        const entry = new IpoolConnection(index, pcStatus.FREE);
+        const call = (verb, cb) => {
+            calls.push([id, verb]);
+            queueMicrotask(() => cb(null));
+        };
+        entry.actual = {
+            beginTransaction(cb) { call("BEGIN", cb); },
+            commitTransaction(cb) { call("COMMIT", cb); },
+            rollbackTransaction(cb) { call("ROLLBACK", cb); },
+            execSql(req) { call(req.sql, req.callback); },
+            execSqlBatch(req) { call(req.sql, req.callback); },
+            close() { closed.push(id); },
+        };
+        return entry;
+    });
+    const release = pool.release.bind(pool);
+    pool.release = entry => { releases.push(entry.id + 1); release(entry); };
+    return { pool, calls, releases, closed, driver: pool.connections[0].actual };
+}
+
+async function transactions() {
+    {
+        const { pool, calls, releases, driver } = twoEntries();
+        let ack;
+        driver.commitTransaction = cb => { calls.push([1, "COMMIT"]); ack = cb; };
+        let saved = false;
+        const save = QueryUnit.runBatch(pool, ["one", "two"]).then(() => { saved = true; });
+        await tick();
+        assert.deepStrictEqual(releases, [], "BEGIN and the statements must retain the lease until COMMIT answers");
+        assert.strictEqual(saved, false);
+        await QueryRunner.run(pool, "outside");
+        const transactionEntryIds = calls.slice(0, 4).map(([id]) => id);
+        const unrelatedEntryId = calls.at(-1)[0];
+        ack(null);
+        await save;
+        const releaseCount = releases.filter(id => id === 1).length;
+        assert.deepEqual(transactionEntryIds,[1,1,1,1]); assert.equal(releaseCount,1); assert.equal(unrelatedEntryId,2)
+        assert.deepStrictEqual(calls.map(([, verb]) => verb), ["BEGIN", "one", "two", "COMMIT", "outside"]);
+    }
+    {
+        const pool = poolWith(undefined);
+        pool.lastError = Error("login failed");
+        await assert.rejects(QueryUnit.runBatch(pool, ["never"]), /login failed/);
+    }
+    {
+        const { pool, driver, releases, closed, calls } = twoEntries();
+        driver.commitTransaction = cb => cb(Error("no acknowledgement"));
+        await assert.rejects(QueryUnit.runBatch(pool, ["one"]), /unknown.*verify.*no acknowledgement/i);
+        assert.deepStrictEqual(closed, [1]);
+        assert.deepStrictEqual(releases, []);
+        await QueryRunner.run(pool, "other");
+        assert.deepStrictEqual(calls, [[1, "BEGIN"], [1, "one"], [2, "other"]]);
+    }
+    for (const fails of [false, true]) {
+        const { pool, driver, releases, closed } = twoEntries();
+        let answer;
+        driver.execSql = req => req.callback(Error("duplicate"));
+        driver.rollbackTransaction = cb => { answer = cb; };
+        const save = assert.rejects(QueryUnit.runBatch(pool, ["write"]), /duplicate/);
+        await tick();
+        assert.deepStrictEqual(releases, []);
+        answer(fails ? Error("rollback failed") : null);
+        await save;
+        assert.deepStrictEqual(releases, fails ? [] : [1]);
+        assert.deepStrictEqual(closed, fails ? [1] : []);
+    }
+    {
+        const { pool, driver, releases, closed } = twoEntries();
+        let reply;
+        driver.commitTransaction = cb => { reply = cb; };
+        const lost = assert.rejects(QueryUnit.runBatch(pool, ["write"]), /unknown.*verify/i);
+        await tick();
+        QueryRunner.retire(pool);
+        pool.end();
+        await lost;
+        reply(null);
+        assert.deepStrictEqual(releases, []);
+        assert.deepStrictEqual(closed, [1, 2]);
+    }
+    {
+        const { pool, calls } = twoEntries();
+        const first = await pool.getConnection();
+        const second = await pool.getConnection();
+        const timeout = QueryRunner.timeoutMs;
+        QueryRunner.timeoutMs = () => 25;
+        try {
+            await assert.rejects(QueryUnit.runBatch(pool, ["never"]), /checkout.*did not answer/);
+        } finally {
+            QueryRunner.timeoutMs = timeout;
+        }
+        pool.release(first);
+        pool.release(second);
+        await tick();
+        assert.deepStrictEqual(calls, []);
+        assert.strictEqual(first.status, pcStatus.FREE);
+    }
+    {
+        const { pool, driver, calls, closed } = twoEntries();
+        driver.execSql = req => req.callback(Error("connection lost"));
+        await assert.rejects(QueryUnit.runBatch(pool, ["one", "never"]), /connection lost/);
+        assert.deepStrictEqual(closed, [1]);
+        await QueryRunner.run(pool, "still connected");
+        assert.deepStrictEqual(calls, [[1, "BEGIN"], [2, "still connected"]]);
+    }
+    {
+        const { pool, calls, closed } = twoEntries();
+        const driver = id => ({
+            execSqlBatch(req) {
+                calls.push([id, req.sql]);
+                if (req.sql === "BEGIN TRAN") this.inTransaction = true;
+                if (req.sql === "ROLLBACK") this.inTransaction = false;
+                req.callback(req.sql === "fail" ? Error("failed statement") : null);
+            },
+            close() { closed.push(id); },
+        });
+        pool.connections.forEach((entry, i) => { entry.actual = driver(i + 1); });
+        pool.newConnection = cb => cb(null, driver(3));
+        ConnectionManager.getConnection = async () => pool;
+        const messages = [];
+        QueryPage.send = async m => messages.push(m);
+        const node = { key: "script", dbType: "SqlServer" };
+        const run = (panel, sql) => QueryUnit.runQuery(sql, node, { viewId: "shared" }, panel);
+        const one = {};
+        let dispose;
+        const two = { onDidDispose(close) { dispose = close; return { dispose() {} }; } };
+        await run(one, "BEGIN TRAN; first; fail; never");
+        assert.match(messages.at(-1).res.message, /failed statement/);
+        await run(two, "BEGIN TRAN; second");
+        await run({}, "outside");
+        await run(one, "inspect; ROLLBACK");
+        assert.deepStrictEqual(calls, [[1, "BEGIN TRAN"], [1, "first"], [1, "fail"],
+            [2, "BEGIN TRAN"], [2, "second"], [3, "outside"], [1, "inspect"], [1, "ROLLBACK"]]);
+        dispose();
+        assert.deepStrictEqual(closed, [2]);
+    }
+    console.log("mssqlConnection: checkout, commit, rollback, retirement and isolated editor sessions");
+}
+const deadline = setTimeout(() => { throw Error("SQL Server did not settle"); }, 8000);
+transactions().then(() => clearTimeout(deadline)).catch(err => { console.error(err); process.exit(1); });

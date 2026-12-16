@@ -3,6 +3,7 @@ const { requireTs } = require("./testSetup");
 requireTs("src/service/secretStore.ts");
 requireTs("src/model/database/connectionNode.ts");
 const { Global } = requireTs("src/common/global.ts");
+const { IConnection } = requireTs("src/service/connect/connection.ts");
 const { QueryUnit } = requireTs("src/service/queryUnit.ts");
 const { QueryPage } = requireTs("src/service/result/query.ts");
 const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
@@ -44,6 +45,7 @@ function makeConnection({ failOn } = {}) {
       }
       callback(null, { affectedRows: 1 }, []);
     },
+    withTransaction: IConnection.prototype.withTransaction,
     beginTransaction(cb) { calls.push({ verb: "BEGIN" }); cb(null); },
     commit() { calls.push({ verb: "COMMIT" }); },
     rollback() { calls.push({ verb: "ROLLBACK" }); },
@@ -92,6 +94,7 @@ const statements = (c) => c.calls.filter((x) => x.sql).map((x) => x.sql);
         calls.push(sql);
         callback(null, {}, []);
       },
+      withTransaction: IConnection.prototype.withTransaction,
       beginTransaction(cb) { cb(new Error("cannot start transaction")); },
       commit() { calls.push("COMMIT"); },
       rollback() { calls.push("ROLLBACK"); },
