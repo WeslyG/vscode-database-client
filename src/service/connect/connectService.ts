@@ -19,7 +19,7 @@ import { NodeUtil } from "../../model/nodeUtil"
 import { DbTreeDataProvider } from "../../provider/treeDataProvider"
 import { SshSessions } from "../ssh/sshSession"
 import { readFileSync, writeFileSync } from "fs"
-import { GlobalState } from "@/common/state"
+import { GlobalState, ProfileRecoveryError } from "@/common/state"
 import { TAG_COLORS, TagStore } from "@/service/tag/tagStore"
 
 
@@ -180,7 +180,10 @@ export class ConnectService {
                         const { key, connectionKey } = node
                         respond("success", { message: 'connect success!', key, connectionKey })
                     } catch (err) {
-                        if (disposed) return
+                        if (!current()) {
+                            if (err instanceof ProfileRecoveryError) Console.reportError(err);
+                            return;
+                        }
                         if (timedOut) {
                             respond("error", `Connection timed out after ${Math.round(timeoutMs / 1000)}s, host is not responding`)
                             return

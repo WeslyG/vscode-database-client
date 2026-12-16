@@ -2,6 +2,14 @@ import { isDeepStrictEqual } from "util";
 import { Global } from "./global";
 import * as vscode from "vscode";
 
+// Safe to report even after a form has gone away. Store exceptions can
+// contain the entire payload, so never attach the underlying exception.
+export class ProfileRecoveryError extends Error {
+    constructor() {
+        super(vscode.l10n.t("Failed to restore the previous connection settings or credentials. Check both stores before reconnecting."));
+    }
+}
+
 export class GlobalState {
     // Every profile shares a single memento value. Readers that intend to
     // write must join the queue *before* reading, even for a one-field patch.
@@ -27,7 +35,7 @@ export class GlobalState {
                 try {
                     await this.update(key, previous);
                 } catch {
-                    throw this.recoveryError();
+                    throw new ProfileRecoveryError();
                 }
             }
             if (acknowledged) throw this.staleProfile();
@@ -37,10 +45,6 @@ export class GlobalState {
 
     public static staleProfile(): Error {
         return new Error(vscode.l10n.t("Connection settings changed. Reopen the editor before saving."));
-    }
-
-    public static recoveryError(): Error {
-        return new Error(vscode.l10n.t("Failed to restore the previous connection settings or credentials. Check both stores before reconnecting."));
     }
 
     public static update(key: string, value: unknown): Thenable<void> {

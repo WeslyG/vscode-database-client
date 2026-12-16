@@ -21,7 +21,7 @@ async function fixture(t) {
     const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "profile-config-"));
     const file = path.join(dir, "config.json");
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    const logs = [], vault = new Map(), calls = [];
+    const logs = [], reports = [], vault = new Map(), calls = [];
     const saved = {
         a: { dbType: "MySQL", name: "A", host: "server", port: "3306", ssh: { host: "jump", port: 22 } },
         b: { dbType: "SQLite", name: "B", dbPath: ":memory:" }
@@ -44,7 +44,10 @@ async function fixture(t) {
     vault.set(SecretStore.id("a"), JSON.stringify({ password: "sentinel-db", sshPassword: "sentinel-ssh" }));
     FileManager.record = async (_, data) => { fs.writeFileSync(file, data); return file; };
     FileManager.show = async () => {};
-    for (const method of ["reportError", "error", "info", "debug"]) Console[method] = e => logs.push(String(e));
+    for (const method of ["reportError", "error", "info", "debug"]) Console[method] = (...args) => {
+        logs.push(args.map(arg => arg instanceof Error ? arg.stack : String(arg)).join(" "));
+        if (method === "reportError") reports.push(String(args[0]));
+    };
     t.after(() => assert.doesNotMatch(logs.join(" "), /sentinel/));
     const open = async () => {
         await service.openConfig();
@@ -55,9 +58,10 @@ async function fixture(t) {
         await ConnectService.saveConfig(file);
     };
     const read = async id => (await provider.getConnectionNodes()).find(n => n.key === id);
-    const edit = async id => {
+    const edit = async (id, { webview, retained } = {}) => {
         const replies = [], messages = [];
         const panel = {
+            panel: webview,
             on(name, fn) { this[name] = fn; return this; },
             emit(name, data) {
                 if (name === "edit") this.data = structuredClone(data);
@@ -65,13 +69,13 @@ async function fixture(t) {
             }
         };
         ViewManager.createWebviewPanel = opt => opt.eventHandler(panel);
-        await service.openConnect(provider, await read(id));
+        await service.openConnect(provider, retained ?? await read(id));
         await panel["route-connect"]();
         t.after(() => assert.doesNotMatch(messages.join(" "), /sentinel/));
         const submit = patch => panel.connecting({ connectionOption: structuredClone({ ...panel.data, ...patch }) });
         return { submit, replies, messages };
     };
-    return { state, provider, service, secrets, vault, calls, logs, read, open, save, edit };
+    return { state, provider, service, secrets, vault, calls, logs, reports, read, open, save, edit };
 }
 
 test("config and form reject stale edits in both directions", async t => {
@@ -297,4 +301,67 @@ test("tag removal and usage update preserve both records with a locked keychain"
     assert.deepEqual(state.records.b.tags, []);
     assert.ok(state.records.a.lastUsedAt);
     assert.deepEqual(calls, []);
+});
+
+for (const action of ["dispose", "reuse"]) {
+    test(`failed rollback still warns after panel ${action} during persistence`, async t => {
+        const { state, service, edit, reports, secrets } = await fixture(t);
+        service.connect = async () => {};
+        const webview = {
+            onDidDispose(callback) { this.dispose = callback; return { dispose() {} }; }
+        };
+        const form = await edit("a", { webview });
+        const started = Promise.withResolvers(), release = Promise.withResolvers();
+        const update = state.update;
+        state.update = async function (name, data) {
+            if (name === key && data.a.name === "pending") {
+                await update.call(this, name, data);
+                started.resolve();
+                await release.promise;
+            } else if (name === key && action === "reuse") {
+                throw Error("sentinel-state-restore");
+            } else {
+                await update.call(this, name, data);
+            }
+        };
+        const store = secrets.store;
+        secrets.store = async (id, value) => {
+            if (action === "dispose" && JSON.parse(value).password === "sentinel-db") throw Error("sentinel-restore");
+            await store(id, value);
+        };
+        const pending = form.submit({ name: "pending", password: "sentinel-new" });
+        await started.promise;
+        let replacement;
+        if (action === "dispose") webview.dispose();
+        else replacement = await edit("b", { webview });
+        release.resolve();
+        await pending;
+        assert.deepEqual(form.replies, []);
+        if (replacement) assert.deepEqual(replacement.replies, []);
+        assert.equal(reports.length, 1);
+        assert.match(reports[0], /Failed to restore/);
+    });
+}
+
+test("opening a retained node cannot adopt a newer config rename as its own revision", async t => {
+    const { service, state, read, open, save, edit } = await fixture(t);
+    service.connect = async () => {};
+    state.records.a.disable = true;
+    const retained = await read("a");
+    const config = await open();
+    config.a.name = "newer";
+    await save(config);
+    retained.disable = false;
+    await retained.indent({ command: CommandKey.update, intent: "preserve", toggle: true });
+    assert.equal(state.records.a.disable, false);
+    assert.equal(state.records.a.name, "newer");
+    const form = await edit("a", { retained });
+    await form.submit({});
+    assert.deepEqual(form.replies, ["error"]);
+    assert.match(form.messages[0], /reopen/i);
+    assert.equal(state.records.a.name, "newer");
+    const fresh = await edit("a");
+    await fresh.submit({ name: "fresh" });
+    assert.deepEqual(fresh.replies, ["success"]);
+    assert.equal(state.records.a.name, "fresh");
 });

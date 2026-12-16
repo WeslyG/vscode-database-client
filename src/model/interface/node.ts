@@ -453,7 +453,11 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
                     });
                 }
                 if (invalidate) ConnectionManager.closeProfile(key);
-                if (!remove) Node.track(this, updated[key]);
+                // A toggle patches only disable. The retained node still has
+                // its original name and tags if another editor changed them.
+                if (!remove && (!command.toggle || expected?.metadata === Node.metadata(previous))) {
+                    Node.track(this, updated[key]);
+                }
             };
             if (invalidate) await ProfileLifecycle.duringChange(key, persist);
             else await persist();

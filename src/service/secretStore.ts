@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { DatabaseType } from "@/common/constants";
-import { GlobalState } from "@/common/state";
+import { ProfileRecoveryError } from "@/common/state";
 import type { Node } from "@/model/interface/node";
 
 /**
@@ -162,7 +162,7 @@ export class SecretStore {
             try {
                 await write(previous);
             } catch {
-                throw GlobalState.recoveryError();
+                throw new ProfileRecoveryError();
             }
             throw error;
         }
