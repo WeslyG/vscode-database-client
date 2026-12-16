@@ -92,6 +92,22 @@ async function main() {
         assert.match(key, /third/);
     }
 
+    const rabbit = { key: "rabbit", dbType: "RabbitMQ", connectionUrl: "amqp://broker/vhost" };
+    for (const keyFor of [sessionKey, tunnelKey]) {
+        for (const connectionUrl of [
+            "amqp://alice:secret,more@broker/vhost",
+            "amqp://broker/vhost?token=private,hidden#tail,fragment",
+            "amqp://alice:secret,more@broker/vhost?token=private,hidden",
+        ]) {
+            assert.equal(keyFor({ ...rabbit, connectionUrl }), keyFor(rabbit), "credentials and query values must not affect identity");
+        }
+        assert.notEqual(keyFor({ ...rabbit, connectionUrl: "amqp://broker/vhost,other" }), keyFor(rabbit));
+        const etcd = { key: "list", dbType: "Etcd", connectionUrl: list };
+        assert.equal(keyFor(etcd), keyFor({ ...etcd, connectionUrl: "https://first,https://second:9876/path,https://third" }));
+        const protectedList = "https://first,https://alice:secret,more@second:9876/path?token=private,hidden,https://third";
+        assert.equal(keyFor({ ...etcd, connectionUrl: protectedList }), keyFor(etcd));
+    }
+
     const test = new ConnectionNode("setup", { dbType: "MySQL", host: "test" });
     await assert.rejects(read(new SchemaNode("denied", test)), /no access/);
     assert.equal(pool.peek(test.getConnectId()), undefined);
