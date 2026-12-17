@@ -238,6 +238,7 @@ describe("window IPC API", () => {
     const panel = api.window.createWebviewPanel("connect", "Connection", {}, {});
     const uri = panel.webview.asWebviewUri(api.Uri.file("C:/fixture/out/webview/app.js")).toString();
 
+    expect(panel.webview.cspSource).toBe("standalone-resource:");
     expect(uri).toContain("standalone-resource://");
     expect(uri).toContain("fixture.one%3Aconnect%3A");
   });
@@ -275,11 +276,13 @@ describe("window IPC API", () => {
     const disposable = api.window.registerWebviewViewProvider("fixture.sidebar", {
       resolveWebviewView(view: {
         webview: {
+          readonly cspSource: string;
           html: string;
           postMessage(message: unknown): Thenable<boolean>;
           onDidReceiveMessage(listener: (message: unknown) => void): { dispose(): void };
         };
       }) {
+        expect(view.webview.cspSource).toBe("standalone-resource:");
         view.webview.onDidReceiveMessage((message) => received.push(message));
         view.webview.html = "<main>Sidebar</main>";
         return view.webview.postMessage({ type: "syncState" });

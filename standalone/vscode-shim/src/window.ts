@@ -273,6 +273,7 @@ export function createWindowApi(options: WindowApiOptions) {
         title,
         visible: true,
         webview: {
+          cspSource: "standalone-resource:",
           get html() {
             return htmlState.value;
           },
@@ -348,6 +349,7 @@ export function createWindowApi(options: WindowApiOptions) {
         title: viewId,
         visible: true,
         webview: {
+          cspSource: "standalone-resource:",
           get html() {
             return htmlState.value;
           },

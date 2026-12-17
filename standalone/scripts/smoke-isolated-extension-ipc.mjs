@@ -23,6 +23,7 @@ try {
   await copy("extensions");
   stageHostDependencies(path.join(root, "node_modules"));
   await checkPreparedExtensions({ extensionsDir: path.join(root, "extensions") });
+  await checkWebviewScripts();
   await checkDrivers();
 
   await smoke("tree");
@@ -52,6 +53,20 @@ async function smoke(name) {
   const script = `scripts/smoke-${name}-ipc.mjs`;
   await copy(script);
   execFileSync(process.execPath, [script], options);
+}
+
+async function checkWebviewScripts() {
+  const webview = path.join(root, "extensions/dbclient/out/webview");
+  for (const [page, entry] of [["queryWorkspace", "queryWorkspace"], ["result", "query"], ["app", "app"]]) {
+    const html = await fs.readFile(path.join(webview, page + ".html"), "utf8");
+    const scripts = Array.from(html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), match => match[1]);
+    for (const src of scripts) {
+      assert.match(src, /^js\/[\w.-]+\.js$/, page + " has invalid standalone resource suffix " + src);
+      assert.ok((await fs.stat(path.join(webview, src))).size > 0);
+    }
+    assert.ok(scripts.includes("js/" + entry + ".js"), "Missing script for " + page);
+    assert.ok(scripts.includes("js/vendor.js"), "Missing shared vendor script for " + page);
+  }
 }
 
 async function checkDrivers() {

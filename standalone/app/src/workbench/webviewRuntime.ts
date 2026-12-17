@@ -4,6 +4,29 @@ export type ReadWebviewResource = (uri: string) => Promise<WebviewResourceRespon
 
 const STANDALONE_RESOURCE_PATTERN = /(["'])((?:standalone-resource:\/\/)[^"']+)\1/g;
 
+// Connection icons arrive after the initial HTML, when rows are expanded or refreshed.
+export async function prepareConnectionRows(message: unknown, readResource: ReadWebviewResource): Promise<unknown> {
+  if (!message || typeof message !== "object" || !("type" in message) ||
+      (message.type !== "rows" && message.type !== "children") ||
+      !("rows" in message) || !Array.isArray(message.rows)) {
+    return message;
+  }
+
+  const icons = new Map<string, Promise<string | undefined>>();
+  const rows = await Promise.all(message.rows.map(async row => {
+    const src = row?.iconSrc;
+    if (typeof src !== "string" || !src.startsWith("standalone-resource://")) return row;
+    if (!icons.has(src)) {
+      // A missing or denied icon should not hide the entire branch.
+      icons.set(src, readResource(src).then(({ mimeType, base64 }) =>
+        mimeType.startsWith("image/") ? `data:${mimeType};base64,${base64}` : undefined
+      ).catch(() => undefined));
+    }
+    return { ...row, iconSrc: await icons.get(src) };
+  }));
+  return { ...message, rows };
+}
+
 export async function prepareWebviewHtml(
   panelId: string,
   html: string,

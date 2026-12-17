@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sendHostRequest } from "../bridge/hostBridge";
 import { readWebviewResource } from "../bridge/webviewResources";
-import { prepareWebviewHtml } from "./webviewRuntime";
+import { prepareConnectionRows, prepareWebviewHtml } from "./webviewRuntime";
 import type { WebviewState, WorkbenchState } from "./types";
 
 interface WebviewPanelProps {
@@ -57,11 +57,22 @@ export function WebviewFrame({ panel }: { panel: WebviewState }) {
 
   useEffect(() => {
     const messages = panel.messages ?? [];
-    for (const message of messages.slice(deliveredCount.current)) {
-      iframeRef.current?.contentWindow?.postMessage(message, "*");
+    let disposed = false;
+    // Deliver parents before children even if a later message has no icons.
+    async function deliver() {
+      while (deliveredCount.current < messages.length) {
+        const message = messages[deliveredCount.current];
+        const prepared = panel.viewType === "dbclient.connections"
+          ? await prepareConnectionRows(message, uri => readWebviewResource(panel.id, panel.localResourceRoots, uri))
+          : message;
+        if (disposed) return;
+        iframeRef.current?.contentWindow?.postMessage(prepared, "*");
+        deliveredCount.current++;
+      }
     }
-    deliveredCount.current = messages.length;
-  }, [panel.messages]);
+    void deliver();
+    return () => { disposed = true; };
+  }, [panel.messages, panel.id, panel.viewType, panel.localResourceRoots]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
