@@ -30,8 +30,12 @@ async function grid(connection) {
     on(name, callback) { actions[name] = callback; return this; },
     emit(name, value) { events.push({ name, value }); },
   });
-  await QueryPage.send({ connection: {}, type: "RUN", res: { sql: "select * from items" } });
-  return { events, panel, opened, closed, save: () => actions.saveModify({ statements: [{ sql: "UPDATE items SET a=2" }] }) };
+  await QueryPage.send({ connection: { dbType: "SQLite", getByRegion: () => undefined }, type: "DATA",
+    res: { sql: "select * from items", fields: [{ name: "a" }], data: [{ a: 1 }] } });
+  actions.init();
+  const { resultId } = events.pop().value;
+  actions.dataModify({ resultId });
+  return { events, panel, opened, closed, save: () => actions.saveModify({ resultId, statements: [{ sql: "UPDATE items SET a=2" }] }) };
 }
 
 /** Minimal IConnection double recording the transaction verbs it receives. */

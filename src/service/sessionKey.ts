@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "crypto";
 import { DatabaseType } from "../common/constants";
+import { ProfileLifecycle } from "./profileLifecycle";
 import type { Node } from "../model/interface/node";
 
 const pathKey = randomBytes(32);
@@ -67,4 +68,12 @@ export function sessionKey(node: Node, sessionId?: string): string {
 // Catalogs, schemas and private operations may share the same port forward.
 export function tunnelKey(node: Node): string {
     return JSON.stringify([node.key, node.dbType, endpoint(node)]);
+}
+
+/** An opaque, process-local identity for a target during one profile lifetime.
+ * Tree IDs are display keys and may lose punctuation or fold distinct tuples. */
+export function targetId(node: Node, scope?: string, schema = node.schema): string {
+    const target = schema === node.schema ? node : { ...node, schema } as Node;
+    const tuple = JSON.stringify([sessionKey(target), ProfileLifecycle.generation(node), scope]);
+    return createHmac("sha256", pathKey).update(tuple).digest("hex");
 }

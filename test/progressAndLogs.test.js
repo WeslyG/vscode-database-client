@@ -76,10 +76,15 @@ const text = () => channel.lines.join("\n");
         assert.equal(messages.at(-1).type, "ERROR");
         assert.match(messages.at(-1).res.message, /syntax error near/);
         if (logLevel === "off") assert.equal(text(), "");
-        await actions.next({ sql: "select bad('<b>literal</b> & &lt;')", pageNum: 2, pageSize: 5 });
+        const sql = "select bad('<b>literal</b> & &lt;')";
+        await requireTs("src/service/result/query.ts").QueryPage.send({
+            connection: node, type: "DATA", res: { sql, data: [], fields: [] },
+        });
+        const { resultId } = messages.at(-1).res;
+        await actions.next({ resultId, sql, pageNum: 2, pageSize: 5 });
         assert.equal(messages.at(-1).type, "ERROR");
         assert.ok(messages.at(-1).res.message.includes("<b>literal</b> & &lt;"));
-        await actions.saveModify({ statements: [{ sql: "update bad set x=?", values: ["bind-secret"] }] });
+        await actions.saveModify({ resultId, statements: [{ sql: "update bad set x=?", values: ["bind-secret"] }] });
         assert.equal(messages.at(-1).type, "updateFail");
         assert.match(dialogs.at(-1).message, /Save failed: syntax error near/);
         const error = Object.assign(new Error("dummy-value"), { code: "ER_BAD\npassword-secret" });

@@ -1,3 +1,4 @@
+import { targetId } from "@/service/sessionKey";
 import { ProfileLifecycle } from "@/service/profileLifecycle";
 import * as vscode from "vscode";
 import { ConfigKey, MessageType } from "@/common/constants";
@@ -8,7 +9,7 @@ import { Node } from "@/model/interface/node";
 import { ExportService } from "@/service/export/exportService";
 import { QueryUnit } from "@/service/queryUnit";
 import { ServiceManager } from "@/service/serviceManager";
-import { ExportMessage, viewRows, NextPageMessage, QueryWorkspaceMessage, SqlMessage } from "./resultMessages";
+import { ResultBinding, ExportMessage, viewRows, NextPageMessage, QueryWorkspaceMessage, SqlMessage } from "./resultMessages";
 
 export class QueryWorkspacePage {
     private static exportService: ExportService;
@@ -22,8 +23,7 @@ export class QueryWorkspacePage {
 
     public static async open(connection: Node, initialSql: string = "", message?: QueryWorkspaceMessage): Promise<void> {
         // Keep a retired tab (and its unsaved SQL) separate from a reopened profile.
-        const generation = ProfileLifecycle.generation(connection);
-        const viewId = `QueryWorkspace:${connection.getConnectId({ withSchema: true })}` + (generation ? `#${generation}` : "");
+        const viewId = `QueryWorkspace:${targetId(connection)}`;
         if (!ProfileLifecycle.canExecute(connection)) {
             if (!message) vscode.window.showErrorMessage(ProfileLifecycle.closedMessage());
             return;
@@ -37,6 +37,7 @@ export class QueryWorkspacePage {
             type: viewId,
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: (handler) => {
+                const result = new ResultBinding(handler.panel ?? handler, message?.type, message?.content);
                 const current = () => {
                     if (ProfileLifecycle.canExecute(connection)) return true;
                     handler.emit(MessageType.ERROR, { message: ProfileLifecycle.closedMessage() });
@@ -47,6 +48,7 @@ export class QueryWorkspacePage {
                     if (message) {
                         handler.emit(message.type, {
                             ...message.content,
+                            resultId: result.id,
                             dbType: connection.dbType,
                             viewId,
                         });
@@ -67,19 +69,21 @@ export class QueryWorkspacePage {
                     }, handler.panel);
                 }).on<NextPageMessage>("next", async (params) => {
                     if (!current()) return;
+                    if (!result.matches(params.resultId, params.sql)) return;
                     const executeTime = new Date().getTime();
                     const sql = ServiceManager.getPageService(connection.dbType).build(params.sql, params.pageNum, params.pageSize);
                     try {
                         const rows = await connection.execute<unknown[]>(sql);
                         const costTime = new Date().getTime() - executeTime;
-                        if (current()) handler.emit(MessageType.NEXT_PAGE, { sql, data: viewRows(connection.dbType, rows), costTime });
+                        if (current() && result.matches(params.resultId)) handler.emit(MessageType.NEXT_PAGE, { resultId: params.resultId, nextResultId: result.nextPage(), sql, data: viewRows(connection.dbType, rows), costTime });
                     } catch (error) {
-                        handler.emit(MessageType.ERROR, { sql, message: error instanceof Error ? error.message : String(error) });
+                        if (result.matches(params.resultId)) handler.emit(MessageType.ERROR, { resultId: params.resultId, sql, message: error instanceof Error ? error.message : String(error) });
                     }
                 }).on<ExportMessage>("export", (params) => {
                     if (!current()) return;
-                    this.getExportService().export({ ...params.option, dbOption: connection }).then(() => {
-                        handler.emit("EXPORT_DONE");
+                    if (!result.matches(params.resultId, params.option.sql)) return;
+                    return this.getExportService().export({ ...params.option, dbOption: connection }).then(() => {
+                        handler.emit("EXPORT_DONE", { resultId: params.resultId });
                     });
                 }).on<number>("changePageSize", (pageSize) => {
                     Global.updateConfig(ConfigKey.DEFAULT_LIMIT, pageSize);

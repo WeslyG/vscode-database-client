@@ -1,4 +1,5 @@
-import { DatabaseType } from "@/common/constants";
+import { randomUUID } from "crypto";
+import { DatabaseType, MessageType } from "@/common/constants";
 import { ExportContext } from "@/service/export/exportContext";
 
 /**
@@ -11,6 +12,7 @@ import { ExportContext } from "@/service/export/exportContext";
 
 /** Payload of the "execute" and "count" messages. */
 export interface SqlMessage {
+    resultId?: string;
     sql: string;
 }
 
@@ -22,11 +24,13 @@ export interface NextPageMessage extends SqlMessage {
 
 /** Payload of the "export" message: the export options chosen in the webview. */
 export interface ExportMessage {
+    resultId: string;
     option: ExportContext;
 }
 
-/** Payload of "saveModify": either the structured form or a bare SQL string. */
+/** A batch can only be applied to the result the user edited. */
 export interface SaveModifyMessage {
+    resultId: string;
     statements?: Array<{ sql: string; values?: unknown[] }>;
 }
 
@@ -34,6 +38,32 @@ export interface SaveModifyMessage {
 export interface QueryWorkspaceMessage {
     type: string;
     content: object;
+}
+
+/** Keep row actions tied to the most recent DATA or page. RUN, errors
+ * and immutable RETURNING snapshots must never allow an automatic replay. */
+export class ResultBinding {
+    private static readonly active = new WeakMap<object, ResultBinding>();
+    private readonly sql?: string;
+    public id?: string;
+
+    constructor(private panel: object, type?: string, content?: object) {
+        ResultBinding.active.set(panel, this);
+        const data = content as { sql?: string; snapshot?: boolean } | undefined;
+        if (type === MessageType.DATA && !data?.snapshot) {
+            this.sql = data?.sql;
+            this.id = randomUUID();
+        }
+    }
+
+    public matches(id?: string, sql?: string): boolean {
+        return !!this.id && this.id === id && (sql === undefined || sql === this.sql) &&
+            ResultBinding.active.get(this.panel) === this;
+    }
+
+    public nextPage(): string {
+        return this.id = randomUUID();
+    }
 }
 
 // VS Code serializes postMessage payloads as JSON. DuckDB also returns bigint

@@ -1,3 +1,4 @@
+import { parseScript } from "@/common/sqlStatements";
 import { EventEmitter } from "events";
 import { IConnection, queryCallback, Row } from "./connection";
 import { SqliTeDialect } from "../dialect/sqliteDialect";
@@ -27,7 +28,14 @@ export class SqliteConnection extends IConnection {
                 // a statement that changed rows: the query page reports the count
                 callback?.(null, { affectedRows: res.affectedRows, lastInsertRowid: res.lastInsertRowid }, res.fields)
             } else if (callback) {
-                callback(null, res.rows, res.fields)
+                // node:sqlite exposes fields for RETURNING but no command tag.
+                // Only offer a replayable grid for an unambiguous read.
+                const code = parseScript(sql, "SQLite").statements[0]?.code ?? 0;
+                const text = sql.slice(code);
+                const read = /^SELECT\b/i.test(text) ||
+                    (/^WITH\b/i.test(text) && !/\b(?:INSERT|UPDATE|REPLACE|DELETE)\b/i.test(text));
+                if (res.fields.length && !read) callback(null, res.rows, res.fields, res.rows.length, true);
+                else callback(null, res.rows, res.fields)
             } else {
                 for (const row of res.rows) {
                     event.emit("result", this.convertToDump(row))

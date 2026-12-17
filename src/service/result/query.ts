@@ -1,5 +1,5 @@
 import { ProfileLifecycle } from "@/service/profileLifecycle";
-import { sessionKey } from "@/service/sessionKey";
+import { sessionKey, targetId } from "@/service/sessionKey";
 import { ColumnMeta, FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
 import { QueryRunner } from "@/service/connect/queryRunner"
@@ -22,7 +22,7 @@ import * as vscode from 'vscode';
 import { Console } from "@/common/Console"
 import { parseTableReference } from "@/common/tableReference"
 import { resultMessageText } from "./resultMessageText"
-import { ExportMessage, viewRows, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
+import { ResultBinding, ExportMessage, viewRows, NextPageMessage, SaveModifyMessage, SqlMessage } from "./resultMessages"
 
 class QueryParam<T> {
     public connection!: Node;
@@ -60,7 +60,7 @@ export class QueryPage {
         }
         await QueryPage.adaptData(queryParam);
         if (!ProfileLifecycle.canExecute(dbOption)) return;
-        const type = this.keepSingle(queryParam);
+        const type = `Result:${targetId(dbOption, this.keepSingle(queryParam))}`;
         // the tab says what it holds: a table, a collection, an index, or the statement's
         // own target. "Query" for all of them made the tabs indistinguishable.
         const title = (queryParam.res as DataResponse).table
@@ -73,6 +73,8 @@ export class QueryPage {
             path: 'result', title, type,
             iconPath: Global.getExtPath("resources", "icon", "query.svg"),
             eventHandler: async (handler) => {
+                const result = new ResultBinding(handler.panel ?? handler, queryParam.type, queryParam.res);
+                let saving = false;
                 const current = () => {
                     if (ProfileLifecycle.canExecute(dbOption)) return true;
                     handler.emit(MessageType.ERROR, { message: ProfileLifecycle.closedMessage() });
@@ -83,7 +85,7 @@ export class QueryPage {
                     queryParam.res.transId = Trans.transId;
                     queryParam.res.viewId = queryParam.queryOption?.viewId;
                     handler.emit(queryParam.type, {
-                        ...queryParam.res, dbType: dbOption.dbType,
+                        ...queryParam.res, resultId: result.id, dbType: dbOption.dbType,
                         showOpenDesignBtn: dbOption.contextValue == ModelType.TABLE
                     })
                 }).on('cancel', () => {
@@ -99,16 +101,18 @@ export class QueryPage {
                     return QueryUnit.runQuery(params.sql, dbOption, queryParam.queryOption, handler.panel);
                 }).on<NextPageMessage>('next', async (params) => {
                     if (!current()) return;
+                    if (saving || !result.matches(params.resultId, params.sql)) return;
                     const executeTime = new Date().getTime();
                     try {
                         const sql = ServiceManager.getPageService(dbOption.dbType).build(params.sql, params.pageNum, params.pageSize)
                         const rows = await dbOption.execute<unknown[]>(sql);
                         const costTime = Date.now() - executeTime;
-                        handler.emit(MessageType.NEXT_PAGE, { sql, data: viewRows(dbOption.dbType, rows), costTime });
+                        if (!current() || !result.matches(params.resultId) || saving) return;
+                        handler.emit(MessageType.NEXT_PAGE, { resultId: params.resultId, nextResultId: result.nextPage(), sql, data: viewRows(dbOption.dbType, rows), costTime });
                     } catch (error) {
                         // The grid clears its spinner on a terminal message, including Stop.
                         const message = error instanceof Error ? error.message : String(error);
-                        handler.emit(MessageType.ERROR, { sql: params.sql, message });
+                        if (result.matches(params.resultId)) handler.emit(MessageType.ERROR, { resultId: params.resultId, sql: params.sql, message });
                     }
                 }).on("full", () => {
                     handler.panel.reveal(ViewColumn.One)
@@ -128,42 +132,52 @@ export class QueryPage {
                     Util.copyToBoard(value)
                 }).on<SqlMessage>('count', async (params) => {
                     if (!current()) return;
+                    if (!result.matches(params.resultId, params.sql)) return;
                     try {
                         const data = dbOption.dbType == DatabaseType.MONGO_DB
                             ? await dbOption.execute(params.sql.replace(/(.+?find\(.+?\)).+/i, '$1').replace("find", "count"))
                             : (await dbOption.execute<Array<Record<string, unknown>>>(params.sql.replace(/\bSELECT\b.+?\bFROM\b/i, 'select count(*) count from')))[0].count;
-                        if (current()) handler.emit('COUNT', { data: typeof data === 'bigint' ? String(data) : data });
+                        if (current() && result.matches(params.resultId)) handler.emit('COUNT', { resultId: params.resultId, data: typeof data === 'bigint' ? String(data) : data });
                     } catch (error) {
                         if (current()) Console.reportError(error);
                     }
                 }).on<ExportMessage>('export', (params) => {
                     if (!current()) return;
-                    this.getExportService().export({ ...params.option, request: queryParam.res.request, dbOption }).then(() => {
-                        handler.emit('EXPORT_DONE')
+                    if (!result.matches(params.resultId, params.option.sql)) return;
+                    return this.getExportService().export({ ...params.option, request: queryParam.res.request, dbOption }).then(() => {
+                        handler.emit('EXPORT_DONE', { resultId: params.resultId })
                     })
                 }).on<number>('changePageSize', (pageSize) => {
                     Global.updateConfig(ConfigKey.DEFAULT_LIMIT, pageSize)
-                }).on('dataModify', () => {
-                    if (handler.panel.title.indexOf("*") == -1) handler.panel.title = `${handler.panel.title}*`
-                }).on<SaveModifyMessage | string>("saveModify", async (payload) => {
-                    // Accepts either the new structured form ({statements:[{sql,values}]})
-                    // or a bare SQL string from an older webview bundle.
-                    const message: SaveModifyMessage = typeof payload === "string" ? {} : payload;
-                    const statements = Array.isArray(message.statements)
-                        ? message.statements
-                        : (typeof payload === 'string' ? [{ sql: payload }] : []);
-                    if (!statements.length) {
-                        handler.emit('updateSuccess')
+                }).on<{ resultId: string }>('dataModify', ({ resultId }) => {
+                    if (!result.matches(resultId)) return;
+                    ViewManager.markModified(handler.panel, true);
+                    handler.panel.title = `${title}*`;
+                }).on<{ resultId: string }>('discardChanges', ({ resultId }) => {
+                    if (!result.matches(resultId) || saving) return;
+                    ViewManager.markModified(handler.panel, false);
+                    handler.panel.title = title;
+                }).on<SaveModifyMessage>("saveModify", async ({ resultId, statements }) => {
+                    if (saving) return;
+                    if (!result.matches(resultId) || !Array.isArray(statements) || !statements.length) {
+                        handler.emit("updateFail", { resultId, message: vscode.l10n.t("Save failed") });
                         return;
                     }
+                    saving = true;
+                    ViewManager.markModified(handler.panel, true);
                     try {
-                        // Wait for driver acknowledgement before clearing the dirty marker.
-                        await QueryUnit.saveGrid(dbOption, statements)
-                        handler.emit('updateSuccess')
-                        handler.panel.title = handler.panel.title.replace("*", "")
+                        if (!ProfileLifecycle.canExecute(dbOption)) throw new Error(ProfileLifecycle.closedMessage());
+                        await QueryUnit.saveGrid(dbOption, statements);
+                        handler.emit("updateSuccess", { resultId });
+                        if (result.matches(resultId)) {
+                            ViewManager.markModified(handler.panel, false);
+                            handler.panel.title = title;
+                        }
                     } catch (err) {
-                        Console.reportError(err, vscode.l10n.t('Save failed'))
-                        handler.emit("updateFail", { message: err instanceof Error ? err.message : String(err) })
+                        Console.reportError(err, vscode.l10n.t("Save failed"));
+                        handler.emit("updateFail", { resultId, message: err instanceof Error ? err.message : String(err) });
+                    } finally {
+                        saving = false;
                     }
                 }).on('designTable', () => {
                     if (!current()) return;

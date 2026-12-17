@@ -138,7 +138,7 @@
           <Header :scope="scope" :column="columnOf(field)" />
         </template>
         <template #default="scope">
-          <span v-if="result.snapshot">{{ scope.row[field.name] ?? '(NULL)' }}</span>
+          <span v-if="result.snapshot || !result.resultId">{{ scope.row[field.name] ?? '(NULL)' }}</span>
           <Row v-else
             :scope="scope"
             :result="result"
@@ -309,12 +309,13 @@ export default {
 
     vscodeEvent.on("syncState", (state) => {
       this.$i18n.locale = resolveLocale(state.lang)
-    }).on("updateSuccess", () => {
+    }).on("updateSuccess", (ack) => {
+      if (!this.update.lock || !ack?.resultId || ack.resultId !== this.result.resultId) return;
       for (const index in this.update.editList) {
         const element = this.update.editList[index];
         this.result.data[index] = element;
       }
-      this.update.editList = {};
+      this.update.editList = [];
       this.update.lock = false;
       this.$message({
         showClose: true,
@@ -323,6 +324,7 @@ export default {
         type: "success",
       });
     }).on("updateFail", (err) => {
+      if (!this.update.lock || !err?.resultId || err.resultId !== this.result.resultId) return;
       // Keep the pending changes, including when the commit outcome is unknown.
       this.update.lock = false;
       this.$message({
@@ -333,7 +335,8 @@ export default {
     });
     window.addEventListener("message", ({ data }) => {
       if (!data) return;
-      const response = data.content;
+      const response = data.content || {};
+      if (response.resultId && data.type !== "DATA" && response.resultId !== this.result.resultId) return;
       this.result.transId=response.transId;
       this.table.loading = false;
       switch (data.type) {
@@ -344,6 +347,7 @@ export default {
           // a RUN means the statement is about to execute, so the grid is stale from here
           // on. The old test compared transaction ids, which are not sent with a RUN, so a
           // slow query showed the previous result with no sign that anything was happening.
+          this.result.resultId = undefined;
           this.toolbar.sql = response.sql;
           this.table.loading = true;
           break;
@@ -351,7 +355,8 @@ export default {
           handlerData(response);
           break;
         case "NEXT_PAGE":
-          if (this.result.snapshot) break;
+          if (this.result.snapshot || this.hasChanged || !response.nextResultId) break;
+          this.result.resultId = response.nextResultId;
           this.result.data = pageRowsOf(response.data, this.isTableResult);
           this.result.costTime=response.costTime;
           this.toolbar.sql = response.sql;
@@ -410,6 +415,7 @@ export default {
       this.$forceUpdate();
     },
     resetChange() {
+      vscodeEvent.emit("discardChanges", { resultId: this.result.resultId });
       this.update = {
         editList: [],
         lock: false,
@@ -510,7 +516,7 @@ export default {
       // The guard used to be `length == 0 && lock`, which is false whenever there
       // are edits -- so the lock never blocked anything and repeated clicks resent
       // the whole batch.
-      if (this.update.lock) {
+      if (this.update.lock || this.result.snapshot || !this.result.resultId || this.table.loading) {
         return;
       }
       if (Object.keys(this.update.editList).length == 0) {
@@ -537,10 +543,10 @@ export default {
       }
       this.update.lock = true;
       // Keep the submitted rows unchanged until the driver answers.
-      vscodeEvent.emit("saveModify", { statements });
+      vscodeEvent.emit("saveModify", { resultId: this.result.resultId, statements });
     },
     sendToVscode(event, param) {
-      vscodeEvent.emit(event, param);
+      vscodeEvent.emit(event, event === "dataModify" ? { resultId: this.result.resultId } : param);
     },
     openEditor(row, isCopy) {
       if (Object.keys(this.update.editList).length > 0) {
@@ -568,8 +574,9 @@ export default {
       }
     },
     confirmExport(exportOption) {
-      if (this.result.snapshot) return;
+      if (this.result.snapshot || !this.result.resultId) return;
       vscodeEvent.emit("export", {
+        resultId: this.result.resultId,
         option: {
           ...exportOption,
           sql: this.result.sql,
@@ -669,9 +676,9 @@ export default {
       }
     },
     count() {
-      if (this.result.snapshot || !this.result.table) return;
+      if (this.result.snapshot || !this.result.resultId || !this.result.table) return;
       this.info.message = null;
-      vscodeEvent.emit("count", { sql: this.result.sql });
+      vscodeEvent.emit("count", { resultId: this.result.resultId, sql: this.result.sql });
     },
     cancelQuery() {
       vscodeEvent.emit("cancel", {});
@@ -692,8 +699,9 @@ export default {
         jump,
       });
       const ask = () => {
-        if (this.result.snapshot) return;
+        if (this.result.snapshot || !this.result.resultId) return;
         vscodeEvent.emit("next", {
+          resultId: this.result.resultId,
           sql: this.result.sql,
           pageNum: request.pageNum,
           pageSize: request.pageSize,

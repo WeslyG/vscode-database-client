@@ -176,13 +176,17 @@ async function main() {
     assert.ok(other.closed);
 
     // Exercise the actual grid's Stop callback while both siblings are running.
+    const { targetId } = requireTs("src/service/sessionKey.ts");
+    const { QueryPage } = requireTs("src/service/result/query.ts");
     const actions = {};
     const messages = [];
     ViewManager.createWebviewPanel = async option => {
-        actions[option.type] = {};
+        const id = option.type === "Result:" + targetId(a, "a") ? "a" : "b";
+        actions[id] = {};
         await option.eventHandler({
-            on(type, fn) { actions[option.type][type] = fn; return this; },
-            emit(type, content) { messages.push({ view: option.type, type, content }); },
+            panel: {},
+            on(type, fn) { actions[id][type] = fn; return this; },
+            emit(type, content) { messages.push({ view: id, type, content }); },
         });
     };
     const left = await a.getConnection();
@@ -201,7 +205,13 @@ async function main() {
     assert.notEqual(await a.getConnection(), left);
     // Stop is also exposed while fetching a page, outside QueryUnit.runQuery.
     const paging = await a.getConnection();
-    const pages = ["a", "b"].map(id => actions[id].next({ sql: "select hold", pageNum: 2, pageSize: 10 }));
+    const pages = ["a", "b"].map(async id => {
+        await QueryPage.send({ connection: id === "a" ? a : b, type: "DATA", queryOption: { viewId: id },
+            res: { sql: "select hold", fields: [], data: [] } });
+        // The init callback stamps the page with its own version.
+        actions[id].init();
+        return actions[id].next({ resultId: messages.at(-1).content.resultId, sql: "select hold", pageNum: 2, pageSize: 10 });
+    });
     await tick();
     actions.a.cancel();
     assert.ok(paging.closed, "Stop must drop the blocked page fetch");

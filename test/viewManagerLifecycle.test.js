@@ -111,6 +111,26 @@ reset();
 }
 
 // ---------------------------------------------------------------------------
+// A hidden modified tab must retain its own handlers and pending rows.
+reset();
+{
+  const ran = [];
+  const opening = ViewManager.createWebviewPanel(opt("Query", "DIRTY", ran));
+  pendingRead();
+  const first = await opening;
+  const original = ViewManager.viewStatu.Query;
+  ViewManager.markModified(first, true);
+  first.visible = false;
+  const replacement = ViewManager.createWebviewPanel({ ...opt("Query", "FRESH", ran), splitView: true });
+  pendingRead();
+  assert.notEqual(await replacement, first);
+  assert.equal(first.disposed, false);
+  original.eventEmitter.emit("execute", "save");
+  assert.deepStrictEqual(ran, ["DIRTY:save"]);
+  first.dispose();
+  assert.ok(ViewManager.viewStatu.Query);
+}
+
 // 2. Closing the tab while the html is still loading must clear the cache, so
 //    the next open builds a fresh panel instead of reviving a dead one.
 // ---------------------------------------------------------------------------

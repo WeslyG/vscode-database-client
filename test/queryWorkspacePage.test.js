@@ -85,6 +85,7 @@ const fakeHandler = () => {
 };
 
 async function main() {
+    let viewId;
     // --- opening the page: one panel, named after the connection
     {
         calls.panels.length = 0;
@@ -95,7 +96,8 @@ async function main() {
         assert.strictEqual(panel.singlePage, true);
         assert.strictEqual(panel.splitView, false);
         assert.strictEqual(panel.title, "Query");
-        assert.strictEqual(panel.type, "QueryWorkspace:mysql:user@host:3306/shop", "the panel is per connection");
+        viewId = panel.type;
+        assert.match(viewId, /^QueryWorkspace:[a-f0-9]{64}$/);
         assert.strictEqual(typeof panel.eventHandler, "function");
     }
 
@@ -108,13 +110,21 @@ async function main() {
         return handler;
     };
 
+    const page = async sql => {
+        const handler = await openPage("", { type: MessageType.DATA, content: { sql } });
+        handler.handlers.init();
+        handler.resultId = handler.emitted.pop().payload.resultId;
+        assert.ok(handler.resultId);
+        return handler;
+    };
+
     // --- init without a message runs the statement the page was opened with
     {
         const handler = await openPage("select 1", undefined);
         handler.handlers["init"]();
         assert.deepStrictEqual(handler.emitted[0], {
             type: MessageType.RUN,
-            payload: { sql: "select 1", dbType: "MySQL", viewId: "QueryWorkspace:mysql:user@host:3306/shop" },
+            payload: { sql: "select 1", dbType: "MySQL", viewId },
         });
     }
 
@@ -124,7 +134,7 @@ async function main() {
         handler.handlers["init"]();
         assert.deepStrictEqual(handler.emitted[0], {
             type: MessageType.DATA,
-            payload: { sql: "select 2", data: [], dbType: "MySQL", viewId: "QueryWorkspace:mysql:user@host:3306/shop" },
+            payload: { resultId: handler.emitted[0].payload.resultId, sql: "select 2", data: [], dbType: "MySQL", viewId },
         });
     }
 
@@ -137,7 +147,7 @@ async function main() {
         assert.strictEqual(calls.queries[0].sql, "select 3");
         assert.strictEqual(calls.queries[0].connection, selected);
         assert.deepStrictEqual(calls.queries[0].options, {
-            viewId: "QueryWorkspace:mysql:user@host:3306/shop",
+            viewId,
             split: false,
             recordHistory: true,
             viewMode: "workspace",
@@ -148,8 +158,8 @@ async function main() {
     {
         calls.built.length = 0;
         calls.executed.length = 0;
-        const handler = await openPage("", undefined);
-        await handler.handlers["next"]({ sql: "select * from t", pageNum: 2, pageSize: 100 });
+        const handler = await page("select * from t");
+        await handler.handlers["next"]({ resultId: handler.resultId, sql: "select * from t", pageNum: 2, pageSize: 100 });
         assert.deepStrictEqual(calls.built[0], { sql: "select * from t", pageNum: 2, pageSize: 100 });
         assert.deepStrictEqual(calls.executed, ["select * from t LIMIT 100 OFFSET 200"]);
         const emitted = handler.emitted[0];
@@ -164,10 +174,12 @@ async function main() {
         const date = new Date(0);
         const bytes = Buffer.from([1, 2]);
         const rows = [{ id: 9007199254740993n, data: { nested: [1n, null] }, date, bytes }];
-        await QueryWorkspacePage.open(connection({ dbType: "DuckDB", execute: async () => rows }));
+        await QueryWorkspacePage.open(connection({ dbType: "DuckDB", execute: async () => rows }), "",
+            { type: MessageType.DATA, content: { sql: "select * from t" } });
         const handler = fakeHandler();
         calls.panels.at(-1).eventHandler(handler);
-        await handler.handlers.next({ sql: "select * from t", pageNum: 1, pageSize: 10 });
+        handler.handlers.init();
+        await handler.handlers.next({ resultId: handler.emitted.pop().payload.resultId, sql: "select * from t", pageNum: 1, pageSize: 10 });
         assert.strictEqual(handler.emitted[0].type, MessageType.NEXT_PAGE);
         const [value] = handler.emitted[0].payload.data;
         assert.deepStrictEqual(value, { id: "9007199254740993", data: { nested: ["1", null] }, date, bytes });
@@ -178,11 +190,11 @@ async function main() {
 
     // The webview interpolates the original text, including entities.
     {
-        const handler = await openPage("", undefined);
+        const handler = await page("select 1");
         const message = "<b>literal</b> & &lt;";
         const execute = selected.execute;
         selected.execute = async () => { throw new Error(message); };
-        await handler.handlers.next({ sql: "select 1", pageNum: 2, pageSize: 5 });
+        await handler.handlers.next({ resultId: handler.resultId, sql: "select 1", pageNum: 2, pageSize: 5 });
         assert.equal(handler.emitted[0].type, MessageType.ERROR);
         assert.equal(handler.emitted[0].payload.message, message);
         selected.execute = execute;
@@ -200,12 +212,12 @@ async function main() {
     {
         calls.copies.length = 0;
         calls.exports.length = 0;
-        const handler = await openPage("", undefined);
+        const handler = await page("select 1");
         handler.handlers["copy"]("some value");
         assert.deepStrictEqual(calls.copies, ["some value"]);
 
-        const option = { type: "csv", path: "/tmp/out.csv" };
-        await handler.handlers["export"]({ option });
+        const option = { sql: "select 1", type: "csv", path: "/tmp/out.csv" };
+        await handler.handlers["export"]({ resultId: handler.resultId, option });
         assert.strictEqual(calls.exports.length, 1);
         assert.strictEqual(calls.exports[0].type, "csv");
         assert.strictEqual(calls.exports[0].dbOption, selected);

@@ -114,9 +114,11 @@ export default {
     handleMessage({ data }) {
       if (!data) return;
       const response = data.content || {};
+      if (response.resultId && data.type !== "DATA" && response.resultId !== this.result.resultId) return;
       this.loading = false;
       switch (data.type) {
         case "RUN":
+          this.result.resultId = undefined;
           this.sql = response.sql || this.sql;
           this.loading = !!response.sql;
           break;
@@ -132,10 +134,10 @@ export default {
           this.info.error = false;
           break;
         case "NEXT_PAGE":
-          if (this.result.snapshot) break;
+          if (this.result.snapshot || !response.nextResultId) break;
+          this.result.resultId = response.nextResultId;
           this.result.data = response.data || [];
           this.result.costTime = response.costTime;
-          this.result.sql = response.sql;
           this.table.widthItem = {};
           break;
         case "COUNT":
@@ -174,9 +176,10 @@ export default {
       vscodeEvent.emit("execute", { sql: this.sql });
     },
     jumpPage(pageNum) {
-      if (this.result.snapshot) return;
+      if (this.result.snapshot || !this.result.resultId) return;
       this.page.pageNum = pageNum;
       vscodeEvent.emit("next", {
+        resultId: this.result.resultId,
         sql: this.result.sql || this.sql,
         pageNum,
         pageSize: this.page.pageSize,
@@ -184,8 +187,9 @@ export default {
       this.loading = true;
     },
     confirmExport(exportOption) {
-      if (this.result.snapshot) return;
+      if (this.result.snapshot || !this.result.resultId) return;
       vscodeEvent.emit("export", {
+        resultId: this.result.resultId,
         option: { ...exportOption, sql: this.result.sql || this.sql, table: this.result.table },
       });
     },

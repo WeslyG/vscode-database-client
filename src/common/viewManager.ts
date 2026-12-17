@@ -56,6 +56,14 @@ export class ViewManager {
 
     private static viewStatu: { [key: string]: ViewState } = {};
 
+    // A modified grid owns its panel until it is saved or discarded. Reusing
+    // the preview slot for another query must not replace those listeners.
+    private static readonly modified = new WeakSet<WebviewPanel>();
+    public static markModified(panel: WebviewPanel, dirty: boolean) {
+        if (dirty) this.modified.add(panel);
+        else this.modified.delete(panel);
+    }
+
     private static webviewPath: string;
     public static initExtesnsionPath(extensionPath: string) {
         this.webviewPath = extensionPath + "/out/webview"
@@ -89,7 +97,7 @@ export class ViewManager {
 
             const viewColumn = viewOption.splitView ? vscode.ViewColumn.Two : vscode.ViewColumn.One;
             const currentStatus = this.viewStatu[viewType]
-            if (viewOption.singlePage && currentStatus && !currentStatus.disposed) {
+            if (viewOption.singlePage && currentStatus && !currentStatus.disposed && !this.modified.has(currentStatus.instance)) {
                 if (viewColumn==vscode.ViewColumn.Two && currentStatus.instance?.visible == false) {
                     currentStatus.instance.dispose()
                 } else {
