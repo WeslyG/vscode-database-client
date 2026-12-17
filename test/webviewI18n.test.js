@@ -82,17 +82,27 @@ for (const dictionaries of [mainDictionaries, resultDictionaries]) {
     for (const language of SUPPORTED_LOCALES) {
         assert.ok(mainDictionaries.some((entry) => entry.lang === language), `src/vue/i18n/lang/${language}.js exists`);
     }
+
+    // The component receives an unwrapped string, while the global composer exposes a ref.
+    for (const file of ["src/vue/App.vue", "src/vue/result/App.vue", "src/vue/queryWorkspace/App.vue"]) {
+        const app = require("vue").createApp({});
+        const i18n = require("vue-i18n").createI18n({ legacy: false, globalInjection: true, locale: "en" });
+        app.use(i18n);
+        const handler = read(file).match(/\.on\("syncState",\s*(\(state\)\s*=>\s*\{[^}]*\})\)/);
+        assert.ok(handler, file + " listens for syncState");
+        const syncState = new Function("resolveLocale", '"use strict"; return ' + handler[1])
+            .call(app.config.globalProperties, resolveLocale);
+        syncState({ lang: "ru-RU" });
+        assert.strictEqual(i18n.global.locale.value, "ru", file + " applies the editor locale");
+        syncState({ lang: "pt-BR" });
+        assert.strictEqual(i18n.global.locale.value, "en", file + " restores the fallback");
+    }
 }
 
 // --- both instances declare the fallback explicitly: without it a missing key in a translated
 // locale prints the key
 for (const file of ["src/vue/i18n/index.js", "src/vue/result/i18n/index.js"]) {
     assert.match(read(file), /fallbackLocale:\s*'en'/, `${file}: falls back to English`);
-}
-
-// --- every page that shows translated text reacts to the language of the editor
-for (const file of ["src/vue/App.vue", "src/vue/result/App.vue", "src/vue/queryWorkspace/App.vue"]) {
-    assert.match(read(file), /syncState[\s\S]{0,200}resolveLocale\(state\.lang\)/, `${file}: applies the editor language`);
 }
 
 console.log(`webviewI18n: ${used.main.size + used.result.size} keys used, every identifier key has English text, no misspelled key, locales map onto real dictionaries`);

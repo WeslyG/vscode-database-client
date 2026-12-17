@@ -12,7 +12,7 @@ export default {
   name: "App",
   mounted() {
     vscodeEvent.on("syncState", (state) => {
-      this.$i18n.locale.value = resolveLocale(state.lang)
+      this.$i18n.locale = resolveLocale(state.lang)
     }).on("route", (path) => {
       if (this.$route.name == path) {
         vscodeEvent.emit("route-" + this.$route.name)

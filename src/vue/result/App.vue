@@ -308,7 +308,7 @@ export default {
     vscodeEvent = getVscodeEvent();
 
     vscodeEvent.on("syncState", (state) => {
-      this.$i18n.locale.value = resolveLocale(state.lang)
+      this.$i18n.locale = resolveLocale(state.lang)
     }).on("updateSuccess", () => {
       for (const index in this.update.editList) {
         const element = this.update.editList[index];

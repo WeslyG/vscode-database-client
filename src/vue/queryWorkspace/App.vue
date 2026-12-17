@@ -94,7 +94,7 @@ export default {
     // the workspace had no language handling at all: it stayed English even when the result page
     // next to it was translated
     vscodeEvent.on("syncState", (state) => {
-      this.$i18n.locale.value = resolveLocale(state.lang);
+      this.$i18n.locale = resolveLocale(state.lang);
     });
     this.resize();
     window.addEventListener("resize", this.resize);
