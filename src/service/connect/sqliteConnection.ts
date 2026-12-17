@@ -34,7 +34,7 @@ export class SqliteConnection extends IConnection {
                 const text = sql.slice(code);
                 const read = /^SELECT\b/i.test(text) ||
                     (/^WITH\b/i.test(text) && !/\b(?:INSERT|UPDATE|REPLACE|DELETE)\b/i.test(text));
-                if (res.fields.length && !read) callback(null, res.rows, res.fields, res.rows.length, true);
+                if (res.fields.length && (!read || res.sessionLocal)) callback(null, res.rows, res.fields, res.rows.length, true);
                 else callback(null, res.rows, res.fields)
             } else {
                 for (const row of res.rows) {

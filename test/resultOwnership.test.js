@@ -60,6 +60,33 @@ test("A failed query on another profile never adopts the first grid's edits", as
     assert.equal(saved.mock.callCount(), 2);
 });
 
+test("SQLite session-local rows cannot be edited through a different connection", async t => {
+    const fs = require("node:fs");
+    const dir = fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(), "dbclient-shadow-"));
+    const db = new SqliteConnection({ dbPath: require("node:path").join(dir, "main.db") });
+    t.after(() => { db.end(); fs.rmSync(dir, { recursive: true, force: true }); });
+    const run = sql => QueryUnit.queryPromise(db, sql, false);
+    await run("create table items(id integer primary key, v text)");
+    await run("insert into items values(1, 'main')");
+    await run("create temp table items as select 1 as id, 'temp' as v");
+    await run("attach ':memory:' as other");
+    await run("create table other.items as select 1 as id, 'attached' as v");
+    for (const [sql, expected] of [
+        ["select * from items", "temp"],
+        ["select * from other.items", "attached"],
+        ["select m.id, t.v from main.items m join temp.items t using(id)", "temp"],
+    ]) {
+        const result = await run(sql);
+        assert.equal(result.rows[0].v, expected);
+        assert.equal(result.snapshot, true, sql);
+        assert.equal(result.total, 1);
+    }
+    await run("drop table temp.items");
+    const main = await run("select * from items");
+    assert.equal(main.rows[0].v, "main");
+    assert.ok(!main.snapshot);
+});
+
 test("SQLite RETURNING gives an exact immutable snapshot including empty and CTE writes", async () => {
     const db = new SqliteConnection({ dbPath: ":memory:" });
     const run = sql => QueryUnit.queryPromise(db, sql, false);
@@ -101,6 +128,28 @@ test("The host refuses count, paging, save or export for a snapshot on either pa
     assert.deepEqual([execute, save, exported].map(fn => fn.mock.callCount()), [0,0,0]);
 });
 
+test("The workspace closes stale export options on a new run", async () => {
+    const { mount } = require("./vueMount");
+    const { nextTick } = require("vue");
+    const { app, vm } = mount("src/vue/queryWorkspace/App.vue", {}, {
+        imports: { getVscodeEvent: () => ({ on() { return this; }, emit() {} }) },
+        stubComponents: ["vxe-column"],
+        globals: { $t: key => key },
+    });
+    try {
+        vm.handleMessage({ data: { type: "DATA", content: { ...data(), resultId: "current" } } });
+        await nextTick();
+        assert.equal(vm.canExport, true);
+        vm.exportOption.visible = true;
+        vm.handleMessage({ data: { type: "RUN", content: { sql: "select missing" } } });
+        vm.handleMessage({ data: { type: "ERROR", content: { message: "missing" } } });
+        assert.equal(vm.exportOption.visible, false);
+        assert.equal(vm.canExport, false);
+    } finally {
+        app.unmount();
+    }
+});
+
 test("The mounted grid keeps pending rows on stale acknowledgements and pages", async () => {
     const { mount } = require("./vueMount");
     const { nextTick } = require("vue");
@@ -131,6 +180,14 @@ test("The mounted grid keeps pending rows on stale acknowledgements and pages", 
         await send("DATA", { ...data(), total: 1, resultId });
         vm.update.editList = [{ id: 3 }];
         vm.sendToVscode("dataModify");
+        vm.buildConditionRow = () => ({});
+        vm.clearConditionFilters();
+        assert.equal(vm.table.loading, false, "the pending row can still be saved after clearing filters");
+        vm.sort({ prop: "id", order: "asc" });
+        vm.applyConditionFilters();
+        vm.refresh();
+        assert.equal(events.filter(event => event.key === "execute").length, 0);
+        assert.equal(vm.table.loading, false);
         vm.save();
         assert.deepEqual(events.at(-1), { key: "saveModify", payload: { resultId, statements } });
         actions.updateSuccess({ resultId: "other" });

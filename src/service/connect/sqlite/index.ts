@@ -50,6 +50,9 @@ export class SQLite {
             const rows = dump ? result : result.map(toPlainRow);
             return {
                 sql,
+                // A separate save session can resolve the same unqualified name to
+                // main instead of the TEMP or attached table this row came from.
+                sessionLocal: columns.some(column => column.database != null && column.database !== "main"),
                 fields: columns.map((column) => ({ name: column.name }) as FieldInfo),
                 rows,
             };

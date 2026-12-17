@@ -37,6 +37,26 @@ async function main() {
             await node.execute(fs.readFileSync(file, "utf8"));
             assert.deepEqual(await read(), before);
             console.log("mysql84 restored generated, invisible, BIT and utf8mb4 values");
+            for (const kind of ["procedure", "function"]) {
+                const name = kind + "_" + table;
+                const body = kind === "function" ? "returns int deterministic return 73" : "select 73 as n";
+                const check = async () => {
+                    const rows = await node.execute(kind === "function" ? `select ${name}() as n` : `call ${name}()`);
+                    const value = (kind === "function" ? rows[0] : rows[0][0]).n;
+                    assert.equal(String(value), "73");
+                };
+                await node.execute(`create ${kind} ${name}() ${body}`);
+                try {
+                    await check();
+                    await dump({ dump: { [kind + "List"]: [name] }, dumpToFile: file }, node);
+                    await node.execute(`drop ${kind} ${name}`);
+                    await node.execute(fs.readFileSync(file, "utf8"));
+                    await check();
+                    console.log("mysql84 restored a standalone " + kind + " and returned 73");
+                } finally {
+                    await node.execute(`drop ${kind} if exists ${name}`);
+                }
+            }
         } finally {
             await node.execute(`drop table if exists ${table}`);
         }

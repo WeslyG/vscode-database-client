@@ -68,8 +68,8 @@ export default async function main(inputOptions: Options, node: Node): Promise<v
     if (!(selection.tables.length && (selection.schema || selection.data)) &&
         !(selection.schema && selection.viewList.length) &&
         !(selection.trigger && selection.triggerList.length) &&
-        !(selection.procedure && selection.procedureList.length) &&
-        !(selection.function && selection.functionList.length)) {
+        !(selection.procedure !== false && selection.procedureList.length) &&
+        !(selection.function !== false && selection.functionList.length)) {
         throw new Error(l10n.t("Select at least one object to back up."));
     }
 

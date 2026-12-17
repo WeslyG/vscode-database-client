@@ -380,6 +380,23 @@ test("MySQL dump keeps every bit including leading zero bytes", () => {
     }
 });
 
+for (const kind of ["Procedure", "Function"]) {
+    test("MySQL " + kind + " alone is a valid selection unless explicitly disabled", async t => {
+        const { file, node, run } = fixture(t);
+        const option = kind.toLowerCase();
+        const selected = { tables: [], [option + "List"]: ["routine"] };
+        node.dbType = "MySQL";
+        node.dialect = { ["show" + kind + "Source"]: () => "show routine" };
+        const create = "CREATE " + kind.toUpperCase() + " routine() " +
+            (kind === "Function" ? "RETURNS INT DETERMINISTIC RETURN 1" : "SELECT 1");
+        node.execute = async () => [{ [kind]: "routine", ["Create " + kind]: create }];
+        await assert.rejects(run({ ...selected, [option]: false }));
+        assert.deepEqual(fs.readFileSync(file), sentinel);
+        await run(selected);
+        assert.ok(fs.readFileSync(file, "utf8").includes(create));
+    });
+}
+
 test("An empty selection cannot replace an existing backup", async t => {
     const { file, run } = fixture(t);
     await assert.rejects(run({ tables: [] }));

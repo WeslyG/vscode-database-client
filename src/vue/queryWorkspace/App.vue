@@ -12,7 +12,7 @@
         <el-button size="small" type="primary" @click="runSql"><el-icon><CaretRight /></el-icon>{{ $t('Run') }}</el-button>
         <span class="query-workspace__cost">Cost: {{ result.costTime || 0 }}ms</span>
         <span v-if="result.snapshot">{{ $t('Read-only result') }}</span>
-        <el-button v-else size="small" @click="exportOption.visible = true" :disabled="!result.data.length"><el-icon><Download /></el-icon>{{ $t('Export') }}</el-button>
+        <el-button v-else size="small" @click="exportOption.visible = true" :disabled="!canExport"><el-icon><Download /></el-icon>{{ $t('Export') }}</el-button>
         <span class="query-workspace__status" v-if="info.message" :class="{ error: info.error }" @click="resultDialog = true">
           {{ info.error ? $t("Error") : $t("Success") }}
         </span>
@@ -106,6 +106,9 @@ export default {
     window.removeEventListener("message", this.handleMessage);
   },
   computed: {
+    canExport() {
+      return !!this.result.resultId && !this.result.snapshot && this.result.data.length > 0;
+    },
     filterData() {
       return this.result.data || [];
     },
@@ -118,6 +121,7 @@ export default {
       this.loading = false;
       switch (data.type) {
         case "RUN":
+          this.exportOption.visible = false;
           this.result.resultId = undefined;
           this.sql = response.sql || this.sql;
           this.loading = !!response.sql;
@@ -187,7 +191,10 @@ export default {
       this.loading = true;
     },
     confirmExport(exportOption) {
-      if (this.result.snapshot || !this.result.resultId) return;
+      if (!this.canExport) {
+        this.exportOption.visible = false;
+        return;
+      }
       vscodeEvent.emit("export", {
         resultId: this.result.resultId,
         option: { ...exportOption, sql: this.result.sql || this.sql, table: this.result.table },

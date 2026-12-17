@@ -507,3 +507,81 @@ binding in temporary copies. The extension failed activation without its entry
 point. With only `duckdb.node` missing, activation and command registration still
 worked and driver loading failed on that specific file. Restoring the file let
 all nine external drivers load. The intact VSIX passed the SQLite sidebar query.
+
+## Post-review database checks on December 17, 2026
+
+The source tree for these checks was `816fc0aad5f77827424d88603d4db28b622d7e49`.
+The tests used temporary SQLite and DuckDB files and disposable PostgreSQL
+17.12 (`postgres:17-alpine`) and MySQL 8.4.13 (`mysql:8.4`) servers, one
+server at a time. Both test containers and images were removed. All database-specific
+commands below require the fixtures described in [the live test guide](test/live/README.md).
+For MySQL, create an empty `airdb_peer` database in the disposable fixture
+before running the paired reads. The PostgreSQL fixture uses its default port
+mapping from the live suite. Run each server probe while its fixture is up.
+
+```sh
+for db in sqlite duckdb pg17 mysql84
+do
+    npm run test:live -- --only "$db" --strict
+    node test/live/commitOutcome.js --only "$db"
+    node test/live/gridIsolation.js --only "$db"
+done
+node test/live/queryTargets.js
+node test/live/queryTargets.js --only mysql84
+node test/live/mysqlRestore.js
+```
+
+| Engine | Strict steps passed | Additional evidence |
+| --- | ---: | --- |
+| SQLite | 11 | Deferred constraint failure, rollback, retry and isolated grid save |
+| DuckDB | 11 | Rollback, retry, isolated save and independent file reader |
+| PostgreSQL 17.12 | 29 | Deferred failure, isolation, rollback, retry, schema selection and database picker |
+| MySQL 8.4.13 | 11 | Isolation, rollback, retry, database selection and actual restore |
+
+Each strict run reported zero failures and zero skips. Both network engines
+returned the correct markers for 50 paired reads in each order. With the
+editor's first row changed from 10 to 11 and a grid updating the second row
+from 20 to 21, another connection saw 10 and 21 both before and after the
+manual rollback. In PostgreSQL an aborted transaction failed visibly for
+`COMMIT`, `commit`, `COMMIT WORK`, a commented `END`, a commented
+`commit transaction;` and `END WORK`. An intentional rollback succeeded.
+
+Four additional MySQL fixtures failed on the earlier code. Import through
+the server's own client now reproduced virtual and stored generated columns,
+invisible values, BIT(1), BIT(16), BIT(63) and four-byte UTF-8 text. During
+the same fix round a separate MySQL TLS fixture verified the built-in dump
+path with a client certificate and trusted CA. The probe simulated availability
+of the external executable. A missing trust anchor failed, preserved the old
+file and left no staging file. A DuckDB export for a missing table likewise
+preserved the original. A valid JSON export retained 9007199254740993 as a
+decimal string.
+
+A production extension host on Windows opened two PostgreSQL schemas named
+`a:b` and `ab` in independent tabs. A legacy SQL file with a shared directory
+name did not open when the user cancelled the association. Confirming `a:b`
+ran against the intended marker. The next host restored all nested rows and
+returned the same marker without asking again. The SQL file was byte-identical.
+A file with an unresolved owner must be reopened from its loaded target.
+In separate UI probes, an error on SQLite B did not redirect a pending edit
+from A, and `INSERT INTO dst(n) SELECT n FROM src RETURNING n` stored 100
+rows for 100 inputs, down from 101 on the earlier build.
+
+### Session-local SQLite rows and single MySQL routines
+
+On December 17, 2026, a second check used an on-disk SQLite file with
+`main.scratch` and a TEMP table of the same name and primary key. Before
+the change, a SELECT on the temporary table produced an ordinary result.
+Afterward, the production extension host displayed the temporary value
+as read-only and exposed no editor. A second reader still saw the original
+permanent value. The test made no attempt to overwrite a user table.
+The driver test covers an attached database, a mixed join and a regular
+table after removing the shadow. Only non-main column origins trigger this
+additional restriction.
+
+MySQL 8.4.13 (`mysql:8.4`) passed all 11 strict steps with zero skips.
+`node test/live/mysqlRestore.js` now also creates a procedure and a function,
+exports each on its own, drops it, restores it and checks its result. Both
+returned 73 before and after restore. The driver returned a decimal string
+for the routine result. The test compares that representation explicitly.
+All four earlier data cases, transaction isolation and both lookup orders
+passed again. The disposable database, container and image were removed.

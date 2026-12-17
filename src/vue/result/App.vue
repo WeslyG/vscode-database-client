@@ -38,6 +38,7 @@
     <div ref="hint" class="hint px-0" style="margin-bottom: 3px;padding-left: 0;padding-right: 0;">
       <ConditionFilter
         v-if="isTableResult"
+        :inert="hasChanged"
         :fields="result.fields || []"
         :columnList="result.columnList || []"
         v-model:filters="toolbar.conditionFilters"
@@ -131,7 +132,7 @@
         :key="field.name"
         :field="field.name"
         :title="field.name"
-        :sortable="!result.snapshot"
+        :sortable="!result.snapshot && !hasChanged"
         :min-width="computeWidth(field, 0)"
       >
         <template #header="scope">
@@ -486,6 +487,7 @@ export default {
       }
     },
     applyConditionFilters(rowIndex) {
+      if (this.hasChanged) return;
       const rows = selectRowsForConditionApply(this.toolbar.conditionFilters, rowIndex);
 
       const sql = buildTableFilterSql(
@@ -503,6 +505,7 @@ export default {
       this.execute(sql);
     },
     clearConditionFilters() {
+      if (this.hasChanged) return;
       this.conditionFilterApplying = false;
       this.toolbar.conditionFilters = [this.buildConditionRow()];
       if (this.baseTableSql || this.result.sql) {
@@ -585,7 +588,7 @@ export default {
       });
     },
     sort(row) {
-      if (this.result.snapshot) return;
+      if (this.result.snapshot || this.hasChanged) return;
       const sortField = row.prop || row.property || row.field || (row.column && row.column.field);
       if (!sortField || !row.order) {
         return;
@@ -671,7 +674,7 @@ export default {
       return width;
     },
     refresh() {
-      if (this.result.sql && !this.result.snapshot) {
+      if (this.result.sql && !this.result.snapshot && !this.hasChanged) {
         this.execute(this.result.sql);
       }
     },
@@ -688,7 +691,9 @@ export default {
       vscodeEvent.emit("execute", {
         sql,
       });
-      this.table.loading = true;
+      // A new query from a dirty grid opens in a different panel. This
+      // panel will receive no DATA or ERROR to clear a loading indicator.
+      if (!this.hasChanged) this.table.loading = true;
     },
     changePage(pageNum, jump) {
       if (this.result.snapshot) return;
