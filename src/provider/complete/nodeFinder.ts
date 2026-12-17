@@ -17,8 +17,7 @@ export class NodeFinder {
         if (!lcp) return [];
 
         if (schema) {
-            const connectcionid = lcp?.getConnectId({ schema: schema, withSchema: true });
-            lcp = Node.nodeCache[connectcionid]
+            lcp = lcp.getSchemaCache(schema) ?? null;
             if (!lcp) return []
         }
 

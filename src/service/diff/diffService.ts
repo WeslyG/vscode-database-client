@@ -1,12 +1,11 @@
 import { Global } from "@/common/global"
 import { Node } from "@/model/interface/node"
 import { TableNode } from "@/model/main/tableNode"
-import { NodeUtil } from "@/model/nodeUtil"
 import { ColumnNode } from "@/model/other/columnNode"
 import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { ViewManager } from "@/common/viewManager"
 
-import { ConnectionManager } from "../connectionManager"
+import { ProfileLifecycle } from "../profileLifecycle";
 import { QueryUnit } from "../queryUnit"
 
 import { UserGroup } from "@/model/database/userGroup"
@@ -23,7 +22,7 @@ interface StartMessage {
 
 /** Payload of the "sync" message: the chosen database and the SQL to run. */
 interface SyncMessage {
-    option: { from: { connection: string; database: string; schema: string } };
+    option: StartMessage;
     sqlList: SqlDiffItem[];
 }
 
@@ -34,6 +33,7 @@ export class DiffService {
             path: "app", title: "Struct Sync",
             splitView: false, iconPath: Global.getExtPath("resources", "icon", "diagram.svg"),
             eventHandler: (handler => {
+                let compared: Node | undefined;
                 handler.on("init", () => {
                     handler.emit('route', 'structDiff')
                 }).on("route-structDiff", async () => {
@@ -46,19 +46,31 @@ export class DiffService {
                             databaseList[node.uid] = [new InfoNode(vscode.l10n.t("Load fail."))]
                         }
                     }
-                    const data = { nodes: NodeUtil.removeParent(nodes), databaseList: NodeUtil.removeParent(databaseList) };
+                    const data = {
+                        nodes: nodes.map(({ uid, label }) => ({ uid, label })),
+                        databaseList: Object.fromEntries(Object.entries(databaseList).map(([uid, targets]) =>
+                            [uid, targets.map(node => ({ label: node.label, uid: node.cacheId() }))])),
+                    };
                     handler.emit('structDiffData', data)
                 }).on<StartMessage>("start", async (opt) => {
-                    const fromTables = await new TableGroup(Node.nodeCache[opt.from.db.uid]).getChildren()
-                    const toTables = await new TableGroup(Node.nodeCache[opt.to.db.uid]).getChildren()
+                    compared = undefined;
+                    const from = Node.nodeCache[opt.from.db?.uid];
+                    const to = Node.nodeCache[opt.to.db?.uid];
+                    if (!from || !to) {
+                        handler.emit("error", ProfileLifecycle.closedMessage());
+                        return;
+                    }
+                    const fromTables = await new TableGroup(from).getChildren()
+                    const toTables = await new TableGroup(to).getChildren()
                     const sqlList = await this.compareTables(fromTables, toTables);
+                    compared = from;
                     handler.emit("compareResult", { sqlList })
                 }).on<SyncMessage>("sync", async ({ option, sqlList }) => {
 
-                    const databaseId = `${option.from.connection}@${option.from.database}@${option.from.schema}`
-                    const dbNode = Node.nodeCache[databaseId]
+                    const dbNode = Node.nodeCache[option.from.db?.uid];
                     try {
-                        await QueryUnit.runBatch(await ConnectionManager.getConnection(dbNode), sqlList.map((sql: SqlDiffItem) => sql.sql))
+                        if (!compared || dbNode !== compared) throw new Error(ProfileLifecycle.closedMessage());
+                        await QueryUnit.saveGrid(dbNode, sqlList.map(({ sql }) => ({ sql })))
                         handler.emit("syncSuccess")
                     } catch (error) {
                         handler.emit("error", error instanceof Error ? error.message : error)

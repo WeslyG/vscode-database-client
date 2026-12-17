@@ -4,6 +4,7 @@ import { l10n } from "vscode";
 /** A target belongs to one version of a profile. Nothing is serialized, and
  * a retained editor or delayed tree listing cannot adopt a new version. */
 export class ProfileLifecycle {
+    public static readonly queryTargets = new Map<string, Node>();
     public static readonly nodes: Record<string, Node> = {};
     private static readonly generations = new Map<string, number>();
     private static readonly targets = new WeakMap<Node, number>();
@@ -47,6 +48,9 @@ export class ProfileLifecycle {
 
     public static invalidate(profile: string): void {
         this.generations.set(profile, this.version(profile) + 1);
+        for (const [id, node] of this.queryTargets) {
+            if (node.key === profile) this.queryTargets.delete(id);
+        }
         for (const [id, node] of Object.entries(this.nodes)) {
             if (node.key === profile) delete this.nodes[id];
         }

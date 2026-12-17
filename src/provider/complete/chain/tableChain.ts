@@ -1,4 +1,3 @@
-import { Node } from "@/model/interface/node";
 import { TableGroup } from "@/model/main/tableGroup";
 import { ViewGroup } from "@/model/main/viewGroup";
 import * as vscode from "vscode";
@@ -57,8 +56,7 @@ export class TableChain implements ComplectionChain {
 
         // If has input, try find schema of current catalog.
         if (inputWord) {
-            const connectcionid = lcp?.getConnectId({ schema: inputWord, withSchema: true });
-            lcp = Node.nodeCache[connectcionid]
+            lcp = lcp.getSchemaCache(inputWord) ?? null;
             if (!lcp) return []
         }
 

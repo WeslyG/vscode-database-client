@@ -16,6 +16,7 @@ const { ConnectService } = requireTs("src/service/connect/connectService.ts");
 const { QueryRunner } = requireTs("src/service/connect/queryRunner.ts");
 const { SshSessions } = requireTs("src/service/ssh/sshSession.ts");
 const { EventEmitter } = require("node:events");
+const { queryFolderId } = requireTs("src/service/sessionKey.ts");
 const { FileManager } = requireTs("src/common/filesManager.ts");
 const { createSshFileTreeClient } = requireTs("src/model/fileTree/sshFileTreeClient.ts");
 
@@ -56,11 +57,11 @@ async function main() {
     const second = await CM.getConnection(n, { sessionId: "import_1" });
     await CM.getConnection(other);
     CM.changeActive(n);
-    vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query/" + id + "/read.sql" } };
+    vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query/" + queryFolderId(n) + "/read.sql" } };
     assert.equal(CM.tryGetConnection(), n);
     n.setChildCache([n]);
     other.setChildCache([other]);
-    DatabaseCache.setSchemaListOfConnection(id, [n]);
+    DatabaseCache.setSchemaListOfConnection(n, [n]);
     await n.indent({ command: CommandKey.delete, refresh: false });
     assert.equal(CM.peek(id), undefined);
     assert.equal(CM.activeNode, undefined);
@@ -68,7 +69,7 @@ async function main() {
     assert.equal(CM.tryGetConnection(), null, "never fall back to another profile from a stale query file");
     const pg = new ConnectionNode("pg", { dbType: "PostgreSQL", database: "shop", port: 5432 });
     const schema = new SchemaNode("reports/2026", pg);
-    const folder = schema.getConnectId({ withSchema: true });
+    const folder = queryFolderId(schema);
     vscodeStub.window.activeTextEditor = { document: { fileName: "/jry.dbclient/query/" + folder + "/read.sql" } };
     assert.equal(CM.tryGetConnection(), schema, "a nested schema path must keep the original owner");
     CM.closeProfile(pg.key);
@@ -83,7 +84,7 @@ async function main() {
     assert.equal(second.isAlive(), false);
     assert.equal(n.getCache(), undefined);
     assert.equal(n.getChildCache(), undefined);
-    assert.equal(DatabaseCache.getSchemaListOfConnection(id), undefined);
+    assert.equal(DatabaseCache.getSchemaListOfConnection(n), undefined);
     assert.ok(CM.peek(otherId));
     assert.equal(other.getChildCache()[0], other);
     assert.equal((await other.execute("select 1 as ok"))[0].ok, 1);

@@ -237,6 +237,27 @@ async function run() {
     await ui.tick();
     assert.ok(rowByLabel(container, "demo"), "a re-pushed root keeps the loaded branch");
 
+    // A restored query arrives in a separate children message for every level.
+    const branch = uid => ({ uid, label: uid, collapsible: true, expanded: true });
+    await ui.receive({ type: "rows", rows: [branch("pg")] });
+    await ui.receive({ type: "children", uid: "pg", rows: [branch("airdb"), branch("missing")] });
+    await ui.receive({ type: "children", uid: "airdb", rows: [branch("a:b")] });
+    await ui.receive({ type: "children", uid: "a:b", rows: [branch("Query")] });
+    await ui.receive({ type: "children", uid: "Query", rows: [{ uid: "draft", label: "report" }] });
+    assert.ok(rowByLabel(container, "airdb").querySelector(".codicon-chevron-down"));
+    assert.ok(rowByLabel(container, "report"), "an expanded catalog must show its restored saved query");
+
+    // A persisted expansion with no listing must fetch on the first click.
+    const missing = rowByLabel(container, "missing");
+    assert.ok(missing.querySelector(".codicon-chevron-right"), "an unlisted branch has no visible children");
+    click(missing);
+    await ui.tick();
+    assert.deepStrictEqual(ui.last("expand"), { type: "expand", uid: "missing" });
+    click(rowByLabel(container, "missing"));
+    await ui.tick();
+    await ui.receive({ type: "children", uid: "missing", rows: [branch("late")] });
+    assert.ok(!rowByLabel(container, "late"), "a late reply cannot undo the user's collapse");
+
     ui.app.unmount();
     dom.restore();
     console.log("connectionListUi: selection, clicks, twisty, filter, sort, menu and keyboard behave");

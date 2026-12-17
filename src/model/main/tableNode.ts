@@ -320,7 +320,7 @@ ROW_FORMAT : ${meta.row_format}
 
     public async getMaxPrimary(): Promise<number> {
 
-        const primaryKey = MockRunner.primaryKeyMap[this.uid];
+        const primaryKey = MockRunner.primaryKeyMap[this.cacheId()];
         if (primaryKey != null) {
             const count = await this.execute<Record<string, unknown>[]>(`select max(${primaryKey}) max from ${this.wrap(this.table)}`);
             if (count && count[0]?.max) {

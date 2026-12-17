@@ -93,7 +93,7 @@ export class SchemaNode extends Node implements CopyAble {
             if (inputContent && inputContent.toLowerCase() == this.schema.toLowerCase()) {
                 this.execute(`DROP ${target} ${this.wrap(this.schema)}`).then(async () => {
                     for (const child of await this.getChildren()) {
-                        DatabaseCache.setChildCache(child.uid, null)
+                        DatabaseCache.setChildCache(child, null)
                     }
                     DatabaseCache.clearDatabaseCache(`${this.getConnectId()}`)
                     DbTreeDataProvider.refresh(this.parent);

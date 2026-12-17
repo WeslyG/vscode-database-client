@@ -57,7 +57,7 @@ export abstract class NodeUtil {
 
     /** Drop the cached children of a node, so the next expansion re-reads them. */
     public static clearChildCache(node: Node) {
-        DatabaseCache.setChildCache(node.uid, null)
+        DatabaseCache.setChildCache(node, null)
     }
 
     public static getTunnelPort(connectId: string): number {

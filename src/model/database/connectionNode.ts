@@ -71,7 +71,7 @@ export class ConnectionNode extends Node implements CopyAble {
             return [new TableGroup(this), new ViewGroup(this)];
         }
 
-        let dbNodes = DatabaseCache.getSchemaListOfConnection(this.uid);
+        let dbNodes = DatabaseCache.getSchemaListOfConnection(this);
         if (dbNodes && !isRresh) {
             // update active state.
             return dbNodes.map(dbNode => {
@@ -109,7 +109,7 @@ export class ConnectionNode extends Node implements CopyAble {
                 if (Global.getConfig("showUser") && !hasCatalog && this.dbType != DatabaseType.CASSANDRA) {
                     databaseNodes.unshift(new UserGroup(vscode.l10n.t("USER"), this));
                 }
-                DatabaseCache.setSchemaListOfConnection(this.uid, databaseNodes);
+                DatabaseCache.setSchemaListOfConnection(this, databaseNodes);
 
                 return databaseNodes;
             })

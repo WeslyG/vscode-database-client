@@ -9,7 +9,7 @@ import { DbTreeDataProvider } from "@/provider/treeDataProvider"
 import { ConnectionManager } from "@/service/connectionManager"
 import { SecretStore } from "@/service/secretStore"
 import { SqlDialect } from "@/service/dialect/sqlDialect"
-import { sessionKey } from "@/service/sessionKey"
+import { queryFolderId, sessionKey, targetId } from "@/service/sessionKey"
 import { QueryUnit } from "@/service/queryUnit"
 import { ServiceManager } from "@/service/serviceManager"
 import { AvailabilityRegistry, AvailabilitySnapshot } from "@/service/connect/availability"
@@ -467,26 +467,34 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
         this.indent({ command: CommandKey.delete }).catch(error => Console.reportError(error));
     }
 
+    /** Unlike uid (a public tree key), a cache key keeps the target tuple,
+     * generation, type and object name separate. */
+    public cacheId(): string {
+        const context = this.contextValue;
+        if (Node.isConnectionContext(context) || context === ModelType.SCHEMA || context === ModelType.CATALOG) {
+            return targetId(this, context);
+        }
+        return targetId(this, JSON.stringify([context, this.label]));
+    }
+
     public getChildCache<T extends Node>(): T[] {
-        return DatabaseCache.getChildCache(this.uid)
+        return DatabaseCache.getChildCache(this);
     }
 
     public setChildCache(childs: Node[]) {
-        if (!ProfileLifecycle.canExecute(this)) return;
-        DatabaseCache.setChildCache(this.uid, childs)
+        if (ProfileLifecycle.canExecute(this)) DatabaseCache.setChildCache(this, childs);
     }
 
     public static readonly nodeCache = ProfileLifecycle.nodes;
     public cacheSelf() {
         if (!ProfileLifecycle.canExecute(this)) return;
-        if (this.contextValue == ModelType.CONNECTION || this.contextValue == ModelType.ES_CONNECTION || this.contextValue == ModelType.KAFKA_CONNECTION || this.contextValue == ModelType.RABBITMQ_CONNECTION || this.contextValue == ModelType.S3_CONNECTION || this.contextValue == ModelType.NEO4J_CONNECTION || this.contextValue == ModelType.ZOOKEEPER_CONNECTION) {
-            Node.nodeCache[`${this.getConnectId()}`] = this;
-        } else if (this.contextValue == ModelType.SCHEMA) {
-            Node.nodeCache[`${this.getConnectId({ withSchema: true })}`] = this;
-        } else {
-            Node.nodeCache[`${this.uid}`] = this;
+        Node.nodeCache[this.cacheId()] = this;
+        if (this.contextValue === ModelType.SCHEMA || this.contextValue === ModelType.CATALOG ||
+            this.contextValue === ModelType.CONNECTION || this.contextValue === ModelType.ES_CONNECTION) {
+            ProfileLifecycle.queryTargets.set(queryFolderId(this), this);
         }
     }
+
     /**
      * This node, or the nearest ancestor, whose contextValue is `contextValue`.
      * A tree row asks its way up to the connection it belongs to.
@@ -503,17 +511,18 @@ export abstract class Node extends vscode.TreeItem implements CopyAble {
     }
 
     public getCache(): Node | undefined {
-        if (this.schema) {
-            return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`]
-        }
-        return Node.nodeCache[`${this.getConnectId()}`]
+        if (this.schema) return this.getSchemaCache(this.schema);
+        return Node.nodeCache[targetId(this, ModelType.CATALOG)] ?? Node.nodeCache[targetId(this, ModelType.CONNECTION)];
+    }
+
+    public getSchemaCache(schema: string): Node | undefined {
+        if (!ProfileLifecycle.canExecute(this)) return;
+        return Node.nodeCache[targetId(this, ModelType.SCHEMA, schema)];
     }
 
     public getByRegion<T extends Node>(region?: string): T | undefined {
-        if (!region) {
-            return Node.nodeCache[`${this.getConnectId({ withSchema: true })}`] as T | undefined
-        }
-        return Node.nodeCache[`${this.getConnectId({ withSchema: true })}#${region}`] as T | undefined
+        if (!region) return this.getCache() as T | undefined;
+        return Node.nodeCache[targetId(this, JSON.stringify([ModelType.TABLE, region]))] as T | undefined;
     }
 
     public getChildren(isRresh?: boolean): Node[] | Promise<Node[]> {

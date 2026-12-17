@@ -1,3 +1,4 @@
+import { ProfileLifecycle } from "../profileLifecycle";
 import { GlobalState } from "@/common/state"
 import { TreeItemCollapsibleState } from "vscode"
 import { CacheKey, ModelType } from "../../common/constants"
@@ -5,8 +6,8 @@ import { SchemaNode } from "../../model/database/schemaNode"
 import { Node } from "../../model/interface/node"
 export class DatabaseCache {
 
-    private static cache: { database: Record<string, Node[]> } = { database: {} };
-    private static childCache: Record<string, Node[] | null> = {};
+    private static readonly schemas = new Map<string, { owner: Node; nodes: Node[] }>();
+    private static readonly children = new Map<string, { owner: Node; nodes: Node[] }>();
     private static globalCollpaseState: Record<string, TreeItemCollapsibleState | undefined>;
 
     /**
@@ -60,61 +61,45 @@ export class DatabaseCache {
     }
 
     public static clearCache() {
-        this.childCache = {}
-        this.cache.database = {}
+        this.children.clear();
+        this.schemas.clear();
     }
 
     public static clearProfile(profileKey: string) {
-        // Empty lists have no child from which to recover the owner.
-        for (const [key, children] of Object.entries(this.childCache)) {
-            if ((children?.[0]?.key ?? key.split("@@")[0]) === profileKey) delete this.childCache[key];
-        }
-        for (const [key, children] of Object.entries(this.cache.database)) {
-            if ((children[0]?.key ?? key.split("@@")[0]) === profileKey) delete this.cache.database[key];
-        }
-    }
-
-    public static setChildCache(uid: string, tableNodeList: Node[] | null) {
-        this.childCache[uid] = tableNodeList;
-    }
-
-    public static getChildCache<T extends Node>(uid: string): T[] {
-        return this.childCache[uid] as T[];
-    }
-
-    /**
-     * clear database data for connection
-     * @param connectionid 
-     */
-    public static clearDatabaseCache(connectionid: string) {
-        if (connectionid) {
-            delete this.cache.database[connectionid];
-        }
-    }
-
-    /**
-     * support to complection manager
-     */
-    public static getDatabaseNodeList(): SchemaNode[] {
-        let databaseNodeList: SchemaNode[] = [];
-
-        Object.keys(this.cache.database).forEach((key) => {
-            const tempList = this.cache.database[key];
-            if (tempList) {
-                databaseNodeList = databaseNodeList.concat(tempList as SchemaNode[]);
+        for (const cache of [this.children, this.schemas]) {
+            for (const [key, { owner }] of cache) {
+                if (owner.key === profileKey) cache.delete(key);
             }
-        });
-
-        return databaseNodeList;
+        }
     }
 
-    public static setSchemaListOfConnection(connectionid: string, DatabaseNodeList: Node[]) {
-        this.cache.database[connectionid] = DatabaseNodeList;
+    public static setChildCache(owner: Node, nodes: Node[] | null) {
+        if (nodes === null) this.children.delete(owner.cacheId());
+        else if (ProfileLifecycle.canExecute(owner)) this.children.set(owner.cacheId(), { owner, nodes });
     }
 
-    public static getSchemaListOfConnection(connectcionid: string): SchemaNode[] {
-        // Returns undefined when the connection has no cached schema list; every caller only checks truthiness.
-        return this.cache.database[connectcionid] as SchemaNode[];
+    public static getChildCache<T extends Node>(owner: Node): T[] {
+        return this.children.get(owner.cacheId())?.nodes as T[];
     }
 
+    /** Closing a public connection row also retires all of its catalog listings. */
+    public static clearDatabaseCache(connectionId: string) {
+        for (const [key, { owner }] of this.schemas) {
+            if (owner.getConnectId() === connectionId || owner.getConnectId({ profile: true }) === connectionId) {
+                this.schemas.delete(key);
+            }
+        }
+    }
+
+    public static getDatabaseNodeList(): SchemaNode[] {
+        return Array.from(this.schemas.values()).flatMap(entry => entry.nodes as SchemaNode[]);
+    }
+
+    public static setSchemaListOfConnection(owner: Node, nodes: Node[]) {
+        if (ProfileLifecycle.canExecute(owner)) this.schemas.set(owner.cacheId(), { owner, nodes });
+    }
+
+    public static getSchemaListOfConnection(owner: Node): SchemaNode[] | undefined {
+        return this.schemas.get(owner.cacheId())?.nodes as SchemaNode[] | undefined;
+    }
 }

@@ -1,7 +1,6 @@
 import { ProfileLifecycle } from "@/service/profileLifecycle";
-import * as path from "path";
+import { QueryFiles } from "./queryFiles";
 import * as vscode from "vscode";
-import { FileManager } from "../common/filesManager";
 import { Global } from "../common/global";
 import { Node } from "../model/interface/node";
 import { QueryUnit } from "./queryUnit";
@@ -81,22 +80,9 @@ export class ConnectionManager {
         else Global.hideStatusBar();
     }
 
-    private static readonly queryFiles = new WeakMap<vscode.TextDocument, number>();
-
-    private static queryFolder(): string | undefined {
-        const file = vscode.window.activeTextEditor?.document.fileName;
-        if (!file || !FileManager.storagePath) return;
-        // QueryGroup stores the full target id under this root. A schema
-        // containing "/" contributes several directory components.
-        const root = path.join(FileManager.storagePath, "query");
-        const folder = path.relative(root, path.dirname(file));
-        if (path.isAbsolute(folder) || folder === ".." || folder.startsWith(".." + path.sep)) return;
-        return folder.split(path.sep).join("/");
-    }
-
     public static tryGetConnection(): Node | null {
         // A saved query whose profile disappeared must not run on the active sibling.
-        return this.queryFolder() === undefined ? this.activeNode : this.getByActiveFile();
+        return QueryFiles.active ? this.getByActiveFile() : this.activeNode;
     }
 
     private static entries(row: string): ConnectionWrapper[] {
@@ -440,16 +426,12 @@ export class ConnectionManager {
     }
 
     public static getByActiveFile(): Node | null {
-        const folder = this.queryFolder();
-        const document = vscode.window.activeTextEditor?.document;
-        if (!folder?.includes("@@") || !document) return null;
-        const key = folder.split("@@")[0];
-        const version = ProfileLifecycle.version(key);
-        const original = this.queryFiles.get(document);
-        if (original !== undefined && original !== version) return null;
-        this.queryFiles.set(document, version);
-        const target = ProfileLifecycle.nodes[folder];
-        return target && ProfileLifecycle.canExecute(target) ? target : null;
+        const document = QueryFiles.active;
+        return document ? QueryFiles.lookup(document) : null;
     }
 
+    public static async resolveQueryFile(): Promise<Node | null | undefined> {
+        const document = QueryFiles.active;
+        return document ? QueryFiles.resolve(document) : undefined;
+    }
 }

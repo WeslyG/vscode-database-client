@@ -23,7 +23,7 @@ export class MockRunner {
         const columnList = (await tableNode.getChildren()) as ColumnNode[]
         const mockModel: MockModel = {
             schema: tableNode.schema,table: tableNode.table,
-            mockStartIndex: MockRunner.primaryKeyMap[tableNode.uid] ? 'auto' : 1
+            mockStartIndex: MockRunner.primaryKeyMap[tableNode.cacheId()] ? 'auto' : 1
             , mockCount: 10, mockValueReference: "http://mockjs.com/examples.html#DPD", mock: {}
         }
         for (const columnNode of columnList) {

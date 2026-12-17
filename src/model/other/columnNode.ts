@@ -44,7 +44,7 @@ export class ColumnNode extends Node implements CopyAble {
         // sqlite
         if(this.column.pk=='1'){
             this.isPrimaryKey=true;
-            MockRunner.primaryKeyMap[this.parent.uid] = this.column.name
+            MockRunner.primaryKeyMap[this.parent.cacheId()] = this.column.name
             this.column.isPrimary=true;
         }
         if (this.column.extra == 'auto_increment') {
@@ -74,7 +74,7 @@ ${this.column.type} ${this.column.nullable == "YES" ? "Nullable" : "NotNull"}`
             case 'partition_key':
             case 'clustering':
                 this.isPrimaryKey = true
-                MockRunner.primaryKeyMap[this.parent.uid] = this.column.name
+                MockRunner.primaryKeyMap[this.parent.cacheId()] = this.column.name
                 this.column.isPrimary = true
                 return "PrimaryKey";
         }

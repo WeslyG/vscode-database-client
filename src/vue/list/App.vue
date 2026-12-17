@@ -148,7 +148,7 @@ export default {
       const walk = (nodes, depth) => {
         for (const node of nodes) {
           flat.push({ ...node, depth, busy: !!this.loading[node.uid] });
-          if (node.collapsible && this.expanded[node.uid] && node.children) {
+          if (node.collapsible && this.isExpanded(node) && node.children) {
             walk(node.children, depth + 1);
           }
         }
@@ -304,9 +304,11 @@ export default {
     iconName(icon) {
       return String(icon).replace(/^\$\(|\)$/g, "");
     },
-    /** A branch is open if this panel opened it, or, until then, if the extension says so. */
+    // A restored child may arrive after the root. Use the same state for
+    // drawing the arrow, walking the tree and handling the first click.
     isExpanded(row) {
-      return this.expanded[row.uid] === undefined ? !!row.expanded : !!this.expanded[row.uid];
+      const expanded = this.expanded[row.uid] ?? row.expanded;
+      return !!expanded && !!(row.children || this.loading[row.uid]);
     },
     onRowClick(row) {
       this.activeUid = row.uid;

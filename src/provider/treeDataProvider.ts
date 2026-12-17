@@ -479,16 +479,16 @@ export class DbTreeDataProvider implements vscode.TreeDataProvider<Node> {
                 continue;
             }
 
-            let schemaList: Node[];
+            let schemaList: Node[] | undefined;
             if (cNode.dbType == DatabaseType.MSSQL || cNode.dbType == DatabaseType.PG) {
-                const tempList = DatabaseCache.getSchemaListOfConnection(cNode.uid);
+                const tempList = DatabaseCache.getSchemaListOfConnection(cNode);
                 schemaList = [];
                 for (const catalogNode of tempList ?? []) {
                     if (catalogNode instanceof UserGroup) continue;
                     schemaList.push(...(await catalogNode.getChildren()))
                 }
             } else {
-                schemaList = DatabaseCache.getSchemaListOfConnection(cNode.uid)
+                schemaList = DatabaseCache.getSchemaListOfConnection(cNode)
             }
 
             for (const schemaNode of schemaList ?? []) {
