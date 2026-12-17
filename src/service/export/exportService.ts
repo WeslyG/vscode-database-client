@@ -1,3 +1,4 @@
+import { writeDumpFile } from "../dump/dumpFile";
 import { sessionKey } from "@/service/sessionKey";
 import * as vscode from "vscode";
 import { FieldInfo } from "@/common/typeDef";
@@ -38,6 +39,7 @@ export class ExportService {
 
         const connectionKey = sessionKey(context.dbOption);
         let cancelled = false;
+        let running = false;
         try {
             await Progress.run(
                 vscode.l10n.t("Exporting to {0}", context.type),
@@ -45,7 +47,10 @@ export class ExportService {
                     report.report(vscode.l10n.t("Running the query…"));
                     const connection = await ConnectionManager.getConnection(context.dbOption);
                     // the same bound and the same stop as a statement typed in the editor
-                    const outcome = await QueryRunner.run<ExportRows>(connection, context.sql, { connectionKey, userInitiated: true });
+                    if (cancelled) throw new Error("Cancelled by the user");
+                    running = true;
+                    const outcome = await QueryRunner.run<ExportRows>(connection, context.sql, { connectionKey, userInitiated: true })
+                        .finally(() => { running = false; });
                     if (cancelled) {
                         throw new Error("Cancelled by the user");
                     }
@@ -55,7 +60,12 @@ export class ExportService {
                         throw new Error("The statement did not return rows to export.");
                     }
                     report.report(vscode.l10n.t("Writing {0} row(s)…", rows.length));
-                    await this.writeFile(context, rows, fields, () => cancelled, report);
+                    await writeDumpFile(context.exportPath, async temporary => {
+                        await this.writeFile({ ...context, exportPath: temporary }, rows, fields, () => cancelled, report);
+                        if (cancelled) throw new Error("Cancelled by the user");
+                    });
+                    context.rows = rows;
+                    context.fields = fields;
                 },
                 {
                     delayMs: 500,
@@ -63,12 +73,11 @@ export class ExportService {
                     onCancel: () => {
                         cancelled = true;
                         // the query is the slow part: stop it the same way the grid's Stop does
-                        QueryRunner.cancel(connectionKey);
+                        if (running) QueryRunner.cancel(connectionKey);
                     },
                 },
             );
         } catch (error) {
-            this.removePartialFile(context.exportPath);
             if (cancelled) {
                 vscode.window.showInformationMessage(vscode.l10n.t("Export cancelled; the partial file was removed."));
                 Console.info(`export ${context.type} cancelled by the user`);
@@ -87,20 +96,6 @@ export class ExportService {
         return undefined;
     }
 
-    /** A cancelled or failed export must not leave a file that looks like a complete one. */
-    private removePartialFile(filePath?: string): void {
-        if (!filePath) {
-            return;
-        }
-        try {
-            if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-            }
-        } catch (error) {
-            Console.debug(`export: could not remove ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
-        }
-    }
-
     private async writeFile(
         context: ExportContext,
         rows: ExportRows,
@@ -108,8 +103,6 @@ export class ExportService {
         isCancelled: () => boolean,
         report: ProgressReporter,
     ): Promise<void> {
-        context.fields = fields;
-        context.rows = rows;
         const filePath = context.exportPath;
         switch (context.type) {
             case ExportType.excel:
@@ -155,6 +148,11 @@ export class ExportService {
         dropObjectId = false,
     ): Promise<void> {
         const stream = fs.createWriteStream(filePath, { encoding: "utf8" });
+        // Even when a write callback rejects, the stream emits its own error.
+        // Wait through close before either publishing or removing the temporary.
+        let failure: Error | undefined;
+        stream.on("error", error => { failure ??= error; });
+        const closed = new Promise<void>(resolve => stream.once("close", resolve));
         const write = (chunk: string) => new Promise<void>((resolve, reject) => {
             stream.write(chunk, (error) => (error ? reject(error) : resolve()));
         });
@@ -174,6 +172,7 @@ export class ExportService {
                         if (dropObjectId && typeof value === "string" && value.indexOf("ObjectID") != -1) {
                             return undefined;
                         }
+                        if (typeof value === "bigint") return String(value);
                         return value === undefined ? null : value;
                     }, 2);
                     await write(`${index ? "," : ""}${text}`);
@@ -194,8 +193,11 @@ export class ExportService {
                 }
             }
         } finally {
-            await new Promise<void>((resolve) => stream.end(() => resolve()));
+            stream.end();
+            await closed;
         }
+        if (failure) throw failure;
+        if (!stream.writableFinished) throw new Error(vscode.l10n.t("Save failed"));
     }
 
     private async exportByNodeXlsx(filePath: string, fields: FieldInfo[], rows: ExportRows) {
@@ -207,7 +209,7 @@ export class ExportService {
                 ...rows.map((row) => {
                     const values: unknown[] = [];
                     for (const key in row) {
-                        values.push(row[key]);
+                        values.push(typeof row[key] === "bigint" ? String(row[key]) : row[key]);
                     }
                     return values;
                 })

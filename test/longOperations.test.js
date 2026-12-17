@@ -111,7 +111,7 @@ function assertPrivateFile(file) {
         assert.match(source, /cancellable: true/, "and it can be stopped");
         assert.match(source, /QueryRunner\.run<ExportRows>\(connection, context\.sql/, "the data query goes through the runner, with its bound");
         assert.match(source, /QueryRunner\.cancel\(connectionKey\)/, "stopping the export stops the query");
-        assert.match(source, /removePartialFile/, "a cancelled export removes what it wrote");
+        assert.match(source, /writeDumpFile\(context.exportPath/, "only complete exports replace the destination");
         assert.match(source, /Console\.reportError\(error, 'Export failed'\)/, "a failure goes to the error window");
         assert.match(source, /did not return rows to export/, "a statement without rows says so");
         assert.doesNotMatch(source, /withProgress/, "the hand-rolled notification is gone");
