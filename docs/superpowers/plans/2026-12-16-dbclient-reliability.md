@@ -486,3 +486,58 @@ The source baseline was `7ff00d88`. Each checklist entry records an observed loc
 - Local packages are platform-specific. This run did not validate native standalone on Linux or macOS, non-x64 platforms, optional integrations or the remote CI runner. The root lock audit reported 17 moderate findings including 7 in production. The standalone lock audit reported none.
 - Both final VSIX files contained 4,633 files. The application, query editor and result page bundles matched after normalizing line endings. The final Windows install handled a rejected foreign key and a separate deliberate SQLite read lock, kept the pending change, and persisted the corrected value on explicit retry. The independent reader waited for UI acknowledgement before confirming the save. Successful restore, preservation of a previous backup on error, two menu choices, cross-panel PostgreSQL RETURNING, cancellation and target selection passed. PostgreSQL 17.12 passed 29 strict checks with zero skips. Its fixture and the test profiles were removed. The Linux install passed the SQLite row check, exact DuckDB bigint, count-only display and an independent read after shutdown. Both installed VSIX files switched English to Russian and back.
 - Explicit TLS opt-outs remain supported. Previously saved insecure profiles require user attention. Standalone users must re-enter credentials on restart. Native VS Code keeps its SecretStorage provider. Earlier plaintext files are left untouched. Check [the standalone guide](../../../standalone/README.md#credentials-and-saved-profiles) for details.
+
+## Post-review release verification
+
+The initial review found nine problems after the task-level checks. Five
+commits ending at `74945021` corrected target collisions, result ownership,
+transaction isolation, repeated writes, restore fidelity, export replacement,
+PostgreSQL abort reporting, dump selection and MySQL TLS handling.
+The scoped review confirmed those nine corrections. Additional checks exposed
+four residual issues. All packages up to and including that revision were
+withdrawn from local use.
+
+Five new failing cases were reproduced before making the last corrections.
+The two focused files then passed all 36 tests. A duplicate SQLite table
+name in TEMP now produces a read-only result when SQLite reports a non-main
+column origin. Sorting and filtering cannot strand a pending save. A new
+query invalidates the previous export. The MySQL restore fixture now checks
+a procedure and a function separately. See the [database record](../../../tested.md#post-review-database-checks-on-december-17-2026).
+These final changes were directly tested without a second external review.
+
+Release source `ba4cfb6ca515bda5141e351fed1162fdb8c63b9a`
+has tree `13a95105d8fa6b6d71b50764d48e8e9e76d59565`. Both platform builds
+started from that tree. The additional documentation commit only records
+the outcomes. Windows x64 and Ubuntu x64 in WSL used Node 24.22.1, npm
+11.19.1 and isolated VS Code 1.151.0 profiles. The initial check from
+the restricted shell failed one loopback assertion in connectionActivity.
+The separate test and a full check with loopback access both passed without
+changing the assertion.
+
+### Results on the release source
+
+- Both clean builds passed lint, the two type checks, all 159 root test
+  files, 11 strict steps each for SQLite and DuckDB, rollback, retry and
+  isolated grid saves. Both VSIX files contained 4,633 entries. Three
+  webview bundles matched across platforms after normalizing line endings.
+- Missing-entry and missing-binding checks, activation, nine driver loads
+  and the SQLite sidebar query passed on both platforms. The installed
+  extensions passed locale switching and real SQLite and DuckDB reads.
+  The Windows installation additionally passed dirty-grid save/retry,
+  duplicate table names across TEMP and main, stale export, snapshot row
+  count, backup/restore, menu, cancellation, PostgreSQL RETURNING and
+  collision checks. PostgreSQL 17.12 passed 29 strict steps. The old SQL
+  file stayed unchanged and retained its target after a host restart.
+- Both standalone runs passed 263 tests, 12 isolated IPC scenarios and
+  another independent extension-host smoke. Windows passed 22 Rust tests.
+  The installed NSIS application used its own Node, showed its session
+  warning and SQLite icon, ran the query and switched languages on both
+  launches. WebView2 held a temporary file after the first uninstall.
+  After verifying and removing the test-only directories, the same package
+  passed a second installation, restart and uninstall with a longer cleanup
+  wait. Frame-level plugins and invalid URL diagnostics remain. The MSI
+  file table contained 917 unique paths, including 913 resources verified
+  against their staged paths and sizes. MSI installation remains untested.
+- These builds are for local verification only. No publication, remote CI
+  run, merge, push or tag was performed. The licensing and platform limits
+  above still apply.
