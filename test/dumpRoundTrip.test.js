@@ -119,7 +119,8 @@ test("An exclusive open collision leaves the other file intact", async t => {
 });
 
 test("A cleanup error does not replace the original rename error", async t => {
-    const { run, file } = fixture(t);
+    const { run, file, source } = fixture(t);
+    source.exec("CREATE TABLE sample(n)");
     const log = t.mock.method(Console, "error", () => {});
     const failure = Error("rename failed");
     t.mock.method(fs, "renameSync", () => { throw failure; });
@@ -128,7 +129,7 @@ test("A cleanup error does not replace the original rename error", async t => {
         if (name.endsWith(".tmp")) throw Error("cleanup failed for private-path");
         return remove(name, config);
     });
-    await assert.rejects(run({ tables: [] }), error => error === failure);
+    await assert.rejects(run({ data: false }), error => error === failure);
     assert.doesNotMatch(log.mock.calls.map(call => call.arguments).join(), /private-path/);
     assert.deepEqual(fs.readFileSync(file), sentinel);
 });
@@ -211,12 +212,17 @@ test("In-process MySQL dump quotes raw schema, table and column names", async t 
     t.mock.method(connection, "query", (sql, ...args) => {
         queries.push(sql);
         if (sql.startsWith("SHOW CREATE")) return args[0](null, [{ "Create Table": ddl }]);
+        if (sql.startsWith("SHOW COLUMNS")) return args[0](null, [
+            { Field: "order", Extra: "DEFAULT_GENERATED" }, { Field: "generated", Extra: "VIRTUAL GENERATED" },
+            { Field: "a`b", Extra: "INVISIBLE" }, { Field: "stored", Extra: "STORED GENERATED INVISIBLE" },
+        ]);
         return query(sql, ...args);
     });
     await run({ tables: ["group`a"] });
     checkCleanup();
-    assert.deepEqual(queries, ["SHOW CREATE TABLE `db``one`.`group``a`;", "SELECT * FROM `group``a`"]);
+    assert.deepEqual(queries, ["SHOW CREATE TABLE `db``one`.`group``a`;", "SHOW COLUMNS FROM `group``a`", "SELECT `order`,`a``b` FROM `group``a`"]);
     const sql = fs.readFileSync(file, "utf8");
+    assert.match(sql, /SET NAMES utf8mb4 /);
     assert.ok(sql.includes("IF NOT EXISTS*/ `db``one` "));
     assert.ok(sql.includes("USE `db``one`;"));
     assert.ok(sql.includes("DROP TABLE IF EXISTS `group``a`;"));
@@ -366,3 +372,49 @@ for (const scenario of ["ok", "exit error", "stdout error", "stderr error", "dis
         if (child.exitCode == null) assert.ok(child.killed);
     });
 }
+
+test("MySQL dump keeps every bit including leading zero bytes", () => {
+    const { dumpTypeCast } = requireTs("src/service/connect/convert/mysqlTypeCast.ts");
+    for (const hex of ["0001", "abff", "ff00000000000001"]) {
+        assert.equal(dumpTypeCast({ type: "BIT", buffer: () => Buffer.from(hex, "hex") }), "X'" + hex + "'");
+    }
+});
+
+test("An empty selection cannot replace an existing backup", async t => {
+    const { file, run } = fixture(t);
+    await assert.rejects(run({ tables: [] }));
+    assert.deepEqual(fs.readFileSync(file), sentinel);
+});
+
+test("Filter and info rows cannot enter the dump picker or trigger a save", async t => {
+    const { node } = fixture(t);
+    const { TableGroup } = requireTs("src/model/main/tableGroup.ts");
+    const { DumpService } = requireTs("src/service/dump/dumpService.ts");
+    const { ModelType } = requireTs("src/common/constants.ts");
+    Global.context.globalState = { get: (_, fallback) => fallback };
+    requireTs("src/service/common/databaseCache.ts").DatabaseCache.initCache();
+    const service = new DumpService();
+    t.mock.method(Global, "getConfig", () => false);
+    t.mock.method(TableGroup.prototype, "getChildren", async () => [
+        { label: "sample", contextValue: ModelType.TABLE }, { label: "filter" }, { label: "info", contextValue: ModelType.INFO },
+    ]);
+    const dialog = t.mock.method(service, "triggerSave", async () => {});
+    let labels;
+    vscodeStub.window.showQuickPick = async items => {
+        labels = items.map(item => item.label);
+        return [{ label: "filter" }];
+    };
+    await service.dump(node, true);
+    assert.deepEqual(labels, ["sample"]);
+    assert.equal(dialog.mock.callCount(), 0);
+});
+
+test("MySQL TLS dumps use the configured driver even when mysqldump is installed", async t => {
+    const { DumpService } = requireTs("src/service/dump/dumpService.ts");
+    const builtin = t.mock.method(DumpService.prototype, "dump", async () => {});
+    const service = new MysqlDumpService();
+    service.triggerSave = async () => assert.fail("external client would bypass the TLS policy");
+    const node = { useSSL: true, caPath: "ca", clientCertPath: "cert", clientKeyPath: "key" };
+    await service.dump(node, true);
+    assert.deepEqual(builtin.mock.calls[0].arguments, [node, true]);
+});

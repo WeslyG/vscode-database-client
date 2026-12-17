@@ -2,6 +2,7 @@ import { DatabaseType } from '@/common/constants';
 import { Node } from '@/model/interface/node';
 import { all as merge } from 'deepmerge';
 import { ConnectionManager } from '@/service/connectionManager';
+import { l10n } from 'vscode';
 import { randomUUID } from 'crypto';
 import { MysqlDialect } from '@/service/dialect/mysqlDialect';
 import { writeDumpFile } from '../dumpFile';
@@ -61,6 +62,15 @@ export default async function main(inputOptions: Options, node: Node): Promise<v
     const dumpToFile = options.dumpToFile;
     if (!dumpToFile) {
         throw new Error("A destination file is required to dump to");
+    }
+
+    const selection = options.dump;
+    if (!(selection.tables.length && (selection.schema || selection.data)) &&
+        !(selection.schema && selection.viewList.length) &&
+        !(selection.trigger && selection.triggerList.length) &&
+        !(selection.procedure && selection.procedureList.length) &&
+        !(selection.function && selection.functionList.length)) {
+        throw new Error(l10n.t("Select at least one object to back up."));
     }
 
     await writeDumpFile(dumpToFile, async temporary => {

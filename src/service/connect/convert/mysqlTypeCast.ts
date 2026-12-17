@@ -136,10 +136,7 @@ export function dumpTypeCast(field: TypecastField): string | null {
     } else if (numberTypes.has(field.type)) {
         const result = field.string();
         return result == null ? 'NULL' : result;
-    } else if (bitTypes.has(field.type)) {
-        const buf = field.buffer();
-        return buf ? `${buf[0]}` : null;
-    } else if (hexTypes.has(field.type)) {
+    } else if (bitTypes.has(field.type) || hexTypes.has(field.type)) {
         return sqlstring.escape(field.buffer());
     } else {
         return sqlstring.escape(field.string());

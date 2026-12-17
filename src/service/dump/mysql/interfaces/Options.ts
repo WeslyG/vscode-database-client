@@ -90,7 +90,7 @@ interface DataDumpOptions {
 interface DumpOptions {
     /**
      * The list of tables that you want to dump.
-     * Defaults to all tables (signalled by passing an empty array).
+     * An empty list selects no tables.
      */
     tables?: Array<string>;
     viewList?: Array<string>;

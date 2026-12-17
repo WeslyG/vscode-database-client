@@ -4,6 +4,7 @@ import { Node } from '@/model/interface/node';
 import { IConnection, Row } from '@/service/connect/connection';
 import { QueryRunner } from '@/service/connect/queryRunner';
 import { ConnectionManager } from '@/service/connectionManager';
+import { MysqlDialect } from '@/service/dialect/mysqlDialect';
 import { SqliTeDialect } from '@/service/dialect/sqliteDialect';
 import { l10n } from 'vscode';
 import { on } from 'events';
@@ -59,6 +60,14 @@ export async function getDataDump(node: Node, sessionId: string, options: Requir
                 const writable = rows as { name: string }[];
                 if (!writable.length) throw new Error(l10n.t("Could not read rows from {0}.", table));
                 columns = writable.map(column => SqliTeDialect.identifier(column.name)).join(',');
+            } else if (node.dbType === DatabaseType.MYSQL) {
+                // SELECT * omits invisible columns and includes computed values.
+                // DEFAULT_GENERATED marks a writable column with a default expression.
+                const { rows } = await run(MysqlDialect.dumpColumns(table));
+                const writable = (rows as { Field: string; Extra: string }[])
+                    .filter(column => !/\b(?:STORED|VIRTUAL|PERSISTENT) GENERATED\b/i.test(column.Extra));
+                if (!writable.length) throw new Error(l10n.t("Could not read rows from {0}.", table));
+                columns = writable.map(column => MysqlDialect.identifier(column.Field)).join(',');
             }
             selections.push({ table, columns });
         }

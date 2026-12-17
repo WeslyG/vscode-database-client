@@ -10,6 +10,7 @@
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "В редакторе подключения удалите учётные данные из адресов серверов и укажите их в полях аутентификации.",
   "This connection was closed or changed. Open a new query to continue.": "Подключение закрыто или изменено. Чтобы продолжить, откройте новый запрос.",
   "Could not read the definition of {0}.": "Не удалось прочитать определение объекта {0}.",
+  "Select at least one object to back up.": "Выберите хотя бы один объект для резервного копирования.",
   "Could not read rows from {0}.": "Не удалось прочитать строки из таблицы {0}.",
   "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "Соединение с транзакцией потеряно. Запрос не выполнялся. Проверьте данные перед началом новой транзакции.",
   "This connection does not support atomic saves.": "Это подключение не поддерживает атомарное сохранение изменений.",

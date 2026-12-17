@@ -17,6 +17,8 @@ import { DumpDocument as GenerateDocument } from "./generateDocument"
 import { createWriteStream } from "fs"
 import { ColumnNode } from "@/model/other/columnNode"
 import { Console } from "@/common/Console"
+const supported = new Set<string>([ModelType.TABLE, ModelType.VIEW, ModelType.PROCEDURE, ModelType.FUNCTION, ModelType.TRIGGER]);
+
 export class DumpService {
 
     public async dump(node: Node, withData: boolean) {
@@ -39,13 +41,15 @@ export class DumpService {
             if (Global.getConfig("showTrigger")) {
                 childrenList.push(...(await new TriggerGroup(node).getChildren()))
             }
-            const pickItems = childrenList.filter(item => item.contextValue != ModelType.INFO)
+            const pickItems = childrenList.filter(item => item.contextValue && supported.has(item.contextValue))
                 .map(node => { return { label: node.label, description: node.contextValue, picked: true }; });
+            if (!pickItems.length) return;
             const picked = await vscode.window.showQuickPick(pickItems, { canPickMany: true, matchOnDescription: true, ignoreFocusOut: true })
             if (!picked?.length) {
                 return;
             }
-            nodes = picked;
+            nodes = picked.filter(item => item.description && supported.has(item.description));
+            if (!nodes.length) return;
         }
 
         const folderPath = await this.triggerSave(node);

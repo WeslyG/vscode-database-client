@@ -10,6 +10,10 @@ export class MysqlDialect extends SqlDialect {
         return '`' + name.replace(/`/g, '``') + '`';
     }
 
+    static dumpColumns(table: string): string {
+        return `SHOW COLUMNS FROM ${MysqlDialect.identifier(table)}`;
+    }
+
     createIndex(createIndexParam: CreateIndexParam): string {
         return `ALTER TABLE ${createIndexParam.table} ADD ${createIndexParam.type} (${createIndexParam.column})`;
     }

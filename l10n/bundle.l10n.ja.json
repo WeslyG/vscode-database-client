@@ -10,6 +10,7 @@
   "Remove credentials from endpoint URLs in Edit Connection and use the authentication fields.": "接続の編集でエンドポイント URL から認証情報を削除し、認証欄に入力してください。",
   "This connection was closed or changed. Open a new query to continue.": "この接続は閉じられたか変更されました。続けるには新しいクエリを開いてください。",
   "Could not read the definition of {0}.": "{0} の定義を読み取れませんでした。",
+  "Select at least one object to back up.": "バックアップするオブジェクトを少なくとも 1 つ選択してください。",
   "Could not read rows from {0}.": "{0} から行を読み取れませんでした。",
   "The transaction connection was lost. This statement did not run. Verify your data before starting a new transaction.": "トランザクションの接続が失われました。ステートメントは実行されていません。新しいトランザクションを開始する前にデータを確認してください。",
   "This connection does not support atomic saves.": "この接続は不可分な一括保存に対応していません。",

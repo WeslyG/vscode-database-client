@@ -3,6 +3,7 @@ import { Node } from "@/model/interface/node";
 import { TableNode } from "@/model/main/tableNode";
 import { ViewNode } from "@/model/main/viewNode";
 import { NodeUtil } from "@/model/nodeUtil";
+import { tlsPolicy } from "../connect/tls";
 import { DumpService } from "./dumpService";
 import * as vscode from "vscode";
 import { spawn } from "child_process";
@@ -67,7 +68,9 @@ export class MysqlDumpService extends DumpService {
         /**
          * https://dev.mysql.com/doc/refman/5.7/en/mysqldump.html
          */
-        if (commandExistsSync('mysqldump')) {
+        // An OS client may have different certificate defaults. Keep profile
+        // verification, CA and mutual TLS with the configured mysql2 driver.
+        if (!tlsPolicy(node).enabled && commandExistsSync('mysqldump')) {
             const folderPath = await this.triggerSave(node);
             if (folderPath) {
                 NodeUtil.of(node)
