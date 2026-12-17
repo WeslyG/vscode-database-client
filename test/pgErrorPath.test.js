@@ -44,3 +44,19 @@ db.query("insert into t values (2) returning id", (error, rows) => {
     assert.deepStrictEqual(rows, [{ id: 2 }]);
     console.log("pgErrorPath: a query error is reported once and the next RETURNING succeeds");
 });
+
+class Aborted extends PostgreSqlConnection {
+    createClient() {
+        return { query(sql, done) {
+            const rollback = { command: "ROLLBACK", fields: [], rows: [] };
+            done(null, sql.startsWith("select") ? [{ command: "SELECT", fields: [], rows: [] }, rollback] : rollback);
+        } };
+    }
+}
+const aborted = new Aborted({});
+for (const sql of ["commit", "ComMiT work;", "-- lead\n /* outer /* nested */ more */ END TRANSACTION AND CHAIN", "select 1; /* reason */ commit;"]) {
+    aborted.query(sql, error => assert.match(error?.message || "", /rolled back/i, sql));
+}
+for (const sql of ["/* COMMIT */ ROLLBACK", "abort", "select 'commit'; rollback work"]) {
+    aborted.query(sql, error => assert.ifError(error));
+}

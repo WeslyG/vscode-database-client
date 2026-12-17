@@ -2,7 +2,6 @@ import { ProfileLifecycle } from "@/service/profileLifecycle";
 import { sessionKey } from "@/service/sessionKey";
 import { ColumnMeta, FieldInfo } from "@/common/typeDef"
 import { Util } from "@/common/util"
-import { ConnectionManager } from "@/service/connectionManager"
 import { QueryRunner } from "@/service/connect/queryRunner"
 import { EsQuery, EsRequest } from "@/model/es/esRequest"
 import { ServiceManager } from "@/service/serviceManager"
@@ -159,8 +158,7 @@ export class QueryPage {
                     }
                     try {
                         // Wait for driver acknowledgement before clearing the dirty marker.
-                        const connection = await ConnectionManager.getConnection(dbOption)
-                        await QueryUnit.runStatements(connection, statements)
+                        await QueryUnit.saveGrid(dbOption, statements)
                         handler.emit('updateSuccess')
                         handler.panel.title = handler.panel.title.replace("*", "")
                     } catch (err) {

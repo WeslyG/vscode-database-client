@@ -18,14 +18,20 @@ async function grid(connection) {
   const actions = {};
   const events = [];
   const panel = { title: "items*" };
-  ConnectionManager.getConnection = async () => connection;
+  const opened = [], closed = [];
+  ConnectionManager.getConnection = async (_, options) => {
+    assert.ok(options?.sessionId, "saving must not reuse the editor session");
+    opened.push(options.sessionId);
+    return connection;
+  };
+  ConnectionManager.removeConnection = id => closed.push(id);
   ViewManager.createWebviewPanel = option => option.eventHandler({
     panel,
     on(name, callback) { actions[name] = callback; return this; },
     emit(name, value) { events.push({ name, value }); },
   });
   await QueryPage.send({ connection: {}, type: "RUN", res: { sql: "select * from items" } });
-  return { events, panel, save: () => actions.saveModify({ statements: [{ sql: "UPDATE items SET a=2" }] }) };
+  return { events, panel, opened, closed, save: () => actions.saveModify({ statements: [{ sql: "UPDATE items SET a=2" }] }) };
 }
 
 /** Minimal IConnection double recording the transaction verbs it receives. */
@@ -128,9 +134,11 @@ const statements = (c) => c.calls.filter((x) => x.sql).map((x) => x.sql);
     const con = makeConnection();
     const ack = Promise.withResolvers();
     con.commit = () => ack.promise;
-    const { events, panel, save } = await grid(con);
+    const { events, panel, save, opened, closed } = await grid(con);
     const result = save();
     await tick();
+    assert.equal(opened.length, 1);
+    assert.deepEqual(closed, []);
     const eventsBeforeAck = events.map(event => event.name);
     assert.deepEqual(eventsBeforeAck, []);
     ack.reject(Object.assign(Error("deferred foreign key"), { code: "23503" }));
@@ -144,6 +152,8 @@ const statements = (c) => c.calls.filter((x) => x.sql).map((x) => x.sql);
     await save();
     assert.equal(events[1].name, "updateSuccess");
     assert.equal(panel.title, "items");
+    assert.equal(new Set(opened).size, 2);
+    assert.deepEqual(closed, opened);
   }
 
   // Disconnect after sending COMMIT. Neither a queued save nor unrelated

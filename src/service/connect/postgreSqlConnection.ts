@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { Client, ClientConfig, QueryResult, types } from "pg";
+import { parseScript } from "@/common/sqlStatements";
 import { FieldInfo } from "@/common/typeDef";
 import { CommitRejected, Row, StatementTransactionConnection, queryCallback } from "./connection";
 import { EventEmitter } from "events";
@@ -7,6 +8,16 @@ import { Console } from "@/common/Console";
 import { buildTlsOptions } from "./tls";
 import { answerError } from "./connectSupport";
 import { SqlNodeOptions } from "@/model/interface/nodeOptions";
+
+function commitRolledBack(sql: string, response: QueryResult<Row> | QueryResult<Row>[]): boolean {
+    const results = Array.isArray(response) ? response : [response];
+    if (!results.some(result => result.command === "ROLLBACK")) return false;
+    // pg returns a result per nonempty statement. Skip even nested leading
+    // comments and don't confuse an explicit ROLLBACK with a rejected COMMIT.
+    const { statements } = parseScript(sql, "PostgreSQL");
+    return results.some((result, index) => result.command === "ROLLBACK" &&
+        statements[index] && /^(?:COMMIT|END)\b/i.test(sql.slice(statements[index].code)));
+}
 
 // A RETURNING grid already has every row. Paging, sorting or exporting
 // by re-executing its SQL would repeat the write. A data-modifying CTE
@@ -71,7 +82,7 @@ export class PostgreSqlConnection extends StatementTransactionConnection {
                 // queryable". A bad statement is not a dead connection: report it once and
                 // keep the client.
                 answerError(event, callback, err, (failure) => Console.reportError(failure, "Query failed"))
-            } else if (!Array.isArray(res) && res.command === "ROLLBACK" && sql === "COMMIT") {
+            } else if (commitRolledBack(sql, res)) {
                 // PostgreSQL answers COMMIT on an aborted transaction with ROLLBACK.
                 answerError(event, callback, new CommitRejected(vscode.l10n.t("PostgreSQL rolled back the transaction.")));
             } else if (!callback) {

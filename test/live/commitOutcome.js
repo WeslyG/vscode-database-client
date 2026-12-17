@@ -20,6 +20,14 @@ async function main(key) {
     const ids = async () => (await run(`select id from ${table} order by id`)).map(row => Number(row.id ?? row.ID));
     try {
         await new Promise((resolve, reject) => db.connect(error => error ? reject(error) : resolve()));
+        if (key === "pg17") {
+            for (const finish of ["commit", "/* finish */ COMMIT WORK", "-- finish\nEND TRANSACTION"]) {
+                await run("begin");
+                await assert.rejects(run("select 1/0"), /division by zero/i);
+                await assert.rejects(run(finish), /rolled back/i);
+            }
+            console.log("pg17 reported an aborted transaction for commit, COMMIT WORK and END");
+        }
         if (key === "oracle23") console.log(await run("select version_full from product_component_version"));
         const temp = key === "oracle23" ? "" : "temporary ";
         await run(`create ${temp}table ${table} (id int primary key, ref_id int${fk})`);

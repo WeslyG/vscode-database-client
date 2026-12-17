@@ -1,7 +1,8 @@
 "use strict";
 import { sessionKey } from "@/service/sessionKey";
 import * as vscode from "vscode";
-import { CodeCommand, MessageType } from "../common/constants"
+import { randomUUID } from "crypto";
+import { CodeCommand, DatabaseType, MessageType } from "../common/constants"
 import { Console } from "../common/Console"
 import { FileManager, FileModel } from "../common/filesManager"
 import { Node } from "../model/interface/node"
@@ -179,6 +180,23 @@ export class QueryUnit {
 
     public static runBatch(connection: IConnection, sqlList: string[]) {
         return this.runStatements(connection, sqlList.map(sql => ({ sql })));
+    }
+
+    /** A user's BEGIN can outlive a script. A second BEGIN on PostgreSQL
+     * would join the existing transaction and on MySQL would commit it. */
+    public static async saveGrid(node: Node, statements: Array<{ sql: string, values?: unknown[] }>): Promise<true> {
+        // An anonymous in-memory database exists only on its original handle.
+        // Both engines reject nested BEGIN before any edit can be sent.
+        if ((node.dbType === DatabaseType.SQLITE || node.dbType === DatabaseType.DUCKDB) && node.dbPath === ":memory:") {
+            return this.runStatements(await ConnectionManager.getConnection(node), statements);
+        }
+        const sessionId = randomUUID();
+        try {
+            const connection = await ConnectionManager.getConnection(node, { sessionId });
+            return await this.runStatements(connection, statements);
+        } finally {
+            ConnectionManager.removeConnection(sessionId);
+        }
     }
 
     /** Grid saves require a real transaction. Editor scripts use their own ordered loop. */
